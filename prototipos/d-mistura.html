@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · D · Raia + Faixas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="comum.js"></script>
+<style>
+/* Direção D: tipografia e menu preto da Raia + áreas em cor chapada e faixas do dia da Faixas. */
+:root {
+  --hoje: #5b8cff; --casa: #ffb51f; --dinheiro: #34d27f; --eu: #ff6d4d; --cultura: #d38bff; --mundo: #2dd2bf;
+  --fundo: #f4f4f5; --superficie: #fff; --tinta: #000; --suave: #6b6b70; --linha: #dcdcdf; --sobre-cor: #000;
+  --slab: #000; --slab-tinta: #fff; --slab-suave: #8d8d93;
+  --mola: cubic-bezier(.2, .9, .25, 1);
+  font-family: 'Archivo', system-ui, sans-serif; font-variation-settings: 'wdth' 100;
+}
+[data-tema="escuro"] { --fundo: #000; --superficie: #141416; --tinta: #fff; --suave: #8e8e94; --linha: #26262a; --slab: #141416; --slab-suave: #77777d; }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fundo); color: var(--tinta); -webkit-font-smoothing: antialiased; font-size: 15px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+svg { width: 20px; height: 20px; stroke-width: 2.25; flex: none; }
+:focus-visible { outline: 3px solid var(--hoje); outline-offset: 2px; }
+.titulo { font-style: italic; font-weight: 900; font-variation-settings: 'wdth' 62; text-transform: uppercase; letter-spacing: -.01em; }
+
+.app { display: grid; grid-template-columns: 264px 1fr; min-height: 100vh; transition: grid-template-columns .45s var(--mola); }
+.recolhida .app { grid-template-columns: 84px 1fr; }
+
+/* Sidebar: bloco preto, sólido, como a raia interna */
+.lateral {
+  position: sticky; top: 0; height: 100vh; overflow: hidden auto; scrollbar-width: none;
+  background: var(--slab); color: var(--slab-tinta); padding: 22px 14px; display: flex; flex-direction: column; gap: 18px;
+}
+.topo-lateral { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; min-height: 36px; }
+.marca { font: italic 900 30px/1 'Archivo'; font-variation-settings: 'wdth' 62; letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap; }
+.marca b { display: none; }
+.btn-recolher { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--slab-suave); }
+.btn-recolher:hover { background: #ffffff1a; color: var(--slab-tinta); }
+.campo-busca {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; background: #ffffff14;
+  color: var(--slab-suave); white-space: nowrap; width: 100%; text-align: left;
+}
+.campo-busca kbd { margin-left: auto; font: 600 11px/1 'Archivo'; padding: 4px 6px; border-radius: 5px; background: #ffffff1a; }
+.campo-busca:hover { background: #ffffff22; color: var(--slab-tinta); }
+nav { display: flex; flex-direction: column; gap: 16px; }
+.area-nome { display: flex; align-items: center; gap: 8px; padding: 0 12px 6px; font: italic 800 13px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .04em; color: var(--slab-suave); white-space: nowrap; }
+.area-ponto { width: 14px; height: 4px; background: var(--cor); transform: skewX(-20deg); flex: none; }
+.area ul { list-style: none; padding: 0; }
+.item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; font-weight: 500; font-size: 15px; white-space: nowrap; color: #d6d6da; }
+.item:hover { background: #ffffff12; color: #fff; }
+.item.ativo { background: var(--slab-tinta); color: var(--slab); font-weight: 700; }
+[data-tema="escuro"] .item.ativo { background: var(--cor); color: var(--sobre-cor); }
+.breve { margin-left: auto; font-size: 10px; color: var(--slab-suave); opacity: 0; transition: opacity .2s; }
+.item:hover .breve { opacity: 1; }
+.perfil { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; white-space: nowrap; color: var(--slab-suave); font-size: 14px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #000; display: grid; place-items: center; font: italic 900 17px/1 'Archivo'; flex: none; }
+
+.rotulo, .campo-busca span, .campo-busca kbd, .perfil span { transition: opacity .25s; }
+.recolhida .rotulo, .recolhida .campo-busca span, .recolhida .campo-busca kbd, .recolhida .perfil span, .recolhida .breve { opacity: 0; pointer-events: none; }
+.recolhida .marca { font-size: 0; } .recolhida .marca b { display: inline; font-size: 30px; }
+.recolhida .topo-lateral { flex-direction: column; gap: 10px; padding: 0 0 8px; }
+.recolhida .area-nome { padding: 0 0 6px 21px; }
+.recolhida .area-ponto { width: 14px; }
+.recolhida .item, .recolhida .campo-busca { padding-left: 18px; }
+.recolhida .btn-recolher svg { transform: scaleX(-1); }
+
+/* Conteúdo */
+main { padding: 44px clamp(24px, 5vw, 72px) 80px; min-width: 0; }
+.data { font-weight: 600; font-size: 15px; color: var(--suave); display: flex; gap: 14px; align-items: center; }
+.data span { display: flex; align-items: center; gap: 6px; }
+h1 { margin: 10px 0 40px; font-size: clamp(64px, 10.5vw, 168px); line-height: .84; letter-spacing: -.02em; max-width: 11ch; animation: largada .9s var(--mola) both; }
+@keyframes largada { from { transform: translateX(-40px); opacity: 0; } }
+h2 { font-size: 24px; display: flex; align-items: baseline; gap: 12px; }
+h2 small { font: 500 14px/1 'Archivo'; text-transform: none; color: var(--suave); }
+
+.raia { position: relative; margin: 16px 0 56px; }
+.trilho { position: relative; height: 64px; background: var(--superficie); border-radius: 14px; overflow: hidden; }
+.passado { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-55deg, transparent 0 7px, color-mix(in srgb, var(--tinta) 7%, transparent) 7px 9px); }
+.bloco { position: absolute; top: 9px; bottom: 9px; border-radius: 8px; background: var(--cor); color: var(--sobre-cor); padding: 0 8px; display: flex; align-items: center;
+  font: italic 900 15px/1 'Archivo'; font-variation-settings: 'wdth' 62; overflow: hidden; transform-origin: left; animation: corre .8s var(--mola) both; }
+.bloco.feito { opacity: .35; }
+@keyframes corre { from { transform: scaleX(0); } }
+.agora { position: absolute; top: -8px; bottom: -26px; width: 3px; background: var(--tinta); border-radius: 2px; }
+.agora::after { content: 'Agora 14:20'; position: absolute; bottom: 0; left: 8px; font: italic 900 13px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; white-space: nowrap; }
+.marcas { display: flex; justify-content: space-between; margin-top: 8px; font: 600 12px/1 'Archivo'; color: var(--suave); }
+
+.corpo { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(250px, 1fr); gap: clamp(28px, 4vw, 56px); align-items: start; }
+.faixas { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.faixa { min-height: var(--altura); background: var(--cor); color: var(--sobre-cor); border-radius: 12px; display: grid; grid-template-columns: 104px 1fr auto;
+  align-items: start; gap: 16px; padding: 14px 20px; animation: abre .7s var(--mola) both; }
+@keyframes abre { from { clip-path: inset(0 100% 0 0 round 12px); } }
+.faixa .h { font-size: 40px; line-height: .85; }
+.faixa .t { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.faixa .d { font-size: 14px; opacity: .7; }
+.faixa .tipo { font-size: 13px; font-weight: 600; opacity: .7; }
+.livre { font-size: 13px; color: var(--suave); padding: 6px 20px; border: 1.5px dashed var(--linha); border-radius: 12px; }
+
+.placar { margin-top: 16px; display: flex; flex-direction: column; gap: 6px; }
+.placar > div { padding: 16px 18px 16px 26px; border-radius: 12px; background: var(--superficie); position: relative; overflow: hidden; }
+.placar > div::before { content: ''; position: absolute; left: 8px; top: 14px; bottom: 14px; width: 6px; background: var(--cor); transform: skewX(-12deg); }
+.placar dt { font-size: 13px; color: var(--suave); font-weight: 500; }
+.placar dd { font-size: 36px; line-height: 1.05; margin-top: 2px; }
+.placar dd small { font: 500 14px/1 'Archivo'; color: var(--suave); text-transform: none; margin-left: 6px; }
+
+.barra-inferior { display: none; }
+
+dialog { border: 0; padding: 0; background: var(--superficie); color: var(--tinta); border-radius: 18px; width: min(560px, 92vw); box-shadow: 0 30px 80px #0005; }
+dialog::backdrop { background: #0007; backdrop-filter: blur(4px); }
+dialog[open] { animation: sobe .35s var(--mola); }
+@keyframes sobe { from { transform: translateY(16px); opacity: 0; } }
+.busca input { width: 100%; padding: 22px 24px; border: 0; border-bottom: 1px solid var(--linha); background: none; color: inherit; font: italic 800 26px/1 'Archivo'; font-variation-settings: 'wdth' 70; outline: 0; }
+.busca ul { list-style: none; padding: 8px; max-height: 50vh; overflow: auto; }
+.busca li a { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; font-weight: 600; }
+.busca li a svg { width: 32px; height: 32px; padding: 7px; border-radius: 8px; background: var(--cor); color: var(--sobre-cor); }
+.busca li a small { margin-left: auto; color: var(--suave); font-weight: 500; }
+.busca li a:hover, .busca li a:focus { background: var(--fundo); outline: 0; }
+.busca .vazio { padding: 18px 14px; color: var(--suave); }
+.criar { padding: 24px; }
+.criar h2 { margin-bottom: 16px; font-size: 32px; }
+.criar .opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.criar .opcoes a { display: flex; flex-direction: column; gap: 24px; padding: 14px; border-radius: 12px; background: var(--cor); color: var(--sobre-cor); font-weight: 700; }
+
+@media (max-width: 700px) {
+  .app { display: block; }
+  .lateral { display: none; }
+  .tudo-aberto .lateral { display: flex; position: fixed; inset: 0; z-index: 30; height: auto; padding: 56px 18px 120px; animation: sobe .4s var(--mola); }
+  .tudo-aberto .btn-recolher { display: none; }
+  main { padding: 64px 18px 130px; }
+  h1 { font-size: 64px; margin-bottom: 28px; }
+  .trilho { height: 40px; }
+  .bloco { top: 7px; bottom: 7px; padding: 0; border-radius: 4px; font-size: 0; }
+  .marcas span:nth-child(even) { display: none; }
+  .corpo { grid-template-columns: 1fr; }
+  .faixa { grid-template-columns: 58px 1fr; gap: 12px; padding: 12px 14px; }
+  .faixa .h { font-size: 28px; }
+  .faixa .t { font-size: 16px; }
+  .faixa .tipo { display: none; }
+  .placar { display: grid; grid-template-columns: 1fr 1fr; }
+  .placar dd { font-size: 28px; }
+  .barra-inferior {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 40;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: #000; color: #fff; border-radius: 22px;
+  }
+  [data-tema="escuro"] .barra-inferior { background: #1c1c1f; }
+  .barra-inferior a, .barra-inferior button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: #9a9aa0; }
+  .barra-inferior .ativo, .tudo-aberto .barra-inferior [data-acao="tudo"] { color: #fff; }
+  .tudo-aberto .barra-inferior .ativo { color: #9a9aa0; }
+  .barra-inferior .mais { width: 52px; height: 52px; justify-self: center; border-radius: 14px; transform: skewX(-10deg); display: grid; place-items: center; color: #000;
+    background: conic-gradient(var(--hoje) 0 25%, var(--casa) 0 50%, var(--eu) 0 75%, var(--dinheiro) 0); }
+  .barra-inferior .mais svg { width: 30px; height: 30px; stroke-width: 3; padding: 4px; border-radius: 8px; background: #000; color: #fff; transform: skewX(10deg); }
+  .criar .opcoes { grid-template-columns: 1fr 1fr; }
+  dialog.criar { margin: auto 0 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; padding-bottom: 40px; }
+}
+</style>
+</head>
+<body data-direcao="D · Raia + Faixas">
+<div class="app">
+  <aside class="lateral">
+    <div class="topo-lateral">
+      <span class="marca">Nucleus<b>N</b></span>
+      <button class="btn-recolher" data-acao="recolher" aria-label="Recolher menu"><i data-lucide="panel-left-close"></i></button>
+    </div>
+    <button class="campo-busca" data-acao="busca"><i data-lucide="search"></i><span>Buscar</span><kbd>Ctrl K</kbd></button>
+    <nav data-nav></nav>
+    <div class="perfil"><span class="avatar">B</span><span>Brenno</span></div>
+  </aside>
+
+  <main>
+    <p class="data">Quinta-feira, 3 de dezembro <span><i data-lucide="sun"></i>27°</span></p>
+    <h1 class="titulo">Boa tarde, Brenno.</h1>
+
+    <h2 class="titulo">Seu dia <small>7 coisas, 3 já foram</small></h2>
+    <div class="raia">
+      <div class="trilho" id="trilho"><div class="passado" id="passado"></div></div>
+      <div class="agora" id="agora"></div>
+      <div class="marcas"><span>06h</span><span>09h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div>
+    </div>
+
+    <div class="corpo">
+      <section>
+        <h2 class="titulo">A seguir</h2>
+        <div class="faixas" id="faixas"></div>
+      </section>
+      <section>
+        <h2 class="titulo">Placar</h2>
+        <dl class="placar">
+          <div style="--cor: var(--dinheiro)"><dt>Posso gastar hoje</dt><dd class="titulo">R$ 86<small>de 120</small></dd></div>
+          <div style="--cor: var(--dinheiro)"><dt>Fatura do cartão</dt><dd class="titulo">R$ 1.240<small>dia 10</small></dd></div>
+          <div style="--cor: var(--casa)"><dt>Casa</dt><dd class="titulo">2<small>pendências</small></dd></div>
+          <div style="--cor: var(--mundo)"><dt>Amanhã</dt><dd class="titulo">Lucas<small>31 anos</small></dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <nav class="barra-inferior" aria-label="Navegação">
+    <a href="#" class="ativo" data-acao="inicio"><i data-lucide="house"></i>Início</a>
+    <a href="#" data-breve><i data-lucide="calendar"></i><span>Agenda</span></a>
+    <button class="mais" data-acao="criar" aria-label="Criar"><i data-lucide="plus"></i></button>
+    <a href="#" data-breve><i data-lucide="wallet"></i><span>Finanças</span></a>
+    <button data-acao="tudo"><i data-lucide="layout-grid"></i>Tudo</button>
+  </nav>
+</div>
+
+<dialog class="busca"><input placeholder="Buscar no Nucleus" aria-label="Buscar"><ul></ul></dialog>
+<dialog class="criar">
+  <h2 class="titulo">Criar</h2>
+  <div class="opcoes">
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="circle-check"></i><span>Tarefa</span></a>
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="calendar-plus"></i><span>Evento</span></a>
+    <a href="#" data-breve style="--cor: var(--dinheiro)"><i data-lucide="receipt"></i><span>Gasto</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="sticky-note"></i><span>Anotação</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="book-open"></i><span>Diário</span></a>
+    <a href="#" data-breve style="--cor: var(--casa)"><i data-lucide="shopping-basket"></i><span>Mercado</span></a>
+  </div>
+</dialog>
+
+<script>
+const pos = h => (h - 6) / 18 * 100;
+trilho.insertAdjacentHTML('beforeend', DIA.map((i, n) => `<div class="bloco${i.fim <= AGORA ? ' feito' : ''}" title="${i.titulo}"
+  style="--cor: var(--${i.area}); left: ${pos(i.inicio)}%; width: ${pos(i.fim) - pos(i.inicio)}%; animation-delay: ${n * 70}ms">${hora(i.inicio)}</div>`).join(''));
+passado.style.width = pos(AGORA) + '%';
+agora.style.left = pos(AGORA) + '%';
+
+const resto = DIA.filter(i => i.fim > AGORA);
+faixas.innerHTML = resto.map((i, n) => (n === 2 ? '<div class="livre">Livre das 17h às 19h30</div>' : '')
+  + `<div class="faixa" style="--cor: var(--${i.area}); --altura: ${Math.max(64, (i.fim - i.inicio) * 56)}px; animation-delay: ${n * 70}ms">
+  <span class="h titulo">${hora(i.inicio)}</span><div><div class="t">${i.titulo}</div><div class="d">${i.detalhe}</div></div><span class="tipo">${i.tipo}</span></div>`).join('');
+</script>
+</body>
+</html>

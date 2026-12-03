@@ -1,0 +1,65 @@
+# Nucleus: plano geral
+
+Sistema pessoal de controle da vida. Decisões fechadas no grilling de 02/12/2026.
+Recomeço do zero; projetos antigos servem só de aprendizado.
+Nas sessões de construção: ler este arquivo + o arquivo do módulo da fase.
+
+"Telas" e "Dados" nos arquivos de módulo são proposta derivada das decisões; ajustam-se nos protótipos.
+
+## Base
+- Usuário único (mora sozinho; trabalha). Nada de trabalho no sistema: só vida pessoal.
+- PC Windows e iPhone. Web app instalável (PWA), online.
+- Next.js + Supabase + Vercel, tudo no plano grátis. Custo zero.
+- Login com Google. Sem PIN ou trava extra.
+
+## Módulos
+| Área | Módulos | Arquivo |
+|---|---|---|
+| Hoje | Início, Agenda, Tarefas | [inicio](modulos/inicio.md), [agenda-tarefas](modulos/agenda-tarefas.md) |
+| Casa | Pendências, Cardápio e Receitas, Guarda-roupa, Documentos | [casa](modulos/casa.md), [receitas](modulos/receitas.md), [guarda-roupa](modulos/guarda-roupa.md), [documentos](modulos/documentos.md) |
+| Dinheiro | Finanças, Wishlist | [financas](modulos/financas.md), [wishlist](modulos/wishlist.md) |
+| Eu | Diário, Anotações, Treino | [diario-anotacoes](modulos/diario-anotacoes.md), [treino](modulos/treino.md) |
+| Cultura | Filmes e Séries, Música, Livros | [cultura](modulos/cultura.md) |
+| Mundo | Pessoas, Lugares | [pessoas](modulos/pessoas.md), [lugares](modulos/lugares.md) |
+
+Fora: Hábitos, Saúde, Caixa de entrada, Metas/Projetos, Estudos, Viagens, Produção musical.
+
+## Design
+- Identidade nova: base Apple (claro e escuro pelo sistema, respiro, movimento suave), títulos com atitude Adidas (grandes, condensados, alto contraste).
+- Base neutra; uma cor viva para cada uma das 6 áreas.
+- Uma metáfora visual por módulo, escolhida em protótipo. Mostrar, não só descrever.
+- PC: sidebar moderna e minimizável. iPhone: barra inferior (Início, Agenda, +, Finanças, Tudo). "+" é criação rápida.
+- Busca global.
+
+## Protótipos
+- Cada fase começa com protótipos navegáveis; o usuário escolhe; só então implementa.
+- Todos são vistos no PC, com botão para alternar para a visualização iPhone.
+
+## Conexões (lista fechada)
+1. Agenda mostra tarefas, casa, contas, documentos, refeições, treinos e aniversários.
+2. Receitas alimentam cardápio, lista de mercado e estoque.
+3. Wishlist liga ao simulador, à caixinha e ao Guarda-roupa.
+4. Pessoas liga a eventos, tarefas, a receber/pagar, indicações, lugares e diário.
+5. Diário reúne eventos, tarefas, look, refeições, treino, lugares, pessoas e mídia.
+6. Lugares liga a eventos, looks e "comer fora".
+7. Anotações citam qualquer item com @.
+
+Nenhum registro é duplicado entre módulos.
+
+## Regras gerais
+- IA só em ações disparadas pelo usuário, com revisão antes de salvar. Apenas Gemini grátis.
+- O Gemini grátis pode usar o conteúdo enviado. Pode receber: links/fotos de receita, fotos de roupa, indicações de mídia, descrição de gasto (sem valor, saldo ou nome). Nunca: diário, anotações, documentos, pessoas.
+- iPhone: Atalho do iOS no menu Compartilhar manda o link ao Nucleus, que pergunta o destino.
+- Notificações (cada tipo desligável): compromissos e tarefas com hora, contas e documentos, aniversários, resumo matinal e alertas de Finanças.
+- Offline: lista de mercado, treino (consulta), Diário, Anotações, consulta e captura rápida.
+- Imagens comprimidas; documentos e arquivos grandes no Google Drive.
+- Backup: exportar tudo por botão e cópia semanal automática no Drive.
+- Uma tarefa diária no servidor (preços, avisos) também evita a pausa do Supabase.
+
+## Riscos a validar
+- Supabase grátis: cerca de 500 MB de banco, 1 GB de arquivos, pausa após 1 semana parado.
+- Google Agenda: app OAuth em modo "teste" expira o acesso a cada 7 dias; publicar o app. Confirmar na documentação na fase 1.
+- Notificações no iPhone só com o web app instalado na tela de início.
+- Meu Pluggy: opcional, usuário desconfia da segurança. Finanças deve funcionar só com OFX/CSV e manual. Exportação da fatura de cartão em arquivo não confirmada nos 3 bancos.
+- Instagram: extração automática provavelmente bloqueada; não confirmado. Há plano B.
+- Stremio: integração não verificada.

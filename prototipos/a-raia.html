@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · A · Raia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="comum.js"></script>
+<style>
+/* Direção A: Raia. Pista de atletismo: o dia corre da esquerda para a direita. */
+:root {
+  --hoje: #2a4bff; --casa: #ff6a00; --dinheiro: #00a85a; --eu: #ff1f57; --cultura: #7b2cff; --mundo: #00a3c4;
+  --fundo: #f4f4f5; --superficie: #ffffff; --tinta: #000; --suave: #6b6b70; --linha: #dcdcdf;
+  --slab: #000; --slab-tinta: #fff; --slab-suave: #8d8d93;
+  --mola: cubic-bezier(.2, .9, .25, 1);
+  font-family: 'Archivo', system-ui, sans-serif; font-variation-settings: 'wdth' 100;
+}
+[data-tema="escuro"] {
+  --hoje: #5c78ff; --casa: #ff8226; --dinheiro: #1fd47c; --eu: #ff4774; --cultura: #9d63ff; --mundo: #19c6e6;
+  --fundo: #000; --superficie: #121214; --tinta: #fff; --suave: #8e8e94; --linha: #26262a;
+  --slab: #121214; --slab-tinta: #fff; --slab-suave: #77777d;
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fundo); color: var(--tinta); -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+svg { width: 20px; height: 20px; stroke-width: 2.25; flex: none; }
+:focus-visible { outline: 3px solid var(--hoje); outline-offset: 2px; }
+
+.app { display: grid; grid-template-columns: 264px 1fr; min-height: 100vh; transition: grid-template-columns .45s var(--mola); }
+.recolhida .app { grid-template-columns: 84px 1fr; }
+
+/* Sidebar: bloco preto, sólido, como a raia interna */
+.lateral {
+  position: sticky; top: 0; height: 100vh; overflow: hidden auto; scrollbar-width: none;
+  background: var(--slab); color: var(--slab-tinta); padding: 22px 14px; display: flex; flex-direction: column; gap: 18px;
+}
+.topo-lateral { display: flex; align-items: center; justify-content: space-between; padding: 0 8px; min-height: 36px; }
+.marca { font: italic 900 30px/1 'Archivo'; font-variation-settings: 'wdth' 62; letter-spacing: -.01em; text-transform: uppercase; white-space: nowrap; }
+.marca b { display: none; }
+.btn-recolher { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; color: var(--slab-suave); }
+.btn-recolher:hover { background: #ffffff1a; color: var(--slab-tinta); }
+.campo-busca {
+  display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 10px; background: #ffffff14;
+  color: var(--slab-suave); white-space: nowrap; width: 100%; text-align: left;
+}
+.campo-busca kbd { margin-left: auto; font: 600 11px/1 'Archivo'; padding: 4px 6px; border-radius: 5px; background: #ffffff1a; }
+.campo-busca:hover { background: #ffffff22; color: var(--slab-tinta); }
+nav { display: flex; flex-direction: column; gap: 16px; }
+.area-nome { display: flex; align-items: center; gap: 8px; padding: 0 12px 6px; font: italic 800 13px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .04em; color: var(--slab-suave); white-space: nowrap; }
+.area-ponto { width: 14px; height: 4px; background: var(--cor); transform: skewX(-20deg); flex: none; }
+.area ul { list-style: none; padding: 0; }
+.item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 10px; font-weight: 500; font-size: 15px; white-space: nowrap; color: #d6d6da; }
+.item:hover { background: #ffffff12; color: #fff; }
+.item.ativo { background: var(--slab-tinta); color: var(--slab); font-weight: 700; }
+[data-tema="escuro"] .item.ativo { background: var(--cor); color: #fff; }
+.breve { margin-left: auto; font-size: 10px; color: var(--slab-suave); opacity: 0; transition: opacity .2s; }
+.item:hover .breve { opacity: 1; }
+.perfil { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 8px; white-space: nowrap; color: var(--slab-suave); font-size: 14px; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--hoje); color: #fff; display: grid; place-items: center; font: italic 900 17px/1 'Archivo'; flex: none; }
+
+.rotulo, .campo-busca span, .campo-busca kbd, .perfil span { transition: opacity .25s; }
+.recolhida .rotulo, .recolhida .campo-busca span, .recolhida .campo-busca kbd, .recolhida .perfil span, .recolhida .breve { opacity: 0; pointer-events: none; }
+.recolhida .marca { font-size: 0; } .recolhida .marca b { display: inline; font-size: 30px; }
+.recolhida .topo-lateral { flex-direction: column; gap: 10px; padding: 0 0 8px; }
+.recolhida .area-nome { padding: 0 0 6px 21px; }
+.recolhida .area-ponto { width: 14px; }
+.recolhida .item, .recolhida .campo-busca { padding-left: 18px; }
+.recolhida .btn-recolher svg { transform: scaleX(-1); }
+
+/* Conteúdo */
+main { padding: 44px clamp(24px, 5vw, 72px) 80px; min-width: 0; }
+.data { font-weight: 600; font-size: 15px; color: var(--suave); display: flex; gap: 14px; align-items: center; }
+.data .clima { display: flex; align-items: center; gap: 6px; }
+h1 {
+  margin: 10px 0 40px; font: italic 900 clamp(64px, 10.5vw, 168px)/.84 'Archivo'; font-variation-settings: 'wdth' 62;
+  text-transform: uppercase; letter-spacing: -.02em; max-width: 11ch;
+}
+h1 { animation: largada .9s var(--mola) both; }
+@keyframes largada { from { transform: translateX(-40px); opacity: 0; } }
+
+h2 { font: italic 900 22px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; display: flex; align-items: baseline; gap: 12px; }
+h2 small { font: 500 14px/1 'Archivo'; font-variation-settings: 'wdth' 100; text-transform: none; color: var(--suave); }
+
+/* A raia: 06h a 24h */
+.raia { position: relative; margin: 18px 0 56px; }
+.trilho { position: relative; height: 76px; background: var(--superficie); border-radius: 14px; overflow: hidden; }
+.passado { position: absolute; inset: 0 auto 0 0; background: repeating-linear-gradient(-55deg, transparent 0 7px, color-mix(in srgb, var(--tinta) 6%, transparent) 7px 9px); border-right: 0; }
+.bloco {
+  position: absolute; top: 10px; bottom: 10px; border-radius: 8px; background: var(--cor); color: #fff; padding: 8px 10px;
+  font: 700 12px/1.1 'Archivo'; overflow: hidden; transform-origin: left; animation: corre .8s var(--mola) both;
+  display: flex; flex-direction: column; justify-content: space-between; min-width: 10px;
+}
+.bloco.feito { opacity: .45; }
+.bloco span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bloco b { font: italic 900 15px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+@keyframes corre { from { transform: scaleX(0); } }
+.agora { position: absolute; top: -8px; bottom: -26px; width: 3px; background: var(--tinta); border-radius: 2px; }
+.agora::after { content: 'Agora 14:20'; position: absolute; bottom: 0; left: 8px; font: italic 900 13px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; white-space: nowrap; }
+.marcas { display: flex; justify-content: space-between; margin-top: 8px; font: 600 12px/1 'Archivo'; color: var(--suave); }
+
+.grade { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(260px, 1fr); gap: clamp(32px, 5vw, 72px); align-items: start; }
+.seguir { list-style: none; padding: 0; margin-top: 18px; }
+.seguir li { display: grid; grid-template-columns: 92px 6px 1fr auto; gap: 16px; align-items: center; padding: 16px 0; border-top: 1px solid var(--linha); }
+.seguir .h { font: italic 900 34px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.seguir .barra { height: 38px; background: var(--cor); transform: skewX(-12deg); }
+.seguir .t { font-weight: 650; font-size: 18px; }
+.seguir .d { color: var(--suave); font-size: 14px; margin-top: 3px; }
+.seguir .tipo { font: 600 12px/1 'Archivo'; color: var(--cor); }
+.seguir li.proximo .h { color: var(--hoje); }
+.seguir li.feito { opacity: .4; }
+.seguir li.feito .t { text-decoration: line-through; }
+
+.placar { margin-top: 18px; display: flex; flex-direction: column; }
+.placar > div { padding: 18px 0; border-top: 1px solid var(--linha); display: grid; grid-template-columns: 6px 1fr; gap: 0 14px; }
+.placar .barra { grid-row: span 2; background: var(--cor); transform: skewX(-12deg); }
+.placar dt { font-size: 13px; color: var(--suave); font-weight: 500; }
+.placar dd { font: italic 900 38px/1.05 'Archivo'; font-variation-settings: 'wdth' 62; margin-top: 4px; }
+.placar dd small { font: 500 14px/1 'Archivo'; color: var(--suave); font-style: normal; margin-left: 6px; font-variation-settings: 'wdth' 100; }
+
+/* Barra inferior: só no iPhone */
+.barra-inferior { display: none; }
+
+/* Diálogos */
+dialog { border: 0; padding: 0; background: var(--superficie); color: var(--tinta); border-radius: 18px; width: min(560px, 92vw); box-shadow: 0 30px 80px #0005; }
+dialog::backdrop { background: #0007; backdrop-filter: blur(4px); }
+dialog[open] { animation: sobe .35s var(--mola); }
+@keyframes sobe { from { transform: translateY(16px); opacity: 0; } }
+.busca input { width: 100%; padding: 22px 24px; border: 0; border-bottom: 1px solid var(--linha); background: none; color: inherit; font: italic 800 26px/1 'Archivo'; font-variation-settings: 'wdth' 70; outline: 0; }
+.busca ul { list-style: none; padding: 8px; max-height: 50vh; overflow: auto; }
+.busca li a { display: flex; align-items: center; gap: 12px; padding: 11px 14px; border-radius: 10px; font-weight: 600; }
+.busca li a svg { color: var(--cor); }
+.busca li a small { margin-left: auto; color: var(--suave); font-weight: 500; }
+.busca li a:hover, .busca li a:focus { background: var(--fundo); outline: 0; }
+.busca .vazio { padding: 18px 14px; color: var(--suave); }
+.criar { padding: 24px; }
+.criar h2 { margin-bottom: 18px; font-size: 30px; }
+.criar .opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.criar .opcoes a { display: flex; flex-direction: column; gap: 22px; padding: 14px; border-radius: 12px; background: var(--cor); color: #fff; font-weight: 700; }
+
+@media (max-width: 700px) {
+  .app { display: block; }
+  .lateral { display: none; }
+  .tudo-aberto .lateral {
+    display: flex; position: fixed; inset: 0; z-index: 30; height: auto; padding: 56px 20px 110px; animation: sobe .4s var(--mola);
+  }
+  .tudo-aberto .btn-recolher { display: none; }
+  main { padding: 64px 20px 120px; }
+  h1 { font-size: 64px; margin-bottom: 28px; }
+  .bloco span, .bloco b { display: none; }
+  .trilho { height: 44px; }
+  .bloco { top: 7px; bottom: 7px; padding: 0; border-radius: 4px; }
+  .marcas span:nth-child(even) { display: none; }
+  .grade { grid-template-columns: 1fr; }
+  .seguir li { grid-template-columns: 62px 5px 1fr; gap: 12px; }
+  .seguir .h { font-size: 26px; }
+  .seguir .tipo { display: none; }
+  .placar { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  .placar dd { font-size: 30px; }
+  .barra-inferior {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 40;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: #000; color: #fff; border-radius: 22px;
+  }
+  [data-tema="escuro"] .barra-inferior { background: #1c1c1f; }
+  .barra-inferior a, .barra-inferior button { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: #9a9aa0; }
+  .barra-inferior .ativo { color: #fff; }
+  .barra-inferior .mais { width: 52px; height: 52px; justify-self: center; background: var(--hoje); color: #fff; border-radius: 14px; transform: skewX(-10deg); display: grid; place-items: center; }
+  .barra-inferior .mais svg { width: 26px; height: 26px; stroke-width: 3; }
+  .criar .opcoes { grid-template-columns: 1fr 1fr; }
+  dialog.criar { margin: auto auto 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; padding-bottom: 40px; }
+}
+</style>
+</head>
+<body data-direcao="A · Raia">
+<div class="app">
+  <aside class="lateral">
+    <div class="topo-lateral">
+      <span class="marca">Nucleus<b>N</b></span>
+      <button class="btn-recolher" data-acao="recolher" aria-label="Recolher menu"><i data-lucide="panel-left-close"></i></button>
+    </div>
+    <button class="campo-busca" data-acao="busca"><i data-lucide="search"></i><span>Buscar</span><kbd>Ctrl K</kbd></button>
+    <nav data-nav></nav>
+    <div class="perfil"><span class="avatar">B</span><span>Brenno</span></div>
+  </aside>
+
+  <main>
+    <p class="data">Quinta-feira, 3 de dezembro <span class="clima"><i data-lucide="sun"></i>27°</span></p>
+    <h1>Boa tarde, Brenno.</h1>
+
+    <h2>Seu dia <small>7 coisas, 3 já foram</small></h2>
+    <div class="raia">
+      <div class="trilho" id="trilho"><div class="passado" id="passado"></div></div>
+      <div class="agora" id="agora"></div>
+      <div class="marcas"><span>06h</span><span>09h</span><span>12h</span><span>15h</span><span>18h</span><span>21h</span><span>24h</span></div>
+    </div>
+
+    <div class="grade">
+      <section>
+        <h2>A seguir</h2>
+        <ul class="seguir" id="seguir"></ul>
+      </section>
+      <section>
+        <h2>Placar</h2>
+        <dl class="placar">
+          <div style="--cor: var(--dinheiro)"><span class="barra"></span><dt>Posso gastar hoje</dt><dd>R$ 86<small>de 120</small></dd></div>
+          <div style="--cor: var(--dinheiro)"><span class="barra"></span><dt>Fatura do cartão</dt><dd>R$ 1.240<small>vence dia 10</small></dd></div>
+          <div style="--cor: var(--casa)"><span class="barra"></span><dt>Casa</dt><dd>2<small>pendências hoje</small></dd></div>
+          <div style="--cor: var(--mundo)"><span class="barra"></span><dt>Amanhã</dt><dd>Lucas<small>faz 31 anos</small></dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+
+  <nav class="barra-inferior" aria-label="Navegação">
+    <a href="#" class="ativo" data-acao="inicio"><i data-lucide="house"></i>Início</a>
+    <a href="#" data-breve><i data-lucide="calendar"></i><span>Agenda</span></a>
+    <button class="mais" data-acao="criar" aria-label="Criar"><i data-lucide="plus"></i></button>
+    <a href="#" data-breve><i data-lucide="wallet"></i><span>Finanças</span></a>
+    <button data-acao="tudo"><i data-lucide="layout-grid"></i>Tudo</button>
+  </nav>
+</div>
+
+<dialog class="busca"><input placeholder="Buscar no Nucleus" aria-label="Buscar"><ul></ul></dialog>
+<dialog class="criar">
+  <h2>Criar</h2>
+  <div class="opcoes">
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="circle-check"></i><span>Tarefa</span></a>
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="calendar-plus"></i><span>Evento</span></a>
+    <a href="#" data-breve style="--cor: var(--dinheiro)"><i data-lucide="receipt"></i><span>Gasto</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="sticky-note"></i><span>Anotação</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="book-open"></i><span>Diário</span></a>
+    <a href="#" data-breve style="--cor: var(--casa)"><i data-lucide="shopping-basket"></i><span>Mercado</span></a>
+  </div>
+</dialog>
+
+<script>
+const pos = h => ((h - 6) / 18 * 100) + '%';
+trilho.insertAdjacentHTML('beforeend', DIA.map((i, n) => `
+  <div class="bloco${i.fim <= AGORA ? ' feito' : ''}" style="--cor: var(--${i.area}); left: ${pos(i.inicio)}; width: ${(i.fim - i.inicio) / 18 * 100}%; animation-delay: ${n * 70}ms">
+    <b>${hora(i.inicio)}</b><span>${i.titulo}</span></div>`).join(''));
+passado.style.width = pos(AGORA);
+agora.style.left = pos(AGORA);
+seguir.innerHTML = DIA.map((i, n) => {
+  const proximo = i.inicio > AGORA && !(DIA[n - 1]?.inicio > AGORA);
+  return `<li class="${i.fim <= AGORA ? 'feito' : ''}${proximo ? ' proximo' : ''}" style="--cor: var(--${i.area})">
+    <span class="h">${hora(i.inicio)}</span><span class="barra"></span>
+    <div><div class="t">${i.titulo}</div><div class="d">${i.detalhe}</div></div><span class="tipo">${i.tipo}</span></li>`;
+}).join('');
+</script>
+</body>

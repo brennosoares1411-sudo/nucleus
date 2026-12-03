@@ -1,0 +1,67 @@
+# Roadmap
+
+Cada fase: protótipos > escolha > implementação > teste > algo usável.
+
+## Fase 0: Base e design
+Identidade, sidebar, barra do iPhone, login, banco, PWA, Início simples, backup.
+
+Pendências do usuário:
+- [ ] Ter/criar contas Supabase, Vercel e Google Cloud (login Google).
+- [ ] Autorizar o Google Drive (backup semanal).
+
+## Fase 1: Agenda e Tarefas
+Google Agenda em dois sentidos, notificações, Atalho do iOS.
+
+Pendências:
+- [ ] Autorizar o Google Agenda (conta pessoal).
+- [ ] Instalar o web app no iPhone e criar o Atalho de compartilhar (passo a passo na hora).
+- [ ] Técnica: conferir expiração de acesso do app OAuth em modo teste.
+
+## Fase 2: Finanças
+Levas: (a) contas, importação, transações, categorias, cartão; (b) orçamento, fixas, fluxo, metas, pessoas; (c) relatórios, alertas, simulador.
+
+Pendências:
+- [ ] Exportar de Nubank, Bradesco e Santander um extrato e uma fatura de exemplo (OFX/CSV/PDF), para ver o que cada um entrega.
+- [ ] Decidir sobre o Meu Pluggy (padrão: não usar).
+- [ ] Informar datas e limite dos cartões (Santander só se voltar a usar).
+- [ ] Aprovar as categorias iniciais no protótipo.
+
+## Fase 3: Casa, Receitas e estoque
+Planta, rotinas, mercado, receitas, cardápio.
+
+Pendências:
+- [ ] Desenhar a planta da casa no editor.
+- [ ] Cadastrar as rotinas (inclusive lavar roupa).
+- [ ] Criar chave gratuita do Gemini.
+- [ ] Separar 2 ou 3 links de Instagram, YouTube e site para testar a importação.
+
+## Fase 4: Guarda-roupa
+Pendências:
+- [ ] Escolher entre os protótipos A (2D) e B (3D).
+- [ ] Descrever ou fotografar o armário real.
+- [ ] Fotografar algumas peças para teste.
+
+## Fase 5: Diário e Anotações
+Pendências:
+- [ ] Escolher entre caderno e polaroids.
+
+## Fase 6: Pessoas, Lugares e Wishlist
+Wishlist liga ao simulador da fase 2.
+
+Pendências:
+- [ ] Pedir os arquivos de dados do Instagram e do Facebook (demoram a chegar) e exportar contatos do iPhone/Google.
+- [ ] Exportar lugares salvos do Google Maps.
+- [ ] Escolher visual de Pessoas (3 protótipos) e de Wishlist (3 protótipos).
+
+## Fase 7: Cultura, Treino e Documentos
+Pendências:
+- [ ] Exportar o histórico do Letterboxd.
+- [ ] Conectar o Spotify.
+- [ ] Colocar a chave do Hevy na configuração secreta do servidor (não colar em chat).
+- [ ] Escolher a pasta do Drive para os documentos.
+- [ ] Técnica: verificar se há integração possível com o Stremio.
+
+## Fase 8: Início completo e acabamento
+Sem pendências.
+
+O Início ganha cartões a cada fase. Ligações com módulos ainda não construídos entram quando o segundo módulo chegar.

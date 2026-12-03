@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · B · Ar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Mona+Sans:wdth,wght@75..125,200..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="comum.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="comum.js"></script>
+<style>
+/* Direção B: Ar. Respiro e vidro; o dia é um relógio de 24 horas. */
+:root {
+  --hoje: #007aff; --casa: #ff9500; --dinheiro: #28b463; --eu: #ff2d55; --cultura: #af52de; --mundo: #30b0c7;
+  --fundo: #f2f2f7; --superficie: #fff; --vidro: rgba(255, 255, 255, .7); --tinta: #1d1d1f; --suave: #86868b; --linha: rgba(60, 60, 67, .12);
+  --mola: cubic-bezier(.32, .72, 0, 1);
+  font-family: 'Mona Sans', system-ui, sans-serif; font-variation-settings: 'wdth' 100;
+}
+[data-tema="escuro"] {
+  --hoje: #0a84ff; --casa: #ff9f0a; --dinheiro: #30d158; --eu: #ff375f; --cultura: #bf5af2; --mundo: #40c8e0;
+  --fundo: #000; --superficie: #1c1c1e; --vidro: rgba(36, 36, 38, .72); --tinta: #f5f5f7; --suave: #8d8d93; --linha: rgba(84, 84, 88, .45);
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--fundo); color: var(--tinta); -webkit-font-smoothing: antialiased; font-size: 15px; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+svg { width: 19px; height: 19px; stroke-width: 1.9; flex: none; }
+:focus-visible { outline: 3px solid color-mix(in srgb, var(--hoje) 60%, transparent); outline-offset: 2px; border-radius: 10px; }
+
+/* Sidebar: painel de vidro flutuando sobre o conteúdo */
+.lateral {
+  position: fixed; top: 14px; bottom: 14px; left: 14px; z-index: 20; width: 252px; overflow: hidden auto; scrollbar-width: none;
+  background: var(--vidro); backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  border: 1px solid var(--linha); border-radius: 26px; padding: 16px 10px; display: flex; flex-direction: column; gap: 14px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, .06); transition: width .5s var(--mola);
+}
+.recolhida .lateral { width: 64px; }
+.topo-lateral { display: flex; align-items: center; gap: 10px; padding: 2px 4px; }
+.logo { width: 36px; height: 36px; border-radius: 11px; flex: none; display: grid; place-items: center; background: var(--tinta); color: var(--fundo);
+  font: 850 19px/1 'Mona Sans'; font-variation-settings: 'wdth' 75; }
+.marca { font: 800 19px/1 'Mona Sans'; font-variation-settings: 'wdth' 80; letter-spacing: -.02em; white-space: nowrap; }
+.btn-recolher { margin-left: auto; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--suave); flex: none; }
+.btn-recolher:hover { background: var(--linha); color: var(--tinta); }
+.campo-busca { display: flex; align-items: center; gap: 10px; padding: 9px 11px; border-radius: 12px; background: var(--linha); color: var(--suave); white-space: nowrap; text-align: left; }
+.campo-busca kbd { margin-left: auto; font: 500 11px/1 'Mona Sans'; opacity: .8; }
+nav { display: flex; flex-direction: column; gap: 12px; }
+.area-nome { padding: 0 12px 4px; font: 600 12px/1.4 'Mona Sans'; color: var(--suave); white-space: nowrap; display: flex; }
+.area-ponto { display: none; }
+.area ul { list-style: none; padding: 0; }
+.item { display: flex; align-items: center; gap: 11px; padding: 8px 11px; border-radius: 12px; font-weight: 500; white-space: nowrap; transition: background .2s; }
+.item svg { color: var(--cor); }
+.item:hover { background: var(--linha); }
+.item.ativo { background: var(--cor); color: #fff; font-weight: 600; }
+.item.ativo svg { color: #fff; }
+.breve { margin-left: auto; font-size: 11px; color: var(--suave); opacity: 0; transition: opacity .2s; }
+.item:hover .breve { opacity: 1; }
+.perfil { margin-top: auto; display: flex; align-items: center; gap: 10px; padding: 6px; white-space: nowrap; font-weight: 500; }
+.avatar { width: 32px; height: 32px; border-radius: 50%; flex: none; display: grid; place-items: center; color: #fff; font-weight: 700;
+  background: conic-gradient(var(--hoje), var(--cultura), var(--eu), var(--casa), var(--dinheiro), var(--mundo), var(--hoje)); }
+
+.rotulo, .marca, .campo-busca span, .campo-busca kbd, .perfil > span:last-child { transition: opacity .3s; }
+.recolhida :is(.rotulo, .marca, .campo-busca span, .campo-busca kbd, .perfil > span:last-child, .breve) { opacity: 0; pointer-events: none; }
+.recolhida .area-nome { height: 1px; padding: 0; margin: 0 12px 6px; background: var(--linha); overflow: hidden; }
+.recolhida .topo-lateral { flex-direction: column; }
+.recolhida .btn-recolher { margin: 0; }
+.recolhida .btn-recolher svg { transform: scaleX(-1); }
+
+/* Conteúdo */
+main { padding: 56px clamp(28px, 5vw, 80px) 80px calc(266px + clamp(28px, 5vw, 80px)); transition: padding .5s var(--mola); max-width: 1500px; }
+.recolhida main { padding-left: calc(78px + clamp(28px, 5vw, 80px)); }
+.saudacao { font-size: 17px; color: var(--suave); font-weight: 500; }
+h1 { margin: 4px 0 44px; font: 850 clamp(52px, 7.4vw, 116px)/.92 'Mona Sans'; font-variation-settings: 'wdth' 75; letter-spacing: -.035em; }
+h2 { font: 750 22px/1 'Mona Sans'; font-variation-settings: 'wdth' 85; letter-spacing: -.01em; margin-bottom: 12px; }
+
+.dia { display: grid; grid-template-columns: minmax(300px, 420px) minmax(0, 1fr); gap: clamp(32px, 5vw, 80px); align-items: start; }
+.relogio { position: relative; aspect-ratio: 1; }
+.relogio svg { width: 100%; height: 100%; overflow: visible; }
+.relogio .arco { fill: none; stroke: var(--cor); stroke-width: 26; stroke-linecap: round; transition: stroke-width .3s var(--mola); stroke-dasharray: var(--len) 2000; animation: desenha 1.2s var(--mola) both; }
+.relogio .arco.feito { opacity: .3; }
+@keyframes desenha { from { stroke-dasharray: 0 2000; } }
+.relogio .base { fill: none; stroke: var(--linha); stroke-width: 26; }
+.relogio .noite { fill: none; stroke: color-mix(in srgb, var(--tinta) 16%, transparent); stroke-width: 26; }
+.relogio text { fill: var(--suave); font: 600 11px 'Mona Sans'; text-anchor: middle; dominant-baseline: middle; }
+.centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; gap: 4px; }
+.centro .h { font: 800 64px/1 'Mona Sans'; font-variation-settings: 'wdth' 75; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+.centro .prox { color: var(--suave); font-size: 14px; max-width: 18ch; margin: 0 auto; }
+.centro .prox b { color: var(--tinta); font-weight: 600; display: block; }
+.sol { fill: #ffcc00; stroke: var(--fundo); stroke-width: 4; }
+
+.grupo { background: var(--superficie); border-radius: 18px; list-style: none; padding: 0; overflow: hidden; }
+.grupo li { display: flex; align-items: center; gap: 13px; padding: 12px 16px; position: relative; }
+.grupo li + li::before { content: ''; position: absolute; top: 0; right: 0; left: 62px; border-top: 1px solid var(--linha); }
+.icone { width: 32px; height: 32px; border-radius: 9px; background: var(--cor); color: #fff; display: grid; place-items: center; flex: none; }
+.icone svg { width: 17px; height: 17px; stroke-width: 2.2; }
+.grupo .t { font-weight: 550; }
+.grupo .d { font-size: 13px; color: var(--suave); }
+.grupo .hr { margin-left: auto; color: var(--suave); font-variant-numeric: tabular-nums; font-weight: 500; }
+.grupo li.proximo { background: color-mix(in srgb, var(--cor) 9%, transparent); }
+.grupo li.proximo .hr { color: var(--cor); font-weight: 650; }
+.grupo li.feitos { color: var(--suave); }
+.grupo li.feitos .icone { background: var(--linha); color: var(--suave); }
+
+.resumo { margin-top: 44px; }
+.resumo .grupo { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
+.resumo .grupo li { flex-direction: column; align-items: flex-start; gap: 2px; padding: 18px 20px; }
+.resumo .grupo li::before { display: none; }
+.resumo .grupo li + li { border-left: 1px solid var(--linha); }
+.resumo .grupo .d { display: flex; align-items: center; gap: 6px; }
+.resumo .grupo .d i, .resumo .grupo .d svg { color: var(--cor); width: 15px; height: 15px; }
+.resumo .v { font: 800 30px/1.15 'Mona Sans'; font-variation-settings: 'wdth' 75; letter-spacing: -.02em; }
+
+.barra-inferior { display: none; }
+
+dialog { border: 0; padding: 0; color: var(--tinta); background: var(--superficie); backdrop-filter: blur(40px) saturate(1.8); -webkit-backdrop-filter: blur(40px) saturate(1.8);
+  border-radius: 22px; width: min(580px, 92vw); margin-top: 14vh; box-shadow: 0 30px 80px rgba(0, 0, 0, .25); border: 1px solid var(--linha); }
+dialog::backdrop { background: rgba(0, 0, 0, .18); }
+dialog[open] { animation: surge .45s var(--mola); }
+@keyframes surge { from { transform: scale(.96); opacity: 0; } }
+.busca input { width: 100%; padding: 20px 22px; border: 0; border-bottom: 1px solid var(--linha); background: none; color: inherit; font: 500 20px/1 'Mona Sans'; outline: 0; }
+.busca ul { list-style: none; padding: 8px; max-height: 50vh; overflow: auto; }
+.busca li a { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 11px; font-weight: 500; }
+.busca li a svg { color: var(--cor); }
+.busca li a small { margin-left: auto; color: var(--suave); }
+.busca li a:hover, .busca li a:focus { background: var(--linha); outline: 0; }
+.busca .vazio { padding: 16px 12px; color: var(--suave); }
+.criar { padding: 22px; }
+.criar .opcoes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.criar .opcoes a { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: 16px; background: var(--superficie); font-weight: 550; font-size: 14px; }
+.criar .opcoes a i, .criar .opcoes a svg { width: 44px; height: 44px; padding: 11px; border-radius: 50%; background: var(--cor); color: #fff; }
+
+@media (max-width: 700px) {
+  .lateral { display: none; }
+  .tudo-aberto .lateral { display: flex; inset: 0; width: auto; border-radius: 0; border: 0; padding: 60px 16px 120px; animation: surge .45s var(--mola); }
+  .tudo-aberto .btn-recolher { display: none; }
+  main, .recolhida main { padding: 62px 18px 130px; }
+  h1 { font-size: 50px; margin-bottom: 26px; }
+  .dia { grid-template-columns: 1fr; gap: 28px; }
+  .relogio { width: 300px; margin: 0 auto; }
+  .centro .h { font-size: 48px; }
+  .resumo .grupo { grid-template-columns: 1fr 1fr; }
+  .resumo .grupo li + li { border-left: 0; }
+  .resumo .grupo li:nth-child(even) { border-left: 1px solid var(--linha); }
+  .resumo .grupo li:nth-child(n+3) { border-top: 1px solid var(--linha); }
+  .resumo .grupo li { padding: 14px 16px; }
+  .resumo .v { font-size: 24px; }
+  .barra-inferior {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    padding: 8px 8px calc(22px + env(safe-area-inset-bottom)); background: var(--vidro); border-top: 1px solid var(--linha);
+    backdrop-filter: blur(30px) saturate(1.8); -webkit-backdrop-filter: blur(30px) saturate(1.8);
+  }
+  .barra-inferior a, .barra-inferior button { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 10px; font-weight: 550; color: var(--suave); }
+  .barra-inferior .ativo { color: var(--hoje); }
+  .barra-inferior svg { width: 24px; height: 24px; }
+  .barra-inferior .mais { width: 50px; height: 50px; justify-self: center; border-radius: 50%; background: var(--tinta); color: var(--fundo); display: grid; place-items: center; }
+  dialog.criar { margin: auto 8px 8px; width: auto; max-width: none; }
+}
+</style>
+</head>
+<body data-direcao="B · Ar">
+<aside class="lateral">
+  <div class="topo-lateral">
+    <span class="logo">N</span><span class="marca">Nucleus</span>
+    <button class="btn-recolher" data-acao="recolher" aria-label="Recolher menu"><i data-lucide="panel-left"></i></button>
+  </div>
+  <button class="campo-busca" data-acao="busca"><i data-lucide="search"></i><span>Buscar</span><kbd>Ctrl K</kbd></button>
+  <nav data-nav></nav>
+  <div class="perfil"><span class="avatar">B</span><span>Brenno</span></div>
+</aside>
+
+<main>
+  <p class="saudacao">Boa tarde, Brenno</p>
+  <h1>Quinta, 3 de dezembro</h1>
+
+  <div class="dia">
+    <div class="relogio">
+      <svg viewBox="-200 -200 400 400" id="relogio" aria-label="Relógio do dia"></svg>
+      <div class="centro"><span class="h">14:20</span><span class="prox"><b>Trocar o filtro da água</b>em 40 minutos</span></div>
+    </div>
+    <section>
+      <h2>Hoje</h2>
+      <ul class="grupo" id="lista"></ul>
+    </section>
+  </div>
+
+  <section class="resumo">
+    <h2>Resumo</h2>
+    <ul class="grupo">
+      <li style="--cor: var(--dinheiro)"><span class="d"><i data-lucide="wallet"></i>Posso gastar hoje</span><span class="v">R$ 86</span></li>
+      <li style="--cor: var(--dinheiro)"><span class="d"><i data-lucide="credit-card"></i>Fatura, vence dia 10</span><span class="v">R$ 1.240</span></li>
+      <li style="--cor: var(--casa)"><span class="d"><i data-lucide="wrench"></i>Casa</span><span class="v">2 pendências</span></li>
+      <li style="--cor: var(--mundo)"><span class="d"><i data-lucide="cake"></i>Amanhã</span><span class="v">Lucas, 31</span></li>
+    </ul>
+  </section>
+</main>
+
+<nav class="barra-inferior" aria-label="Navegação">
+  <a href="#" class="ativo" data-acao="inicio"><i data-lucide="house"></i>Início</a>
+  <a href="#" data-breve><i data-lucide="calendar"></i><span>Agenda</span></a>
+  <button class="mais" data-acao="criar" aria-label="Criar"><i data-lucide="plus"></i></button>
+  <a href="#" data-breve><i data-lucide="wallet"></i><span>Finanças</span></a>
+  <button data-acao="tudo"><i data-lucide="layout-grid"></i>Tudo</button>
+</nav>
+
+<dialog class="busca"><input placeholder="Buscar no Nucleus" aria-label="Buscar"><ul></ul></dialog>
+<dialog class="criar">
+  <div class="opcoes">
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="circle-check"></i><span>Tarefa</span></a>
+    <a href="#" data-breve style="--cor: var(--hoje)"><i data-lucide="calendar-plus"></i><span>Evento</span></a>
+    <a href="#" data-breve style="--cor: var(--dinheiro)"><i data-lucide="receipt"></i><span>Gasto</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="sticky-note"></i><span>Anotação</span></a>
+    <a href="#" data-breve style="--cor: var(--eu)"><i data-lucide="book-open"></i><span>Diário</span></a>
+    <a href="#" data-breve style="--cor: var(--casa)"><i data-lucide="shopping-basket"></i><span>Mercado</span></a>
+  </div>
+</dialog>
+
+<script>
+// Relógio de 24h: meia-noite no topo, meio-dia embaixo.
+const R = 160, C = 2 * Math.PI * R;
+const ang = h => (h / 24) * 360 - 90;
+const pt = (h, r = R) => [r * Math.cos(ang(h) * Math.PI / 180), r * Math.sin(ang(h) * Math.PI / 180)];
+const arco = (a, b, cls, extra = '') => {
+  const [x1, y1] = pt(a), [x2, y2] = pt(b);
+  return `<path class="${cls}" ${extra} d="M${x1} ${y1} A${R} ${R} 0 ${b - a > 12 ? 1 : 0} 1 ${x2} ${y2}" />`;
+};
+const [sx, sy] = pt(AGORA);
+relogio.innerHTML = `<circle class="base" r="${R}" />` + arco(22, 24, 'noite') + arco(0, 6, 'noite')
+  + [0, 6, 12, 18].map(h => { const [x, y] = pt(h, R - 36); return `<text x="${x}" y="${y}">${String(h).padStart(2, '0')}h</text>`; }).join('')
+  + DIA.map((i, n) => arco(i.inicio, i.fim, 'arco' + (i.fim <= AGORA ? ' feito' : ''),
+      `style="--cor: var(--${i.area}); --len: ${(i.fim - i.inicio) / 24 * C}; animation-delay: ${n * 80}ms"`)).join('')
+  + `<circle class="sol" cx="${sx}" cy="${sy}" r="11" />`;
+
+const feitos = DIA.filter(i => i.fim <= AGORA), resto = DIA.filter(i => i.fim > AGORA);
+lista.innerHTML = `<li class="feitos"><span class="icone"><i data-lucide="check"></i></span><div><div class="t">${feitos.length} concluídas</div>
+    <div class="d">${feitos.map(i => i.titulo).join(', ')}</div></div></li>`
+  + resto.map((i, n) => `<li class="${n === 0 ? 'proximo' : ''}" style="--cor: var(--${i.area})">
+    <span class="icone"><i data-lucide="${i.icone}"></i></span><div><div class="t">${i.titulo}</div><div class="d">${i.detalhe}</div></div>
+    <span class="hr">${hora(i.inicio)}</span></li>`).join('');
+</script>
+</body>
+</html>
