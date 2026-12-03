@@ -6,7 +6,9 @@ Cada fase: protótipos > escolha > implementação > teste > algo usável.
 Identidade, sidebar, barra do iPhone, login, banco, PWA, Início simples, backup.
 
 Pendências do usuário:
-- [ ] Ter/criar contas Supabase, Vercel e Google Cloud (login Google).
+- [x] Contas Supabase, Vercel e GitHub criadas; projeto Supabase com o banco rodado; app em nucleus-sv1r.vercel.app.
+- [ ] Google Cloud: cliente OAuth publicado "Em produção" + Google ligado no Supabase + 2 variáveis na Vercel (ver `prompts/fase-0-continuacao.md`).
+- [ ] Testar login no PC e no iPhone (app instalado), tema, backup manual.
 - [ ] Autorizar o Google Drive (backup semanal).
 
 ## Fase 1: Agenda e Tarefas
