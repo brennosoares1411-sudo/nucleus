@@ -62,6 +62,9 @@ Leva (b): Mercado e estoque
 
 Leva (c): Receitas e cardápio
 13. [ ] Importar de **site** (receita marcada vem sem IA, com foto), **YouTube** (link de vídeo de receita), **Instagram** (os 2 reels: se não ler, colar a legenda ou prints) e **foto** de livro/caderno. Sempre abre a revisão antes de salvar; dúvidas da IA aparecem em "Confira".
+    - Site: https://www.tudogostoso.com.br/receita/31593-pudim-de-leite-condensado.html
+    - YouTube: https://www.youtube.com/watch?v=uTDuchZ7XPE
+    - Instagram: https://www.instagram.com/reel/DfAaFhrRTf-/ e https://www.instagram.com/reel/DeIH8fehil6/
 14. [ ] Atalho "Receita no Nucleus" (Compartilhar) com site e YouTube também; entra em Caderno > "Para revisar".
 15. [ ] Porções +/− recalculam; ingrediente que falta aparece como "falta"; o que vence em 3 dias fica âmbar; "Faltantes para a lista".
 16. [ ] **Modo cozinha no iPhone:** a tela não apaga (aparece "tela acesa"; precisa iOS 18.4 ou mais novo); timer do passo toca/vibra no fim; sair e voltar ao app mantém a tela acesa.

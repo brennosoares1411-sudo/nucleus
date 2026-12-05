@@ -81,10 +81,9 @@ Levas (a), (b) e (c) feitas juntas em 05/12/2026. Verificado: typecheck, `node l
 
 Pendências:
 - [x] Planta desenhada (05/12) e depois fixada no código, sem editor, a pedido.
-- [x] Rotinas combinadas (vêm criadas na primeira visita; ligar ao cômodo e marcar a última vez).
+- [x] Rotinas combinadas criadas e ligadas aos cômodos (05/12).
 - [x] Chave gratuita do Gemini (já existe desde a fase 2).
-- [x] Links de Instagram para testar (2 reels).
-- [ ] Links de YouTube e de site de receita para testar a importação.
+- [x] Links para testar a importação: 2 reels do Instagram, 1 vídeo do YouTube e 1 site (em TESTES.md, item 13).
 
 Pendências técnicas:
 - Instagram: a legenda do post só vem se a Meta deixar (oEmbed/descrição); se não, colar a legenda ou mandar prints (plano B, já na tela).
