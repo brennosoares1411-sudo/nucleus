@@ -9,7 +9,7 @@ import { hojeSP } from '@/lib/linguagem'
 const TOLERANCIA = 5 * 60_000 // se um minuto falhar, o próximo ainda manda
 
 export async function POST(req: Request) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Não autorizado', { status: 401 })
+  if (!process.env.CRON_SECRET || req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Não autorizado', { status: 401 })
   const admin = supabaseAdmin()
   const agora = Date.now()
   const resultado: Record<string, unknown> = {}

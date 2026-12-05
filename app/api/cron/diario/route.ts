@@ -6,7 +6,7 @@ import { backupNoDrive } from '@/lib/backup'
 const SEIS_DIAS_E_MEIO = 6.5 * 24 * 3600 * 1000
 
 export async function GET(req: Request) {
-  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Não autorizado', { status: 401 })
+  if (!process.env.CRON_SECRET || req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Não autorizado', { status: 401 })
 
   const { data, error } = await supabaseAdmin().from('integracoes').select('user_id, ultimo_backup').not('google_refresh_token', 'is', null)
   if (error) return Response.json({ ok: false, erro: error.message }, { status: 500 })
