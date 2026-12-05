@@ -4,6 +4,7 @@ import { categoriaAuto, interpretarGasto } from '@/lib/financas'
 import { lancar, type Conta } from '@/lib/financas-banco'
 import { lerValor } from '@/lib/importar'
 import { hojeSP } from '@/lib/linguagem'
+import { enviarAviso } from '@/lib/avisos'
 
 // Gasto pelo iPhone, com a mesma chave do Atalho de Ajustes. Duas formas:
 //   Atalho "Gasto" (ditado ou digitado):  POST { texto: "mercado 87,50 nubank" }
@@ -28,7 +29,12 @@ export async function POST(req: Request) {
     const conta = ativas.find(c => c.tipo === 'cartao' && cartao.includes(c.banco)) ?? ativas.find(c => cartao.includes(c.banco)) ?? ativas.find(c => c.tipo === 'cartao')
     g = { descricao: String(corpo.estabelecimento ?? '').trim().slice(0, 200), valor: Number.isFinite(valor) ? valor : null, parcelas: 1, entrada: false, data: hojeSP().data, conta_id: conta?.id ?? null }
   }
-  if (!g.valor) return texto('Não entendi o valor. Ex.: "mercado 87,50 nubank".', 400)
+  // A automação da Carteira roda sem tela: se não entender, avisa por notificação com o texto que chegou.
+  const bruto = (corpo.texto ?? JSON.stringify(corpo)).slice(0, 300)
+  if (!g.valor) {
+    await enviarAviso(userId, { titulo: 'Gasto não lançado', corpo: `Não entendi: ${bruto}`, url: '/financas?lancar=1', tag: `gasto:${Date.now()}` }).catch(() => 0)
+    return texto('Não entendi o valor. Ex.: "mercado 87,50 nubank".', 400)
+  }
   const conta = ativas.find(c => c.id === g.conta_id) ?? ativas.find(c => c.tipo === 'cartao') ?? ativas[0]
 
   const [{ data: regras }, { data: cats }] = await Promise.all([
@@ -37,7 +43,7 @@ export async function POST(req: Request) {
   ])
   const categoria_id = categoriaAuto(g.descricao, regras ?? [], (cats ?? []).filter(c => c.grupo === (g.entrada ? 'entrada' : 'despesa')))
   try {
-    await lancar(db, userId, conta, { data: g.data, descricao: g.descricao || 'Gasto', valor: (g.entrada ? 1 : -1) * g.valor, parcelas: conta.tipo === 'cartao' ? g.parcelas : 1, categoria_id, origem: 'atalho' })
+    await lancar(db, userId, conta, { data: g.data, descricao: g.descricao || 'Gasto', valor: (g.entrada ? 1 : -1) * g.valor, parcelas: conta.tipo === 'cartao' ? g.parcelas : 1, categoria_id, origem: 'atalho', notas: `Recebido: ${bruto}` })
   } catch (e) { return texto(`Não salvou: ${(e as Error).message}`, 500) }
   const nome = (cats ?? []).find(c => c.id === categoria_id)?.nome
   return texto(`${g.entrada ? 'Entrada' : 'Gasto'} lançado: ${g.descricao || 'gasto'} ${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(g.valor)} · ${conta.nome}${nome ? ` · ${nome}` : ' · para revisar'}`)
