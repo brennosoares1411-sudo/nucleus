@@ -1,0 +1,123 @@
+'use client'
+// Semana em lousa (direção B): dias nas colunas, refeições nas linhas; giz âmbar = sobra de lote; riscado = já comeu.
+import { Fragment, useState, useTransition } from 'react'
+import Link from 'next/link'
+import { Bike, Check, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Sparkles, Trash2, Utensils, X } from 'lucide-react'
+import { casar } from '@/lib/receitas'
+import { maisDias, REFEICOES } from '@/lib/casa'
+import type { Proposta } from '@/lib/receitas-ia'
+import { aplicarSemana, apagarRefeicao, comeuRefeicao, montarSemana, salvarRefeicao, type DadosRefeicao } from './acoes'
+import { DialogoFaltantes, type Ctx, type Refeicao } from './tela'
+
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
+const ESPACOS = { receita: 'Receita', sobra: 'Sobra', delivery: 'Delivery', fora: 'Comer fora' } as const
+const NOMES: Record<string, string> = Object.fromEntries(REFEICOES)
+const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
+export function Semana(p: Ctx) {
+  const { inicio, hoje, refeicoes, receitas, horarios, abrirDlg, avisar, fechar } = p
+  const dias = Array.from({ length: 7 }, (_, k) => maisDias(inicio, k))
+  const daSemana = refeicoes.filter(r => r.data >= inicio && r.data <= dias[6])
+  const nome = (r: Refeicao) => receitas.find(x => x.id === r.receita_id)?.nome ?? r.texto ?? ESPACOS[r.espaco as keyof typeof ESPACOS]
+  const [ocupado, iniciar] = useTransition()
+  const abrir = (data: string, tipo: string, inicial?: Refeicao) => abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} inicial={inicial} />)
+
+  const giz = (r: Refeicao) => (
+    <button key={r.id} className={`giz${r.espaco === 'sobra' ? ' sobra' : ''}${r.comeu ? ' comeu' : ''}`} onClick={() => abrir(r.data, r.tipo, r)}>
+      {r.tipo === 'extra' && <small>{r.nome_extra}{r.hora_extra ? ` · ${r.hora_extra}` : ''}</small>}
+      {nome(r)}
+      {r.espaco !== 'receita' && <small>{r.espaco === 'sobra' ? <><Recycle />sobra</> : r.espaco === 'delivery' ? <><Bike />delivery</> : <><Utensils />fora</>}</small>}
+    </button>)
+
+  // Faltantes: ingredientes das receitas planejadas daqui em diante (sem as sobras, que já estão prontas).
+  const faltantes = () => {
+    const tem = p.estoque.filter(e => e.quantidade > 0 && e.estado !== 'acabou')
+    const nomes = daSemana.filter(r => r.data >= hoje && !r.comeu && r.espaco === 'receita' && r.receita_id)
+      .flatMap(r => receitas.find(x => x.id === r.receita_id)?.ingredientes ?? []).filter(i => !casar(i.nome, tem)).map(i => i.nome)
+    const unicos = [...new Map(nomes.map(n => [n.toLowerCase(), n])).values()]
+    if (!unicos.length) return avisar('Tem tudo no estoque para as receitas da semana')
+    abrirDlg(<DialogoFaltantes nomes={unicos} avisar={avisar} fechar={fechar} />)
+  }
+  const montar = () => iniciar(async () => {
+    const r = await montarSemana(inicio)
+    if (r.erro) return avisar(r.erro)
+    if (!r.propostas?.length) return avisar('O Gemini não encontrou receitas para os espaços vazios')
+    abrirDlg(<DialogoProposta propostas={r.propostas} {...p} />)
+  })
+
+  return (
+    <>
+      <div className="cab-s">
+        <div className="sem-nav">
+          <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, -7)}`} aria-label="Semana anterior"><ChevronLeft size={20} /></Link>
+          <b>{dm(dias[0])} a {dm(dias[6])}</b>
+          <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, 7)}`} aria-label="Próxima semana"><ChevronRight size={20} /></Link>
+          {!dias.includes(hoje) && <Link className="btn-mes texto" href="/receitas?aba=semana">Esta semana</Link>}
+        </div>
+        <div className="cab-acoes">
+          <button className="botao secundario" onClick={faltantes}><ShoppingBasket size={17} />Faltantes para a lista</button>
+          <button className="botao ia" disabled={ocupado || dias[6] < hoje} onClick={montar}><Sparkles size={17} />{ocupado ? 'Montando…' : 'Montar minha semana'}</button>
+        </div>
+      </div>
+      <div className="lousa"><div className="lousa-g">
+        <span />
+        {dias.map((d, k) => <span key={d} className={`dia${d === hoje ? ' hoje' : ''}`}>{DIAS[k]}<small>{d.slice(8, 10)}</small></span>)}
+        {REFEICOES.map(([tipo, n]) => <Fragment key={tipo}>
+          <span className="ref">{n}<small>{horarios[tipo]}</small></span>
+          {dias.map(d => { const r = daSemana.find(x => x.data === d && x.tipo === tipo)
+            return <div key={d + tipo} className={d === hoje ? 'col-hoje' : ''}>{r ? giz(r) : <button className="giz vazio" onClick={() => abrir(d, tipo)} aria-label={`${n} de ${dm(d)}`}>+</button>}</div> })}
+        </Fragment>)}
+        <span className="ref">Extras<small>lanche…</small></span>
+        {dias.map(d => <div key={d + 'x'} className={`extras${d === hoje ? ' col-hoje' : ''}`}>
+          {daSemana.filter(x => x.data === d && x.tipo === 'extra').map(giz)}
+          <button className="giz mais" onClick={() => abrir(d, 'extra')} aria-label={`Refeição extra em ${dm(d)}`}><Plus size={14} /></button></div>)}
+      </div></div>
+      <p className="dica" style={{ marginTop: 10 }}>Toque num espaço para escolher receita, sobra, delivery ou comer fora. Aparece na Agenda, camada Refeições.</p>
+    </>
+  )
+}
+
+export function DialogoRefeicao({ inicial, data: dataIni, tipo: tipoIni, receitaInicial, escolherDia, receitas, avisar, fechar }: Ctx & { inicial?: Refeicao; data: string; tipo: string; receitaInicial?: string; escolherDia?: boolean }) {
+  const [f, setF] = useState<DadosRefeicao>(inicial ?? { data: dataIni, tipo: tipoIni, nome_extra: null, hora_extra: null, espaco: 'receita', receita_id: receitaInicial ?? null, texto: null, comeu: false })
+  const [ocupado, iniciar] = useTransition()
+  const set = <K extends keyof DadosRefeicao>(k: K, v: DadosRefeicao[K]) => setF(x => ({ ...x, [k]: v }))
+  const rodar = (a: () => Promise<{ erro?: string }>, msg: string) => iniciar(async () => { const r = await a(); if (r.erro) return avisar(r.erro); avisar(msg); fechar() })
+  const comReceita = f.espaco === 'receita' || f.espaco === 'sobra'
+  const linha = (rot: string, filho: React.ReactNode) => <label className="campo"><span className="rot">{rot}</span><span className="val">{filho}</span></label>
+  return (
+    <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); rodar(() => salvarRefeicao({ ...f, id: inicial?.id }), 'Cardápio salvo') }}>
+      <div className="dlg-topo"><span className="tipo-rotulo">{f.tipo === 'extra' ? 'Refeição extra' : NOMES[f.tipo]} · {dm(f.data)}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <div className="segmentos casa-seg">{(Object.keys(ESPACOS) as (keyof typeof ESPACOS)[]).map(e => <button type="button" key={e} aria-pressed={f.espaco === e} onClick={() => set('espaco', e)}>{ESPACOS[e]}</button>)}</div>
+      <div className="campos">
+        {escolherDia && <>{linha('Dia', <input type="date" value={f.data} onChange={e => set('data', e.target.value)} />)}
+          {linha('Refeição', <select value={f.tipo} onChange={e => set('tipo', e.target.value)}>{REFEICOES.map(([t, n]) => <option key={t} value={t}>{n}</option>)}<option value="extra">Extra</option></select>)}</>}
+        {f.tipo === 'extra' && <>{linha('Nome', <input value={f.nome_extra ?? ''} onChange={e => set('nome_extra', e.target.value)} placeholder="Ex.: lanche da tarde" />)}
+          {linha('Hora', <input type="time" value={f.hora_extra ?? ''} onChange={e => set('hora_extra', e.target.value || null)} />)}</>}
+        {comReceita && linha('Receita', <select value={f.receita_id ?? ''} onChange={e => set('receita_id', e.target.value || null)}>
+          <option value="">—</option>{receitas.filter(r => !r.rascunho).map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}</select>)}
+        {linha(comReceita ? 'Ou escreva' : 'O quê', <input value={f.texto ?? ''} onChange={e => set('texto', e.target.value)} placeholder={f.espaco === 'delivery' ? 'Ex.: pizza' : f.espaco === 'fora' ? 'Ex.: almoço na mãe' : 'Ex.: ovo mexido'} />)}
+      </div>
+      {inicial && <label className="comeu"><input type="checkbox" checked={f.comeu} onChange={e => set('comeu', e.target.checked)} />Já comi</label>}
+      <div className="dlg-rodape">
+        {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarRefeicao(inicial.id), 'Espaço livre de novo')}><Trash2 size={17} />Limpar</button>}
+        {inicial && !inicial.comeu && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => comeuRefeicao(inicial.id, true), 'Riscado da lousa')}><Check size={17} />Comi</button>}
+        <button className="botao" disabled={ocupado}>Salvar</button></div>
+    </form>
+  )
+}
+
+function DialogoProposta({ propostas, receitas, avisar, fechar }: Ctx & { propostas: Proposta[] }) {
+  const [marc, setMarc] = useState(() => new Set(propostas.map((_, k) => k)))
+  const [ocupado, iniciar] = useTransition()
+  return (
+    <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); iniciar(async () => {
+      const r = await aplicarSemana(propostas.filter((_, k) => marc.has(k))); if (r.erro) return avisar(r.erro); avisar(`${marc.size} refeições na lousa`); fechar() }) }}>
+      <div className="dlg-topo"><span className="tipo-rotulo">Sugestão do Gemini</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <p className="dica">Só com receitas do seu caderno, puxando o que vence logo. Desmarque o que não quiser.</p>
+      <div className="baixa">{propostas.map((x, k) => <label key={k} className="b-linha b-marca"><input type="checkbox" checked={marc.has(k)}
+        onChange={e => setMarc(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
+        <span><b>{receitas.find(r => r.id === x.receita_id)?.nome}</b><small>{DIAS[(new Date(`${x.data}T12:00:00Z`).getUTCDay() + 6) % 7]} {dm(x.data)} · {NOMES[x.tipo]}</small></span></label>)}</div>
+      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !marc.size}>Pôr na lousa</button></div>
+    </form>
+  )
+}

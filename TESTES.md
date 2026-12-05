@@ -40,3 +40,34 @@ Levas (b) e (c)
 21. [ ] **VR:** a recarga entra sozinha no dia 1.
 22. [ ] **Alertas das 9h:** fatura (2 dias antes e no dia), fixa na véspera, orçamento 80%/100%, assinatura mais cara, gasto fora do padrão; desligar em Agenda > camadas.
 23. [ ] Backup inclui as tabelas novas (abrir o arquivo do Drive).
+
+## Fase 3: Casa, Receitas e estoque
+Antes de testar, no computador:
+1. [ ] **Planta:** Casa > ícone de régua > desenhar os cômodos (arrastar, puxar o canto âmbar, duplicar para fazer L) > Salvar planta.
+2. [ ] **Rotinas:** as 7 combinadas já vêm criadas, sem cômodo e como "nunca feitas" (atrasadas). Abrir cada uma: ligar ao cômodo e, em "Fiz em outro dia", marcar a última vez.
+
+Leva (a): Casa
+3. [ ] Cômodo acende (âmbar) com rotina atrasada ou pendência; hachurado quando a rotina vence logo; tocar filtra a lista.
+4. [ ] "Feita" recomeça o prazo; o histórico aparece no diálogo da rotina.
+5. [ ] Pendência pelo "+" (tipo Pendência) e pela Casa: a fazer / aguardando / feito; "quem resolve" e prazo.
+6. [ ] Pendência com prazo e rotinas aparecem na Agenda (camada Casa) e no Início; desligar a camada some com elas.
+7. [ ] Busca acha pendências e receitas.
+8. [ ] Aviso das 9h da Casa (rotina atrasada, o que vence no estoque); desligar em Agenda > camadas > notificações.
+
+Leva (b): Mercado e estoque
+9. [ ] "+" tipo Mercado: "2 leite, banana, sabão em pó" cai em corredores certos; trocar o corredor de um item e ver que ele lembra na próxima vez.
+10. [ ] **Sem internet no iPhone:** abrir Casa > Mercado uma vez com internet; depois, modo avião, abrir o app pelo ícone, ir a Casa > Mercado e marcar itens; voltar a internet e conferir que as marcações subiram (aviso "Enviando…").
+11. [ ] "Guardar no estoque": lugar e validade sugeridos, "Não guardar" para limpeza; somar ao item que já existe.
+12. [ ] Estoque: +/−, Acabando e Acabou mandam para a lista (uma vez só); "Vencendo" e o cartão do Início.
+
+Leva (c): Receitas e cardápio
+13. [ ] Importar de **site** (receita marcada vem sem IA, com foto), **YouTube** (link de vídeo de receita), **Instagram** (os 2 reels: se não ler, colar a legenda ou prints) e **foto** de livro/caderno. Sempre abre a revisão antes de salvar; dúvidas da IA aparecem em "Confira".
+14. [ ] Atalho "Compartilhar": novo destino **Receita**; entra em Caderno > "Para revisar".
+15. [ ] Porções +/− recalculam; ingrediente que falta aparece como "falta"; o que vence em 3 dias fica âmbar; "Faltantes para a lista".
+16. [ ] **Modo cozinha no iPhone:** a tela não apaga (aparece "tela acesa"; precisa iOS 18.4 ou mais novo); timer do passo toca/vibra no fim; sair e voltar ao app mantém a tela acesa.
+17. [ ] "Cozinhei": baixa no estoque (conferir o que fica), zerou vai para a lista; lote com sobras preenche os próximos almoços/jantares livres e entra no estoque como "(lote)".
+18. [ ] Semana (lousa): receita / sobra / delivery / fora, refeição extra com hora, "Comi" risca; aparece na Agenda (camada Refeições) e no Início no horário.
+19. [ ] "Montar minha semana": só usa receitas do caderno, prioriza o que vence; revisar e "Pôr na lousa".
+20. [ ] "O que dá para fazer": no caderno e pelo botão do Estoque "O que fazer com eles".
+21. [ ] Favorita, Quero testar, nota, observações, "Já fiz" (histórico).
+22. [ ] Backup inclui as tabelas novas.

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 3 · B · Bloco</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="casa.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="casa.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* B · Bloco: atitude de placar. Cômodos chapados com número grande; frescor em segmentos inclinados; geladeira aberta; livro aberto; lousa. */
+.topo-b { display: flex; align-items: end; gap: 22px; margin-bottom: 18px; flex-wrap: wrap; }
+.topo-b .grande { font-size: clamp(80px, 10vw, 150px); line-height: .8; }
+.topo-b .grande span { color: var(--casa); }
+.topo-b p { font-size: 18px; font-weight: 700; padding-bottom: 8px; max-width: 32ch; }
+.casa-b { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 18px; align-items: start; }
+.casa-b .planta { gap: 5px; }
+.casa-b .comodo { background: var(--superficie); border-radius: 12px; }
+.casa-b .comodo:hover { outline: 2px solid var(--tinta); }
+.casa-b .comodo.morno { background: repeating-linear-gradient(-55deg, var(--superficie) 0 8px, color-mix(in srgb, var(--casa) 40%, var(--superficie)) 8px 12px); }
+.casa-b .comodo.acende { background: var(--casa); color: #000; }
+.casa-b .comodo.sel { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.casa-b .c-nome { font: italic 800 14px/1 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .03em; }
+.casa-b .c-n { font: italic 900 64px/.8 'Archivo'; font-variation-settings: 'wdth' 62; right: 10px; bottom: 8px; }
+/* Rotinas como placar: um segmento por dia do intervalo */
+.placar-r { display: flex; flex-direction: column; gap: 6px; }
+.pr { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--superficie); text-align: left; width: 100%; }
+.pr b { font-weight: 800; }
+.pr small { font-size: 12px; color: var(--suave); font-weight: 700; }
+.pr.atrasada { background: var(--casa); color: #000; } .pr.atrasada small { color: #000; }
+.segs { grid-column: 1 / -1; display: flex; gap: 3px; }
+.segs i { flex: 1; height: 10px; transform: skewX(-20deg); background: var(--tinta); border-radius: 2px; }
+.segs i.gasto { background: color-mix(in srgb, var(--tinta) 12%, transparent); }
+.pr.atrasada .segs i { background: #0003; } .pr.atrasada .segs i.over { background: #000; }
+.pr .feita { padding: 8px 12px; border-radius: 9px; background: var(--tinta); color: var(--fundo); font-weight: 800; font-size: 13px; }
+.pr.atrasada .feita { background: #000; color: var(--casa); }
+.kanban { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 18px; }
+.kanban section { background: var(--superficie); border-radius: 16px; padding: 12px; min-height: 120px; }
+.kanban h3 { font: italic 900 22px/1 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; margin-bottom: 10px; display: flex; justify-content: space-between; }
+.cartao-p { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; background: var(--fundo); margin-bottom: 6px; border-left: 5px solid var(--casa); }
+.cartao-p.feito { border-color: var(--linha); opacity: .6; }
+.cartao-p b { display: block; font-weight: 700; }
+.cartao-p small { color: var(--suave); font-size: 12px; font-weight: 600; }
+
+/* Mercado: checklist grande */
+.merc-b { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: 18px; align-items: start; }
+.merc-b h3 { font: italic 900 30px/1 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; margin: 18px 0 8px; display: flex; gap: 10px; align-items: center; }
+.merc-b h3::before { content: ''; width: 18px; height: 6px; background: var(--casa); transform: skewX(-20deg); }
+.mk-b { display: grid; grid-template-columns: 34px 1fr auto; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 14px; background: var(--superficie); width: 100%; text-align: left; margin-bottom: 5px; font-size: 18px; }
+.mk-b .bx { width: 30px; height: 30px; border-radius: 9px; border: 3px solid var(--tinta); display: grid; place-items: center; transform: skewX(-8deg); }
+.mk-b.feito { background: transparent; } .mk-b.feito b { text-decoration: line-through; color: var(--suave); }
+.mk-b.feito .bx { background: var(--casa); border-color: var(--casa); color: #000; }
+.mk-b b { font-weight: 800; }
+.mk-b small { display: block; font-size: 12px; color: var(--suave); font-weight: 600; }
+.lado-m { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.lado-m .grande { font-size: 110px; line-height: .8; }
+.lado-m .grande small { font-size: .35em; color: var(--suave); }
+.lado-m .botao { width: 100%; justify-content: center; background: var(--casa); color: #000; }
+
+/* Estoque: geladeira de porta aberta + armário */
+.est-b { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 22px; align-items: start; }
+.geladeira { display: grid; grid-template-columns: 1fr 110px; gap: 0; }
+.gel-corpo { background: var(--superficie); border-radius: 22px 0 0 22px; padding: 10px; display: flex; flex-direction: column; gap: 6px; border: 6px solid var(--tinta); border-right-width: 3px; }
+.gel-porta { background: var(--superficie); border: 6px solid var(--tinta); border-left-width: 3px; border-radius: 0 22px 22px 0; padding: 10px 8px; display: flex; flex-direction: column; gap: 8px; transform: perspective(500px) rotateY(-14deg); transform-origin: left; }
+.nivel { min-height: 70px; border-radius: 10px; background: color-mix(in srgb, var(--hoje) 7%, var(--fundo)); padding: 6px; display: flex; flex-wrap: wrap; gap: 5px; align-content: flex-end; position: relative; }
+.nivel.cong { background: color-mix(in srgb, var(--hoje) 22%, var(--fundo)); }
+.nivel .cap { position: absolute; top: 5px; left: 8px; font-size: 10px; font-weight: 800; text-transform: uppercase; color: var(--suave); letter-spacing: .05em; }
+.gel-porta .nivel { min-height: 0; flex: 1; align-content: center; justify-content: center; border-bottom: 4px solid var(--tinta); border-radius: 4px; }
+.tag { display: inline-flex; flex-direction: column; padding: 6px 10px; border-radius: 8px; background: var(--superficie); transform: skewX(-8deg); text-align: left; box-shadow: 0 1px 0 var(--linha); }
+.tag > * { transform: skewX(8deg); }
+.tag b { font-size: 13px; font-weight: 800; }
+.tag small { font-size: 11px; color: var(--suave); font-weight: 700; }
+.tag.vence { background: var(--casa); color: #000; } .tag.vence small { color: #000; }
+.tag.acabando { outline: 2px dashed var(--casa); }
+.tag.acabou { opacity: .4; }
+.tag.sel { outline: 3px solid var(--tinta); }
+.armario-b { border: 6px solid var(--tinta); border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 6px; background: var(--superficie); }
+.armario-b .nivel { min-height: 82px; background: var(--fundo); }
+.legenda-b { display: flex; gap: 14px; font-size: 13px; font-weight: 700; color: var(--suave); margin-top: 10px; flex-wrap: wrap; }
+.legenda-b i { display: inline-block; width: 14px; height: 10px; transform: skewX(-12deg); margin-right: 6px; background: var(--casa); }
+.painel-item { margin-top: 14px; display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: center; }
+.painel-item .qtd-b { display: flex; gap: 8px; align-items: center; }
+.painel-item .qtd-b b { font: italic 900 46px/1 'Archivo'; font-variation-settings: 'wdth' 62; min-width: 50px; text-align: center; }
+.painel-item .qtd-b button, .acoes-b button { height: 40px; padding: 0 12px; border-radius: 10px; background: var(--fundo); font-weight: 800; display: grid; place-items: center; }
+.acoes-b { grid-column: 1 / -1; display: flex; gap: 6px; }
+.acoes-b button:hover { background: var(--casa); color: #000; }
+
+/* Receitas: livro aberto */
+.livro { display: grid; grid-template-columns: 1fr 1fr; background: var(--superficie); border-radius: 18px; min-height: 460px; position: relative; box-shadow: 0 20px 50px #0002; }
+.livro::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 30px; margin-left: -15px; background: linear-gradient(90deg, transparent, #0000001a 45%, #0000001a 55%, transparent); pointer-events: none; }
+.pag { padding: 26px 30px; display: flex; flex-direction: column; gap: 10px; }
+.pag.idx input { height: 44px; border-radius: 10px; background: var(--fundo); padding: 0 12px; font-weight: 600; outline: 0; }
+.idx-l { display: flex; flex-direction: column; }
+.idx-l button { display: flex; gap: 8px; align-items: baseline; padding: 7px 0; text-align: left; font-weight: 700; }
+.idx-l button .pont { flex: 1; border-bottom: 2px dotted var(--linha); }
+.idx-l button small { color: var(--suave); font-variant-numeric: tabular-nums; }
+.idx-l button[aria-current="true"] { color: var(--casa); }
+.idx-l h4 { font: italic 900 18px/1 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; color: var(--suave); margin-top: 10px; }
+.pag.rec .foto { height: 170px; border-radius: 14px; background: var(--rc); }
+.pag.rec h2 { font-size: 48px; line-height: .86; }
+.pag.rec .meta { display: flex; gap: 12px; font-weight: 700; color: var(--suave); flex-wrap: wrap; }
+.pag.rec .fim { margin-top: auto; display: flex; justify-content: space-between; align-items: center; }
+.folhear { width: 44px; height: 44px; border-radius: 50%; background: var(--fundo); display: grid; place-items: center; }
+.agora-b { margin-top: 22px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.agora-b button { padding: 14px; border-radius: 16px; background: var(--superficie); text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.agora-b .n { font: italic 900 52px/.8 'Archivo'; font-variation-settings: 'wdth' 62; }
+.agora-b .n small { font-size: .4em; color: var(--suave); }
+.agora-b small { color: var(--suave); font-size: 12px; font-weight: 600; }
+.agora-b .usa { color: #000; background: var(--casa); padding: 2px 6px; border-radius: 5px; font-weight: 800; align-self: flex-start; }
+
+/* Receita */
+.banda { margin: -36px calc(-1 * clamp(24px, 4vw, 56px)) 22px; padding: 30px clamp(24px, 4vw, 56px) 26px; background: var(--rc); color: #fff; }
+.banda .voltar { color: #fffc; display: inline-flex; gap: 6px; font-weight: 700; margin-bottom: 18px; }
+.banda h1 { font-size: clamp(56px, 8vw, 120px); line-height: .84; }
+.banda .meta { display: flex; gap: 18px; font-weight: 800; margin-top: 14px; flex-wrap: wrap; }
+.receita-b { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 22px; align-items: start; }
+.ing-b div { display: flex; justify-content: space-between; gap: 10px; padding: 9px 0; border-top: 1px solid var(--linha); font-weight: 600; }
+.ing-b div.falta { color: var(--suave); } .ing-b div.falta::after { content: 'falta'; font-size: 11px; font-weight: 800; }
+.ing-b div.vence span { background: var(--casa); color: #000; padding: 0 5px; border-radius: 4px; }
+.porc-b { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.porc-b b { font: italic 900 40px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.porc-b button { width: 36px; height: 36px; border-radius: 10px; background: var(--fundo); display: grid; place-items: center; }
+.passo-b { display: grid; grid-template-columns: 70px 1fr; gap: 14px; padding: 14px 0; border-top: 1px solid var(--linha); font-size: 18px; line-height: 1.4; }
+.passo-b span:first-child { font: italic 900 64px/.8 'Archivo'; font-variation-settings: 'wdth' 62; color: var(--casa); }
+.acoes-rb { display: flex; gap: 8px; margin-bottom: 18px; flex-wrap: wrap; }
+.acoes-rb .botao:first-child { background: var(--casa); color: #000; }
+.cozinha { background: var(--casa); color: #000; }
+.cozinha .passo-n { color: #000; } .cozinha .passo-n small { color: #0007; }
+.cozinha header button, .cozinha .passo-ing span, .cozinha footer button, .cozinha .timer { background: #0000001a; }
+.cozinha .acesa, .cozinha .timer svg { color: #000; } .cozinha .timer small { color: #0009; }
+.cozinha footer .fim, .cozinha .timer.rodando { background: #000; color: var(--casa); }
+.cozinha .barra-passos i { background: #0002; } .cozinha .barra-passos i.on { background: #000; }
+
+/* Semana: lousa */
+.lousa { background: #1e2522; color: #eef0ea; border-radius: 16px; padding: 18px; border: 12px solid #6b4b32; box-shadow: inset 0 0 60px #0006; overflow-x: auto; }
+.lousa-g { display: grid; grid-template-columns: 74px repeat(7, minmax(110px, 1fr)); min-width: 860px; }
+.lousa-g > * { padding: 10px 8px; border-bottom: 1px dashed #ffffff26; border-right: 1px dashed #ffffff1a; }
+.lousa-g .dia { font: italic 900 26px/1 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.lousa-g .dia small { font-size: .55em; opacity: .6; margin-left: 4px; }
+.lousa-g .dia.hoje { color: var(--casa); }
+.lousa-g .col-hoje { background: #ffb51f14; }
+.lousa-g .ref { font-size: 12px; font-weight: 800; text-transform: uppercase; opacity: .6; }
+.lousa-g .ref small { display: block; font-weight: 600; text-transform: none; }
+.giz { text-align: left; font: italic 600 15px/1.2 'Archivo'; color: inherit; display: flex; flex-direction: column; gap: 3px; }
+.giz small { font-size: 11px; opacity: .6; font-style: normal; display: flex; gap: 4px; align-items: center; }
+.giz small svg { width: 12px; height: 12px; }
+.giz.sobra { color: var(--casa); }
+.giz.comeu { text-decoration: line-through; text-decoration-color: #ffffff80; opacity: .6; }
+.giz.vazio { opacity: .25; font-size: 22px; }
+.cab-s { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+.cab-s .botao.ia { background: var(--casa); color: #000; }
+
+@media (max-width: 700px) {
+  .casa-b, .merc-b, .est-b, .receita-b { grid-template-columns: 1fr; }
+  .casa-b .c-n { font-size: 36px; }
+  .kanban { grid-template-columns: 1fr; }
+  .lado-m { position: static; order: -1; flex-direction: row; align-items: center; }
+  .lado-m .grande { font-size: 64px; }
+  .livro { grid-template-columns: 1fr; } .livro::after, .pag.idx { display: none; }
+  .agora-b { grid-template-columns: 1fr 1fr; }
+  .banda { margin: -54px -14px 18px; padding: 54px 14px 22px; }
+  .geladeira { grid-template-columns: 1fr 74px; }
+  .mk-b { font-size: 16px; padding: 12px; }
+}
+</style>
+</head>
+<body data-direcao="B · Bloco">
+<script>
+const D = {};
+const segs = r => { const f = frescor(r), passou = r.cada - f.resta;
+  return `<span class="segs">${Array.from({ length: Math.max(r.cada, passou) }, (_, k) => `<i class="${k >= r.cada ? 'over' : k < passou ? 'gasto' : ''}"></i>`).join('')}</span>`; };
+D.casa = () => {
+  const f = x => !E.comodo || x.comodo === E.comodo;
+  const atras = ROTINAS.filter(r => frescor(r).estado === 'atrasada').length, abertas = PENDENCIAS.filter(p => p.status !== 'feito').length;
+  const rot = ROTINAS.filter(f).sort((a, b) => frescor(a).resta - frescor(b).resta);
+  return `<section class="topo-b"><span class="titulo grande">${atras + abertas}<span>.</span></span><p>${atras} rotinas atrasadas e ${abertas} pendências. Toque num cômodo para ver só ele.</p></section>
+    <div class="casa-b"><div>${planta()}</div>
+      <div><div class="rot"><span>${E.comodo ? comodoDe(E.comodo).nome : 'Rotinas'}</span>${E.comodo ? `<button data-comodo="${E.comodo}">casa toda ✕</button>` : '<span>cada traço é um dia</span>'}</div>
+        <div class="placar-r">${rot.map(r => { const fr = frescor(r);
+          return `<div class="pr ${fr.estado}"><button style="text-align:left" data-rotina="${r.id}"><b>${r.nome}</b><br><small>${comodoDe(r.comodo).nome} · ${fr.texto} · a cada ${r.cada} dias</small></button><button class="feita" data-feita="${r.id}">Feita</button>${segs(r)}</div>`; }).join('') || '<p class="suave">Nenhuma rotina neste cômodo.</p>'}</div></div></div>
+    <div class="kanban">${Object.entries(STATUS).map(([k, v]) => { const ps = PENDENCIAS.filter(p => p.status === k && f(p));
+      return `<section><h3>${v}<span>${ps.length}</span></h3>${ps.map(p => `<button class="cartao-p ${k}" data-pend="${p.id}"><b>${p.nome}</b><small>${comodoDe(p.comodo).nome}${p.quem ? ' · ' + p.quem : ''}${p.obs ? ' · ' + p.obs : ''}${p.prazo ? ' · até ' + dm(p.prazo) : ''}</small></button>`).join('')}</section>`; }).join('')}</div>`;
+};
+
+D.mercado = () => {
+  const total = LISTA.length, feitos = LISTA.filter(l => l.feito).length;
+  return `<div class="offline-bar${OFF.ligado ? ' off' : ''}"><i data-lucide="${OFF.ligado ? 'wifi-off' : 'cloud-check'}"></i>${OFF.ligado ? `Sem internet · funciona igual${OFF.fila ? ` · ${OFF.fila} marcações esperando` : ''}` : 'Guardada no aparelho: abre e marca sem internet'}<button data-offline>${OFF.ligado ? 'voltar a rede' : 'simular sem internet'}</button></div>
+    <div class="merc-b"><div>${CORREDORES.filter(c => LISTA.some(l => l.corredor === c)).map(c => `<h3>${c}</h3>
+      ${LISTA.filter(l => l.corredor === c).map(l => `<button class="mk-b${l.feito ? ' feito' : ''}" data-mk="${l.id}"><span class="bx">${l.feito ? '<i data-lucide="check"></i>' : ''}</span><span><b>${l.nome}</b>${l.de ? `<small>${l.de}</small>` : ''}</span><span class="suave">${l.q}</span></button>`).join('')}`).join('')}</div>
+    <aside class="lado-m"><span class="titulo grande">${feitos}<small>/${total}</small></span><span class="suave" style="font-weight:700">no carrinho</span>
+      ${feitos ? `<button class="botao" data-guardar><i data-lucide="archive"></i>Guardar no estoque</button>` : ''}</aside></div>`;
+};
+
+const tag = e => `<button class="tag${vence(e) <= 2 && e.q ? ' vence' : ''}${e.est ? ' ' + e.est : ''}${E.item === e.id ? ' sel' : ''}" data-d="item:${e.id}"><b>${e.nome}</b><small>${e.q} ${e.un}${e.val && vence(e) < 60 ? ' · ' + quando(vence(e)) : ''}</small></button>`;
+D.estoque = () => {
+  const sel = estDe(E.item || 'queijo'), por = l => EST.filter(e => e.lugar === l), gel = por('geladeira');
+  const porta = gel.filter(e => ['leite', 'iogurte', 'creme'].includes(e.id)), dentro = gel.filter(e => !porta.includes(e));
+  return `<div class="est-b"><div>
+      <div class="rot"><span>Geladeira</span><span>porta aberta</span></div>
+      <div class="geladeira"><div class="gel-corpo"><div class="nivel cong"><span class="cap">Congelador</span>${por('congelador').map(tag).join('')}</div>
+        <div class="nivel">${dentro.slice(0, 3).map(tag).join('')}</div><div class="nivel">${dentro.slice(3).map(tag).join('')}</div></div>
+        <div class="gel-porta">${porta.map(e => `<div class="nivel">${tag(e)}</div>`).join('')}</div></div>
+      <div class="legenda-b"><span><i></i>vence em até 2 dias</span><span><i style="background:none;outline:2px dashed var(--casa)"></i>acabando</span></div></div>
+    <div><div class="rot"><span>Armário</span></div>
+      <div class="armario-b">${[0, 1, 2].map(k => `<div class="nivel">${por('armario').slice(k * 4, k * 4 + 4).map(tag).join('')}</div>`).join('')}</div>
+      <div class="bloco painel-item"><div><b style="font-size:20px">${sel.nome}</b><br><span class="suave">${LUGARES[sel.lugar]}${sel.val ? ' · vence ' + dm(sel.val) : ''}</span></div>
+        <div class="qtd-b"><button data-est="${sel.id}:menos" aria-label="Menos"><i data-lucide="minus"></i></button><b>${sel.q}</b><button data-est="${sel.id}:mais" aria-label="Mais"><i data-lucide="plus"></i></button></div>
+        <div class="acoes-b"><button data-est="${sel.id}:acabando">Acabando</button><button data-est="${sel.id}:acabou">Acabou</button><button data-aviso="Troca a validade">Validade</button></div></div></div></div>`;
+};
+
+D.receitas = () => {
+  const r = RECEITAS[E.pag], grupos = [...new Set(RECEITAS.map(x => x.colecao))];
+  return `<div class="livro">
+    <div class="pag idx"><input placeholder="Buscar receita ou ingrediente">
+      <div class="idx-l">${grupos.map(g => `<h4>${g}</h4>${RECEITAS.map((x, k) => x.colecao === g ? `<button data-d="pag:${k}" aria-current="${k === E.pag}">${x.nome}${x.fav ? ' ★' : ''}<span class="pont"></span><small>${k + 1}</small></button>` : '').join('')}`).join('')}</div></div>
+    <div class="pag rec" style="--rc:${r.cor}"><div class="foto"></div><h2 class="titulo">${r.nome}</h2>
+      <div class="meta"><span>${r.tempo} min</span><span>${r.porcoes} porções</span><span>${r.dif}</span><span>${r.origem}</span>${r.testar ? '<span class="etq quase">quero testar</span>' : ''}</div>
+      <p class="suave">${r.ing.map(g => g.nome.toLowerCase()).join(', ')}</p>
+      <div class="fim"><button class="folhear" data-pag="-1" aria-label="Anterior"><i data-lucide="chevron-left"></i></button><button class="botao" data-receita="${r.id}">Abrir</button><button class="folhear" data-pag="1" aria-label="Próxima"><i data-lucide="chevron-right"></i></button></div></div></div>
+    <h2 class="titulo" style="margin:26px 0 0">Dá para fazer agora <small>sem IA · primeiro o que vence</small></h2>
+    <div class="agora-b">${daPraFazer().slice(0, 4).map(x => `<button data-receita="${x.r.id}"><span class="n">${x.tem}<small>/${x.r.ing.length}</small></span><b>${x.r.nome}</b>
+      ${x.usa.length ? `<small class="usa">usa ${x.usa.map(e => e.nome.toLowerCase()).join(' e ')}</small>` : ''}<small>${x.falta.length ? 'falta ' + x.falta.map(g => g.nome.toLowerCase()).join(', ') : 'tem tudo'}</small></button>`).join('')}</div>`;
+};
+D.receita = () => {
+  const r = recDe(E.receita), n = E.porcoes || r.porcoes, f = n / r.porcoes, venc = vencendo().map(e => e.id);
+  return `<header class="banda" style="--rc:${r.cor}"><button class="voltar" data-voltar><i data-lucide="arrow-left"></i>Caderno</button>
+      <h1 class="titulo">${r.nome}</h1><div class="meta"><span>${r.tempo} min</span><span>${r.dif}</span><span>★ ${r.nota || '—'}</span><span>${r.origem} · link guardado</span><span>feita 6 vezes</span></div></header>
+    <div class="acoes-rb"><button class="botao" data-cozinha="${r.id}"><i data-lucide="chef-hat"></i>Modo cozinha</button><button class="botao secundario" data-cozinhei="${r.id}"><i data-lucide="check"></i>Cozinhei</button><button class="botao secundario" data-aba="semana"><i data-lucide="calendar-plus"></i>Pôr na semana</button></div>
+    <div class="receita-b"><div class="bloco"><div class="porc-b"><button data-porc="-1" aria-label="Menos"><i data-lucide="minus"></i></button><b>${n}</b><span class="suave" style="font-weight:700">porções</span><button data-porc="1" aria-label="Mais"><i data-lucide="plus"></i></button></div>
+        <div class="ing-b">${r.ing.map(g => `<div class="${venc.includes(g.est) ? 'vence' : temNoEstoque(g) ? '' : 'falta'}"><span>${g.nome}</span><b>${qtdTxt(g, f)}</b></div>`).join('')}</div></div>
+      <div>${r.passos.map((p, k) => `<div class="passo-b"><span>${k + 1}</span><span>${p.t}${p.timer ? ` <span class="etq">${p.timer} min</span>` : ''}</span></div>`).join('')}
+        ${r.obs ? `<p class="bloco" style="margin-top:12px">${r.obs}</p>` : ''}</div></div>`;
+};
+
+D.semana = () => {
+  const giz = s => s ? `<button class="giz ${s.tipo}${s.comeu ? ' comeu' : ''}" ${s.rec ? `data-receita="${s.rec}"` : `data-aviso="${s.texto}"`}><small><i data-lucide="${iconeEspaco(s)}"></i>${rotuloEspaco(s)}</small>${textoEspaco(s)}</button>` : `<button class="giz vazio" data-aviso="Escolhe: receita, sobra, delivery ou comer fora">+</button>`;
+  const hoje = d => d.getDate() === HOJE.getDate() ? ' col-hoje' : '';
+  return `<div class="cab-s"><span class="titulo" style="font-size:40px">7 a 13 dez</span>
+    <div class="cab-acoes"><button class="botao secundario" data-aba="mercado"><i data-lucide="shopping-cart"></i>Faltantes para a lista</button><button class="botao ia" data-aviso="Gemini monta com as suas receitas; você revisa antes de salvar"><i data-lucide="sparkles"></i>Montar minha semana</button></div></div>
+    <div class="lousa"><div class="lousa-g"><span></span>${DIAS_SEM.map(d => `<div class="dia${d.getDate() === HOJE.getDate() ? ' hoje' : ''}${hoje(d)}">${SEMANA_N[d.getDay()].slice(0, 3)}<small>${d.getDate()}</small></div>`).join('')}
+      ${REFEICOES.map(([k, nome, h]) => `<div class="ref">${nome}<small>${h}</small></div>${DIAS_SEM.map(d => `<div class="${hoje(d)}">${giz(SEMANA[d.getDate()][k])}</div>`).join('')}`).join('')}
+      <div class="ref">Extra<small>livre</small></div>${DIAS_SEM.map(d => { const x = (SEMANA[d.getDate()].extras || [])[0];
+        return `<div class="${hoje(d)}">${x ? `<button class="giz" data-receita="${x[2].rec}"><small>${x[0]} · ${x[1]}</small>${textoEspaco(x[2])}</button>` : `<button class="giz vazio" data-aviso="Refeição extra: nome e hora livres, só neste dia">+</button>`}</div>`; }).join('')}
+    </div></div>
+    <p class="suave" style="margin-top:12px;font-size:13px">Âmbar = lote ou sobra. Riscado = já comeu. Entra na Agenda (camada Refeições) e no Início.</p>`;
+};
+D.clique = el => { const [k, v] = el.dataset.d.split(':'); if (k === 'item') E.item = v; if (k === 'pag') E.pag = +v; render(); };
+</script>
+</body>
+</html>

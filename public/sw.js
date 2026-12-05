@@ -1,6 +1,38 @@
-// Service worker do Nucleus: por enquanto só notificações (Web Push). Offline chega nas fases que precisarem.
+// Service worker do Nucleus: notificações (Web Push) e o primeiro offline (fase 3): a Casa (lista de mercado) e o Início abrem sem internet.
+// Páginas: rede primeiro, cópia do aparelho se a rede falhar. Arquivos do app (/_next/static, com nome único por versão): cópia primeiro.
+// As marcações feitas sem rede ficam numa fila no aparelho (localStorage) e sobem quando a página volta a ter internet (o Safari não tem Background Sync).
+const CACHE = 'nucleus-v1'
+const PAGINAS = ['/', '/casa']
+
 self.addEventListener('install', () => self.skipWaiting())
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()))
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const nome of await caches.keys()) if (nome !== CACHE) await caches.delete(nome)
+  await self.clients.claim()
+})()))
+
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url)
+  if (req.method !== 'GET' || url.origin !== self.location.origin) return
+  // ponytail: arquivos de versões antigas acumulam no cache; trocar CACHE (v2) limpa tudo se crescer demais.
+  if (url.pathname.startsWith('/_next/static/')) {
+    e.respondWith(caches.match(req).then(c => c || fetch(req).then(r => { if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(x => x.put(req, copia)) } return r })))
+    return
+  }
+  if (req.mode === 'navigate' && PAGINAS.includes(url.pathname)) e.respondWith(pagina(req, url.pathname))
+})
+
+async function pagina(req, chave) {
+  const cache = await caches.open(CACHE)
+  const rede = fetch(req).then(r => { if (r.ok && !r.redirected) cache.put(chave, r.clone()); return r })
+  // Rede lenta (sinal ruim no mercado): depois de 4 s, usa a cópia se houver.
+  const espera = new Promise(ok => setTimeout(ok, 4000)).then(() => cache.match(chave))
+  try {
+    const r = await Promise.race([rede, espera])
+    return r || await rede
+  } catch {
+    return (await cache.match(chave)) || new Response('<h1>Sem internet</h1><p>Abra a Casa uma vez com internet para ela ficar guardada.</p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+  }
+}
 
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {}

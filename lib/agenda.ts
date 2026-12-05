@@ -3,6 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
+import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
 
 export const OFFSET = '-03:00'
 
@@ -21,7 +22,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -29,6 +30,7 @@ export type Item = {
   cor: string
   tarefa?: Tarefa
   evento?: Evento
+  href?: string // itens de outros módulos abrem a página deles
 }
 
 const COR_TAREFA = '#5b8cff'
@@ -97,6 +99,8 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...((eventos ?? []) as Evento[]).filter(e => ligadas.has(e.agenda_id)).flatMap(e => itensDeEvento(e, base.agendas, de, ate)),
     ...aniversarios((pessoas ?? []) as { id: string; nome: string; aniversario: string }[], de, ate),
     ...(base.camadas.contas !== false ? await contasDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.casa !== false ? await casaDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.refeicoes !== false ? await refeicoesDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -121,5 +125,43 @@ async function contasDoPeriodo(supabase: SupabaseClient, de: string, ate: string
       chave: `c:${v.data}:${i}`, tipo: 'conta' as const, titulo: `${v.tipo === 'renda' ? '+' : ''}${v.nome} ${fmt.format(v.valor)}`, data: v.data, ini: null, fim: null,
       cor: v.tipo === 'renda' ? '#34d27f' : v.tipo === 'fatura' ? '#6a4ce2' : '#257de0',
     }))
+  } catch { return [] }
+}
+
+const COR_CASA = '#ffb51f'
+/** Camada "Casa": pendências com prazo e o próximo vencimento de cada rotina. O que já passou aparece hoje. Sem cadastro duplo. */
+async function casaDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const hoje = hojeSP().data
+    const [{ data: pend }, { data: rot }] = await Promise.all([
+      supabase.from('pendencias').select('id, nome, prazo, status').neq('status', 'feito').not('prazo', 'is', null).lte('prazo', ate),
+      supabase.from('rotinas').select('id, nome, cada, ultima'),
+    ])
+    const dia = (d: string) => d < hoje ? hoje : d
+    const itens = [
+      ...(pend ?? []).map(p => ({ chave: `p:${p.id}`, tipo: 'casa' as const, titulo: `${p.prazo < hoje ? 'Atrasada: ' : ''}${p.nome}${p.status === 'aguardando' ? ' (aguardando)' : ''}`, data: dia(p.prazo), href: `/casa?p=${p.id}` })),
+      ...(rot ?? []).map(r => { const f = frescor(r.cada, r.ultima, hoje)
+        return { chave: `r:${r.id}`, tipo: 'casa' as const, titulo: `${f.estado === 'atrasada' ? 'Atrasada: ' : ''}${r.nome}`, data: dia(f.vence), href: '/casa' } }),
+    ]
+    return itens.filter(i => i.data >= de && i.data <= ate).map((i): Item => ({ ...i, ini: null, fim: null, cor: COR_CASA }))
+  } catch { return [] }
+}
+
+/** Camada "Refeições": o cardápio planejado, no horário de cada refeição (Ajustes da Casa). */
+async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const [{ data: refs }, { data: pref }] = await Promise.all([
+      supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').gte('data', de).lte('data', ate),
+      supabase.from('preferencias').select('casa').maybeSingle(),
+    ])
+    const horarios = { ...HORARIOS, ...((pref?.casa ?? {}) as PrefCasa).horarios }
+    const nomes = Object.fromEntries(REFEICOES)
+    return (refs ?? []).map(r => {
+      const receita = (r.receitas as unknown as { nome: string } | null)?.nome
+      const o_que = receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra', receita: '' }[r.espaco as string] ?? ''
+      const ini = minutos(r.tipo === 'extra' ? r.hora_extra : horarios[r.tipo as keyof typeof HORARIOS])
+      return { chave: `m:${r.id}`, tipo: 'refeicao' as const, titulo: `${r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo]}: ${o_que}`, data: r.data,
+        ini, fim: ini == null ? null : ini + 30, cor: COR_CASA, href: '/receitas?aba=semana' }
+    })
   } catch { return [] }
 }

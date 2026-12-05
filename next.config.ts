@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next'
 
-const config: NextConfig = {}
+// Foto de receita (livro, caderno, print do Instagram) vai ao servidor comprimida, mas pode passar de 1 MB.
+const config: NextConfig = { experimental: { serverActions: { bodySizeLimit: '5mb' } } }
 
 export default config

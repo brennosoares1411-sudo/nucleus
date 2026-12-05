@@ -1,0 +1,120 @@
+/* Fase 3 · peças comuns de Casa e Cozinha. O casco vem de ../fase-2/financas.css; cada direção estiliza as telas. */
+.pagina-titulo span { color: var(--casa); }
+.abas .badge { background: var(--casa); }
+.suave { color: var(--suave); }
+.bloco { background: var(--superficie); border-radius: 18px; padding: 18px 20px; }
+.rot { font-size: 13px; font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+.etq { font-size: 11px; font-weight: 800; padding: 3px 7px; border-radius: 6px; background: var(--fundo); color: var(--tinta); white-space: nowrap; }
+.etq.atrasada, .etq.afazer { background: var(--casa); color: #000; }
+.etq.quase { background: color-mix(in srgb, var(--casa) 35%, var(--superficie)); }
+.etq.ok { background: color-mix(in srgb, var(--dinheiro) 35%, var(--superficie)); }
+
+/* Frescor: barra que esvazia até o prazo */
+.frescor { height: 6px; border-radius: 3px; background: var(--fundo); overflow: hidden; }
+.frescor i { display: block; height: 100%; background: var(--tinta); border-radius: 3px; }
+.frescor.quase i { background: var(--casa); }
+.frescor.atrasada { background: repeating-linear-gradient(-55deg, var(--casa) 0 5px, transparent 5px 9px); }
+.grande-f { height: 12px; margin: 14px 0 6px; border-radius: 6px; }
+
+/* Planta base: grade CSS; cada direção dá o visual */
+.planta { display: grid; grid-template-columns: repeat(var(--cols), 1fr); grid-template-rows: repeat(var(--rows), 1fr); aspect-ratio: 15 / 12; width: 100%; position: relative; }
+.comodo { position: relative; text-align: left; transition: background .3s, box-shadow .3s; min-width: 0; overflow: hidden; }
+.c-nome { position: absolute; left: 10px; top: 8px; font-weight: 800; font-size: 13px; }
+.c-n { position: absolute; right: 8px; bottom: 6px; }
+.c-med { position: absolute; left: 10px; bottom: 8px; font-size: 11px; font-weight: 700; color: var(--suave); }
+.planta.edit { background-image: linear-gradient(var(--linha) 1px, transparent 1px), linear-gradient(90deg, var(--linha) 1px, transparent 1px); background-size: calc(100% / 15) calc(100% / 12); border-radius: 10px; }
+.planta.edit .comodo { cursor: grab; touch-action: none; background: color-mix(in srgb, var(--superficie) 85%, transparent); outline: 2px solid var(--tinta); outline-offset: -1px; border-radius: 4px; }
+.planta.edit .comodo.sel { outline: 3px solid var(--casa); z-index: 2; }
+.alca { position: absolute; right: 2px; bottom: 2px; width: 16px; height: 16px; border-radius: 4px; background: var(--casa); cursor: nwse-resize; }
+
+/* Editor */
+.ed-topo { display: flex; justify-content: space-between; align-items: end; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+.ed-corpo { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: start; }
+.ed-grade { background: var(--superficie); border-radius: 18px; padding: 16px; }
+.ed-campo { display: flex; flex-direction: column; gap: 6px; font-size: 12px; font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.ed-campo input { height: 44px; padding: 0 12px; border-radius: 10px; background: var(--fundo); font-size: 16px; font-weight: 700; color: var(--tinta); text-transform: none; letter-spacing: 0; outline: 0; }
+.ed-med { display: flex; gap: 16px; margin-top: 12px; color: var(--suave); font-size: 14px; }
+.ed-med b { color: var(--tinta); }
+.ed-icones { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ed-icones button { height: 42px; border-radius: 10px; background: var(--fundo); display: grid; place-items: center; }
+.ed-icones button[aria-pressed="true"] { background: var(--casa); color: #000; }
+.ed-lado .botao { width: 100%; justify-content: center; }
+
+/* Diálogos */
+dialog.criar { padding: 20px 24px 24px; max-height: 92vh; overflow: auto; }
+dialog.criar .dlg-topo .segmentos button[aria-pressed="true"] { background: var(--casa); color: #000; }
+.hist { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 14px; font-size: 13px; }
+.pt-h { padding: 4px 8px; border-radius: 7px; background: var(--fundo); font-weight: 700; font-size: 12px; }
+.fontes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-top: 16px; }
+.fontes button { display: flex; flex-direction: column; gap: 4px; padding: 14px 12px; border-radius: 14px; background: var(--fundo); text-align: left; }
+.fontes button:hover { outline: 2px solid var(--tinta); }
+.fontes svg { color: var(--casa); }
+.fontes small { color: var(--suave); font-size: 12px; line-height: 1.3; }
+.aviso-b { display: flex; gap: 10px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--casa) 25%, var(--superficie)); font-weight: 600; margin-bottom: 12px; }
+.colar { width: 100%; min-height: 130px; border-radius: 12px; background: var(--fundo); border: 0; padding: 12px; font: 500 15px/1.4 'Archivo'; color: var(--tinta); resize: vertical; }
+.lendo { display: grid; place-items: center; gap: 10px; padding: 50px 10px; text-align: center; }
+.spin { width: 38px; height: 38px; border-radius: 50%; border: 4px solid var(--linha); border-top-color: var(--casa); animation: gira 1s linear infinite; }
+@keyframes gira { to { transform: rotate(1turn); } }
+.rev-receita { display: flex; flex-direction: column; gap: 10px; }
+.rev-linha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rev-ing { display: grid; grid-template-columns: 110px 1fr auto; gap: 8px; align-items: center; }
+.rev-ing input { height: 38px; padding: 0 10px; border-radius: 9px; background: var(--fundo); font-weight: 600; outline: 0; }
+.rev-passos { padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.rev-passos li { padding: 8px 10px; border-radius: 9px; background: var(--fundo); outline: 0; }
+.rev-passos .duvida { background: color-mix(in srgb, var(--casa) 25%, var(--superficie)); }
+.guardar { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.g-item { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border-radius: 12px; background: var(--fundo); }
+.g-item .segmentos { background: var(--superficie); }
+.segmentos.mini button { padding: 5px 10px; font-size: 13px; }
+.segmentos.mini button[aria-pressed="true"] { background: var(--casa); color: #000; }
+.val-in { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; color: var(--suave); }
+.val-in input { padding: 6px 8px; border-radius: 8px; background: var(--superficie); font-weight: 700; color: var(--tinta); }
+.baixa { display: flex; flex-direction: column; gap: 4px; }
+.b-item { display: grid; grid-template-columns: 22px 1fr auto; gap: 2px 10px; align-items: center; padding: 8px 10px; border-radius: 10px; background: var(--fundo); font-weight: 700; cursor: pointer; }
+.b-item input { accent-color: var(--casa); width: 18px; height: 18px; }
+.b-item .b-resta { grid-column: 2 / -1; font-size: 12px; color: var(--suave); font-weight: 600; }
+.b-item.fora { opacity: .55; }
+.lote-box { margin-top: 14px; padding: 14px; border-radius: 14px; border: 2px dashed var(--casa); display: flex; flex-direction: column; gap: 10px; }
+.lote-l { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 600; }
+.lote-dias { display: flex; gap: 6px; flex-wrap: wrap; }
+.lote-dias .chip:first-child, .nl-previa .chip:first-child { color: #000; }
+
+/* Modo cozinha (comum; direções mudam cor) */
+.cozinha { position: fixed; inset: 0; z-index: 80; background: #0b0b0c; color: #fff; display: flex; flex-direction: column; padding: 28px clamp(20px, 6vw, 80px) 24px; gap: 18px; animation: sobe .35s var(--mola); }
+.cozinha header { display: flex; align-items: center; gap: 14px; font-weight: 800; }
+.cozinha header > span:first-child { flex: 1; }
+.cozinha header button { width: 44px; height: 44px; border-radius: 12px; background: #ffffff1a; display: grid; place-items: center; }
+.acesa { display: inline-flex; gap: 6px; align-items: center; font-size: 13px; color: var(--casa); }
+.acesa svg { width: 15px; height: 15px; }
+.passo-n { font-size: clamp(120px, 18vw, 220px); line-height: .8; color: var(--casa); }
+.passo-n small { font-size: .3em; color: #77777d; }
+.passo-t { font-size: clamp(26px, 3.4vw, 44px); font-weight: 700; line-height: 1.15; max-width: 26ch; }
+.passo-ing { display: flex; gap: 8px; flex-wrap: wrap; }
+.passo-ing span { padding: 6px 12px; border-radius: 9px; background: #ffffff14; font-weight: 700; }
+.timer { align-self: flex-start; display: grid; grid-template-columns: auto auto; gap: 0 12px; align-items: center; padding: 14px 20px; border-radius: 16px; background: #ffffff14; text-align: left; }
+.timer svg { grid-row: span 2; width: 30px; height: 30px; color: var(--casa); }
+.timer b { font: italic 900 44px/1 'Archivo'; font-variation-settings: 'wdth' 62; font-variant-numeric: tabular-nums; }
+.timer small { color: #9a9aa0; font-size: 12px; }
+.timer.rodando { background: var(--casa); color: #000; } .timer.rodando svg, .timer.rodando small { color: #000; }
+.cozinha footer { margin-top: auto; display: flex; justify-content: space-between; gap: 10px; }
+.cozinha footer button { display: inline-flex; gap: 8px; align-items: center; padding: 16px 22px; border-radius: 14px; background: #ffffff1a; font-weight: 800; font-size: 17px; }
+.cozinha footer button:disabled { opacity: .3; }
+.cozinha footer .fim { background: var(--casa); color: #000; }
+.barra-passos { display: flex; gap: 4px; }
+.barra-passos i { flex: 1; height: 5px; border-radius: 3px; background: #ffffff26; }
+.barra-passos i.on { background: var(--casa); }
+
+/* Estado sem internet (mercado) */
+.offline-bar { display: flex; gap: 10px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--superficie); font-weight: 700; font-size: 14px; margin-bottom: 14px; }
+.offline-bar.off { background: var(--tinta); color: var(--fundo); }
+.offline-bar button { margin-left: auto; font-size: 13px; color: var(--suave); text-decoration: underline; }
+
+@media (max-width: 700px) {
+  .ed-corpo { grid-template-columns: 1fr; }
+  .fontes { grid-template-columns: 1fr 1fr; }
+  .rev-linha { grid-template-columns: 1fr 1fr 1fr; }
+  .rev-ing { grid-template-columns: 90px 1fr; } .rev-ing .etq { display: none; }
+  .c-nome { font-size: 11px; left: 6px; top: 5px; }
+  .cozinha { padding: 54px 18px 28px; }
+  dialog.criar { margin: auto 0 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; padding-bottom: 36px; }
+}

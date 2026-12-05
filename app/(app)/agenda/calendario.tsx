@@ -14,7 +14,7 @@ export type Visao = 'semana' | 'dia' | 'mes' | 'lista'
 const PXH = 60 // pixels por hora
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const CAMADAS_FUTURAS = [['Documentos', 'Documentos'], ['Treinos', 'Treino'], ['Casa', 'Pendências'], ['Refeições', 'Cardápio']]
+const CAMADAS_FUTURAS = [['Documentos', 'Documentos'], ['Treinos', 'Treino']]
 
 type Props = {
   visao: Visao | null; foco: string; hoje: string; de: string; itens: Item[]; semData: Tarefa[]
@@ -164,6 +164,7 @@ function ChipTopo({ i, abrir }: { i: Item; abrir: Comum['abrir'] }) {
   if (i.tarefa) return (
     <div className={`faixa-topo tf${i.tarefa.concluida_em ? ' feita' : ''}`} style={estilo({ '--cor': i.cor })} {...arrastar(i.tarefa)} onClick={() => abrir({ item: i })}>
       <Caixinha tarefa={i.tarefa} /><span>{i.titulo}</span></div>)
+  if (i.href) return <Link className="faixa-topo" style={estilo({ '--cor': i.cor })} href={i.href}>{i.titulo}</Link>
   return <button className="faixa-topo" style={estilo({ '--cor': i.cor })} onClick={() => i.evento && abrir({ item: i })}>{i.tipo === 'aniversario' && <Cake size={13} />}{i.titulo}</button>
 }
 
@@ -204,7 +205,8 @@ function Bloco({ i, lugar, passou, abrir }: { i: Item; lugar: { c: number; n: nu
   if (i.tarefa) return (
     <div className={`bloco tf${i.tarefa.concluida_em ? ' feita' : ''}`} style={s} {...arrastar(i.tarefa)} onClick={() => abrir({ item: i })}>
       <Caixinha tarefa={i.tarefa} /><b>{i.titulo}</b></div>)
-  const e = i.evento!
+  if (!i.evento) return <Link className={`bloco${dur <= 60 ? ' curto' : ''}${passou ? ' passou' : ''}`} style={s} href={i.href ?? '/agenda'}><span className="hb">{hhmm(i.ini)}</span><b>{i.titulo}</b></Link>
+  const e = i.evento
   const pendente = e.minha_resposta === 'needsAction'
   return (
     <button className={`bloco${dur <= 60 ? ' curto' : ''}${passou ? ' passou' : ''}${pendente ? ' pendente' : ''}${e.minha_resposta === 'declined' ? ' recusado' : ''}`} style={s} onClick={() => abrir({ item: i })}>
@@ -240,6 +242,7 @@ function Lado({ foco, hoje, semData, mover, abrir, ir }: Comum & { ir: (d: strin
 
 function Mes({ itens, foco, hoje, abrir, ir }: Comum & { ir: (d: string, v?: Visao) => void }) {
   const ini = segunda(`${foco.slice(0, 7)}-01`)
+  const router = useRouter()
   return (
     <div className="mes">
       <div className="mes-sem">{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(s => <span key={s}>{s}</span>)}</div>
@@ -250,7 +253,7 @@ function Mes({ itens, foco, hoje, abrir, ir }: Comum & { ir: (d: string, v?: Vis
             <div key={d} className={`mes-dia${d.slice(5, 7) !== foco.slice(5, 7) ? ' fora' : ''}${d === hoje ? ' hoje' : ''}`}>
               <button className="mes-num" onClick={() => ir(d, 'dia')}>{dataNum(d)}</button>
               {lista.slice(0, 3).map(i => (
-                <button key={i.chave} className={`chip-mes${i.ini == null && !i.tarefa ? ' cheio' : ''}`} style={estilo({ '--cor': i.cor })} onClick={() => (i.tarefa || i.evento) && abrir({ item: i })}>
+                <button key={i.chave} className={`chip-mes${i.ini == null && !i.tarefa ? ' cheio' : ''}`} style={estilo({ '--cor': i.cor })} onClick={() => i.href ? router.push(i.href) : (i.tarefa || i.evento) && abrir({ item: i })}>
                   {(i.ini != null || i.tarefa) && <span className="pt" />}{i.ini != null && <span className="hm">{hhmm(i.ini).replace(':00', 'h')}</span>}{i.titulo}</button>))}
               {lista.length > 3 && <button className="mais-itens" onClick={() => ir(d, 'dia')}>+{lista.length - 3}</button>}
             </div>)
@@ -262,6 +265,7 @@ function Mes({ itens, foco, hoje, abrir, ir }: Comum & { ir: (d: string, v?: Vis
 
 function ListaDias({ itens, de, hoje, abrir }: Comum) {
   const dias = [...new Set(itens.map(i => i.data))].sort().filter(d => d >= de)
+  const router = useRouter()
   if (!dias.length) return <p className="livre">Nada marcado nos próximos 30 dias.</p>
   return (
     <div className="lista">
@@ -269,9 +273,9 @@ function ListaDias({ itens, de, hoje, abrir }: Comum) {
         <section key={d} className={`lista-dia${d === hoje ? ' hoje' : ''}`}>
           <h3><b className="titulo">{dataNum(d)}</b><span>{d === hoje ? 'Hoje' : diaCurto(d)}</span></h3>
           <div>{doDia(itens, d).filter(i => !i.tarefa?.concluida_em).map(i => (
-            <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => (i.tarefa || i.evento) && abrir({ item: i })}>
+            <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => i.href ? router.push(i.href) : (i.tarefa || i.evento) && abrir({ item: i })}>
               <span className="hm">{i.ini != null ? hhmm(i.ini) : 'Dia todo'}</span><span className="pt" />
-              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : '')}</small></span>
+              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : i.tipo === 'casa' ? 'Casa' : i.tipo === 'refeicao' ? 'Refeição' : '')}</small></span>
               {i.evento?.meet_url && <Video size={18} />}
             </button>))}</div>
         </section>))}
@@ -303,6 +307,12 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <label className="ag-linha">
         <input type="checkbox" checked={camadas.contas !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, contas: e.target.checked }))} />
         <span className="bolinha" style={estilo({ '--cor': '#34d27f' })} /><span>Contas (faturas, fixas e salário)</span></label>
+      <label className="ag-linha">
+        <input type="checkbox" checked={camadas.casa !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, casa: e.target.checked }))} />
+        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Casa (rotinas e pendências com prazo)</span></label>
+      <label className="ag-linha">
+        <input type="checkbox" checked={camadas.refeicoes !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, refeicoes: e.target.checked }))} />
+        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Refeições (cardápio da semana)</span></label>
       {CAMADAS_FUTURAS.map(([n, m]) => <label key={n} className="ag-linha breve-ag"><input type="checkbox" disabled /><span>{n}</span><small>chega com {m}</small></label>)}
 
       <h3>Aniversários</h3>
@@ -317,7 +327,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)']] as const).map(([k, n]) => (
+      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)']] as const).map(([k, n]) => (
         <label key={k} className="ag-linha">
           <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />

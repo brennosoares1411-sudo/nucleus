@@ -14,8 +14,8 @@ export const AREAS: Area[] = [
     { nome: 'Tarefas', href: '/tarefas', icone: CircleCheck, pronto: true },
   ] },
   { id: 'casa', nome: 'Casa', modulos: [
-    { nome: 'Pendências', href: '/casa', icone: Wrench },
-    { nome: 'Cardápio e receitas', href: '/receitas', icone: ChefHat },
+    { nome: 'Pendências', href: '/casa', icone: Wrench, pronto: true },
+    { nome: 'Cardápio e receitas', href: '/receitas', icone: ChefHat, pronto: true },
     { nome: 'Guarda-roupa', href: '/guarda-roupa', icone: Shirt },
     { nome: 'Documentos', href: '/documentos', icone: FileText },
   ] },

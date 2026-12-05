@@ -1,0 +1,35 @@
+import { supabaseServidor } from '@/lib/supabase/server'
+import { hojeSP } from '@/lib/linguagem'
+import { HORARIOS, maisDias, type PrefCasa } from '@/lib/casa'
+import { TelaReceitas, type DadosReceitas } from './tela'
+
+// Ler receita de vídeo (YouTube) pelo Gemini pode levar quase um minuto.
+export const maxDuration = 60
+
+const segunda = (d: string) => maisDias(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 6) % 7))
+
+// Receitas (caderno em livro aberto) e Semana (lousa). As abas trocam no navegador.
+export default async function Receitas({ searchParams }: { searchParams: Promise<{ aba?: string; r?: string; s?: string; dapra?: string }> }) {
+  const q = await searchParams
+  const supabase = await supabaseServidor()
+  const hoje = hojeSP().data
+  const inicio = segunda(/^\d{4}-\d{2}-\d{2}$/.test(q.s ?? '') ? q.s! : hoje)
+  // Refeições: a semana na tela e os próximos 21 dias (onde as sobras de um lote podem cair).
+  const de = inicio < hoje ? inicio : hoje, ate = [maisDias(inicio, 6), maisDias(hoje, 21)].sort()[1]
+  const [receitas, estoque, refeicoes, preparos, pref] = await Promise.all([
+    supabase.from('receitas').select('id, nome, tempo, porcoes, dificuldade, nota, observacoes, colecao, favorita, testar, ingredientes, passos, fonte_url, origem, rascunho, cor, atualizado_em, tem_foto').order('nome'),
+    supabase.from('estoque').select('id, nome, quantidade, unidade, validade, estado').order('nome'),
+    supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, receita_id, texto, comeu, preparo_id').gte('data', de).lte('data', ate).order('hora_extra'),
+    supabase.from('preparos').select('receita_id, data').order('data', { ascending: false }).limit(1000),
+    supabase.from('preferencias').select('casa').maybeSingle(),
+  ])
+  const dados: DadosReceitas = {
+    hoje, inicio, abaInicial: q.aba === 'semana' ? 'semana' : 'caderno', abrir: q.r ?? null, daPra: q.dapra === '1',
+    receitas: receitas.data ?? [],
+    estoque: (estoque.data ?? []).map(e => ({ ...e, quantidade: Number(e.quantidade) })),
+    refeicoes: (refeicoes.data ?? []).map(r => ({ ...r, hora_extra: r.hora_extra?.slice(0, 5) ?? null })),
+    preparos: preparos.data ?? [],
+    horarios: { ...HORARIOS, ...((pref.data?.casa ?? {}) as PrefCasa).horarios },
+  }
+  return <TelaReceitas key={`${q.r ?? ''}${inicio}`} {...dados} />
+}

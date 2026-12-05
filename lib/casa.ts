@@ -1,0 +1,81 @@
+// Lógica da Casa sem banco e sem tela: frescor das rotinas, corredor do mercado, itens em texto, validade sugerida.
+// Sem imports com alias: o teste roda com `node lib/casa.check.ts`. Datas são texto AAAA-MM-DD.
+
+export const diasEntre = (de: string, ate: string) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / 864e5)
+export const maisDias = (d: string, n: number) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+export const normalizar = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/\s+/g, ' ').trim()
+
+export type Estado = 'emdia' | 'quase' | 'atrasada'
+/** Frescor: o prazo conta da última vez feita. Quase = faltam até 20% do intervalo (mínimo 1 dia). Nunca feita = atrasada. */
+export function frescor(cada: number, ultima: string | null, hoje: string) {
+  if (!ultima) return { estado: 'atrasada' as Estado, resta: -1, vence: hoje, cheio: 0, texto: 'nunca feita' }
+  const vence = maisDias(ultima, cada), resta = diasEntre(hoje, vence)
+  const estado: Estado = resta < 0 ? 'atrasada' : resta <= Math.max(1, Math.round(cada * .2)) ? 'quase' : 'emdia'
+  const texto = resta < 0 ? `atrasada ${-resta} ${resta === -1 ? 'dia' : 'dias'}` : resta === 0 ? 'vence hoje' : resta === 1 ? 'vence amanhã' : `em ${resta} dias`
+  return { estado, resta, vence, cheio: Math.max(0, Math.min(1, resta / cada)), texto }
+}
+
+export const ROTINAS_INICIAIS: [string, number][] = [
+  ['Lavar roupa normal', 7], ['Lavar roupa branca', 7], ['Limpar o banheiro', 14], ['Trocar a roupa de cama', 14],
+  ['Limpar a geladeira', 30], ['Tirar o pó', 14], ['Aspirar e varrer', 7],
+]
+export const CORREDORES = ['Hortifrúti', 'Padaria', 'Açougue', 'Frios e laticínios', 'Mercearia', 'Bebidas', 'Congelados', 'Limpeza', 'Higiene']
+export const HORARIOS = { cafe: '08:00', almoco: '12:00', jantar: '19:30', ceia: '21:00' }
+export const REFEICOES = [['cafe', 'Café'], ['almoco', 'Almoço'], ['jantar', 'Jantar'], ['ceia', 'Ceia']] as const
+export type PrefCasa = { corredores?: string[]; horarios?: Partial<typeof HORARIOS>; memoria?: Record<string, string>; semeado?: boolean }
+
+// Palavra → corredor. A correção do usuário (memória) vence o dicionário.
+const DICIONARIO: [RegExp, string][] = [
+  [/\b(banana|maca|laranja|limao|tomate|cebola|alho|batata|cenoura|alface|rucula|cebolinha|salsinha|coentro|pimentao|abobrinha|brocolis|couve|mamao|uva|morango|abacate|manga|pepino|cogumelo|gengibre|fruta|verdura|legume)/, 'Hortifrúti'],
+  [/\b(pao|bisnaguinha|bolo|torrada|croissant)/, 'Padaria'],
+  [/\b(carne|frango|peito|coxa|file|alcatra|patinho|acem|linguica|porco|bacon|peixe|tilapia|salmao|camarao|moida)/, 'Açougue'],
+  [/\b(leite|queijo|mucarela|mussarela|presunto|iogurte|manteiga|requeijao|creme de leite|ovo|margarina|ricota|peito de peru)/, 'Frios e laticínios'],
+  [/\b(agua|refrigerante|suco|cerveja|vinho|cha|energetico)/, 'Bebidas'],
+  [/\b(congelad|sorvete|pizza|lasanha|hamburguer|nugget|polpa)/, 'Congelados'],
+  [/\b(detergente|sabao|amaciante|desinfetante|agua sanitaria|esponja|saco de lixo|papel toalha|limpador|alvejante|multiuso|veja|pano)/, 'Limpeza'],
+  [/\b(pasta de dente|creme dental|escova|shampoo|xampu|condicionador|sabonete|desodorante|papel higienico|fio dental|barbear|absorvente|hidratante)/, 'Higiene'],
+]
+export function corredorSugerido(nome: string, memoria: Record<string, string> = {}) {
+  const n = normalizar(nome)
+  if (memoria[n]) return memoria[n]
+  return DICIONARIO.find(([r]) => r.test(n))?.[1] ?? 'Mercearia'
+}
+
+/** "2 leite, banana, 500g carne moída" → itens com quantidade em texto. Vírgula, "e" ou quebra de linha separam. */
+export function interpretarItens(texto: string) {
+  return texto.split(/,|\n|;| e (?=\S)/).map(s => s.trim()).filter(Boolean).map(s => {
+    const m = s.match(/^(\d+(?:[.,]\d+)?)\s*(kg|g|l|ml|un|pct|cx|lata|latas|maço|maco|duzia|dúzia)?\.?\s+(?:de\s+)?(.+)$/i)
+    const nome = (m ? m[3] : s).trim()
+    return { nome: nome[0].toUpperCase() + nome.slice(1), quantidade: m ? `${m[1]}${m[2] ? ` ${m[2].toLowerCase()}` : ''}` : null }
+  })
+}
+
+// Validade sugerida em dias, pelo nome e pelo lugar. O usuário confirma (ele preenche todo alimento).
+const PRAZOS: [RegExp, Partial<Record<Lugar, number>>][] = [
+  [/\b(peixe|camarao|carne moida|moida)/, { geladeira: 1, congelador: 90 }],
+  [/\b(carne|frango|peito|coxa|file|porco|linguica|bacon)/, { geladeira: 2, congelador: 120 }],
+  [/\b(leite)/, { geladeira: 7, armario: 120 }],
+  [/\b(iogurte|requeijao|creme de leite|ricota)/, { geladeira: 15, armario: 180 }],
+  [/\b(queijo|mucarela|mussarela|presunto|peito de peru)/, { geladeira: 7 }],
+  [/\b(ovo)/, { geladeira: 21, armario: 14 }],
+  [/\b(pao|bisnaguinha|bolo)/, { armario: 4, congelador: 60 }],
+  [/\b(banana|tomate|morango|alface|rucula|cebolinha|salsinha|coentro|cogumelo|abacate|mamao|uva|manga)/, { geladeira: 5, armario: 4 }],
+  [/\b(cebola|alho|batata|cenoura|maca|laranja|limao|abobrinha|pimentao|brocolis|couve|pepino)/, { geladeira: 10, armario: 14 }],
+  [/\b(manteiga|margarina)/, { geladeira: 60 }],
+]
+export type Lugar = 'geladeira' | 'congelador' | 'armario'
+export function validadeSugerida(nome: string, lugar: Lugar, hoje: string, lote = false): string | null {
+  const n = normalizar(nome)
+  if (DICIONARIO.slice(6).some(([r]) => r.test(n))) return null // limpeza e higiene não vencem
+  if (lote) return maisDias(hoje, lugar === 'congelador' ? 60 : 3)
+  const p = PRAZOS.find(([r]) => r.test(n))?.[1]
+  const dias = p?.[lugar] ?? { geladeira: 5, congelador: 90, armario: 180 }[lugar]
+  return maisDias(hoje, dias)
+}
+
+/** Lugar provável de um item recém-comprado. */
+export function lugarSugerido(nome: string): Lugar {
+  const n = normalizar(nome)
+  if (/congelad|sorvete|polpa/.test(n)) return 'congelador'
+  return /\b(leite|queijo|mucarela|mussarela|presunto|iogurte|manteiga|requeijao|ovo|carne|frango|peito|peixe|moida|alface|rucula|tomate|morango|cogumelo)/.test(n) ? 'geladeira' : 'armario'
+}

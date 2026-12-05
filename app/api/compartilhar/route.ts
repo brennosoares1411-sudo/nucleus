@@ -2,9 +2,13 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { hojeSP, interpretar } from '@/lib/linguagem'
 import { criarEvento } from '@/lib/agenda-google'
 import { donoDaChave, texto } from '@/lib/atalho'
+import { lerReceita } from '@/lib/receitas-ia'
 
-// Atalho do iOS (menu Compartilhar): o Atalho pergunta "Tarefa ou Evento?" (e "Quando?") e manda aqui:
-//   POST { destino: 'tarefa' | 'evento', url, quando? }  com  Authorization: Bearer <chave criada em Ajustes>
+// Ler vídeo do YouTube pelo Gemini pode levar quase um minuto.
+export const maxDuration = 60
+
+// Atalho do iOS (menu Compartilhar): o Atalho pergunta "Tarefa, Evento ou Receita?" (e "Quando?") e manda aqui:
+//   POST { destino: 'tarefa' | 'evento' | 'receita', url, quando? }  com  Authorization: Bearer <chave criada em Ajustes>
 // Responde texto curto, que o Atalho mostra na tela.
 
 async function tituloDaPagina(url: string) {
@@ -25,6 +29,20 @@ export async function POST(req: Request) {
   const corpo = await req.json().catch(() => ({})) as { destino?: string; url?: string; quando?: string; titulo?: string }
   const url = (corpo.url ?? '').trim()
   if (!/^https?:\/\//i.test(url)) return texto('Não recebi um link.', 400)
+  if (corpo.destino === 'receita') {
+    // Entra como rascunho: só vira receita depois que ele revisa no caderno ("Para revisar").
+    const r = await lerReceita({ url })
+    const rasc = 'rascunho' in r ? r.rascunho : null
+    const { error } = await admin.from('receitas').insert({
+      user_id: integ.user_id, rascunho: true, fonte_url: rasc?.fonte_url ?? ('planoB' in r ? r.fonte_url : url),
+      nome: rasc?.nome ?? corpo.titulo?.trim()?.slice(0, 120) ?? (await tituloDaPagina(url))?.slice(0, 120) ?? 'Receita para revisar',
+      origem: rasc?.origem ?? (/instagram\.com/.test(url) ? 'instagram' : /youtu/.test(url) ? 'youtube' : 'site'),
+      tempo: rasc?.tempo ?? null, porcoes: rasc?.porcoes ?? 2, dificuldade: rasc?.dificuldade ?? null, foto: rasc?.foto ?? null,
+      ingredientes: rasc?.ingredientes ?? [], passos: rasc?.passos ?? [],
+    })
+    if (error) return texto(`Não salvou: ${error.message}`, 500)
+    return texto(rasc ? `Receita para revisar: ${rasc.nome}` : 'Guardei o link. Abra Receitas no Nucleus para colar a legenda ou prints.')
+  }
   const nl = interpretar(corpo.quando ?? '')
   const titulo = (corpo.titulo?.trim() || await tituloDaPagina(url) || new URL(url).hostname).slice(0, 200)
 

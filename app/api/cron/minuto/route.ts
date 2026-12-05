@@ -4,6 +4,7 @@ import { sincronizarAgenda } from '@/lib/agenda-google'
 import { OFFSET } from '@/lib/agenda'
 import { hojeSP } from '@/lib/linguagem'
 import { alertasDoDia } from '@/lib/financas-alertas'
+import { diasEntre, frescor } from '@/lib/casa'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
 // Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
@@ -50,6 +51,18 @@ export async function POST(req: Request) {
     const sp0 = hojeSP(new Date(agora))
     if (avisos.financas !== false && sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
       try { for (const a of await alertasDoDia(admin, userId, sp0.data)) pendentes.push({ ...a, quando: agora }) } catch (e) { resultado[`fin:${userId}`] = (e as Error).message }
+    }
+
+    // Às 9h, um resumo só da Casa: rotinas atrasadas e o que vence no estoque hoje ou amanhã.
+    if (avisos.casa !== false && sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
+      const [{ data: rot }, { data: est }] = await Promise.all([
+        admin.from('rotinas').select('nome, cada, ultima').eq('user_id', userId),
+        admin.from('estoque').select('nome, validade').eq('user_id', userId).gt('quantidade', 0).not('validade', 'is', null).lte('validade', new Date(Date.parse(`${sp0.data}T12:00:00Z`) + 864e5).toISOString().slice(0, 10)),
+      ])
+      const atrasadas = (rot ?? []).filter(r => frescor(r.cada, r.ultima, sp0.data).estado === 'atrasada').map(r => r.nome.toLowerCase())
+      const vence = (est ?? []).map(e => { const n = diasEntre(sp0.data, e.validade); return `${e.nome.toLowerCase()} ${n < 0 ? 'venceu' : n === 0 ? 'vence hoje' : 'vence amanhã'}` })
+      const partes = [atrasadas.length && `Atrasada: ${atrasadas.slice(0, 3).join(', ')}${atrasadas.length > 3 ? ` e mais ${atrasadas.length - 3}` : ''}`, vence.length && `${vence.slice(0, 3).join(', ')}${vence.length > 3 ? '…' : ''}`].filter(Boolean)
+      if (partes.length) pendentes.push({ chave: `casa:${sp0.data}`, quando: agora, titulo: 'Casa', corpo: partes.join(' · '), url: atrasadas.length ? '/casa' : '/casa?aba=estoque' })
     }
 
     // Às 21h, só em dia sem nenhum lançamento: lembra de anotar os gastos.

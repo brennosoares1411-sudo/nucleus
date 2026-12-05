@@ -1,6 +1,7 @@
 'use client'
 // Início: a linha do tempo de hoje (eventos e tarefas com hora), o que não tem hora e o que vem amanhã.
 import { useEffect, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import { Cake } from 'lucide-react'
 import type { Item, Tarefa } from '@/lib/agenda'
 import { hojeSP } from '@/lib/linguagem'
@@ -10,7 +11,10 @@ const estilo = (o: Record<string, string>) => o as React.CSSProperties
 const hCurta = (m: number) => m % 60 ? hhmm(m) : `${m / 60}h`
 
 export function LinhaDoTempo({ hoje, amanha, atrasadas }: { hoje: Item[]; amanha: Item[]; atrasadas: Tarefa[] }) {
-  const { abrir } = useItens()
+  const { abrir: abrirItem } = useItens()
+  const router = useRouter()
+  // Refeições e casa abrem a página do módulo; eventos e tarefas, o diálogo.
+  const abrir = ({ item }: { item: Item }) => item.href ? router.push(item.href) : abrirItem({ item })
   const [agora, setAgora] = useState<number | null>(null)
   useEffect(() => { const f = () => setAgora(hojeSP().minuto); f(); const t = setInterval(f, 60_000); return () => clearInterval(t) }, [])
 
@@ -37,7 +41,7 @@ export function LinhaDoTempo({ hoje, amanha, atrasadas }: { hoje: Item[]; amanha
 
   const chip = (i: Item) => i.tarefa
     ? <div key={i.chave} className="faixa-topo tf" style={estilo({ '--cor': i.cor })} onClick={() => abrir({ item: i })}><Caixinha tarefa={i.tarefa} /><span>{i.titulo}</span></div>
-    : <button key={i.chave} className="faixa-topo" style={estilo({ '--cor': i.cor })} onClick={() => i.evento && abrir({ item: i })}>{i.tipo === 'aniversario' && <Cake size={13} />}{i.ini != null && `${hhmm(i.ini)} `}{i.titulo}</button>
+    : <button key={i.chave} className="faixa-topo" style={estilo({ '--cor': i.cor })} onClick={() => (i.evento || i.href) && abrir({ item: i })}>{i.tipo === 'aniversario' && <Cake size={13} />}{i.ini != null && `${hhmm(i.ini)} `}{i.titulo}</button>
 
   return (
     <div className="inicio">

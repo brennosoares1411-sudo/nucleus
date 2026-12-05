@@ -5,6 +5,7 @@ import { hojeSP, somarDias } from '@/lib/linguagem'
 import { LinhaDoTempo } from './linha-do-tempo'
 import Link from 'next/link'
 import { carregarMes, saldos, vencimentos } from '@/lib/financas-dados'
+import { diasEntre, frescor } from '@/lib/casa'
 
 const brl0 = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v)
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -20,16 +21,29 @@ async function resumoFinancas(supabase: Awaited<ReturnType<typeof supabaseServid
   } catch { return null }
 }
 
+/** Cartões da Casa: o que está atrasado (rotinas e pendências) e o que vence no estoque. */
+async function resumoCasa(supabase: Awaited<ReturnType<typeof supabaseServidor>>, hoje: string) {
+  try {
+    const [{ data: rot }, { count: pend }, { data: est }] = await Promise.all([
+      supabase.from('rotinas').select('nome, cada, ultima'),
+      supabase.from('pendencias').select('id', { count: 'exact', head: true }).neq('status', 'feito'),
+      supabase.from('estoque').select('nome, validade').gt('quantidade', 0).not('validade', 'is', null).lte('validade', somarDias(hoje, 2)).order('validade'),
+    ])
+    const atrasadas = (rot ?? []).filter(r => frescor(r.cada, r.ultima, hoje).estado === 'atrasada')
+    return { atrasadas, pend: pend ?? 0, vencendo: est ?? [] }
+  } catch { return null }
+}
+
 export default async function Inicio() {
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   const meta = (data?.claims.user_metadata ?? {}) as { full_name?: string; name?: string }
   const nome = (meta.full_name ?? meta.name ?? '').split(' ')[0]
   const hoje = hojeSP().data, amanha = somarDias(hoje, 1)
-  const [{ itens }, { atrasadas }, { data: integ }, fin] = await Promise.all([
+  const [{ itens }, { atrasadas }, { data: integ }, fin, casa] = await Promise.all([
     carregarPeriodo(supabase, hoje, amanha), carregarPendentes(supabase, hoje),
     supabaseAdmin().from('integracoes').select('ultimo_backup, google_refresh_token').eq('user_id', data!.claims.sub).maybeSingle(),
-    resumoFinancas(supabase, data!.claims.sub, hoje),
+    resumoFinancas(supabase, data!.claims.sub, hoje), resumoCasa(supabase, hoje),
   ])
   const { data: dataTexto, saudacao } = agoraSP()
 
@@ -51,6 +65,14 @@ export default async function Inicio() {
           {fin.vr.map(v => <div key={v.nome} style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
             <dt><Link href="/financas">{v.nome}</Link></dt><dd className="titulo">{brl0(v.valor)}<small>saldo</small></dd></div>)}
         </>}
+        {casa && (casa.atrasadas.length > 0 || casa.pend > 0) && <div style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+          <dt><Link href="/casa">Casa</Link></dt>
+          <dd className="titulo">{casa.atrasadas.length + casa.pend}<small>{[casa.atrasadas.length && `${casa.atrasadas.length} ${casa.atrasadas.length > 1 ? 'rotinas atrasadas' : 'rotina atrasada'}`, casa.pend && `${casa.pend} ${casa.pend > 1 ? 'pendências' : 'pendência'}`].filter(Boolean).join(' · ')}</small></dd>
+        </div>}
+        {casa && casa.vencendo.length > 0 && <div style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+          <dt><Link href="/casa?aba=estoque">Vencendo</Link></dt>
+          <dd className="titulo">{casa.vencendo.length}<small>{casa.vencendo.slice(0, 3).map(e => `${e.nome} ${(n => n < 0 ? 'venceu' : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`)(diasEntre(hoje, e.validade!))}`).join(' · ')}</small></dd>
+        </div>}
         <div style={{ '--cor': 'var(--hoje)' } as React.CSSProperties}>
           <dt>Backup no Drive</dt>
           <dd className="titulo">

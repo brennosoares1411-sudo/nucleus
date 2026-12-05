@@ -1,0 +1,167 @@
+'use server'
+// Ações de Receitas e Cardápio. Tudo pelo cliente do usuário (RLS). A IA só lê; quem salva é sempre o usuário, depois de revisar.
+import { revalidatePath } from 'next/cache'
+import { supabaseServidor } from '@/lib/supabase/server'
+import { hojeSP } from '@/lib/linguagem'
+import { diasEntre, maisDias, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
+import { lerIngrediente, timerDoTexto } from '@/lib/receitas'
+import { lerReceita, sugerirSemana, type Leitura, type Proposta } from '@/lib/receitas-ia'
+import { adicionarAoMercado, estadoEstoque } from '../casa/acoes'
+
+type Resultado = { erro?: string }
+async function usuario() {
+  const supabase = await supabaseServidor()
+  const { data } = await supabase.auth.getClaims()
+  if (!data?.claims) throw new Error('Sessão expirada; entre de novo.')
+  return { supabase }
+}
+async function tentar(f: () => Promise<unknown>): Promise<Resultado> {
+  try { await f(); return {} } catch (e) { return { erro: (e as Error).message } } finally { revalidatePath('/', 'layout') }
+}
+const ok = <T>(r: { error: { message: string } | null; data?: unknown }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
+const data = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
+const TIPOS = ['cafe', 'almoco', 'jantar', 'ceia', 'extra']
+type Supa = Awaited<ReturnType<typeof usuario>>['supabase']
+/** Põe refeições só nos espaços livres (o índice único da 0006 é parcial, sem extras: o upsert do PostgREST não o enxerga). */
+async function inserirLivres(supabase: Supa, linhas: { data: string; tipo: string; [k: string]: unknown }[]) {
+  if (!linhas.length) return
+  const ocupados = ok<{ data: string; tipo: string }[]>(await supabase.from('refeicoes').select('data, tipo').in('data', [...new Set(linhas.map(l => l.data))]))
+  const tem = new Set(ocupados.map(o => `${o.data}|${o.tipo}`))
+  const livres = linhas.filter(l => !tem.has(`${l.data}|${l.tipo}`))
+  if (livres.length) ok(await supabase.from('refeicoes').insert(livres))
+}
+
+// ---------- Receitas ----------
+export type DadosReceita = {
+  id?: string; nome: string; foto?: string | null; // undefined = manter a atual
+  tempo: number | null; porcoes: number; dificuldade: string | null; colecao: string | null
+  ingredientes: string; passos: string; fonte_url: string | null; origem: string; observacoes: string | null
+}
+/** Salva o que o usuário revisou: ingredientes e passos vêm como texto, uma linha cada. */
+export async function salvarReceita(r: DadosReceita): Promise<Resultado & { id?: string }> {
+  let id = r.id
+  const res = await tentar(async () => {
+    const { supabase } = await usuario()
+    if (!r.nome.trim()) throw new Error('Dê um nome à receita.')
+    if (r.foto && r.foto.length > 4_000_000) throw new Error('A foto ficou grande demais.')
+    const linha = {
+      nome: r.nome.trim().slice(0, 120), ...(r.foto !== undefined ? { foto: r.foto || null } : {}), tempo: Number(r.tempo) > 0 ? Math.round(Number(r.tempo)) : null, porcoes: Math.max(1, Math.round(Number(r.porcoes) || 2)),
+      dificuldade: ['Fácil', 'Média', 'Difícil'].includes(r.dificuldade ?? '') ? r.dificuldade : null, colecao: r.colecao?.trim() || null,
+      ingredientes: r.ingredientes.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 80).map(lerIngrediente),
+      passos: r.passos.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 60).map(t => ({ t, timer: timerDoTexto(t) })),
+      fonte_url: r.fonte_url?.trim() || null, origem: r.origem, observacoes: r.observacoes?.trim() || null, rascunho: false, atualizado_em: new Date().toISOString(),
+    }
+    if (id) ok(await supabase.from('receitas').update(linha).eq('id', id))
+    else id = ok<{ id: string }>(await supabase.from('receitas').insert(linha).select('id').single()).id
+  })
+  return { ...res, id }
+}
+export async function apagarReceita(id: string) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('receitas').delete().eq('id', id)) })
+}
+/** Favorita, quero testar, nota e observações: mudam com um toque, sem abrir o editor. */
+export async function marcarReceita(id: string, m: { favorita?: boolean; testar?: boolean; nota?: number | null; observacoes?: string | null }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const linha: Record<string, unknown> = {}
+    if (m.favorita !== undefined) linha.favorita = m.favorita
+    if (m.testar !== undefined) linha.testar = m.testar
+    if (m.nota !== undefined) linha.nota = m.nota && m.nota >= 1 && m.nota <= 5 ? Math.round(m.nota) : null
+    if (m.observacoes !== undefined) linha.observacoes = m.observacoes?.trim().slice(0, 2000) || null
+    ok(await supabase.from('receitas').update(linha).eq('id', id))
+  })
+}
+
+/** Lê a receita de um link, texto ou fotos. Só devolve o rascunho: o usuário revisa antes de salvar. */
+export async function importarReceita(f: { url?: string; texto?: string; imagens?: { mime: string; base64: string }[] }): Promise<Leitura> {
+  await usuario()
+  if (!process.env.GEMINI_API_KEY && !f.url) return { erro: 'A leitura por IA precisa da chave do Gemini.' }
+  return lerReceita(f)
+}
+
+// ---------- Cozinhei ----------
+export type Cozinhado = {
+  receita_id: string; porcoes: number
+  baixas: { id: string; fica: number | null; estado: 'manter' | 'acabando' | 'acabou' }[]
+  sobras: number; tipo: string; dias: string[]; lugar: Lugar
+}
+/** Registra o preparo, baixa o estoque e, se sobrou, guarda o lote e o põe no cardápio dos próximos dias. */
+export async function cozinhei(c: Cozinhado) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const hoje = hojeSP().data
+    const rec = ok<{ nome: string }>(await supabase.from('receitas').select('nome').eq('id', c.receita_id).single())
+    const prep = ok<{ id: string }>(await supabase.from('preparos').insert({ receita_id: c.receita_id, data: hoje, porcoes: Math.max(1, Math.round(c.porcoes)) }).select('id').single())
+    for (const b of c.baixas) {
+      if (b.fica != null && b.fica > 0) ok(await supabase.from('estoque').update({ quantidade: b.fica, atualizado_em: new Date().toISOString() }).eq('id', b.id))
+      const estado = b.fica === 0 ? 'acabou' : b.estado
+      if (estado !== 'manter') { const r = await estadoEstoque(b.id, estado); if (r.erro) throw new Error(r.erro) }
+    }
+    if (c.sobras > 0) {
+      ok(await supabase.from('estoque').insert({ nome: `${rec.nome} (lote)`, quantidade: c.sobras, unidade: 'porções', lugar: c.lugar, lote: true, validade: validadeSugerida(rec.nome, c.lugar, hoje, true) }))
+      const dias = c.dias.map(data).filter(Boolean) as string[]
+      if (dias.length && TIPOS.includes(c.tipo) && c.tipo !== 'extra')
+        await inserirLivres(supabase, dias.map(d => ({ data: d, tipo: c.tipo, espaco: 'sobra', receita_id: c.receita_id, preparo_id: prep.id })))
+    }
+  })
+}
+
+// ---------- Semana ----------
+export type DadosRefeicao = { id?: string; data: string; tipo: string; nome_extra: string | null; hora_extra: string | null; espaco: string; receita_id: string | null; texto: string | null; comeu: boolean }
+export async function salvarRefeicao(r: DadosRefeicao) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (!data(r.data) || !TIPOS.includes(r.tipo)) throw new Error('Dia ou refeição inválidos.')
+    if (!['receita', 'sobra', 'delivery', 'fora'].includes(r.espaco)) throw new Error('Escolha o que vai ser.')
+    if (r.tipo === 'extra' && !r.nome_extra?.trim()) throw new Error('Dê um nome à refeição extra (ex.: lanche).')
+    const linha = { data: r.data, tipo: r.tipo, espaco: r.espaco, receita_id: r.espaco === 'receita' || r.espaco === 'sobra' ? r.receita_id || null : null, texto: r.texto?.trim().slice(0, 200) || null, comeu: r.comeu,
+      nome_extra: r.tipo === 'extra' ? r.nome_extra!.trim().slice(0, 40) : null, hora_extra: r.tipo === 'extra' && /^\d{2}:\d{2}$/.test(r.hora_extra ?? '') ? r.hora_extra : null }
+    if (r.id) ok(await supabase.from('refeicoes').update(linha).eq('id', r.id))
+    else {
+      const ja = r.tipo === 'extra' ? null : ok<{ id: string } | null>(await supabase.from('refeicoes').select('id').eq('data', r.data).eq('tipo', r.tipo).maybeSingle())
+      ok(ja ? await supabase.from('refeicoes').update(linha).eq('id', ja.id) : await supabase.from('refeicoes').insert(linha))
+    }
+  })
+}
+export async function comeuRefeicao(id: string, comeu: boolean) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('refeicoes').update({ comeu }).eq('id', id)) })
+}
+export async function apagarRefeicao(id: string) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('refeicoes').delete().eq('id', id)) })
+}
+
+/** Ingredientes das receitas planejadas (de hoje em diante) que não estão no estoque vão para a lista do mercado. */
+export async function faltantesParaLista(nomes: string[]) {
+  const limpos = [...new Map(nomes.map(n => [normalizar(n), n.trim()])).values()].filter(Boolean).slice(0, 60)
+  if (!limpos.length) return { erro: 'Nada escolhido.' }
+  // Um por linha: vírgula dentro do nome do ingrediente não quebra o item.
+  return adicionarAoMercado(limpos.map(n => n.replace(/,/g, ' ')).join(', '), 'cardápio')
+}
+
+/** "Montar minha semana": o Gemini sugere, a tela mostra para revisar; só aplicarSemana salva. */
+export async function montarSemana(inicio: string): Promise<{ erro?: string; propostas?: Proposta[] }> {
+  try {
+    const { supabase } = await usuario()
+    if (!process.env.GEMINI_API_KEY) return { erro: 'Montar a semana precisa da chave do Gemini.' }
+    const hoje = hojeSP().data, de = data(inicio) ?? hoje, ate = maisDias(de, 6)
+    const [{ data: receitas }, { data: refs }, { data: est }] = await Promise.all([
+      supabase.from('receitas').select('id, nome, colecao, tempo').eq('rascunho', false).limit(150),
+      supabase.from('refeicoes').select('data, tipo').gte('data', de).lte('data', ate),
+      supabase.from('estoque').select('nome, validade').gt('quantidade', 0).not('validade', 'is', null),
+    ])
+    if (!receitas?.length) return { erro: 'Salve algumas receitas primeiro: a semana usa só as suas.' }
+    const ocupado = new Set((refs ?? []).map(r => `${r.data}|${r.tipo}`))
+    const vazios = Array.from({ length: 7 }, (_, k) => maisDias(de, k)).filter(d => d >= hoje)
+      .flatMap(d => ['almoco', 'jantar', 'cafe', 'ceia'].map(tipo => ({ data: d, tipo }))).filter(v => !ocupado.has(`${v.data}|${v.tipo}`))
+    if (!vazios.length) return { erro: 'A semana já está cheia.' }
+    const vencendo = (est ?? []).filter(e => diasEntre(hoje, e.validade!) <= 4).map(e => e.nome.replace(/\s*\(lote\)$/i, ''))
+    return { propostas: await sugerirSemana(receitas, vencendo, vazios) }
+  } catch (e) { return { erro: (e as Error).message } }
+}
+export async function aplicarSemana(p: Proposta[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const linhas = p.filter(x => data(x.data) && TIPOS.includes(x.tipo) && x.tipo !== 'extra').map(x => ({ data: x.data, tipo: x.tipo, espaco: 'receita', receita_id: x.receita_id }))
+    await inserirLivres(supabase, linhas)
+  })
+}
