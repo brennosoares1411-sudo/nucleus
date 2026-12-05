@@ -11,7 +11,7 @@ Pendências do usuário:
 - [x] 2 variáveis do Google na Vercel + Redeploy (04/12).
 - [x] Testar login no PC e no iPhone (app instalado), tema, backup manual, isolamento, cron (04/12, relatado pelo usuário).
 - [x] Autorizar o Google Drive (backup semanal) (04/12).
-- [ ] Conferir no iPhone a barra inferior encostada embaixo (corrigida em 04/12; antes ficava alta).
+- [x] Barra inferior encostada embaixo no iPhone (corrigida e conferida em 04/12).
 
 Pendências técnicas (deixadas para depois):
 - Busca no menu recolhido fica apertada sob o botão de recolher.
