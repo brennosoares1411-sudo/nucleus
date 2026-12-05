@@ -1,6 +1,7 @@
 # Roadmap
 
-Cada fase: protótipos > escolha > implementação > teste > algo usável.
+Cada fase: protótipos > escolha > implementação > algo usável.
+Testes do usuário: todos no fim, módulo a módulo, pelo [TESTES.md](TESTES.md) (decisão de 05/12).
 
 ## Fase 0: Base e design
 Identidade, sidebar, barra do iPhone, login, banco, PWA, Início simples, backup.
@@ -41,20 +42,17 @@ Pendências técnicas:
 - [x] Busca (Ctrl K) procura tarefas, eventos e transações (fase 2, 05/12).
 
 ## Fase 2: Finanças
-Levas: (a) contas, importação, transações, categorias, cartão; (b) orçamento, fixas, fluxo, metas, pessoas; (c) relatórios, alertas, simulador.
+Concluída em 05/12 (levas a, b e c). Levas: (a) contas, importação, transações, categorias, cartão; (b) orçamento, fixas, fluxo, metas, pessoas; (c) relatórios, alertas, simulador.
 
 Pendências:
-- [ ] Exportar de Nubank, Bradesco e Santander um extrato e uma fatura de exemplo (OFX/CSV/PDF), para ver o que cada um entrega.
 - [x] Meu Pluggy: não usar (05/12). Em troca, captura fácil: Atalho "Gasto", automação da Carteira e lembrete às 21h.
-- [ ] Informar datas e limite dos cartões (Santander só se voltar a usar).
 - [x] Categorias iniciais aprovadas (05/12).
 - [x] Direção escolhida: D · Pista + Recibo (`prototipos/fase-2/d-mistura.html`), sem o "rio" (05/12).
 - [x] Rodar `supabase/migrations/0004_financas.sql` no Supabase (05/12).
 - [x] Chave grátis do Gemini em `.env.local` e na Vercel (05/12; responde como `gemini-3.5-flash-lite`).
 - [x] Publicar a leva (a) (05/12).
-- [ ] Testar a leva (a) com um arquivo real do banco (importar duas vezes sem duplicar) e uma compra parcelada.
 - [x] Atalho "Gasto" criado e testado (05/12).
-- [ ] Automação da Carteira criada (manda a "Entrada do Atalho" inteira como `texto`); conferir na primeira compra por aproximação: o texto original fica nas Notas, e se não entender chega a notificação "Gasto não lançado".
+- [x] Automação da Carteira criada (manda a "Entrada do Atalho" inteira como `texto`); conferir no TESTES.md.
 
 Pendências técnicas (leva a):
 - Formato dos arquivos: OFX (SGML ou XML, Windows-1252 ou UTF-8) e CSV do Nubank (`date,title,amount` no cartão; `Data,Valor,Identificador,Descrição` na conta) seguem o que se conhece; conferir com os arquivos reais.
@@ -63,9 +61,9 @@ Pendências técnicas (leva a):
 - Gemini: limites da camada grátis não são publicados por modelo; usa o alias `gemini-flash-lite-latest` (trocável em `GEMINI_MODELO`).
 
 Levas (b) e (c), feitas juntas em 05/12 (pedido do usuário):
-- [ ] Rodar `supabase/migrations/0005_financas_b.sql` no Supabase.
-- [ ] Publicar e testar: Painel ("por dia" e dia a dia), Orçamento, Fixas e fluxo, Metas e dívidas, Pessoas, Relatórios, Simulador, Contas (saldo e recarga do VR), cartões do Início, camada "Contas" na Agenda, alertas das 9h.
-- [ ] Cadastrar o salário (Fixas, tipo renda), as contas fixas e assinaturas, o saldo de hoje de cada conta e o VR (recarga R$ 360 no dia 1).
+- [x] Rodar `supabase/migrations/0005_financas_b.sql` no Supabase (05/12).
+- [x] Publicar (05/12).
+- Cadastros e testes de Finanças: em [TESTES.md](TESTES.md), fase 2.
 
 Pendências técnicas (levas b e c):
 - Sankey ("rio do dinheiro") fora, a pedido (05/12).
@@ -79,7 +77,7 @@ Planta, rotinas, mercado, receitas, cardápio.
 Pendências:
 - [ ] Desenhar a planta da casa no editor.
 - [ ] Cadastrar as rotinas (inclusive lavar roupa).
-- [ ] Criar chave gratuita do Gemini.
+- [x] Chave gratuita do Gemini (já existe desde a fase 2).
 - [ ] Separar 2 ou 3 links de Instagram, YouTube e site para testar a importação.
 
 ## Fase 4: Guarda-roupa
