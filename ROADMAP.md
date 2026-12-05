@@ -97,6 +97,8 @@ Pendências:
 - [ ] Escolher entre os protótipos A (2D) e B (3D).
 - [ ] Descrever ou fotografar o armário real.
 - [ ] Fotografar algumas peças para teste.
+- [ ] Dizer a cidade para o clima da sugestão do dia.
+- [ ] Decidir: armário fixo (montado a partir da descrição) ou com editor.
 
 ## Fase 5: Diário e Anotações
 Pendências:
