@@ -1,9 +1,11 @@
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { Download, HardDriveUpload, LogOut, RefreshCw } from 'lucide-react'
+import { CalendarDays, Download, HardDriveUpload, LogOut, RefreshCw } from 'lucide-react'
 import { supabaseAdmin, supabaseServidor } from '@/lib/supabase/server'
 import { backupNoDrive } from '@/lib/backup'
 import { dataCurtaSP } from '@/lib/tempo'
+import { Notificacoes } from '../notificacoes'
+import { ChaveAtalho } from './atalho'
 
 const TEMAS = [['sistema', 'Sistema'], ['claro', 'Claro'], ['escuro', 'Escuro']] as const
 
@@ -38,7 +40,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
   const { data } = await supabase.auth.getClaims()
   const [{ data: pref }, { data: integ }] = await Promise.all([
     supabase.from('preferencias').select('tema').maybeSingle(),
-    supabaseAdmin().from('integracoes').select('google_refresh_token, ultimo_backup, ultimo_erro').eq('user_id', data!.claims.sub).maybeSingle(),
+    supabaseAdmin().from('integracoes').select('google_refresh_token, google_escopos, ultimo_backup, ultimo_erro, agenda_sincronizada_em, atalho_chave_hash').eq('user_id', data!.claims.sub).maybeSingle(),
   ])
   const tema = pref?.tema ?? 'sistema'
   const conectado = Boolean(integ?.google_refresh_token)
@@ -74,6 +76,27 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
             <p className="mensagem erro">O último envio ao Drive falhou{integ?.ultimo_erro ? `: ${integ.ultimo_erro}` : ''}. Tente de novo; se repetir, reconecte o Drive.</p>
           )}
           {conectado && <p style={{ marginTop: 10 }}><a href="/api/drive/conectar" style={{ textDecoration: 'underline' }}>Reconectar o Drive</a></p>}
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo">Google Agenda</h2>
+          <p>{integ?.google_escopos?.includes('calendar.events')
+            ? `Conectado. Última sincronização: ${integ.agenda_sincronizada_em ? dataCurtaSP(integ.agenda_sincronizada_em) : 'ainda nenhuma'}. Escolha as agendas no ícone de camadas da Agenda.`
+            : 'Conecte para ver e criar eventos nos dois sentidos. O Google mostra um aviso de "app não verificado": toque em Avançado e continue.'}</p>
+          <div className="acoes"><a className="botao secundario" href="/api/drive/conectar?para=agenda"><CalendarDays size={18} />
+            {integ?.google_escopos?.includes('calendar.events') ? 'Reconectar' : 'Conectar Google Agenda'}</a></div>
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo">Notificações</h2>
+          <p>Compromissos e tarefas com hora. Cada aparelho liga as suas; os tipos ligam e desligam no ícone de camadas da Agenda.</p>
+          <Notificacoes />
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo">Atalho do iPhone</h2>
+          <p>Para mandar links pelo menu Compartilhar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
+          <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
         </section>
 
         <section className="cartao" style={cor('eu')}>

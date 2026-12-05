@@ -10,8 +10,8 @@ export type Area = { id: 'hoje' | 'casa' | 'dinheiro' | 'eu' | 'cultura' | 'mund
 export const AREAS: Area[] = [
   { id: 'hoje', nome: 'Hoje', modulos: [
     { nome: 'Início', href: '/', icone: House, pronto: true },
-    { nome: 'Agenda', href: '/agenda', icone: CalendarDays },
-    { nome: 'Tarefas', href: '/tarefas', icone: CircleCheck },
+    { nome: 'Agenda', href: '/agenda', icone: CalendarDays, pronto: true },
+    { nome: 'Tarefas', href: '/tarefas', icone: CircleCheck, pronto: true },
   ] },
   { id: 'casa', nome: 'Casa', modulos: [
     { nome: 'Pendências', href: '/casa', icone: Wrench },

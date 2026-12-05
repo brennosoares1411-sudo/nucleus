@@ -1,0 +1,109 @@
+// Formato único que as telas usam: evento do Google, tarefa e aniversário viram "Item" de um dia.
+// Brasil sem horário de verão desde 2019: o fuso de São Paulo é fixo em -03:00.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { hojeSP, somarDias } from '@/lib/linguagem'
+
+export const OFFSET = '-03:00'
+
+export type Lista = { id: string; nome: string; cor: string }
+export type Agenda = { google_id: string; nome: string; cor: string; ligada: boolean; principal: boolean; pode_editar: boolean }
+export type Tarefa = {
+  id: string; titulo: string; data: string | null; hora: string | null; prazo: string | null; importante: boolean
+  repeticao: string | null; lembrete_min: number | null; notas: string | null; anexo_url: string | null; vinculo: string | null
+  lista_id: string | null; concluida_em: string | null; no_google: boolean
+}
+export type Evento = {
+  agenda_id: string; google_id: string; serie_id: string | null; titulo: string; inicio: string | null; fim: string | null
+  dia_inicio: string | null; dia_fim: string | null; local: string | null; descricao: string | null; meet_url: string | null
+  cor: string | null; organizador: string | null; minha_resposta: string | null; lembrete_min: number | null; link: string | null
+  convidados: { email?: string; nome?: string | null; resposta?: string; eu?: boolean }[] | null
+}
+export type Item = {
+  chave: string
+  tipo: 'evento' | 'tarefa' | 'aniversario'
+  titulo: string
+  data: string // dia em que aparece
+  ini: number | null // minutos desde 00:00; null = dia todo / sem hora
+  fim: number | null
+  cor: string
+  tarefa?: Tarefa
+  evento?: Evento
+}
+
+const COR_TAREFA = '#5b8cff'
+const COR_ANIVERSARIO = '#2dd2bf'
+
+export const minutos = (hora: string | null) => hora ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) : null
+
+export function itemDeTarefa(t: Tarefa, listas: Lista[]): Item {
+  const ini = minutos(t.hora)
+  return { chave: `t:${t.id}`, tipo: 'tarefa', titulo: t.titulo, data: t.data ?? '', ini, fim: ini == null ? null : ini + 30, cor: listas.find(l => l.id === t.lista_id)?.cor ?? COR_TAREFA, tarefa: t }
+}
+
+export function itensDeEvento(e: Evento, agendas: Agenda[], de: string, ate: string): Item[] {
+  const cor = e.cor ?? agendas.find(a => a.google_id === e.agenda_id)?.cor ?? '#039be5'
+  const base = { tipo: 'evento' as const, titulo: e.titulo, cor, evento: e }
+  if (e.inicio) {
+    const i = hojeSP(new Date(e.inicio)), f = hojeSP(new Date(e.fim ?? e.inicio))
+    // ponytail: evento com hora que atravessa a meia-noite aparece só no dia em que começa, cortado às 24h.
+    return [{ ...base, chave: `e:${e.agenda_id}:${e.google_id}`, data: i.data, ini: i.minuto, fim: f.data > i.data ? 1440 : Math.max(f.minuto, i.minuto + 15) }]
+  }
+  const itens: Item[] = []
+  for (let d = e.dia_inicio! < de ? de : e.dia_inicio!; d < e.dia_fim! && d <= ate; d = somarDias(d, 1))
+    itens.push({ ...base, chave: `e:${e.agenda_id}:${e.google_id}:${d}`, data: d, ini: null, fim: null })
+  return itens
+}
+
+export function aniversarios(pessoas: { id: string; nome: string; aniversario: string }[], de: string, ate: string): Item[] {
+  const itens: Item[] = []
+  for (const p of pessoas) {
+    const [ano, mes, dia] = p.aniversario.split('-')
+    for (const a of new Set([de.slice(0, 4), ate.slice(0, 4)])) {
+      const data = `${a}-${mes}-${dia}`
+      if (data < de || data > ate) continue
+      const idade = ano !== '1900' ? `, ${Number(a) - Number(ano)} anos` : ''
+      itens.push({ chave: `a:${p.id}:${a}`, tipo: 'aniversario', titulo: `${p.nome}${idade}`, data, ini: null, fim: null, cor: COR_ANIVERSARIO })
+    }
+  }
+  return itens
+}
+
+export async function carregarBase(supabase: SupabaseClient) {
+  const [{ data: agendas }, { data: listas }, { data: pref }] = await Promise.all([
+    supabase.from('agendas').select('google_id, nome, cor, ligada, principal, pode_editar').order('principal', { ascending: false }).order('nome'),
+    supabase.from('listas').select('id, nome, cor').order('criado_em'),
+    supabase.from('preferencias').select('camadas, avisos').maybeSingle(),
+  ])
+  return {
+    agendas: (agendas ?? []) as Agenda[], listas: (listas ?? []) as Lista[],
+    camadas: (pref?.camadas ?? { aniversarios: true }) as Record<string, boolean>,
+    avisos: (pref?.avisos ?? { compromissos: true, tarefas: true }) as Record<string, boolean>,
+  }
+}
+
+/** Tudo que aparece entre `de` e `ate` (inclusive), já como Item. */
+export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate: string) {
+  const base = await carregarBase(supabase)
+  const fimISO = `${somarDias(ate, 1)}T00:00:00${OFFSET}`, iniISO = `${de}T00:00:00${OFFSET}`
+  const [{ data: tarefas }, { data: eventos }, { data: pessoas }] = await Promise.all([
+    supabase.from('tarefas').select('*').gte('data', de).lte('data', ate),
+    supabase.from('eventos').select('*').or(`and(inicio.lt.${fimISO},fim.gt.${iniISO}),and(dia_inicio.lte.${ate},dia_fim.gt.${de})`),
+    base.camadas.aniversarios ? supabase.from('pessoas').select('id, nome, aniversario').not('aniversario', 'is', null) : Promise.resolve({ data: [] }),
+  ])
+  const ligadas = new Set(base.agendas.filter(a => a.ligada).map(a => a.google_id))
+  const itens = [
+    ...((tarefas ?? []) as Tarefa[]).map(t => itemDeTarefa(t, base.listas)),
+    ...((eventos ?? []) as Evento[]).filter(e => ligadas.has(e.agenda_id)).flatMap(e => itensDeEvento(e, base.agendas, de, ate)),
+    ...aniversarios((pessoas ?? []) as { id: string; nome: string; aniversario: string }[], de, ate),
+  ].filter(i => i.data >= de && i.data <= ate)
+  return { ...base, itens }
+}
+
+/** Tarefas abertas com data antes de hoje (nunca mudam de data sozinhas) e as sem data. */
+export async function carregarPendentes(supabase: SupabaseClient, hoje: string) {
+  const [{ data: atrasadas }, { data: semData }] = await Promise.all([
+    supabase.from('tarefas').select('*').lt('data', hoje).is('concluida_em', null).order('data'),
+    supabase.from('tarefas').select('*').is('data', null).is('concluida_em', null).order('criado_em'),
+  ])
+  return { atrasadas: (atrasadas ?? []) as Tarefa[], semData: (semData ?? []) as Tarefa[] }
+}

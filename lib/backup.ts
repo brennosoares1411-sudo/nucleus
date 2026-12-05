@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { enviarBackup } from '@/lib/drive'
 
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
-const TABELAS = ['preferencias'] as const
+const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas'] as const
 
 export async function montarBackup(supabase: SupabaseClient, userId: string) {
   const tabelas: Record<string, unknown[]> = {}

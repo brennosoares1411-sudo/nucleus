@@ -1,6 +1,7 @@
 import { cookies } from 'next/headers'
 import { redirect } from 'next/navigation'
-import { supabaseServidor } from '@/lib/supabase/server'
+import { supabaseAdmin, supabaseServidor } from '@/lib/supabase/server'
+import { carregarBase } from '@/lib/agenda'
 import { Casco } from './casco'
 
 export default async function LayoutApp({ children }: { children: React.ReactNode }) {
@@ -10,5 +11,10 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const meta = (data.claims.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string }
   const nome = (meta.full_name ?? meta.name ?? data.claims.email ?? 'Você').split(' ')[0]
   const recolhida = (await cookies()).get('menu')?.value === 'recolhido'
-  return <Casco usuario={{ nome, foto: meta.avatar_url }} recolhidaInicial={recolhida}>{children}</Casco>
+  const [{ listas, agendas }, { data: integ }] = await Promise.all([
+    carregarBase(supabase),
+    supabaseAdmin().from('integracoes').select('google_escopos').eq('user_id', data.claims.sub).maybeSingle(),
+  ])
+  const base = { listas, agendas, googleAgenda: Boolean(integ?.google_escopos?.includes('calendar.events')) }
+  return <Casco usuario={{ nome, foto: meta.avatar_url }} recolhidaInicial={recolhida} base={base}>{children}</Casco>
 }

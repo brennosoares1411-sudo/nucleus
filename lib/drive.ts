@@ -1,29 +1,5 @@
 // Google Drive por fetch puro (escopo drive.file: o app só vê os arquivos que ele mesmo criou).
-const TOKEN = 'https://oauth2.googleapis.com/token'
-export const ESCOPO_DRIVE = 'https://www.googleapis.com/auth/drive.file'
-
-const credenciais = () => ({ client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET! })
-
-export function urlAutorizacao(redirectUri: string, state: string) {
-  const q = new URLSearchParams({
-    client_id: credenciais().client_id, redirect_uri: redirectUri, response_type: 'code', scope: ESCOPO_DRIVE,
-    access_type: 'offline', prompt: 'consent', state,
-  })
-  return `https://accounts.google.com/o/oauth2/v2/auth?${q}`
-}
-
-async function postToken(corpo: Record<string, string>) {
-  const r = await fetch(TOKEN, { method: 'POST', body: new URLSearchParams({ ...credenciais(), ...corpo }) })
-  const j = await r.json()
-  if (!r.ok) throw new Error(`Google recusou o token: ${j.error ?? r.status}`)
-  return j as { access_token: string; refresh_token?: string }
-}
-
-export async function trocarCodigo(code: string, redirectUri: string) {
-  const j = await postToken({ code, redirect_uri: redirectUri, grant_type: 'authorization_code' })
-  if (!j.refresh_token) throw new Error('O Google não devolveu o acesso permanente; conecte de novo.')
-  return j.refresh_token
-}
+import { tokenDeAcesso } from '@/lib/google'
 
 async function criarPasta(acesso: string) {
   const r = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
@@ -45,7 +21,7 @@ async function enviarArquivo(acesso: string, pasta: string, nome: string, conteu
 
 /** Envia o arquivo e devolve o id da pasta usada (recria a pasta se ela foi apagada). */
 export async function enviarBackup(refreshToken: string, pasta: string | null, nome: string, conteudo: string) {
-  const { access_token } = await postToken({ refresh_token: refreshToken, grant_type: 'refresh_token' })
+  const access_token = await tokenDeAcesso(refreshToken)
   let destino = pasta ?? await criarPasta(access_token)
   let r = await enviarArquivo(access_token, destino, nome, conteudo)
   if (r.status === 404 && pasta) {

@@ -3,24 +3,25 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import {
-  BookOpen, CalendarDays, CalendarPlus, CircleCheck, LayoutGrid, PanelLeftClose, Plus, Receipt, Search,
-  Settings, ShoppingBasket, StickyNote, House, Wallet,
-} from 'lucide-react'
+import { CalendarDays, LayoutGrid, PanelLeftClose, Plus, Search, Settings, House, Wallet } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
+import type { Agenda, Lista } from '@/lib/agenda'
+import { ProvedorItens, useItens } from './itens'
 
 type Usuario = { nome: string; foto?: string }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
-export function Casco({ usuario, recolhidaInicial, children }: { usuario: Usuario; recolhidaInicial: boolean; children: React.ReactNode }) {
+type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean }
+
+export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: Usuario; recolhidaInicial: boolean; base: Base; children: React.ReactNode }) {
   const caminho = usePathname()
   const [recolhida, setRecolhida] = useState(recolhidaInicial)
   const [tudo, setTudo] = useState(false)
   const [aviso, setAviso] = useState('')
   const busca = useRef<HTMLDialogElement>(null)
-  const criar = useRef<HTMLDialogElement>(null)
 
   useEffect(() => setTudo(false), [caminho])
+  useEffect(() => { navigator.serviceWorker?.register('/sw.js').catch(() => null) }, [])
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); busca.current?.showModal() }
@@ -30,12 +31,12 @@ export function Casco({ usuario, recolhidaInicial, children }: { usuario: Usuari
   }, [])
   useEffect(() => {
     if (!aviso) return
-    const t = setTimeout(() => setAviso(''), 1800)
+    const t = setTimeout(() => setAviso(''), 2600)
     return () => clearTimeout(t)
   }, [aviso])
 
   const emBreve = (nome: string) => {
-    busca.current?.close(); criar.current?.close(); setTudo(false)
+    busca.current?.close(); setTudo(false)
     setAviso(`${nome} chega numa próxima fase`)
   }
   const alternarMenu = () => {
@@ -46,11 +47,12 @@ export function Casco({ usuario, recolhidaInicial, children }: { usuario: Usuari
   const linkModulo = (m: Modulo) => {
     const conteudo = <><m.icone size={20} strokeWidth={2.25} /><span className="ocultavel">{m.nome}</span>{!m.pronto && <small className="breve">em breve</small>}</>
     return m.pronto
-      ? <Link href={m.href} className={`item${caminho === m.href ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
+      ? <Link href={m.href} className={`item${caminho === m.href || (m.href !== '/' && caminho.startsWith(m.href)) ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
       : <button className="item" title={m.nome} onClick={() => emBreve(m.nome)}>{conteudo}</button>
   }
 
   return (
+    <ProvedorItens {...base} avisar={setAviso}>
     <div className={`app${recolhida ? ' recolhida' : ''}${tudo ? ' tudo-aberto' : ''}`}>
       <aside className="lateral">
         <div className="topo-lateral">
@@ -81,27 +83,24 @@ export function Casco({ usuario, recolhidaInicial, children }: { usuario: Usuari
 
       <nav className="barra-inferior" aria-label="Navegação">
         <Link href="/" className={caminho === '/' ? 'ativo' : ''}><House size={22} />Início</Link>
-        <button onClick={() => emBreve('Agenda')}><CalendarDays size={22} />Agenda</button>
-        <button className="mais" onClick={() => criar.current?.showModal()} aria-label="Criar"><Plus strokeWidth={3} /></button>
+        <Link href="/agenda" className={caminho.startsWith('/agenda') ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
+        <BotaoCriar />
         <button onClick={() => emBreve('Finanças')}><Wallet size={22} />Finanças</button>
         <button className="btn-tudo" onClick={() => setTudo(!tudo)}><LayoutGrid size={22} />Tudo</button>
       </nav>
 
       <Busca dialogo={busca} emBreve={emBreve} />
 
-      <dialog className="criar" ref={criar} onClick={e => e.target === criar.current && criar.current?.close()}>
-        <h2 className="titulo">Criar</h2>
-        <div className="opcoes">
-          {([['Tarefa', CircleCheck, 'hoje'], ['Evento', CalendarPlus, 'hoje'], ['Gasto', Receipt, 'dinheiro'],
-            ['Anotação', StickyNote, 'eu'], ['Diário', BookOpen, 'eu'], ['Mercado', ShoppingBasket, 'casa']] as const).map(([nome, Icone, area]) => (
-            <button key={nome} style={cor(area)} onClick={() => emBreve(nome)}><Icone size={22} />{nome}</button>
-          ))}
-        </div>
-      </dialog>
-
       <div className={`aviso${aviso ? ' visivel' : ''}`} role="status">{aviso}</div>
     </div>
+    </ProvedorItens>
   )
+}
+
+// O "+" abre a criação rápida em linguagem natural (evento ou tarefa). Outros módulos entram nele quando chegarem.
+function BotaoCriar() {
+  const { abrir } = useItens()
+  return <button className="mais" onClick={() => abrir()} aria-label="Criar"><Plus strokeWidth={3} /></button>
 }
 
 // Fase 0: a busca encontra módulos e ajustes. Cada módulo passa a buscar seus registros quando chegar.

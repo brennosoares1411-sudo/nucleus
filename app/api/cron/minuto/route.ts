@@ -1,0 +1,69 @@
+import { supabaseAdmin } from '@/lib/supabase/server'
+import { enviarAviso } from '@/lib/avisos'
+import { sincronizarAgenda } from '@/lib/agenda-google'
+import { OFFSET } from '@/lib/agenda'
+import { hojeSP } from '@/lib/linguagem'
+
+// Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
+// Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
+const TOLERANCIA = 5 * 60_000 // se um minuto falhar, o próximo ainda manda
+
+export async function POST(req: Request) {
+  if (req.headers.get('authorization') !== `Bearer ${process.env.CRON_SECRET}`) return new Response('Não autorizado', { status: 401 })
+  const admin = supabaseAdmin()
+  const agora = Date.now()
+  const resultado: Record<string, unknown> = {}
+
+  const { data: usuarios } = await admin.from('push_inscricoes').select('user_id')
+  for (const userId of new Set((usuarios ?? []).map(u => u.user_id))) {
+    const { data: pref } = await admin.from('preferencias').select('avisos').eq('user_id', userId).maybeSingle()
+    const avisos = (pref?.avisos ?? {}) as Record<string, boolean>
+    const pendentes: { chave: string; quando: number; titulo: string; corpo: string; url: string }[] = []
+
+    if (avisos.compromissos !== false) {
+      const { data: ligadas } = await admin.from('agendas').select('google_id').eq('user_id', userId).eq('ligada', true)
+      const { data: eventos } = await admin.from('eventos').select('agenda_id, google_id, titulo, inicio, local, lembrete_min, minha_resposta')
+        .eq('user_id', userId).in('agenda_id', (ligadas ?? []).map(a => a.google_id))
+        .gte('inicio', new Date(agora - TOLERANCIA).toISOString()).lte('inicio', new Date(agora + 1441 * 60_000).toISOString())
+      for (const e of eventos ?? []) {
+        if (e.minha_resposta === 'declined') continue
+        const inicio = new Date(e.inicio).getTime()
+        const antes = e.lembrete_min ?? 10
+        pendentes.push({ chave: `e:${e.agenda_id}:${e.google_id}:${e.inicio}:${antes}`, quando: inicio - antes * 60_000, titulo: e.titulo,
+          corpo: `${antes ? `Em ${antes >= 60 ? `${antes / 60} h` : `${antes} min`}` : 'Agora'} · ${horaSP(inicio)}${e.local ? ` · ${e.local}` : ''}`, url: `/agenda?d=${hojeSP(new Date(e.inicio)).data}&v=dia` })
+      }
+    }
+    if (avisos.tarefas !== false) {
+      const hoje = new Date(agora - 3 * 3600_000).toISOString().slice(0, 10)
+      const { data: tarefas } = await admin.from('tarefas').select('id, titulo, data, hora, lembrete_min')
+        .eq('user_id', userId).is('concluida_em', null).not('hora', 'is', null).gte('data', hoje).lte('data', new Date(agora + 2 * 864e5).toISOString().slice(0, 10))
+      for (const t of tarefas ?? []) {
+        const inicio = new Date(`${t.data}T${t.hora}${OFFSET}`).getTime()
+        const antes = t.lembrete_min ?? 0
+        pendentes.push({ chave: `t:${t.id}:${t.data}:${t.hora}:${antes}`, quando: inicio - antes * 60_000, titulo: t.titulo,
+          corpo: `Tarefa · ${horaSP(inicio)}`, url: '/tarefas' })
+      }
+    }
+
+    const vencidos = pendentes.filter(p => p.quando <= agora && p.quando > agora - TOLERANCIA)
+    let enviados = 0
+    for (const p of vencidos) {
+      // A linha em avisos_enviados é a trava: se já existe, outro minuto já mandou.
+      const { error } = await admin.from('avisos_enviados').insert({ user_id: userId, chave: p.chave })
+      if (error) continue
+      enviados += await enviarAviso(userId, { titulo: p.titulo, corpo: p.corpo, url: p.url, tag: p.chave })
+    }
+    resultado[userId] = { vencidos: vencidos.length, enviados }
+  }
+
+  // Limpeza das travas antigas (mais de 3 dias).
+  await admin.from('avisos_enviados').delete().lt('enviado_em', new Date(agora - 3 * 864e5).toISOString())
+
+  if (new Date(agora).getUTCMinutes() % 10 === 0) {
+    const { data } = await admin.from('integracoes').select('user_id').like('google_escopos', '%calendar.events%')
+    for (const i of data ?? []) await sincronizarAgenda(i.user_id).catch(e => { resultado[`sync:${i.user_id}`] = (e as Error).message })
+  }
+  return Response.json({ ok: true, ...resultado })
+}
+
+const horaSP = (ms: number) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' }).format(ms)
