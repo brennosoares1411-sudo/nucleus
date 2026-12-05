@@ -22,17 +22,19 @@ Pendências técnicas (deixadas para depois):
 Google Agenda em dois sentidos, notificações, Atalho do iOS. Visual escolhido: protótipo A · Grade (`prototipos/fase-1/a-grade.html`).
 
 Pendências do usuário (passo a passo na sessão):
-- [ ] Rodar `supabase/migrations/0002_agenda.sql` no Supabase.
-- [ ] Google Cloud: ativar a Google Calendar API e adicionar os escopos `calendar.events` e `calendar.calendarlist.readonly`.
-- [ ] Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (gerar com `node scripts/vapid.mjs`).
-- [ ] Publicar (push no GitHub).
-- [ ] Guardar o `CRON_SECRET` no Vault do Supabase e rodar `supabase/migrations/0003_relogio.sql` (relógio de 1 minuto).
-- [ ] Autorizar o Google Agenda (Ajustes ou Agenda) e escolher as agendas.
-- [ ] Ligar as notificações no iPhone (app instalado) e testar.
-- [ ] Gerar a chave do Atalho em Ajustes e criar o Atalho de compartilhar.
+- [x] Rodar `supabase/migrations/0002_agenda.sql` no Supabase.
+- [x] Google Cloud: ativar a Google Calendar API e adicionar os escopos `calendar.events` e `calendar.calendarlist.readonly`.
+- [x] Vercel: `NEXT_PUBLIC_VAPID_PUBLIC_KEY` e `VAPID_PRIVATE_KEY` (gerar com `node scripts/vapid.mjs`).
+- [x] Publicar (push no GitHub).
+- [x] Guardar o `CRON_SECRET` no Vault do Supabase e rodar `supabase/migrations/0003_relogio.sql` (relógio de 1 minuto).
+- [x] Autorizar o Google Agenda (Ajustes ou Agenda) e escolher as agendas.
+- [x] Ligar as notificações no iPhone (app instalado) e testar.
+- [x] Gerar a chave do Atalho em Ajustes e criar o Atalho de compartilhar.
 - [x] Técnica: app OAuth publicado "Em produção", sem expiração de 7 dias.
 
 Pendências técnicas:
+- Conferir no uso: lembrete de evento/tarefa chegando na hora, edição de evento recorrente (este/todos), convites, arrastar tarefa na grade, NL em casos reais.
+- Conferir se a troca de página no iPhone ficou rápida (funções movidas para São Paulo).
 - Evento com hora que atravessa a meia-noite aparece só no dia em que começa.
 - No iPhone não dá para arrastar (sem data → abra a tarefa e escolha o dia).
 - Pessoa/lugar da tarefa é texto até Pessoas e Lugares chegarem; anexo é um link.
