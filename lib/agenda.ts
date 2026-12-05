@@ -2,6 +2,7 @@
 // Brasil sem horário de verão desde 2019: o fuso de São Paulo é fixo em -03:00.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hojeSP, somarDias } from '@/lib/linguagem'
+import { vencimentos } from '@/lib/financas-dados'
 
 export const OFFSET = '-03:00'
 
@@ -20,7 +21,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -95,6 +96,7 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...((tarefas ?? []) as Tarefa[]).map(t => itemDeTarefa(t, base.listas)),
     ...((eventos ?? []) as Evento[]).filter(e => ligadas.has(e.agenda_id)).flatMap(e => itensDeEvento(e, base.agendas, de, ate)),
     ...aniversarios((pessoas ?? []) as { id: string; nome: string; aniversario: string }[], de, ate),
+    ...(base.camadas.contas !== false ? await contasDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -106,4 +108,18 @@ export async function carregarPendentes(supabase: SupabaseClient, hoje: string) 
     supabase.from('tarefas').select('*').is('data', null).is('concluida_em', null).order('criado_em'),
   ])
   return { atrasadas: (atrasadas ?? []) as Tarefa[], semData: (semData ?? []) as Tarefa[] }
+}
+
+/** Camada "Contas": faturas, fixas ainda não pagas e o salário previsto (de Finanças). Falha aqui não derruba a Agenda. */
+async function contasDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const { data } = await supabase.auth.getClaims()
+    if (!data?.claims) return []
+    const hoje = hojeSP().data
+    const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
+    return (await vencimentos(supabase, data.claims.sub, de < hoje ? hoje : de, ate)).map((v, i) => ({
+      chave: `c:${v.data}:${i}`, tipo: 'conta' as const, titulo: `${v.tipo === 'renda' ? '+' : ''}${v.nome} ${fmt.format(v.valor)}`, data: v.data, ini: null, fim: null,
+      cor: v.tipo === 'renda' ? '#34d27f' : v.tipo === 'fatura' ? '#6a4ce2' : '#257de0',
+    }))
+  } catch { return [] }
 }

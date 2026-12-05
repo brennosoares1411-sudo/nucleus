@@ -30,7 +30,8 @@ async function contaDe(id: string) {
 
 // ---------- Contas ----------
 
-export type DadosConta = { id?: string; nome: string; banco: string; tipo: Conta['tipo']; principal: boolean; fecha: number | null; vence: number | null; limite: number | null }
+export type DadosConta = { id?: string; nome: string; banco: string; tipo: Conta['tipo']; principal: boolean; fecha: number | null; vence: number | null; limite: number | null
+  saldo: number | null; saldo_em: string | null; recarga: number | null; recarga_dia: number | null }
 
 export async function salvarConta(d: DadosConta) {
   return tentar(async () => {
@@ -39,7 +40,9 @@ export async function salvarConta(d: DadosConta) {
     const cartao = d.tipo === 'cartao'
     if (cartao && (!d.fecha || !d.vence)) throw new Error('Cartão precisa do dia do fechamento e do vencimento.')
     const linha = { nome: d.nome.trim(), banco: d.banco, tipo: d.tipo, principal: d.tipo === 'corrente' && d.principal,
-      fecha: cartao ? d.fecha : null, vence: cartao ? d.vence : null, limite: cartao ? d.limite : null }
+      fecha: cartao ? d.fecha : null, vence: cartao ? d.vence : null, limite: cartao ? d.limite : null,
+      saldo: cartao || d.saldo == null || !Number.isFinite(d.saldo) ? null : d.saldo, saldo_em: cartao || d.saldo == null ? null : data(d.saldo_em) ?? new Date().toISOString().slice(0, 10),
+      recarga: cartao ? null : d.recarga || null, recarga_dia: cartao || !d.recarga ? null : Math.min(31, Math.max(1, d.recarga_dia ?? 1)) }
     if (linha.principal) await supabase.from('contas').update({ principal: false }).eq('user_id', userId).neq('id', d.id ?? '00000000-0000-0000-0000-000000000000')
     const r = d.id ? await supabase.from('contas').update(linha).eq('id', d.id) : await supabase.from('contas').insert(linha)
     if (r.error) throw new Error(r.error.message)
@@ -136,5 +139,112 @@ export async function confirmarSalario(mes: string, dia: string) {
     const { data: pref } = await supabase.from('preferencias').select('salarios').maybeSingle()
     const { error } = await supabase.from('preferencias').upsert({ salarios: { ...(pref?.salarios ?? {}), [mes]: dia }, atualizado_em: new Date().toISOString() })
     if (error) throw new Error(error.message)
+  })
+}
+
+// ---------- Leva (b) e (c): orçamento, fixas, metas, dívidas, pessoas, simulador ----------
+
+const num = (v: unknown) => typeof v === 'number' && Number.isFinite(v) ? v : null
+const txt = (v: unknown, max = 200) => typeof v === 'string' ? v.trim().slice(0, max) : ''
+
+/** Insere ou altera uma linha só com os campos da lista; `id` decide entre os dois. */
+async function gravar(tabela: string, id: string | undefined, linha: Record<string, unknown>) {
+  const { supabase } = await usuario()
+  const r = id ? await supabase.from(tabela).update(linha).eq('id', id) : await supabase.from(tabela).insert(linha)
+  if (r.error) throw new Error(r.error.message)
+}
+async function remover(tabela: string, id: string) {
+  const { supabase } = await usuario()
+  const r = await supabase.from(tabela).delete().eq('id', id)
+  if (r.error) throw new Error(r.error.message)
+}
+
+export async function salvarOrcamento(categoria_id: string, valor: number | null) {
+  return tentar(() => gravar('categorias', categoria_id, { orcamento: valor && valor > 0 ? valor : null }))
+}
+
+export type DadosRecorrencia = { id?: string; nome: string; tipo: 'fixa' | 'assinatura' | 'renda'; valor: number; dia: number; trecho: string | null; categoria_id: string | null; conta_id: string | null; ativa: boolean }
+export async function salvarRecorrencia(d: DadosRecorrencia) {
+  return tentar(async () => {
+    if (!txt(d.nome)) throw new Error('Dê um nome.')
+    if (!num(d.valor) || d.valor <= 0) throw new Error('Falta o valor.')
+    await gravar('recorrencias', d.id, { nome: txt(d.nome), tipo: d.tipo, valor: d.valor, dia: Math.min(31, Math.max(1, Math.round(d.dia) || 1)),
+      trecho: chaveRegra(txt(d.trecho) || txt(d.nome)) || null, categoria_id: d.categoria_id || null, conta_id: d.conta_id || null, ativa: d.ativa !== false })
+  })
+}
+export const apagarRecorrencia = async (id: string) => tentar(() => remover('recorrencias', id))
+
+/** "É fixa/assinatura/salário": cria a recorrência a partir de uma transação (o trecho liga as próximas). */
+export async function marcarRecorrencia(transacao_id: string, tipo: DadosRecorrencia['tipo']) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const { data: t } = await supabase.from('transacoes').select('descricao, valor, data, categoria_id, conta_id').eq('id', transacao_id).single()
+    if (!t) throw new Error('Transação não encontrada.')
+    const trecho = chaveRegra(t.descricao)
+    if (trecho.length < 2) throw new Error('A descrição é curta demais para reconhecer as próximas.')
+    await gravar('recorrencias', undefined, { nome: t.descricao.slice(0, 80), tipo, valor: Math.abs(Number(t.valor)), dia: Number(t.data.slice(8, 10)), trecho, categoria_id: t.categoria_id, conta_id: t.conta_id })
+  })
+}
+
+export async function salvarMeta(d: { id?: string; nome: string; alvo: number; conta_id: string | null }) {
+  return tentar(async () => {
+    if (!txt(d.nome) || !num(d.alvo) || d.alvo <= 0) throw new Error('Dê um nome e um valor alvo.')
+    await gravar('metas', d.id, { nome: txt(d.nome), alvo: d.alvo, conta_id: d.conta_id || null })
+  })
+}
+export const apagarMeta = async (id: string) => tentar(() => remover('metas', id))
+
+export async function salvarDivida(d: { id?: string; nome: string; saldo: number; parcela: number; juros: number; fim: string | null; notas: string | null }) {
+  return tentar(async () => {
+    if (!txt(d.nome) || num(d.saldo) == null || !num(d.parcela)) throw new Error('Preencha nome, saldo e parcela.')
+    await gravar('dividas', d.id, { nome: txt(d.nome), saldo: d.saldo, parcela: d.parcela, juros: num(d.juros) ?? 0, fim: data(d.fim), notas: txt(d.notas, 500) || null })
+  })
+}
+export const apagarDivida = async (id: string) => tentar(() => remover('dividas', id))
+
+/** valor > 0: a pessoa me deve; < 0: eu devo. */
+export async function salvarAcerto(d: { id?: string; pessoa: string; descricao: string; valor: number; data: string }) {
+  return tentar(async () => {
+    if (!txt(d.pessoa) || !num(d.valor)) throw new Error('Preencha a pessoa e o valor.')
+    await gravar('acertos', d.id, { pessoa: txt(d.pessoa, 80), descricao: txt(d.descricao), valor: d.valor, data: data(d.data) ?? new Date().toISOString().slice(0, 10) })
+  })
+}
+export const quitarAcerto = async (id: string, quitado: boolean) => tentar(() => gravar('acertos', id, { quitado_em: quitado ? new Date().toISOString().slice(0, 10) : null }))
+export const apagarAcerto = async (id: string) => tentar(() => remover('acertos', id))
+
+/** Dividir compra: partes iguais entre mim e as pessoas; cada pessoa fica me devendo a parte dela. */
+export async function dividirCompra(transacao_id: string, pessoas: string[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const nomes = [...new Set(pessoas.map(p => txt(p, 80)).filter(Boolean))]
+    if (!nomes.length) throw new Error('Escreva com quem dividiu.')
+    const { data: t } = await supabase.from('transacoes').select('descricao, valor, data').eq('id', transacao_id).single()
+    if (!t) throw new Error('Transação não encontrada.')
+    const parte = Math.round((Math.abs(Number(t.valor)) / (nomes.length + 1)) * 100) / 100
+    const r = await supabase.from('acertos').insert(nomes.map(pessoa => ({ pessoa, descricao: t.descricao, valor: Number(t.valor) < 0 ? parte : -parte, data: t.data, transacao_id })))
+    if (r.error) throw new Error(r.error.message)
+    return parte
+  })
+}
+
+export async function salvarCenario(d: { id?: string; nome: string; blocos: unknown[]; ajustes: Record<string, number>; ordem: number }) {
+  return tentar(async () => {
+    if (!Array.isArray(d.blocos) || d.blocos.length > 30) throw new Error('Cenário grande demais.')
+    if (!d.id) {
+      const { supabase } = await usuario()
+      const { count } = await supabase.from('cenarios').select('id', { count: 'exact', head: true })
+      if ((count ?? 0) >= 3) throw new Error('Até 3 cenários. Apague um para criar outro.')
+    }
+    await gravar('cenarios', d.id, { nome: txt(d.nome, 60) || 'Cenário', blocos: d.blocos, ajustes: d.ajustes ?? {}, ordem: d.ordem })
+  })
+}
+export const apagarCenario = async (id: string) => tentar(() => remover('cenarios', id))
+
+export async function salvarColchao(colchao: number) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const { data: pref } = await supabase.from('preferencias').select('financas').maybeSingle()
+    const r = await supabase.from('preferencias').upsert({ financas: { ...(pref?.financas ?? {}), colchao: Math.max(0, num(colchao) ?? 500) }, atualizado_em: new Date().toISOString() })
+    if (r.error) throw new Error(r.error.message)
   })
 }

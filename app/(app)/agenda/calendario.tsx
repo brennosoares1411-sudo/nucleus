@@ -14,7 +14,7 @@ export type Visao = 'semana' | 'dia' | 'mes' | 'lista'
 const PXH = 60 // pixels por hora
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const CAMADAS_FUTURAS = [['Contas', 'Finanças'], ['Documentos', 'Documentos'], ['Treinos', 'Treino'], ['Casa', 'Pendências'], ['Refeições', 'Cardápio']]
+const CAMADAS_FUTURAS = [['Documentos', 'Documentos'], ['Treinos', 'Treino'], ['Casa', 'Pendências'], ['Refeições', 'Cardápio']]
 
 type Props = {
   visao: Visao | null; foco: string; hoje: string; de: string; itens: Item[]; semData: Tarefa[]
@@ -250,7 +250,7 @@ function Mes({ itens, foco, hoje, abrir, ir }: Comum & { ir: (d: string, v?: Vis
             <div key={d} className={`mes-dia${d.slice(5, 7) !== foco.slice(5, 7) ? ' fora' : ''}${d === hoje ? ' hoje' : ''}`}>
               <button className="mes-num" onClick={() => ir(d, 'dia')}>{dataNum(d)}</button>
               {lista.slice(0, 3).map(i => (
-                <button key={i.chave} className={`chip-mes${i.ini == null && !i.tarefa ? ' cheio' : ''}`} style={estilo({ '--cor': i.cor })} onClick={() => i.tipo !== 'aniversario' && abrir({ item: i })}>
+                <button key={i.chave} className={`chip-mes${i.ini == null && !i.tarefa ? ' cheio' : ''}`} style={estilo({ '--cor': i.cor })} onClick={() => (i.tarefa || i.evento) && abrir({ item: i })}>
                   {(i.ini != null || i.tarefa) && <span className="pt" />}{i.ini != null && <span className="hm">{hhmm(i.ini).replace(':00', 'h')}</span>}{i.titulo}</button>))}
               {lista.length > 3 && <button className="mais-itens" onClick={() => ir(d, 'dia')}>+{lista.length - 3}</button>}
             </div>)
@@ -269,9 +269,9 @@ function ListaDias({ itens, de, hoje, abrir }: Comum) {
         <section key={d} className={`lista-dia${d === hoje ? ' hoje' : ''}`}>
           <h3><b className="titulo">{dataNum(d)}</b><span>{d === hoje ? 'Hoje' : diaCurto(d)}</span></h3>
           <div>{doDia(itens, d).filter(i => !i.tarefa?.concluida_em).map(i => (
-            <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => i.tipo !== 'aniversario' && abrir({ item: i })}>
+            <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => (i.tarefa || i.evento) && abrir({ item: i })}>
               <span className="hm">{i.ini != null ? hhmm(i.ini) : 'Dia todo'}</span><span className="pt" />
-              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : '')}</small></span>
+              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : '')}</small></span>
               {i.evento?.meet_url && <Video size={18} />}
             </button>))}</div>
         </section>))}
@@ -300,6 +300,9 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <label className="ag-linha">
         <input type="checkbox" checked={camadas.aniversarios !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, aniversarios: e.target.checked }))} />
         <span className="bolinha" style={estilo({ '--cor': '#2dd2bf' })} /><span>Aniversários</span></label>
+      <label className="ag-linha">
+        <input type="checkbox" checked={camadas.contas !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, contas: e.target.checked }))} />
+        <span className="bolinha" style={estilo({ '--cor': '#34d27f' })} /><span>Contas (faturas, fixas e salário)</span></label>
       {CAMADAS_FUTURAS.map(([n, m]) => <label key={n} className="ag-linha breve-ag"><input type="checkbox" disabled /><span>{n}</span><small>chega com {m}</small></label>)}
 
       <h3>Aniversários</h3>
@@ -314,7 +317,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)']] as const).map(([k, n]) => (
+      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)']] as const).map(([k, n]) => (
         <label key={k} className="ag-linha">
           <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />

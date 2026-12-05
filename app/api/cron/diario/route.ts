@@ -1,5 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { backupNoDrive } from '@/lib/backup'
+import { lancarRecargas } from '@/lib/financas-alertas'
+import { hojeSP } from '@/lib/linguagem'
 
 // Roda 1x por dia (vercel.json). Mantém o Supabase ativo e faz o backup semanal no Drive.
 // As próximas fases penduram aqui as tarefas diárias delas (preços, avisos).
@@ -16,5 +18,8 @@ export async function GET(req: Request) {
     if (i.ultimo_backup && Date.now() - new Date(i.ultimo_backup).getTime() < SEIS_DIAS_E_MEIO) { resultado[i.user_id] = 'em dia'; continue }
     try { await backupNoDrive(i.user_id); resultado[i.user_id] = 'feito' } catch (e) { resultado[i.user_id] = (e as Error).message }
   }
+  // Recargas do mês (VR: +360 no dia 1). Roda todo dia: se um dia falhar, o seguinte lança.
+  const { data: comRecarga } = await supabaseAdmin().from('contas').select('user_id').not('recarga', 'is', null)
+  for (const u of new Set((comRecarga ?? []).map(c => c.user_id))) await lancarRecargas(supabaseAdmin(), u, hojeSP().data).catch(e => { resultado[`recarga:${u}`] = (e as Error).message })
   return Response.json({ ok: true, backup: resultado })
 }

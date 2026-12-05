@@ -1,0 +1,104 @@
+'use client'
+// Painel (direção D): "R$ X por dia", o mês dia a dia (o dia tocado se abre), o que vem aí, a conta do salário e as contas.
+import { useEffect, useRef, useState } from 'react'
+import { CircleCheck, Gauge, X } from 'lucide-react'
+import { somarDias } from '@/lib/linguagem'
+import { dias, recorrenciaDe } from '@/lib/financas'
+import { Logo, brl, brl0, dm, nomeMes, sinal } from './comum'
+import { raizId, type Dados, type Ir } from './tela'
+
+export function Painel(p: Dados & { ir: Ir }) {
+  const { resumo: r, hoje, inicio, fim, contas, categorias } = p
+  const [sel, setSel] = useState<string | null>(null)
+  const pista = useRef<HTMLDivElement>(null)
+  const mov = new Set(categorias.filter(c => c.grupo === 'movimento').map(c => c.id))
+  const tipo = new Map(contas.map(c => [c.id, c.tipo]))
+  const recs = p.recorrencias.map(x => ({ ...x, valor: Number(x.valor) }))
+  const txs = (p.transacoes ?? []).filter(t => (t.parcela ?? 1) === 1 || !t.parcela)
+  // Gasto do dia na pista: saídas que não são movimento, nem VR, nem conta fixa (a fixa já está separada).
+  const gastoDia = (d: string) => -txs.filter(t => t.data === d && t.valor < 0 && tipo.get(t.conta_id) !== 'vr' && !(t.categoria_id && mov.has(raizId(t.categoria_id, categorias)!))
+    && !recorrenciaDe({ ...t, valor: Number(t.valor) }, recs)).reduce((s, t) => s + Number(t.valor), 0)
+  const lista = Array.from({ length: dias(inicio, fim) }, (_, i) => somarDias(inicio, i))
+  const max = Math.max(r.porDia * 1.6, ...lista.map(gastoDia), 1), px = 130 / max
+  const atual = p.mes === p.mesHoje
+  const discricionario = r.renda - r.fixas - r.guardado - r.parcelas
+  const adiantado = discricionario > 0 && r.variavel / discricionario > r.ritmo + .05
+  const vem = p.vencimentos ?? []
+  const cols = lista.map(d => d === sel ? 'minmax(230px, 9fr)' : 'minmax(12px, 1fr)').join(' ')
+  useEffect(() => { const s = pista.current?.querySelector<HTMLElement>('.dd.sel'); if (s && pista.current!.scrollWidth > pista.current!.clientWidth) pista.current!.scrollLeft = s.offsetLeft - 20 }, [sel])
+
+  const partes: [string, number, string, string?][] = [['Contas fixas', r.fixas, 'c1'], ['Parcelas', r.parcelas, 'c7'], ['Guardado', r.guardado, 'dinheiro'], ['Gastos', r.variavel, 'c2'], ['Sobra', Math.max(0, r.livre), 'dinheiro', 'sobra']]
+  const vr = contas.filter(c => c.tipo === 'vr')
+
+  const listaDia = (d: string) => {
+    const xs = txs.filter(t => t.data === d).sort((a, b) => a.valor - b.valor)
+    const saiu = -xs.filter(x => x.valor < 0).reduce((s, x) => s + Number(x.valor), 0), entrou = xs.filter(x => x.valor > 0).reduce((s, x) => s + Number(x.valor), 0)
+    return (
+      <div className="dia-lista">
+        <header><span>{d === hoje ? 'Hoje' : dm(d)}</span><button onClick={e => { e.stopPropagation(); setSel(null) }} aria-label="Fechar"><X /></button></header>
+        {xs.length ? <>
+          {xs.map(t => { const c = categorias.find(x => x.id === t.categoria_id), cn = contas.find(x => x.id === t.conta_id)
+            const total = t.parcelas && t.parcelas > 1 ? Number(t.valor) * t.parcelas : Number(t.valor)
+            return <div className="li" key={t.id}><Logo conta={cn} t={18} /><span>{t.descricao}</span><b className={t.valor > 0 ? 'pos' : ''}>{sinal(total)}</b>
+              <small>{c?.nome ?? 'Sem categoria'}{t.parcelas && t.parcelas > 1 ? ` · ${t.parcelas}x de ${brl(Math.abs(Number(t.valor)))}` : ''}{cn?.tipo === 'cartao' && t.fatura && t.fatura > fim ? ` · cartão, conta em ${nomeMes(t.fatura)}` : ''}</small></div> })}
+          <div className="li total-dia"><span /><span>{entrou ? `Entrou ${brl(entrou)} · ` : ''}Saiu</span><b>{brl(saiu)}</b></div>
+        </> : <span className="vazio-d">Nada neste dia.</span>}
+      </div>
+    )
+  }
+
+  return (
+    <>
+      <section className="topo-d">
+        <span className="titulo grande num">{atual ? <>{brl0(r.porDia)}<small> por dia</small></> : <>{brl0(r.livre)}<small> {r.livre >= 0 ? 'sobraram' : 'passou'}</small></>}</span>
+        {atual && <div className="lado">
+          <b>{r.livre >= 0 ? `${brl0(r.livre)} até o salário de ${dm(somarDias(fim, 1))}` : `Passou ${brl0(-r.livre)} do que dava`}</b>
+          <span className={`pilula${adiantado || r.livre < 0 ? '' : ' ok'}`}>{adiantado || r.livre < 0 ? <Gauge /> : <CircleCheck />}{r.livre < 0 ? 'Acima do mês' : adiantado ? 'Um pouco acima do ritmo' : 'No ritmo'}</span>
+        </div>}
+      </section>
+
+      <section className="painel-fin" style={{ marginBottom: 16 }}>
+        <div className="rot-fin"><span>Dia a dia</span><span className="dica-dia">{sel ? 'toque em outro dia para trocar' : 'toque num dia para ver o que teve'}</span></div>
+        <div className="pista-scroll" ref={pista}>
+          <div className={`dias-d${sel ? ' aberto' : ''}`} style={{ '--cols': cols } as React.CSSProperties}>
+            {lista.map(d => { const g = gastoDia(d), aberto = d === sel, conta = vem.some(v => v.data === d && v.tipo !== 'renda')
+              return <div key={d} className={`dd${d > hoje ? ' futuro' : ''}${d === hoje ? ' hoje' : ''}${atual && g > r.porDia && r.porDia > 0 ? ' acima' : ''}${aberto ? ' sel' : ''}`}
+                onClick={() => !aberto && setSel(d)} title={`${dm(d)}${g ? ` · ${brl(g)}` : ''}`}>
+                {aberto && listaDia(d)}{conta && <span className="conta" />}{g > 0 && <span className="g" style={{ height: Math.min(g, max) * px }} />}</div> })}
+            {atual && r.porDia > 0 && <span className="limite-dia" style={{ bottom: r.porDia * px }}><span>limite {brl0(r.porDia)}</span></span>}
+          </div>
+          <div className="eixo-d" style={{ '--cols': cols } as React.CSSProperties}>{lista.map(d => <span key={d} className={d === hoje ? 'marco' : ''}>{d === hoje ? 'hoje' : Number(d.slice(8))}</span>)}</div>
+        </div>
+        {vem.length > 0 && <div className="vem">{vem.map((v, i) => <span key={i} className={v.tipo}><i />{v.nome} {brl0(v.valor)} · dia {Number(v.data.slice(8))}</span>)}</div>}
+      </section>
+
+      <section className="duas-d">
+        <div className="painel-fin"><div className="rot-fin"><span>O salário de {nomeMes(p.mes)}</span><span>{brl0(r.renda)}</span></div>
+          {r.renda > 0 ? <>
+            <div className="salario-barra">{partes.filter(x => x[1] > 0).map(([n, v, c, cl]) => <span key={n} className={cl} style={{ '--cor': `var(--${c})`, flex: v } as React.CSSProperties} title={`${n}: ${brl(v)}`} />)}</div>
+            <div className="salario-leg">{partes.map(([n, v, c, cl]) => <button key={n} className={cl} style={{ '--cor': `var(--${c})` } as React.CSSProperties}
+              onClick={() => p.ir(n === 'Gastos' ? { aba: 'orcamento' } : n === 'Contas fixas' ? { aba: 'fixas' } : n === 'Parcelas' ? { aba: 'cartao' } : n === 'Guardado' ? { aba: 'metas' } : { aba: 'transacoes' })}>
+              <small><i />{n}</small><b className="num">{brl0(v)}</b></button>)}</div>
+          </> : <p className="dica">Cadastre o salário em Fixas (tipo renda) ou marque a entrada do salário como &quot;salário&quot; numa transação.</p>}
+        </div>
+        <div className="painel-fin contas-d">
+          {contas.map(c => { const s = p.saldos?.[c.id]
+            const porDiaVr = c.tipo === 'vr' && s && c.recarga_dia ? s.valor / Math.max(1, dias(hoje, proximaRecarga(hoje, c.recarga_dia)) - 1) : null
+            return <button key={c.id} className="conta-d" onClick={() => p.ir(c.tipo === 'cartao' ? { aba: 'cartao', cartao: c.id } : { aba: 'contas' })}>
+              <Logo conta={c} t={36} />
+              <span><b>{c.nome}</b><small className={`atualizado${s?.atualizado && s.atualizado < somarDias(hoje, -7) ? ' velho' : ''}`}>
+                {s?.rotulo}{s?.atualizado ? ` · até ${dm(s.atualizado)}` : ''}{porDiaVr != null ? ` · ${brl0(porDiaVr)}/dia` : ''}</small></span>
+              <b className="num">{s ? brl(s.valor) : ''}</b></button> })}
+          {vr.length === 0 && contas.length > 0 && <p className="dica" style={{ marginTop: 8 }}>O VR fica fora do &quot;posso gastar&quot;: cadastre como conta tipo Vale-refeição, com recarga de R$ 360 no dia 1.</p>}
+        </div>
+      </section>
+    </>
+  )
+}
+
+/** Próximo dia de recarga depois de hoje. */
+function proximaRecarga(hoje: string, dia: number) {
+  const [a, m, d] = hoje.split('-').map(Number)
+  const alvo = d < dia ? new Date(Date.UTC(a, m - 1, dia)) : new Date(Date.UTC(a, m, dia))
+  return alvo.toISOString().slice(0, 10)
+}

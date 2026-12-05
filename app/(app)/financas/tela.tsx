@@ -4,31 +4,49 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
-import { somarMeses } from '@/lib/financas'
+import { somarMeses, type Bloco, type resumoDoMes } from '@/lib/financas'
 import { decodificar, lerArquivo } from '@/lib/importar'
 import type { Categoria, Conta, ResultadoImportacao, Transacao } from '@/lib/financas-banco'
+import type { ContaSaldo, Recorrencia, Vencimento } from '@/lib/financas-dados'
+import { Painel } from './painel'
+import { Fixas, Metas, Orcamento, Pessoas } from './planos'
+import { Relatorios } from './relatorios'
+import { Simulador } from './simulador'
 import { useItens } from '../itens'
-import { apagarConta, apagarTransacao, categorizar, confirmarSalario, editarTransacao, importarArquivo, salvarConta, type DadosConta } from './acoes'
-import { BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal } from './comum'
+import { apagarConta, apagarTransacao, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, type DadosConta } from './acoes'
+import { ABAS, BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
-type Props = {
-  aba: string; hoje: string; mes: string; mesHoje: string; inicio: string; fim: string
-  contas: Conta[]; categorias: Categoria[]; transacoes: Transacao[]; revisar: Transacao[]
-  cartoes: Conta[]; fatura: Fatura | null; salario: { mes: string; previsto: string; detectado: string | null } | null
+export type CategoriaO = Categoria & { orcamento: number | null }
+export type Resumo = ReturnType<typeof resumoDoMes>
+export type Saldos = Record<string, { valor: number; atualizado: string | null; rotulo: string }>
+export type Meta = { id: string; nome: string; alvo: number; conta_id: string | null }
+export type Divida = { id: string; nome: string; saldo: number; parcela: number; juros: number; fim: string | null; notas: string | null }
+export type Acerto = { id: string; pessoa: string; descricao: string; valor: number; data: string; transacao_id: string | null; quitado_em: string | null }
+export type Cenario = { id: string; nome: string; blocos: Bloco[]; ajustes: Record<string, number>; ordem: number }
+export type BaseSimulador = { meses: string[]; parcelasExistentes: number[]; media: Record<string, number>; semCategoria: number; cenarios: Cenario[]; colchao: number
+  renda: number; fixas: number; fixasLista: Recorrencia[]; limite: number | null }
+export type Dados = {
+  aba: Aba; hoje: string; mes: string; mesHoje: string; inicio: string; fim: string
+  contas: ContaSaldo[]; categorias: CategoriaO[]; revisar: Transacao[]; resumo: Resumo; recorrencias: Recorrencia[]; filtroCat: string | null
+  transacoes?: Transacao[]; saldos?: Saldos; vencimentos?: Vencimento[]; cartoes?: Conta[]; fatura?: Fatura
+  metas?: Meta[]; dividas?: Divida[]; acertos?: Acerto[]; historico?: (Transacao & { mes: string })[]; simulador?: BaseSimulador
+  salario?: { mes: string; previsto: string; detectado: string | null }
 }
 
-const ABAS = [['transacoes', 'Transações'], ['cartao', 'Cartão'], ['contas', 'Contas']] as const
+const NOMES: Record<Aba, string> = { painel: 'Painel', transacoes: 'Transações', cartao: 'Cartão', orcamento: 'Orçamento', fixas: 'Fixas', metas: 'Metas e dívidas',
+  pessoas: 'Pessoas', relatorios: 'Relatórios', simulador: 'Simulador', contas: 'Contas' }
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
-const diaLongo = (d: string, hoje: string) => d === hoje ? 'Hoje' : `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dm(d)}`
+export const diaLongo = (d: string, hoje: string) => d === hoje ? 'Hoje' : `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dm(d)}`
 const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+export type Ir = (mudar: Record<string, string | null>) => void
 
-export function TelaFinancas(p: Props) {
+export function TelaFinancas(p: Dados) {
   const { avisar, abrir } = useItens()
   const router = useRouter()
   const busca = useSearchParams()
   const imp = useRef<HTMLDialogElement>(null)
-  const ir = (mudar: Record<string, string | null>) => {
+  const ir: Ir = mudar => {
     const q = new URLSearchParams(busca.toString())
     for (const [k, v] of Object.entries(mudar)) if (v == null) q.delete(k); else q.set(k, v)
     router.push(`/financas?${q}`, { scroll: false })
@@ -37,27 +55,30 @@ export function TelaFinancas(p: Props) {
     if (busca.get('importar')) { imp.current?.showModal(); ir({ importar: null }) }
     if (busca.get('lancar')) { abrir({ tipo: 'gasto' }); ir({ lancar: null }) }
   }, [busca]) // eslint-disable-line react-hooks/exhaustive-deps
+  const comMes = !['cartao', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'].includes(p.aba)
 
   return (
     <main className="financas">
       <header className="cab-fin">
         <div>
           <p className="data">
-            <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></button>
-            <span>{nomeMes(p.mes)} · {dm(p.inicio)} a {dm(p.fim)}</span>
-            <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></button>
-            {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
+            {comMes ? <>
+              <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></button>
+              <span>{nomeMes(p.mes)} · {dm(p.inicio)} a {dm(p.fim)}</span>
+              <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></button>
+              {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
+            </> : <span>{nomeMes(p.mesHoje)} · {dm(p.inicio)} a {dm(p.fim)}</span>}
           </p>
           <h1 className="pagina titulo">Finanças</h1>
         </div>
-        <nav className="abas" aria-label="Seções">
-          {ABAS.map(([id, nome]) => <button key={id} aria-pressed={p.aba === id} onClick={() => ir({ aba: id === 'transacoes' ? null : id })}>
-            {nome}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</button>)}
-        </nav>
         <div className="cab-acoes">
           <button className="btn-ic" onClick={() => imp.current?.showModal()} aria-label="Importar extrato ou fatura" title="Importar OFX ou CSV"><FileUp size={20} /></button>
           <button className="btn-hoje" onClick={() => abrir({ tipo: 'gasto' })}><Plus size={18} strokeWidth={3} />Lançar</button>
         </div>
+        <nav className="abas" aria-label="Seções">
+          {ABAS.map(id => <button key={id} aria-pressed={p.aba === id} onClick={() => ir({ aba: id === 'painel' ? null : id, cat: null, f: null })}>
+            {NOMES[id]}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</button>)}
+        </nav>
       </header>
 
       {p.salario && <Salario {...p.salario} />}
@@ -65,10 +86,17 @@ export function TelaFinancas(p: Props) {
         <div className="faixa-aviso"><span>Comece cadastrando suas contas e cartões.</span><button className="botao" onClick={() => ir({ aba: 'contas' })}>Cadastrar</button></div>
       )}
 
-      {p.aba === 'transacoes' && <Transacoes {...p} />}
-      {p.aba === 'cartao' && (p.fatura ? <Cartao f={p.fatura} cartoes={p.cartoes} categorias={p.categorias} hoje={p.hoje} ir={ir} />
+      {p.aba === 'painel' && <Painel {...p} ir={ir} />}
+      {p.aba === 'transacoes' && <Transacoes {...p} transacoes={p.transacoes ?? []} />}
+      {p.aba === 'cartao' && (p.fatura ? <Cartao f={p.fatura} cartoes={p.cartoes ?? []} categorias={p.categorias} hoje={p.hoje} ir={ir} />
         : <p className="dica">Cadastre um cartão (com dia de fechamento e vencimento) na aba Contas.</p>)}
-      {p.aba === 'contas' && <Contas contas={p.contas} />}
+      {p.aba === 'orcamento' && <Orcamento {...p} ir={ir} />}
+      {p.aba === 'fixas' && <Fixas {...p} />}
+      {p.aba === 'metas' && <Metas {...p} />}
+      {p.aba === 'pessoas' && <Pessoas acertos={p.acertos ?? []} />}
+      {p.aba === 'relatorios' && <Relatorios {...p} ir={ir} />}
+      {p.aba === 'simulador' && p.simulador && <Simulador base={p.simulador} categorias={p.categorias} saldos={p.saldos ?? {}} contas={p.contas} />}
+      {p.aba === 'contas' && <Contas contas={p.contas} saldos={p.saldos ?? {}} />}
 
       <dialog className="criar item-dlg" ref={imp} onClick={e => e.target === imp.current && imp.current?.close()}>
         <Importar contas={p.contas} fechar={() => imp.current?.close()} avisar={avisar} />
@@ -96,14 +124,15 @@ function Salario({ mes, previsto, detectado }: { mes: string; previsto: string; 
 
 // ---------- Transações ----------
 
-function Transacoes({ contas, categorias, transacoes, revisar, hoje }: Props) {
+function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat }: Dados & { transacoes: Transacao[] }) {
   const [conta, setConta] = useState('todas')
+  const [cat, setCat] = useState(filtroCat)
   const [q, setQ] = useState('')
   const [aberta, setAberta] = useState<Transacao | null>(null)
   const dlg = useRef<HTMLDialogElement>(null)
   const termo = semAcento(q.trim())
   const lista = transacoes
-    .filter(t => (conta === 'todas' || t.conta_id === conta) && (!termo || semAcento(`${t.descricao} ${categorias.find(c => c.id === t.categoria_id)?.nome ?? ''}`).includes(termo)))
+    .filter(t => (conta === 'todas' || t.conta_id === conta) && (!cat || raizId(t.categoria_id, categorias) === cat) && (!termo || semAcento(`${t.descricao} ${categorias.find(c => c.id === t.categoria_id)?.nome ?? ''}`).includes(termo)))
     .sort((a, b) => ref(b).localeCompare(ref(a)) || b.criado_em.localeCompare(a.criado_em))
   const dias = new Map<string, Transacao[]>()
   for (const t of lista) dias.set(ref(t), [...(dias.get(ref(t)) ?? []), t])
@@ -130,6 +159,7 @@ function Transacoes({ contas, categorias, transacoes, revisar, hoje }: Props) {
           {bancos.map(c => <button key={c.id} aria-pressed={conta === c.id} onClick={() => setConta(c.id)}><Logo conta={c} t={26} />{c.nome}</button>)}
         </div>}
         <label className="campo-busca-tx"><Search size={16} /><input placeholder="Buscar" value={q} onChange={e => setQ(e.target.value)} /></label>
+        {cat && <button className="filtro-cat" onClick={() => setCat(null)}><X size={14} />Só {categorias.find(c => c.id === cat)?.nome}</button>}
       </aside>
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setAberta(null)} onClick={e => e.target === dlg.current && dlg.current?.close()}>
         {aberta && <EditarTx key={aberta.id} t={aberta} contas={contas} categorias={categorias} fechar={() => dlg.current?.close()} />}
@@ -139,9 +169,10 @@ function Transacoes({ contas, categorias, transacoes, revisar, hoje }: Props) {
 }
 
 /** Dia em que a linha aparece: a compra no dia dela; parcela 2+ no vencimento da sua fatura. */
+export const raizId = (id: string | null, cats: Categoria[]) => { const c = cats.find(x => x.id === id); return c?.pai_id ?? c?.id ?? null }
 const ref = (t: Transacao) => (t.parcela ?? 1) > 1 && t.fatura ? t.fatura : t.data
 
-function LinhaTx({ t, contas, categorias, onClick }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; onClick: () => void }) {
+export function LinhaTx({ t, contas, categorias, onClick }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; onClick: () => void }) {
   const c = categorias.find(x => x.id === t.categoria_id), cn = contas.find(x => x.id === t.conta_id)
   const mae = c?.pai_id ? categorias.find(x => x.id === c.pai_id) : null
   return (
@@ -197,9 +228,10 @@ function Revisao({ itens, contas, categorias }: { itens: Transacao[]; contas: Co
   )
 }
 
-function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; fechar: () => void }) {
+export function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; fechar: () => void }) {
   const { avisar } = useItens()
   const [d, setD] = useState({ descricao: t.descricao, categoria_id: t.categoria_id ?? '', notas: t.notas ?? '', data: t.data, valor: String(Math.abs(t.valor)) })
+  const [pessoas, setPessoas] = useState('')
   const [ocupado, iniciar] = useTransition()
   const cn = contas.find(c => c.id === t.conta_id)
   const rodar = (f: () => Promise<{ erro?: string }>, ok: string) => iniciar(async () => { const r = await f(); if (r.erro) return avisar(r.erro); avisar(ok); fechar() })
@@ -224,6 +256,14 @@ function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; contas: Con
         {cn?.tipo === 'cartao' && t.fatura && linha('Fatura', <span>vence {dm(t.fatura)}</span>)}
         {linha('Origem', <span>{{ manual: 'Lançada à mão', atalho: 'Atalho do iPhone', ofx: 'Importada (OFX)', csv: 'Importada (CSV)' }[t.origem] ?? t.origem}</span>)}
         {linha('Notas', <textarea rows={2} value={d.notas} onChange={e => setD({ ...d, notas: e.target.value })} placeholder="Adicionar" />)}
+        {linha('Todo mês', <span className="opcoes">{(t.valor > 0 ? [['renda', 'É meu salário/renda']] : [['fixa', 'É conta fixa'], ['assinatura', 'É assinatura']]).map(([v, n]) =>
+          <button type="button" key={v} className="opc" disabled={ocupado} onClick={() => iniciar(async () => {
+            const r = await marcarRecorrencia(t.id, v as 'fixa'); avisar(r.erro ?? 'Pronto: as próximas são reconhecidas sozinhas (veja em Fixas)') })}>{n}</button>)}</span>)}
+        {t.valor < 0 && linha('Dividir com', <span className="quando">
+          <input value={pessoas} onChange={e => setPessoas(e.target.value)} placeholder="Nomes, separados por vírgula" />
+          <button type="button" className="opc" disabled={ocupado || !pessoas.trim()} onClick={() => iniciar(async () => {
+            const r = await dividirCompra(t.id, pessoas.split(',')); if (r.erro) return avisar(r.erro)
+            avisar(`Cada um te deve ${brl(r.dados!)} (veja em Pessoas)`); setPessoas('') })}>Dividir</button></span>)}
       </div>
       <div className="dlg-rodape">
         <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarTransacao(t.id, false), 'Apagada')}><Trash2 size={17} />{t.compra_id ? 'Apagar esta' : 'Apagar'}</button>
@@ -284,9 +324,9 @@ function Cartao({ f, cartoes, categorias, hoje, ir }: { f: Fatura; cartoes: Cont
 
 // ---------- Contas ----------
 
-const VAZIA: DadosConta = { nome: '', banco: 'nubank', tipo: 'cartao', principal: false, fecha: 7, vence: 14, limite: null }
+const VAZIA: DadosConta = { nome: '', banco: 'nubank', tipo: 'cartao', principal: false, fecha: 7, vence: 14, limite: null, saldo: null, saldo_em: null, recarga: null, recarga_dia: null }
 
-function Contas({ contas }: { contas: Conta[] }) {
+function Contas({ contas, saldos }: { contas: ContaSaldo[]; saldos: Saldos }) {
   const { avisar } = useItens()
   const [edit, setEdit] = useState<DadosConta | null>(contas.length ? null : VAZIA)
   const [ocupado, iniciar] = useTransition()
@@ -298,10 +338,10 @@ function Contas({ contas }: { contas: Conta[] }) {
     <div className="contas-tela">
       <div className="painel-fin contas-d">
         {contas.map(c => (
-          <button key={c.id} className="conta-d" onClick={() => setEdit({ id: c.id, nome: c.nome, banco: c.banco, tipo: c.tipo, principal: c.principal, fecha: c.fecha, vence: c.vence, limite: c.limite })}>
+          <button key={c.id} className="conta-d" onClick={() => setEdit({ id: c.id, nome: c.nome, banco: c.banco, tipo: c.tipo, principal: c.principal, fecha: c.fecha, vence: c.vence, limite: c.limite, saldo: c.saldo == null ? null : Number(c.saldo), saldo_em: c.saldo_em, recarga: c.recarga, recarga_dia: c.recarga_dia })}>
             <Logo conta={c} t={36} />
-            <span><b>{c.nome}</b><small className="suave">{TIPOS[c.tipo]}{c.principal ? ' · recebe o salário' : ''}{c.tipo === 'cartao' ? ` · fecha dia ${c.fecha}, vence dia ${c.vence}` : ''}</small></span>
-            <Pencil size={16} className="suave" />
+            <span><b>{c.nome}</b><small className="suave">{TIPOS[c.tipo]}{c.principal ? ' · recebe o salário' : ''}{c.tipo === 'cartao' ? ` · fecha dia ${c.fecha}, vence dia ${c.vence}` : ''}{c.recarga ? ` · +${brl0(Number(c.recarga))} todo dia ${c.recarga_dia}` : ''}</small></span>
+            <span className="saldo-conta">{saldos[c.id] && <><b className="num">{brl(saldos[c.id].valor)}</b><small className="suave">{saldos[c.id].rotulo}{saldos[c.id].atualizado ? ` · até ${dm(saldos[c.id].atualizado!)}` : ''}</small></>}</span>
           </button>
         ))}
         {!edit && <button className="botao secundario" style={{ marginTop: 12 }} onClick={() => setEdit(VAZIA)}><Plus size={17} />Nova conta ou cartão</button>}
@@ -317,6 +357,12 @@ function Contas({ contas }: { contas: Conta[] }) {
               {Object.entries(TIPOS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>)}
             {linha('Nome', <input value={edit.nome} onChange={e => setEdit({ ...edit, nome: e.target.value })} placeholder="Como aparece nas listas" />)}
             {edit.tipo === 'corrente' && linha('Salário', <span className="quando"><input type="checkbox" checked={edit.principal} onChange={e => setEdit({ ...edit, principal: e.target.checked })} />cai nesta conta (o &quot;pix&quot; do lançamento rápido usa ela)</span>)}
+            {edit.tipo !== 'cartao' && <>
+              {linha('Saldo hoje', <span className="quando"><input type="number" step="0.01" value={edit.saldo ?? ''} onChange={e => setEdit({ ...edit, saldo: e.target.value === '' ? null : Number(e.target.value), saldo_em: null })} placeholder="Opcional" />
+                <small className="suave">o que o app do banco mostra agora</small></span>)}
+              {linha('Recarga', <span className="quando"><input type="number" min={0} step="10" value={edit.recarga ?? ''} onChange={e => setEdit({ ...edit, recarga: Number(e.target.value) || null })} placeholder={edit.tipo === 'vr' ? '360' : 'Opcional'} />
+                todo dia<input type="number" min={1} max={31} style={{ width: 64 }} value={edit.recarga_dia ?? 1} onChange={e => setEdit({ ...edit, recarga_dia: Number(e.target.value) || 1 })} /></span>)}
+            </>}
             {edit.tipo === 'cartao' && <>
               {linha('Fecha dia', <input type="number" min={1} max={31} value={edit.fecha ?? ''} onChange={e => setEdit({ ...edit, fecha: Number(e.target.value) || null })} />)}
               {linha('Vence dia', <input type="number" min={1} max={31} value={edit.vence ?? ''} onChange={e => setEdit({ ...edit, vence: Number(e.target.value) || null })} />)}

@@ -44,3 +44,6 @@ export const sinal = (v: number) => `${v > 0 ? '+' : '−'}${fmt.format(Math.abs
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
 export const nomeMes = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1]
 export const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
+export const ABAS = ['painel', 'transacoes', 'cartao', 'orcamento', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'] as const
+export type Aba = (typeof ABAS)[number]

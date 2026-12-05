@@ -195,3 +195,133 @@ export const REGRAS_INICIAIS: [string, string][] = [
   ['IOF', 'Taxas e juros'], ['TARIFA', 'Taxas e juros'], ['ANUIDADE', 'Taxas e juros'], ['JUROS', 'Taxas e juros'],
   ['PAGAMENTO RECEBIDO', 'Pagamento de fatura'], ['PAGTO FATURA', 'Pagamento de fatura'], ['PAGAMENTO DE FATURA', 'Pagamento de fatura'],
 ]
+
+// ---------- Leva (b): o mês em números ----------
+
+export type TxR = { conta_id: string; data: string; descricao: string; valor: number; categoria_id: string | null; fatura: string | null; parcela: number | null; parcelas: number | null }
+export type ContaR = { id: string; tipo: string }
+export type CatR = { id: string; nome: string; pai_id: string | null; grupo: string; orcamento?: number | null }
+export type RecR = { id: string; nome: string; tipo: 'fixa' | 'assinatura' | 'renda'; valor: number; dia: number; trecho: string | null; categoria_id: string | null; ativa: boolean }
+
+/** Data que decide o mês: no cartão, o vencimento da fatura (a compra conta no mês da fatura); no resto, a própria data. */
+export const dataQueConta = (t: Pick<TxR, 'data' | 'fatura'>, tipoConta: string | undefined) => tipoConta === 'cartao' && t.fatura ? t.fatura : t.data
+
+/** Recorrência (fixa/assinatura/renda) a que a transação pertence: pelo trecho; sem trecho, pela categoria com valor parecido (±15%). */
+export function recorrenciaDe(t: Pick<TxR, 'descricao' | 'valor' | 'categoria_id'>, recs: RecR[]) {
+  const chave = chaveRegra(t.descricao)
+  return recs.find(r => r.ativa && (r.tipo === 'renda') === (t.valor > 0) && (r.trecho
+    ? chave.includes(r.trecho)
+    : r.categoria_id != null && r.categoria_id === t.categoria_id && Math.abs(Math.abs(t.valor) - r.valor) <= r.valor * .15)) ?? null
+}
+
+export const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1
+
+/**
+ * "Quanto ainda posso gastar" do mês financeiro: renda − fixas − parcelas − guardado − gasto variável.
+ * `txs` = transações que contam neste mês (ver dataQueConta). VR fica de fora (saldo à parte). Movimentos não contam,
+ * exceto a Caixinha, que é "guardado". Renda: o que entrou, ou a prevista se ainda não entrou tudo.
+ */
+export function resumoDoMes(a: { txs: TxR[]; contas: ContaR[]; cats: CatR[]; recs: RecR[]; hoje: string; inicio: string; fim: string }) {
+  const conta = new Map(a.contas.map(c => [c.id, c])), cat = new Map(a.cats.map(c => [c.id, c]))
+  const raiz = (id: string | null) => { const c = id ? cat.get(id) : undefined; return c?.pai_id ? cat.get(c.pai_id) ?? c : c }
+  const pagoPor = new Map<string, number>()
+  let recebida = 0, parcelas = 0, guardado = 0, variavel = 0
+  const porCat: Record<string, number> = {}, porVar: Record<string, number> = {}
+  for (const t of a.txs) {
+    const ct = conta.get(t.conta_id)
+    if (!ct || ct.tipo === 'vr') continue
+    const c = raiz(t.categoria_id)
+    if (c?.grupo === 'movimento') { if (c.nome === 'Caixinha' && ct.tipo !== 'poupanca') guardado -= t.valor; continue }
+    if (ct.tipo === 'poupanca') continue // rendimento e movimentos dentro da caixinha não mexem no mês
+    const r = recorrenciaDe(t, a.recs)
+    if (r) { pagoPor.set(r.id, (pagoPor.get(r.id) ?? 0) + Math.abs(t.valor)); if (r.tipo === 'renda') recebida += t.valor; continue }
+    if (c?.grupo === 'entrada') { recebida += t.valor; continue }
+    if (t.valor > 0 && !c) continue // entrada sem categoria: espera a revisão
+    const v = -t.valor
+    if ((t.parcelas ?? 1) > 1) parcelas += v; else variavel += v
+    if (c) porCat[c.id] = (porCat[c.id] ?? 0) + v
+    if (c && (t.parcelas ?? 1) <= 1) porVar[c.id] = (porVar[c.id] ?? 0) + v
+  }
+  const ativas = a.recs.filter(r => r.ativa)
+  const prevista = ativas.filter(r => r.tipo === 'renda').reduce((s, r) => s + r.valor, 0)
+  const rendaFaltando = ativas.filter(r => r.tipo === 'renda' && !pagoPor.get(r.id)).reduce((s, r) => s + r.valor, 0)
+  const renda = recebida + rendaFaltando
+  const fixasLista = ativas.filter(r => r.tipo !== 'renda').map(r => ({ ...r, pago: pagoPor.get(r.id) ?? 0 }))
+  const fixas = fixasLista.reduce((s, r) => s + (r.pago || r.valor), 0)
+  const livre = renda - fixas - parcelas - guardado - variavel
+  const hojeNoMes = a.hoje < a.inicio ? a.inicio : a.hoje > a.fim ? a.fim : a.hoje
+  const diasRestantes = a.hoje > a.fim ? 0 : dias(hojeNoMes, a.fim)
+  const total = dias(a.inicio, a.fim)
+  return {
+    renda, recebida, prevista, fixas, parcelas, guardado, variavel, livre, porCat, porVar, diasRestantes,
+    porDia: diasRestantes ? Math.max(0, livre) / diasRestantes : 0,
+    ritmo: Math.min(1, (total - diasRestantes + (a.hoje >= a.inicio && a.hoje <= a.fim ? 1 : 0)) / total),
+    fixasPendentes: fixasLista.filter(r => !r.pago),
+  }
+}
+
+/** Selo do orçamento: passou (>100%), atenção (à frente do ritmo do mês ou ≥ 80%), tranquilo. */
+export function seloOrcamento(gasto: number, limite: number, ritmo: number) {
+  const p = gasto / limite
+  return p > 1 ? 'passou' : p >= .8 || p > ritmo + .2 ? 'atencao' : 'tranquilo'
+}
+
+/** Saldo de hoje: o último saldo informado + tudo depois dele. */
+export const saldoAtual = (saldo: number | null, saldoEm: string | null, txs: Pick<TxR, 'data' | 'valor'>[]) =>
+  (saldo ?? 0) + txs.filter(t => !saldoEm || t.data > saldoEm).reduce((s, t) => s + t.valor, 0)
+
+/** Dia da recarga no mês (dia 31 em mês curto = último dia). */
+export const diaNoMes = (mes: string, dia: number) => { const [a, m] = mes.split('-').map(Number); return ymd(a, m, Math.min(dia, new Date(Date.UTC(a, m, 0)).getUTCDate())) }
+
+/** Quitar uma dívida hoje: quanto de juros deixa de pagar (parcelas restantes × parcela − saldo). */
+export function quitarAntes(saldo: number, parcela: number, juros: number) {
+  const i = juros / 100
+  const n = i > 0 ? Math.ceil(-Math.log(1 - (saldo * i) / parcela) / Math.log(1 + i)) : Math.ceil(saldo / parcela)
+  if (!Number.isFinite(n)) return { parcelas: Infinity, economia: Infinity }
+  return { parcelas: n, economia: Math.max(0, Math.round((n * parcela - saldo) * 100) / 100) }
+}
+
+// ---------- Leva (c): simulador ----------
+
+export type Bloco =
+  | { tipo: 'compra'; nome: string; valor: number; parcelas: number; juros: number; entrada: number; mes: number }
+  | { tipo: 'renda_extra'; nome: string; valor: number; mes: number }
+  | { tipo: 'salario'; valor: number; mes: number } // novo salário a partir do mês
+  | { tipo: 'fixa'; nome: string; valor: number; mes: number } // nova fixa a partir do mês
+  | { tipo: 'cancelar'; nome: string; valor: number; mes: number } // fixa cancelada a partir do mês
+
+/** Parcela da tabela Price (juros % ao mês); sem juros, divide igual. */
+export const parcelaPrice = (valor: number, n: number, juros: number) => {
+  const i = juros / 100
+  return i > 0 ? (valor * i) / (1 - (1 + i) ** -n) : valor / n
+}
+
+/**
+ * Projeta 12 meses: renda − fixas − variável − parcelas já existentes ± blocos. `mes` dos blocos é o deslocamento (0 = este mês).
+ * Veredito: não cabe (saldo fica negativo), aperta (fica abaixo do colchão), cabe.
+ */
+export function simular(a: { renda: number; fixas: number; variavel: number; parcelasExistentes: number[]; saldoInicial: number; colchao: number; limite: number | null; blocos: Bloco[] }) {
+  let saldo = a.saldoInicial
+  const linhas = Array.from({ length: 12 }, (_, m) => {
+    let entra = a.renda, fixas = a.fixas, compras = 0, fatura = a.parcelasExistentes[m] ?? 0
+    for (const b of a.blocos) {
+      if (b.tipo === 'salario' && m >= b.mes) entra = entra - a.renda + b.valor
+      if (b.tipo === 'renda_extra' && m === b.mes) entra += b.valor
+      if (b.tipo === 'fixa' && m >= b.mes) fixas += b.valor
+      if (b.tipo === 'cancelar' && m >= b.mes) fixas -= b.valor
+      if (b.tipo === 'compra') {
+        const n = Math.max(1, b.parcelas), financiado = Math.max(0, b.valor - b.entrada)
+        const p = parcelaPrice(financiado, n, n > 1 ? b.juros : 0), primeiro = b.mes + (b.entrada > 0 ? 1 : 0)
+        if (m === b.mes && b.entrada > 0) compras += b.entrada
+        if (m >= primeiro && m < primeiro + n) { compras += p; fatura += p }
+      }
+    }
+    const sai = fixas + a.variavel + (a.parcelasExistentes[m] ?? 0) + compras
+    saldo += entra - sai
+    return { entra, sai, sobra: entra - sai, saldo, fatura }
+  })
+  const livreLimite = a.limite == null ? null : linhas.map((_, m) => a.limite! - linhas.slice(m).reduce((s, l) => s + l.fatura, 0))
+  const neg = linhas.findIndex(l => l.saldo < 0), aperto = linhas.findIndex(l => l.saldo < a.colchao)
+  const veredito = neg >= 0 ? { tipo: 'nao' as const, mes: neg } : aperto >= 0 ? { tipo: 'aperta' as const, mes: aperto } : { tipo: 'cabe' as const, mes: -1 }
+  return { linhas, livreLimite, veredito }
+}

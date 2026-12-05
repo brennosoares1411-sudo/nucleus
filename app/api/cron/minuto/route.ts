@@ -3,6 +3,7 @@ import { enviarAviso } from '@/lib/avisos'
 import { sincronizarAgenda } from '@/lib/agenda-google'
 import { OFFSET } from '@/lib/agenda'
 import { hojeSP } from '@/lib/linguagem'
+import { alertasDoDia } from '@/lib/financas-alertas'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
 // Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
@@ -45,6 +46,12 @@ export async function POST(req: Request) {
       }
     }
 
+    // Às 9h: alertas de Finanças (fatura, fixa, orçamento, assinatura mais cara, gasto fora do padrão).
+    const sp0 = hojeSP(new Date(agora))
+    if (avisos.financas !== false && sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
+      try { for (const a of await alertasDoDia(admin, userId, sp0.data)) pendentes.push({ ...a, quando: agora }) } catch (e) { resultado[`fin:${userId}`] = (e as Error).message }
+    }
+
     // Às 21h, só em dia sem nenhum lançamento: lembra de anotar os gastos.
     const sp = hojeSP(new Date(agora))
     if (avisos.gastos !== false && sp.minuto >= 21 * 60 && sp.minuto < 21 * 60 + 5) {
@@ -63,8 +70,8 @@ export async function POST(req: Request) {
     resultado[userId] = { vencidos: vencidos.length, enviados }
   }
 
-  // Limpeza das travas antigas (mais de 3 dias).
-  await admin.from('avisos_enviados').delete().lt('enviado_em', new Date(agora - 3 * 864e5).toISOString())
+  // Limpeza das travas antigas (mais de 40 dias: o alerta de orçamento vale pelo mês inteiro).
+  await admin.from('avisos_enviados').delete().lt('enviado_em', new Date(agora - 40 * 864e5).toISOString())
 
   if (new Date(agora).getUTCMinutes() % 10 === 0) {
     const { data } = await admin.from('integracoes').select('user_id').like('google_escopos', '%calendar.events%')

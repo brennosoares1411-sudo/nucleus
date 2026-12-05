@@ -3,6 +3,7 @@ import assert from 'node:assert'
 import {
   salarioPrevisto, mesFinanceiro, limitesDoMes, vencimentoDaCompra, periodoDaFatura, parcelar, lerParcela, idParcela,
   chaveRegra, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
+  resumoDoMes, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
 } from './financas.ts'
 import { lerOFX, lerCSV, lerArquivo, lerValor, lerData, decodificar } from './importar.ts'
 
@@ -119,4 +120,77 @@ assert.deepEqual(lerCSV(nuConta).map(x => [x.data, x.valor, x.externo_id, x.desc
   ['2026-12-05', 5200, 'csv:abc-1', 'Transferência recebida - ACME, LTDA'], ['2026-12-06', -71, 'csv:abc-2', 'Pix enviado']])
 assert.equal(lerCSV('Data;Histórico;Valor\n10/12/2026;FARMACIA;-1.234,56\n')[0].valor, -1234.56)
 assert.throws(() => lerCSV('a,b\n1,2'))
+// "Quanto posso gastar" (mês de 05/12 a 06/01, hoje 16/12)
+const contasR = [{ id: 'brad', tipo: 'corrente' }, { id: 'nu', tipo: 'cartao' }, { id: 'vr', tipo: 'vr' }, { id: 'cx', tipo: 'poupanca' }]
+const catsR = [
+  { id: 'sal', nome: 'Salário', pai_id: null, grupo: 'entrada' }, { id: 'merc', nome: 'Mercado', pai_id: null, grupo: 'despesa', orcamento: 800 },
+  { id: 'feira', nome: 'Feira', pai_id: 'merc', grupo: 'despesa' }, { id: 'mor', nome: 'Moradia', pai_id: null, grupo: 'despesa' },
+  { id: 'comp', nome: 'Compras', pai_id: null, grupo: 'despesa' }, { id: 'cxa', nome: 'Caixinha', pai_id: null, grupo: 'movimento' },
+  { id: 'fat', nome: 'Pagamento de fatura', pai_id: null, grupo: 'movimento' }, { id: 'reemb', nome: 'Reembolso', pai_id: null, grupo: 'entrada' },
+]
+const recs = [
+  { id: 'r1', nome: 'Salário', tipo: 'renda' as const, valor: 5000, dia: 5, trecho: 'SALARIO', categoria_id: 'sal', ativa: true },
+  { id: 'r2', nome: 'Aluguel', tipo: 'fixa' as const, valor: 1500, dia: 10, trecho: 'ALUGUEL', categoria_id: 'mor', ativa: true },
+  { id: 'r3', nome: 'Netflix', tipo: 'assinatura' as const, valor: 40, dia: 20, trecho: 'NETFLIX', categoria_id: null, ativa: true },
+]
+const tx = (conta_id: string, valor: number, descricao: string, categoria_id: string | null, extra = {}) =>
+  ({ conta_id, data: '2026-12-10', descricao, valor, categoria_id, fatura: null, parcela: null, parcelas: null, ...extra })
+const txsR = [
+  tx('brad', 5200, 'TED SALARIO ACME', 'sal'), tx('brad', -1500, 'ALUGUEL DEZ', 'mor'), tx('brad', -300, 'Supermercado', 'merc'),
+  tx('nu', -100, 'Feira livre', 'feira'), tx('nu', -400, 'Notebook - Parcela 1/10', 'comp', { parcela: 1, parcelas: 10 }),
+  tx('brad', -500, 'Aplicação caixinha', 'cxa'), tx('cx', 500, 'Aplicação caixinha', 'cxa'), tx('brad', -2000, 'Pagamento fatura', 'fat'),
+  tx('vr', -32, 'Almoço', 'merc'), tx('brad', 71, 'Pix recebido', null), tx('nu', 20, 'Estorno', 'merc'),
+]
+const r = resumoDoMes({ txs: txsR, contas: contasR, cats: catsR, recs, hoje: '2026-12-16', inicio: '2026-12-05', fim: '2027-01-06' })
+assert.equal(r.renda, 5200) // salário recebido (maior que o previsto); pix sem categoria espera a revisão
+assert.equal(r.fixas, 1540) // aluguel pago + Netflix ainda prevista
+assert.equal(r.parcelas, 400)
+assert.equal(r.guardado, 500)
+assert.equal(r.variavel, 380) // 300 + 100 − 20 de estorno; VR e pagamento de fatura fora
+assert.equal(r.livre, 5200 - 1540 - 400 - 500 - 380)
+assert.equal(r.diasRestantes, 22) // 16/12 a 06/01
+assert.equal(Math.round(r.porDia * 100) / 100, Math.round((2380 / 22) * 100) / 100)
+assert.equal(r.porCat.merc, 380) // Feira soma em Mercado
+assert.equal(r.porCat.comp, 400)
+assert.deepEqual(r.fixasPendentes.map(x => x.nome), ['Netflix'])
+const semSalario = resumoDoMes({ txs: [], contas: contasR, cats: catsR, recs, hoje: '2026-12-05', inicio: '2026-12-05', fim: '2027-01-06' })
+assert.equal(semSalario.renda, 5000) // ainda não caiu: vale o previsto
+assert.equal(semSalario.livre, 5000 - 1540)
+assert.equal(dataQueConta({ data: '2026-12-16', fatura: '2027-01-14' }, 'cartao'), '2027-01-14')
+assert.equal(dataQueConta({ data: '2026-12-16', fatura: null }, 'corrente'), '2026-12-16')
+assert.equal(recorrenciaDe({ descricao: 'Luz', valor: -130, categoria_id: 'mor' }, [{ ...recs[1], trecho: null, valor: 120 }])?.id, 'r2') // ±15%
+assert.equal(recorrenciaDe({ descricao: 'Luz', valor: -200, categoria_id: 'mor' }, [{ ...recs[1], trecho: null, valor: 120 }]), null)
+assert.equal(seloOrcamento(300, 800, .3), 'tranquilo')
+assert.equal(seloOrcamento(500, 800, .3), 'atencao') // à frente do ritmo
+assert.equal(seloOrcamento(650, 800, .9), 'atencao') // 80%
+assert.equal(seloOrcamento(900, 800, .9), 'passou')
+assert.equal(saldoAtual(1000, '2026-12-10', [{ data: '2026-12-10', valor: -50 }, { data: '2026-12-11', valor: -30 }]), 970)
+assert.equal(diaNoMes('2027-02', 31), '2027-02-28')
+assert.deepEqual(quitarAntes(1000, 100, 0), { parcelas: 10, economia: 0 })
+assert.equal(quitarAntes(1000, 100, 2).parcelas, 12) // com 2% a.m. levam 12 parcelas
+assert.equal(quitarAntes(1000, 10, 2).parcelas, Infinity) // parcela não cobre os juros
+
+// Simulador
+assert.equal(Math.round(parcelaPrice(1000, 10, 0)), 100)
+assert.equal(Math.round(parcelaPrice(1000, 12, 2) * 100) / 100, 94.56)
+const base = { renda: 5000, fixas: 1500, variavel: 2500, parcelasExistentes: [400, 400, 0], saldoInicial: 1000, colchao: 500, limite: 6000 }
+const s0 = simular({ ...base, blocos: [] })
+assert.equal(s0.linhas[0].sobra, 600)
+assert.equal(s0.linhas[2].sobra, 1000)
+assert.equal(s0.veredito.tipo, 'cabe')
+const s1 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'Notebook', valor: 4800, parcelas: 10, juros: 0, entrada: 0, mes: 0 }] })
+assert.equal(s1.linhas[0].sobra, 120)
+assert.equal(s1.linhas[0].fatura, 880)
+assert.equal(s1.veredito.tipo, 'cabe') // saldo nunca abaixo de 500
+const s2 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'TV', valor: 3000, parcelas: 1, juros: 0, entrada: 0, mes: 1 }] })
+assert.deepEqual(s2.veredito, { tipo: 'nao', mes: 1 }) // 1000+600 + (600−3000) < 0
+const s3 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'TV', valor: 1500, parcelas: 1, juros: 0, entrada: 0, mes: 0 }] })
+assert.deepEqual(s3.veredito, { tipo: 'aperta', mes: 0 }) // 1000 + 600 − 1500 = 100 < colchão
+const s4 = simular({ ...base, blocos: [{ tipo: 'salario', valor: 6000, mes: 2 }, { tipo: 'cancelar', nome: 'Aluguel', valor: 1500, mes: 2 }, { tipo: 'renda_extra', nome: '13º', valor: 2000, mes: 0 }] })
+assert.equal(s4.linhas[0].entra, 7000)
+assert.equal(s4.linhas[2].sobra, 6000 - 2500)
+const s5 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'Moto', valor: 10000, parcelas: 10, juros: 0, entrada: 2000, mes: 0 }] })
+assert.equal(s5.linhas[0].sai, 1500 + 2500 + 400 + 2000) // entrada no mês 0, parcelas a partir do 1
+assert.equal(s5.linhas[1].fatura, 400 + 800)
+assert.equal(s5.livreLimite![0], 6000 - (400 + 400 + 800 * 10))
 console.log('financas ok')

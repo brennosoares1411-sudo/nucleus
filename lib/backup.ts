@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { enviarBackup } from '@/lib/drive'
 
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
-const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes'] as const
+const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios'] as const
 
 const ORDEM: Record<string, string> = { preferencias: 'user_id', agendas: 'google_id', eventos: 'google_id' }
 

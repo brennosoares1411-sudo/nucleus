@@ -49,17 +49,29 @@ Pendências:
 - [ ] Informar datas e limite dos cartões (Santander só se voltar a usar).
 - [x] Categorias iniciais aprovadas (05/12).
 - [x] Direção escolhida: D · Pista + Recibo (`prototipos/fase-2/d-mistura.html`), sem o "rio" (05/12).
-- [ ] Rodar `supabase/migrations/0004_financas.sql` no Supabase.
-- [ ] Criar a chave grátis do Gemini e pôr em `.env.local` e na Vercel (`GEMINI_API_KEY`).
-- [ ] Publicar (push no GitHub) e testar a leva (a).
-- [ ] Criar o Atalho "Gasto" e a automação da Carteira (passo a passo na sessão).
+- [x] Rodar `supabase/migrations/0004_financas.sql` no Supabase (05/12).
+- [x] Chave grátis do Gemini em `.env.local` e na Vercel (05/12; responde como `gemini-3.5-flash-lite`).
+- [x] Publicar a leva (a) (05/12).
+- [ ] Testar a leva (a) com um arquivo real do banco (importar duas vezes sem duplicar) e uma compra parcelada.
+- [x] Atalho "Gasto" criado e testado (05/12).
+- [ ] Automação da Carteira criada (manda a "Entrada do Atalho" inteira como `texto`); conferir na primeira compra por aproximação: o texto original fica nas Notas, e se não entender chega a notificação "Gasto não lançado".
 
 Pendências técnicas (leva a):
 - Formato dos arquivos: OFX (SGML ou XML, Windows-1252 ou UTF-8) e CSV do Nubank (`date,title,amount` no cartão; `Data,Valor,Identificador,Descrição` na conta) seguem o que se conhece; conferir com os arquivos reais.
 - Parcela na fatura do Nubank: a data da linha é tomada como a data da compra; o vencimento vem do nome do arquivo (`Nubank_AAAA-MM-DD.csv`). Conferir com um arquivo real.
 - Feriados: só os nacionais no cálculo do 5º dia útil; a confirmação do salário corrige.
 - Gemini: limites da camada grátis não são publicados por modelo; usa o alias `gemini-flash-lite-latest` (trocável em `GEMINI_MODELO`).
-- A camada "Contas" da Agenda e o "quanto posso gastar" no Início ficam para a leva (b), junto das fixas.
+
+Levas (b) e (c), feitas juntas em 05/12 (pedido do usuário):
+- [ ] Rodar `supabase/migrations/0005_financas_b.sql` no Supabase.
+- [ ] Publicar e testar: Painel ("por dia" e dia a dia), Orçamento, Fixas e fluxo, Metas e dívidas, Pessoas, Relatórios, Simulador, Contas (saldo e recarga do VR), cartões do Início, camada "Contas" na Agenda, alertas das 9h.
+- [ ] Cadastrar o salário (Fixas, tipo renda), as contas fixas e assinaturas, o saldo de hoje de cada conta e o VR (recarga R$ 360 no dia 1).
+
+Pendências técnicas (levas b e c):
+- Sankey ("rio do dinheiro") fora, a pedido (05/12).
+- Simulador "a partir de item da Wishlist" fica para quando a Wishlist existir.
+- Saldo das contas = último saldo informado + transações depois dele (sem Pluggy). Caixinha idem.
+- Alertas às 9h; gasto fora do padrão só com 5+ gastos da categoria nos últimos 90 dias.
 
 ## Fase 3: Casa, Receitas e estoque
 Planta, rotinas, mercado, receitas, cardápio.
