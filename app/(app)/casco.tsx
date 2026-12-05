@@ -1,17 +1,19 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname } from 'next/navigation'
+import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, LayoutGrid, PanelLeftClose, Plus, Search, Settings, House, Wallet } from 'lucide-react'
+import { CalendarDays, LayoutGrid, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Wallet } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
-import type { Agenda, Lista } from '@/lib/agenda'
+import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
+import { buscarRegistros, type Achado } from './acoes-busca'
+import type { Categoria, Conta } from '@/lib/financas-banco'
 import { ProvedorItens, useItens } from './itens'
 
 type Usuario = { nome: string; foto?: string }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
-type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean }
+type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[] }
 
 export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: Usuario; recolhidaInicial: boolean; base: Base; children: React.ReactNode }) {
   const caminho = usePathname()
@@ -85,7 +87,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
         <Link href="/" className={caminho === '/' ? 'ativo' : ''}><House size={22} />Início</Link>
         <Link href="/agenda" className={caminho.startsWith('/agenda') ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
         <BotaoCriar />
-        <button onClick={() => emBreve('Finanças')}><Wallet size={22} />Finanças</button>
+        <Link href="/financas" className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>
         <button className="btn-tudo" onClick={() => setTudo(!tudo)}><LayoutGrid size={22} />Tudo</button>
       </nav>
 
@@ -103,19 +105,37 @@ function BotaoCriar() {
   return <button className="mais" onClick={() => abrir()} aria-label="Criar"><Plus strokeWidth={3} /></button>
 }
 
-// Fase 0: a busca encontra módulos e ajustes. Cada módulo passa a buscar seus registros quando chegar.
+// A busca encontra módulos e ajustes; com 2+ letras, também tarefas, eventos e transações.
 const TODOS = [
   ...AREAS.flatMap(a => a.modulos.map(m => ({ ...m, area: a.id, rotulo: m.pronto ? a.nome : 'em breve' }))),
   { nome: 'Ajustes', href: '/ajustes', icone: Settings, pronto: true, area: 'hoje', rotulo: 'Tema, backup, sair' },
 ]
 
+type Resultado = { chave: string; nome: string; rotulo: string; icone: React.ComponentType<{ size?: number }>; area: string; href?: string; acao?: () => void }
+const sem = (x: string) => x.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
+const dmCurto = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+
 function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElement | null>; emBreve: (n: string) => void }) {
+  const { abrir, listas } = useItens()
+  const router = useRouter()
   const [q, setQ] = useState('')
   const [sel, setSel] = useState(0)
-  const termo = q.trim().toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
-  const achados = TODOS.filter(i => !termo || `${i.nome} ${i.rotulo}`.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').includes(termo))
+  const [registros, setRegistros] = useState<Achado[]>([])
+  const termo = sem(q.trim())
+  useEffect(() => {
+    if (termo.length < 2) { setRegistros([]); return }
+    let vale = true
+    const t = setTimeout(() => buscarRegistros(q).then(r => vale && setRegistros(r)).catch(() => null), 200)
+    return () => { vale = false; clearTimeout(t) }
+  }, [q, termo])
   const fechar = () => { dialogo.current?.close(); setQ(''); setSel(0) }
-  const abrir = (i: (typeof TODOS)[number]) => i.pronto ? fechar() : emBreve(i.nome)
+  const modulos: Resultado[] = TODOS.filter(i => !termo || sem(`${i.nome} ${i.rotulo}`).includes(termo))
+    .map(i => ({ chave: i.href, nome: i.nome, rotulo: i.rotulo, icone: i.icone, area: i.area, href: i.pronto ? i.href : undefined, acao: i.pronto ? undefined : () => emBreve(i.nome) }))
+  const achados: Resultado[] = [...modulos, ...registros.map((r, n): Resultado =>
+    r.tipo === 'tarefa' ? { chave: `t${n}`, nome: r.tarefa.titulo, rotulo: r.tarefa.concluida_em ? 'Tarefa concluída' : `Tarefa${r.tarefa.data ? ` · ${dmCurto(r.tarefa.data)}` : ''}`, icone: ListChecks, area: 'hoje', acao: () => abrir({ item: itemDeTarefa(r.tarefa, listas) }) }
+    : r.tipo === 'evento' ? { chave: `e${n}`, nome: r.titulo, rotulo: `Evento · ${dmCurto(r.data)}`, icone: CalendarDays, area: 'hoje', href: `/agenda?d=${r.data}&v=dia` }
+    : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]
+  const ir = (i: Resultado) => { fechar(); if (i.href) router.push(i.href); else i.acao?.() }
 
   return (
     <dialog className="busca" ref={dialogo} onClick={e => e.target === dialogo.current && fechar()} onClose={() => { setQ(''); setSel(0) }}>
@@ -125,20 +145,14 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
         onKeyDown={e => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setSel(s => Math.min(s + 1, achados.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setSel(s => Math.max(s - 1, 0)) }
-          if (e.key === 'Enter' && achados[sel]) {
-            e.preventDefault()
-            const i = achados[sel]
-            if (i.pronto) { (dialogo.current?.querySelector(`a[href="${i.href}"]`) as HTMLAnchorElement | null)?.click() } else emBreve(i.nome)
-          }
+          if (e.key === 'Enter' && achados[sel]) { e.preventDefault(); ir(achados[sel]) }
         }}
       />
       <ul>
-        {achados.length === 0 && <li className="vazio">Nada com &quot;{q}&quot;. A busca passa a cobrir os registros de cada módulo quando ele chegar.</li>}
+        {achados.length === 0 && <li className="vazio">Nada com &quot;{q}&quot;.</li>}
         {achados.map((i, n) => (
-          <li key={i.href} style={cor(i.area)}>
-            {i.pronto
-              ? <Link href={i.href} onClick={() => abrir(i)} aria-selected={n === sel}><i.icone />{i.nome}<small>{i.rotulo}</small></Link>
-              : <button onClick={() => abrir(i)} aria-selected={n === sel}><i.icone />{i.nome}<small>{i.rotulo}</small></button>}
+          <li key={i.chave} style={cor(i.area)}>
+            <button onClick={() => ir(i)} aria-selected={n === sel}><i.icone />{i.nome}<small>{i.rotulo}</small></button>
           </li>
         ))}
       </ul>

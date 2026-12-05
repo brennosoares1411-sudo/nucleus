@@ -27,7 +27,7 @@ Até 12 meses de histórico.
 - Até 3 cenários salvos lado a lado, 12 meses: saldo, faturas, limite; veredito (cabe/aperta em X/não cabe) por colchão mínimo definido.
 - Gasto variável: média de 3 meses por categoria, ajustável. Pode partir de item da Wishlist. Não cria lançamentos.
 ## Design
-Painel limpo, profissional; "rio do dinheiro" (Sankey) em destaque.
+Painel limpo, profissional, pouco texto. Sem "rio do dinheiro" (Sankey): recusado em 05/12. Cada banco com seu logo.
 ## Telas
 Painel, transações, revisão, cartões/faturas, orçamento, fixas, fluxo, metas, pessoas, relatórios, simulador.
 ## Dados

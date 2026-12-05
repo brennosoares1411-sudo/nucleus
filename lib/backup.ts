@@ -3,14 +3,21 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { enviarBackup } from '@/lib/drive'
 
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
-const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas'] as const
+const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes'] as const
+
+const ORDEM: Record<string, string> = { preferencias: 'user_id', agendas: 'google_id', eventos: 'google_id' }
 
 export async function montarBackup(supabase: SupabaseClient, userId: string) {
   const tabelas: Record<string, unknown[]> = {}
   for (const t of TABELAS) {
-    const { data, error } = await supabase.from(t).select('*').eq('user_id', userId)
-    if (error) throw new Error(`Backup: falhou ao ler ${t}: ${error.message}`)
-    tabelas[t] = data
+    tabelas[t] = []
+    // A API devolve no máximo 1000 linhas por vez: transações passam disso.
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await supabase.from(t).select('*').eq('user_id', userId).order(ORDEM[t] ?? 'id').range(de, de + 999)
+      if (error) throw new Error(`Backup: falhou ao ler ${t}: ${error.message}`)
+      tabelas[t].push(...data)
+      if (data.length < 1000) break
+    }
   }
   return { app: 'nucleus', versao: 1, gerado_em: new Date().toISOString(), tabelas }
 }

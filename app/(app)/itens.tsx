@@ -5,9 +5,12 @@ import { Check as IconeCheck, Star, Trash2, X } from 'lucide-react'
 import { descreverRepeticao, hojeSP, interpretar, somarDias, type Interpretado } from '@/lib/linguagem'
 import type { Agenda, Item, Lista, Tarefa } from '@/lib/agenda'
 import { apagarEvento, apagarTarefa, concluirTarefa, responderConvite, salvarEvento, salvarTarefa } from './acoes'
+import type { Categoria, Conta } from '@/lib/financas-banco'
+import { DialogoGasto, pareceGasto } from './financas/lancar'
 
-export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa'; data?: string; hora?: number | null }
-type Ctx = { abrir: (a?: Abertura) => void; avisar: (t: string) => void; listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean }
+export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto'; data?: string; hora?: number | null }
+type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[] }
+type Ctx = Base & { abrir: (a?: Abertura) => void; avisar: (t: string) => void }
 const Contexto = createContext<Ctx | null>(null)
 export const useItens = () => useContext(Contexto)!
 
@@ -33,7 +36,7 @@ type Form = {
 function formDe(a: Abertura, agendas: Agenda[]): Form {
   const principal = agendas.find(x => x.principal && x.pode_editar)?.google_id ?? agendas.find(x => x.pode_editar)?.google_id ?? ''
   const vazio: Form = {
-    tipo: a.tipo ?? 'tarefa', titulo: '', data: a.data ?? '', hora: hhmm(a.hora ?? null), horaFim: a.hora != null ? hhmm(a.hora + 60) : '',
+    tipo: a.tipo === 'evento' ? 'evento' : 'tarefa', titulo: '', data: a.data ?? '', hora: hhmm(a.hora ?? null), horaFim: a.hora != null ? hhmm(a.hora + 60) : '',
     diaTodo: false, diaFim: '', prazo: '', importante: false, repeticao: '', lembrete: '', notas: '', anexo: '', vinculo: '',
     lista: '', noGoogle: false, agenda: principal, local: '', meet: false, convidados: '',
   }
@@ -56,13 +59,13 @@ function aplicarTexto(f: Form, r: Interpretado, listas: Lista[], tipoFixo: boole
     repeticao: r.repeticao ?? '', importante: r.importante, lista }
 }
 
-export function ProvedorItens({ listas, agendas, googleAgenda, avisar, children }: { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; avisar: (t: string) => void; children: React.ReactNode }) {
+export function ProvedorItens({ avisar, children, ...base }: Base & { avisar: (t: string) => void; children: React.ReactNode }) {
   const dlg = useRef<HTMLDialogElement>(null)
   const [aberto, setAberto] = useState<Abertura | null>(null)
   const abrir = (a: Abertura = {}) => { setAberto(a); requestAnimationFrame(() => dlg.current?.showModal()) }
   const fechar = () => { dlg.current?.close() }
   return (
-    <Contexto.Provider value={{ abrir, avisar, listas, agendas, googleAgenda }}>
+    <Contexto.Provider value={{ ...base, abrir, avisar }}>
       {children}
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setAberto(null)} onClick={e => e.target === dlg.current && fechar()}>
         {aberto && <DialogoItem key={aberto.item?.chave ?? 'novo'} abertura={aberto} fechar={fechar} />}
@@ -72,7 +75,7 @@ export function ProvedorItens({ listas, agendas, googleAgenda, avisar, children 
 }
 
 function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => void }) {
-  const { listas, agendas, avisar, googleAgenda } = useItens()
+  const { listas, agendas, avisar, googleAgenda, contas, categorias } = useItens()
   const item = abertura.item
   const novo = !item
   const [f, setF] = useState<Form>(() => {
@@ -81,6 +84,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
   })
   const [texto, setTexto] = useState(abertura.texto ?? '')
   const [tipoFixo, setTipoFixo] = useState(Boolean(abertura.tipo))
+  const [gasto, setGasto] = useState(!abertura.item && (abertura.tipo === 'gasto' || (!abertura.tipo && pareceGasto(abertura.texto ?? '', contas))))
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(x => ({ ...x, [k]: v }))
   const evento = f.tipo === 'evento'
@@ -134,19 +138,25 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     </select>
   )
 
+  const segmentos = (
+    <div className="segmentos">{(['evento', 'tarefa', 'gasto'] as const).map(t => (
+      <button type="button" key={t} aria-pressed={t === 'gasto' ? gasto : !gasto && f.tipo === t}
+        onClick={() => { setGasto(t === 'gasto'); if (t !== 'gasto') set('tipo', t); setTipoFixo(true) }}>{t === 'evento' ? 'Evento' : t === 'tarefa' ? 'Tarefa' : 'Gasto'}</button>))}</div>
+  )
+  if (gasto) return <DialogoGasto texto={texto} contas={contas} categorias={categorias} avisar={avisar} fechar={fechar} segmentos={segmentos} />
+
   return (
     <form className="item-form" style={{ '--cor': cor } as React.CSSProperties} onSubmit={x => { x.preventDefault(); salvar() }}>
       <div className="dlg-topo">
         {novo
-          ? <div className="segmentos">{(['evento', 'tarefa'] as const).map(t => (
-              <button type="button" key={t} aria-pressed={f.tipo === t} onClick={() => { set('tipo', t); setTipoFixo(true) }}>{t === 'evento' ? 'Evento' : 'Tarefa'}</button>))}</div>
+          ? segmentos
           : <span className="tipo-rotulo">{evento ? (agendaAtual?.nome ?? 'Evento') : 'Tarefa'}</span>}
         <button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button>
       </div>
 
       {novo
         ? <input className="nl-grande" autoFocus placeholder='Escreva: "dentista sexta 15h"' value={texto}
-            onChange={x => { setTexto(x.target.value); setF(v => aplicarTexto(v, interpretar(x.target.value), listas, tipoFixo)) }} />
+            onChange={x => { setTexto(x.target.value); if (!tipoFixo && pareceGasto(x.target.value, contas)) setGasto(true); setF(v => aplicarTexto(v, interpretar(x.target.value), listas, tipoFixo)) }} />
         : <input className="nl-grande" value={f.titulo} onChange={x => set('titulo', x.target.value)} disabled={soLeitura} aria-label="Título" />}
 
       {novo && <Previa f={f} listas={listas} />}

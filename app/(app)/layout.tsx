@@ -11,10 +11,12 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const meta = (data.claims.user_metadata ?? {}) as { full_name?: string; name?: string; avatar_url?: string }
   const nome = (meta.full_name ?? meta.name ?? data.claims.email ?? 'Você').split(' ')[0]
   const recolhida = (await cookies()).get('menu')?.value === 'recolhido'
-  const [{ listas, agendas }, { data: integ }] = await Promise.all([
+  const [{ listas, agendas }, { data: integ }, { data: contas }, { data: categorias }] = await Promise.all([
     carregarBase(supabase),
     supabaseAdmin().from('integracoes').select('google_escopos').eq('user_id', data.claims.sub).maybeSingle(),
+    supabase.from('contas').select('*').eq('arquivada', false).order('criado_em'),
+    supabase.from('categorias').select('id, nome, pai_id, grupo, icone, cor, fixa, ordem').order('ordem'),
   ])
-  const base = { listas, agendas, googleAgenda: Boolean(integ?.google_escopos?.includes('calendar.events')) }
+  const base = { listas, agendas, googleAgenda: Boolean(integ?.google_escopos?.includes('calendar.events')), contas: contas ?? [], categorias: categorias ?? [] }
   return <Casco usuario={{ nome, foto: meta.avatar_url }} recolhidaInicial={recolhida} base={base}>{children}</Casco>
 }

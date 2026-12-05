@@ -1,0 +1,197 @@
+// Lógica de dinheiro de Finanças, sem banco e sem tela: salário, mês financeiro, fatura, parcelas, regras, lançamento em texto.
+// Sem imports com alias: o teste roda com `node lib/financas.check.ts`. Datas são texto AAAA-MM-DD (calendário, sem fuso).
+import { hojeSP, somarDias } from './linguagem.ts'
+
+const dt = (d: string) => new Date(`${d}T00:00:00Z`)
+const txt = (d: Date) => d.toISOString().slice(0, 10)
+const ymd = (a: number, m: number, d: number) => txt(new Date(Date.UTC(a, m - 1, d)))
+/** "2026-12" + n meses */
+export const somarMeses = (mes: string, n: number) => { const [a, m] = mes.split('-').map(Number); return ymd(a, m + n, 1).slice(0, 7) }
+export const mesDeData = (d: string) => d.slice(0, 7)
+
+// ---------- Salário: 5º dia útil, sábado conta ----------
+
+/** Feriados nacionais (fixos + Sexta-feira Santa). ponytail: sem feriados estaduais/municipais; a confirmação do usuário corrige. */
+function feriados(ano: number) {
+  // Páscoa (algoritmo de Meeus)
+  const a = ano % 19, b = Math.floor(ano / 100), c = ano % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25)
+  const g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4
+  const l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const mes = Math.floor((h + l - 7 * m + 114) / 31), dia = ((h + l - 7 * m + 114) % 31) + 1
+  const pascoa = ymd(ano, mes, dia)
+  return new Set([...['01-01', '04-21', '05-01', '09-07', '10-12', '11-02', '11-15', '11-20', '12-25'].map(x => `${ano}-${x}`), somarDias(pascoa, -2)])
+}
+
+/** Dia previsto do salário no mês "AAAA-MM": 5º dia útil, contando sábado, sem domingo e feriado nacional. */
+export function salarioPrevisto(mes: string) {
+  const [ano] = mes.split('-').map(Number)
+  const fer = feriados(ano)
+  let d = `${mes}-01`, uteis = 0
+  for (;;) {
+    if (dt(d).getUTCDay() !== 0 && !fer.has(d)) uteis++
+    if (uteis === 5) return d
+    d = somarDias(d, 1)
+  }
+}
+
+/** Começo do mês financeiro "AAAA-MM": o dia confirmado pelo usuário, ou o previsto. */
+export const inicioDoMes = (mes: string, confirmados: Record<string, string>) => confirmados[mes] ?? salarioPrevisto(mes)
+
+/** Mês financeiro de uma data: o mês M em que inicio(M) <= data < inicio(M+1). */
+export function mesFinanceiro(data: string, confirmados: Record<string, string>) {
+  let m = mesDeData(data)
+  if (data < inicioDoMes(m, confirmados)) m = somarMeses(m, -1)
+  else if (data >= inicioDoMes(somarMeses(m, 1), confirmados)) m = somarMeses(m, 1)
+  return m
+}
+
+/** Intervalo [inicio, fim] (fim incluso) do mês financeiro. */
+export const limitesDoMes = (mes: string, confirmados: Record<string, string>) =>
+  ({ inicio: inicioDoMes(mes, confirmados), fim: somarDias(inicioDoMes(somarMeses(mes, 1), confirmados), -1) })
+
+// ---------- Cartão: fatura e parcelas ----------
+
+/**
+ * Vencimento da fatura em que cai uma compra. Compra no dia do fechamento ou depois vai para a próxima
+ * (no Nubank o "melhor dia de compra" é o próprio dia do fechamento). Vence no mesmo mês do fechamento se vence > fecha.
+ */
+export function vencimentoDaCompra(data: string, fecha: number, vence: number, parcela = 1) {
+  const [a, m, d] = data.split('-').map(Number)
+  const mesFecha = m + (d >= fecha ? 1 : 0) + (parcela - 1)
+  const mesVence = mesFecha + (vence > fecha ? 0 : 1)
+  const ultimo = new Date(Date.UTC(a, mesVence, 0)).getUTCDate()
+  return ymd(a, mesVence, Math.min(vence, ultimo))
+}
+
+/** Período de compras da fatura que vence em `vencimento`: [dia do fechamento anterior, véspera do fechamento]. */
+export function periodoDaFatura(vencimento: string, fecha: number, vence: number) {
+  const [a, m] = vencimento.split('-').map(Number)
+  const mesFecha = m - (vence > fecha ? 0 : 1)
+  return { de: ymd(a, mesFecha - 1, fecha), ate: somarDias(ymd(a, mesFecha, fecha), -1) }
+}
+
+/** Divide em centavos; a diferença do arredondamento fica na 1ª parcela (como os bancos fazem). */
+export function parcelar(total: number, n: number) {
+  const cent = Math.round(total * 100), base = Math.floor(cent / n)
+  return Array.from({ length: n }, (_, i) => (base + (i === 0 ? cent - base * n : 0)) / 100)
+}
+
+/** "AMAZON - Parcela 2/3" → { parcela: 2, de: 3, nome: "AMAZON" } */
+export function lerParcela(descricao: string) {
+  const r = descricao.match(/\s*[-–]?\s*\(?parc(?:ela)?\.?\s*(\d{1,2})\s*(?:\/|de)\s*(\d{1,2})\)?\s*$/i)
+  if (!r || +r[1] < 1 || +r[1] > +r[2]) return null
+  return { parcela: +r[1], de: +r[2], nome: descricao.slice(0, r.index).trim() }
+}
+
+/** Identificador estável de uma parcela, igual venha do CSV, do OFX ou do lançamento manual: assim não duplica. */
+export const idParcela = (nome: string, valorParcela: number, n: number, de: number) =>
+  `parc:${chaveRegra(nome)}:${Math.round(Math.abs(valorParcela) * 100)}:${n}/${de}`
+
+// ---------- Categorias por regra ----------
+
+const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '')
+
+const INTERMEDIARIAS = ['MP', 'PAG', 'PG', 'PAGSEGURO', 'SUMUP', 'EC', 'IZ', 'STONE', 'PICPAY', 'EBANX', 'PP', 'HNA', 'DL', 'IFD']
+
+/** Trecho que vira regra: maiúsculo, sem acento, sem o que vem depois do "*" e sem números soltos no fim. */
+export function chaveRegra(descricao: string) {
+  return semAcento(descricao).toUpperCase().replace(/\s*-?\s*PARC(ELA)?\.?\s*\d+\s*(\/|DE)\s*\d+.*$/, '')
+    // Intermediadora antes do "*" (MP, PAG, SUMUP...) sai; senão o que vem depois do "*" é detalhe ("UBER *TRIP").
+    .replace(/^\s*([A-Z]+)\s?\*\s?(.*)$/, (_, a: string, b: string) => INTERMEDIARIAS.includes(a) ? b : a)
+    .replace(/[\s\d#.-]+$/, '').replace(/\s+/g, ' ').trim()
+}
+
+/** Categoria pela regra cujo trecho aparece na descrição; a regra mais longa (mais específica) vence. */
+export function categorizar(descricao: string, regras: { trecho: string; categoria_id: string }[]) {
+  const d = semAcento(descricao).toUpperCase()
+  return regras.filter(r => r.trecho && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.categoria_id ?? null
+}
+
+/** Categoria automática: regra; senão o nome de uma categoria escrito na descrição ("mercado 87,50"). */
+export function categoriaAuto(descricao: string, regras: { trecho: string; categoria_id: string }[], categorias: { id: string; nome: string; pai_id: string | null }[]) {
+  const porRegra = categorizar(descricao, regras)
+  if (porRegra) return porRegra
+  const so = (x: string) => ` ${semAcento(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `
+  const palavras = so(descricao)
+  return categorias.filter(c => palavras.includes(so(c.nome))).sort((a, b) => Number(Boolean(b.pai_id)) - Number(Boolean(a.pai_id)) || b.nome.length - a.nome.length)[0]?.id ?? null
+}
+
+/** O Gemini só recebe descrição de estabelecimento. Pix/TED/transferência costumam ter nome de pessoa: não vão. */
+export const podeIrAoGemini = (descricao: string) =>
+  !/\b(PIX|TED|DOC|TRANSF|TRANSFERENCIA|DEPOSITO|SAQUE|RESGATE|APLICACAO|SALARIO|PAGTO|PAGAMENTO)\b/.test(semAcento(descricao).toUpperCase())
+
+// ---------- Lançamento em texto: "mercado 87,50 nubank ontem", "notebook 4.800 10x", "recebi 71 pix" ----------
+
+export type ContaNL = { id: string; nome: string; banco: string; tipo: string; principal?: boolean }
+export type Gasto = { descricao: string; valor: number | null; parcelas: number; entrada: boolean; data: string; conta_id: string | null }
+
+export function interpretarGasto(texto: string, contas: ContaNL[], agora = new Date()): Gasto {
+  const hoje = hojeSP(agora).data
+  let s = ` ${semAcento(texto.toLowerCase())} `
+  const r: Gasto = { descricao: '', valor: null, parcelas: 1, entrada: false, data: hoje, conta_id: null }
+  const tirar = (re: RegExp) => { const m = s.match(re); if (m) s = s.replace(m[0], ' '); return m }
+  if (tirar(/\s(recebi|ganhei|entrou|caiu)\s/)) r.entrada = true
+  const px = tirar(/\s(\d{1,2})\s?x\s/); if (px) r.parcelas = Math.max(1, +px[1])
+  const dd = tirar(/\s(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?\s/)
+  if (dd) { const ano = dd[3] ? (dd[3].length === 2 ? 2000 + +dd[3] : +dd[3]) : +hoje.slice(0, 4); let d = ymd(ano, +dd[2], +dd[1]); if (!dd[3] && d > hoje) d = ymd(ano - 1, +dd[2], +dd[1]); r.data = d }
+  else if (tirar(/\santeontem\s/)) r.data = somarDias(hoje, -2)
+  else if (tirar(/\sontem\s/)) r.data = somarDias(hoje, -1)
+  else tirar(/\shoje\s/)
+  const v = tirar(/\s(?:r\$\s?)?(\d{1,3}(?:\.\d{3})+(?:,\d{1,2})?|\d+(?:[.,]\d{1,2})?)\s/)
+  if (v) r.valor = Number(v[1].includes(',') ? v[1].replace(/\./g, '').replace(',', '.') : /\.\d{3}$/.test(v[1]) ? v[1].replace('.', '') : v[1])
+  // Conta: nome da conta ou do banco ("nubank", "nu", "bradesco", "vr", "pix" e "debito" = conta corrente principal).
+  for (const w of s.trim().split(/\s+/)) {
+    const c = contas.find(c => semAcento(c.nome.toLowerCase()) === w || c.banco === w || (w === 'nu' && c.banco === 'nubank'))
+      ?? (['pix', 'debito'].includes(w) ? contas.find(c => c.tipo === 'corrente' && c.principal) ?? contas.find(c => c.tipo === 'corrente') : undefined)
+      ?? (w === 'cartao' || w === 'credito' ? contas.find(c => c.tipo === 'cartao') : undefined)
+    if (c) {
+      // "nubank" com cartão e conta: gasto vai no cartão; entrada vai na conta. "pix"/"debito" já escolheram a conta.
+      const mesmoBanco = ['pix', 'debito'].includes(w) ? [c] : contas.filter(x => x.banco === c.banco)
+      r.conta_id = (mesmoBanco.find(x => x.tipo === (r.entrada ? 'corrente' : 'cartao')) ?? c).id
+      s = s.replace(` ${w} `, ' ')
+      break
+    }
+  }
+  if (!r.conta_id && r.parcelas > 1) r.conta_id = contas.find(c => c.tipo === 'cartao')?.id ?? null
+  const desc = texto.trim() ? s.replace(/\s+/g, ' ').trim() : ''
+  // Mantém a grafia original (acentos) quando der para achar a palavra no texto.
+  r.descricao = desc.split(' ').map(w => texto.split(/\s+/).find(o => semAcento(o.toLowerCase()) === w) ?? w).join(' ')
+  if (r.descricao) r.descricao = r.descricao[0].toUpperCase() + r.descricao.slice(1)
+  return r
+}
+
+// ---------- Categorias iniciais (aprovadas no protótipo da fase 2) ----------
+
+export const CATEGORIAS_INICIAIS: { nome: string; icone: string; cor: string | null; grupo: 'despesa' | 'entrada' | 'movimento'; subs?: string[]; fixa?: boolean }[] = [
+  { nome: 'Moradia', icone: 'house', cor: 'c1', grupo: 'despesa', fixa: true, subs: ['Aluguel', 'Condomínio', 'Luz', 'Água', 'Gás', 'Internet', 'Manutenção'] },
+  { nome: 'Mercado', icone: 'shopping-cart', cor: 'c2', grupo: 'despesa', subs: ['Supermercado', 'Feira', 'Açougue', 'Padaria'] },
+  { nome: 'Comer fora', icone: 'utensils', cor: 'c3', grupo: 'despesa', subs: ['Restaurante', 'Delivery', 'Café e lanche', 'Bar'] },
+  { nome: 'Transporte', icone: 'car', cor: 'c4', grupo: 'despesa', subs: ['Aplicativo', 'Ônibus e metrô', 'Combustível', 'Estacionamento'] },
+  { nome: 'Lazer', icone: 'ticket', cor: 'c5', grupo: 'despesa', subs: ['Cinema e shows', 'Passeios', 'Viagem', 'Jogos'] },
+  { nome: 'Saúde', icone: 'heart-pulse', cor: 'c6', grupo: 'despesa', subs: ['Farmácia', 'Consultas', 'Exames', 'Academia'] },
+  { nome: 'Compras', icone: 'shopping-bag', cor: 'c7', grupo: 'despesa', subs: ['Roupas', 'Casa', 'Eletrônicos'] },
+  { nome: 'Assinaturas', icone: 'repeat', cor: 'c8', grupo: 'despesa', fixa: true, subs: ['Streaming', 'Nuvem', 'Celular', 'Apps'] },
+  { nome: 'Cuidados pessoais', icone: 'scissors', cor: null, grupo: 'despesa', subs: ['Barbearia', 'Higiene', 'Cosméticos'] },
+  { nome: 'Presentes', icone: 'gift', cor: null, grupo: 'despesa' },
+  { nome: 'Educação', icone: 'graduation-cap', cor: null, grupo: 'despesa', subs: ['Cursos', 'Livros'] },
+  { nome: 'Taxas e juros', icone: 'receipt', cor: null, grupo: 'despesa', subs: ['Tarifas', 'IOF', 'Juros', 'Anuidade'] },
+  { nome: 'Outros', icone: 'circle-dashed', cor: null, grupo: 'despesa' },
+  { nome: 'Salário', icone: 'briefcase', cor: 'dinheiro', grupo: 'entrada' },
+  { nome: 'Reembolso', icone: 'undo-2', cor: 'dinheiro', grupo: 'entrada' },
+  { nome: 'Renda extra', icone: 'sparkles', cor: 'dinheiro', grupo: 'entrada' },
+  { nome: 'Rendimento', icone: 'trending-up', cor: 'dinheiro', grupo: 'entrada' },
+  { nome: 'Pagamento de fatura', icone: 'credit-card', cor: null, grupo: 'movimento' },
+  { nome: 'Entre contas', icone: 'arrow-left-right', cor: null, grupo: 'movimento' },
+  { nome: 'Caixinha', icone: 'piggy-bank', cor: 'dinheiro', grupo: 'movimento' },
+]
+
+/** Regras iniciais: estabelecimentos comuns → categoria (pelo nome). O usuário ensina o resto na revisão. */
+export const REGRAS_INICIAIS: [string, string][] = [
+  ['IFOOD', 'Comer fora'], ['RAPPI', 'Comer fora'], ['UBER', 'Transporte'], ['99 TECNOLOGIA', 'Transporte'], ['99APP', 'Transporte'],
+  ['PAO DE ACUCAR', 'Mercado'], ['CARREFOUR', 'Mercado'], ['ASSAI', 'Mercado'], ['DIA BRASIL', 'Mercado'], ['ATACADAO', 'Mercado'],
+  ['DROGASIL', 'Saúde'], ['DROGARIA', 'Saúde'], ['RAIA', 'Saúde'], ['PACHECO', 'Saúde'], ['SMARTFIT', 'Saúde'],
+  ['NETFLIX', 'Assinaturas'], ['SPOTIFY', 'Assinaturas'], ['APPLE.COM/BILL', 'Assinaturas'], ['GOOGLE', 'Assinaturas'], ['AMAZON PRIME', 'Assinaturas'],
+  ['ENEL', 'Moradia'], ['SABESP', 'Moradia'], ['COMGAS', 'Moradia'], ['VIVO', 'Moradia'],
+  ['IOF', 'Taxas e juros'], ['TARIFA', 'Taxas e juros'], ['ANUIDADE', 'Taxas e juros'], ['JUROS', 'Taxas e juros'],
+  ['PAGAMENTO RECEBIDO', 'Pagamento de fatura'], ['PAGTO FATURA', 'Pagamento de fatura'], ['PAGAMENTO DE FATURA', 'Pagamento de fatura'],
+]

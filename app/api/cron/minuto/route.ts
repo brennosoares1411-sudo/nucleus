@@ -45,6 +45,13 @@ export async function POST(req: Request) {
       }
     }
 
+    // Às 21h, só em dia sem nenhum lançamento: lembra de anotar os gastos.
+    const sp = hojeSP(new Date(agora))
+    if (avisos.gastos !== false && sp.minuto >= 21 * 60 && sp.minuto < 21 * 60 + 5) {
+      const { count } = await admin.from('transacoes').select('id', { count: 'exact', head: true }).eq('user_id', userId).gte('criado_em', `${sp.data}T00:00:00${OFFSET}`)
+      if (!count) pendentes.push({ chave: `g:${sp.data}`, quando: agora, titulo: 'Algum gasto hoje?', corpo: 'Toque e escreva, por exemplo: "mercado 87,50 nubank".', url: '/financas?lancar=1' })
+    }
+
     const vencidos = pendentes.filter(p => p.quando <= agora && p.quando > agora - TOLERANCIA)
     let enviados = 0
     for (const p of vencidos) {

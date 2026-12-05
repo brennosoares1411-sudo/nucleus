@@ -20,7 +20,7 @@ export const AREAS: Area[] = [
     { nome: 'Documentos', href: '/documentos', icone: FileText },
   ] },
   { id: 'dinheiro', nome: 'Dinheiro', modulos: [
-    { nome: 'Finanças', href: '/financas', icone: Wallet },
+    { nome: 'Finanças', href: '/financas', icone: Wallet, pronto: true },
     { nome: 'Wishlist', href: '/wishlist', icone: Gift },
   ] },
   { id: 'eu', nome: 'Eu', modulos: [

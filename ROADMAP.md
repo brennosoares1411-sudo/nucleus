@@ -14,7 +14,7 @@ Pendências do usuário:
 - [x] Barra inferior encostada embaixo no iPhone (corrigida e conferida em 04/12).
 
 Pendências técnicas (deixadas para depois):
-- Busca no menu recolhido fica apertada sob o botão de recolher.
+- [x] Busca no menu recolhido fica apertada sob o botão de recolher (corrigida na fase 2, 05/12).
 - Service worker criado na fase 1 (só notificações); offline chega nas fases que precisarem.
 - Backups antigos no Drive não são apagados; decidir retenção.
 
@@ -38,16 +38,28 @@ Pendências técnicas:
 - Evento com hora que atravessa a meia-noite aparece só no dia em que começa.
 - No iPhone não dá para arrastar (sem data → abra a tarefa e escolha o dia).
 - Pessoa/lugar da tarefa é texto até Pessoas e Lugares chegarem; anexo é um link.
-- Busca (Ctrl K) ainda não procura tarefas e eventos.
+- [x] Busca (Ctrl K) procura tarefas, eventos e transações (fase 2, 05/12).
 
 ## Fase 2: Finanças
 Levas: (a) contas, importação, transações, categorias, cartão; (b) orçamento, fixas, fluxo, metas, pessoas; (c) relatórios, alertas, simulador.
 
 Pendências:
 - [ ] Exportar de Nubank, Bradesco e Santander um extrato e uma fatura de exemplo (OFX/CSV/PDF), para ver o que cada um entrega.
-- [ ] Decidir sobre o Meu Pluggy (padrão: não usar).
+- [x] Meu Pluggy: não usar (05/12). Em troca, captura fácil: Atalho "Gasto", automação da Carteira e lembrete às 21h.
 - [ ] Informar datas e limite dos cartões (Santander só se voltar a usar).
-- [ ] Aprovar as categorias iniciais no protótipo.
+- [x] Categorias iniciais aprovadas (05/12).
+- [x] Direção escolhida: D · Pista + Recibo (`prototipos/fase-2/d-mistura.html`), sem o "rio" (05/12).
+- [ ] Rodar `supabase/migrations/0004_financas.sql` no Supabase.
+- [ ] Criar a chave grátis do Gemini e pôr em `.env.local` e na Vercel (`GEMINI_API_KEY`).
+- [ ] Publicar (push no GitHub) e testar a leva (a).
+- [ ] Criar o Atalho "Gasto" e a automação da Carteira (passo a passo na sessão).
+
+Pendências técnicas (leva a):
+- Formato dos arquivos: OFX (SGML ou XML, Windows-1252 ou UTF-8) e CSV do Nubank (`date,title,amount` no cartão; `Data,Valor,Identificador,Descrição` na conta) seguem o que se conhece; conferir com os arquivos reais.
+- Parcela na fatura do Nubank: a data da linha é tomada como a data da compra; o vencimento vem do nome do arquivo (`Nubank_AAAA-MM-DD.csv`). Conferir com um arquivo real.
+- Feriados: só os nacionais no cálculo do 5º dia útil; a confirmação do salário corrige.
+- Gemini: limites da camada grátis não são publicados por modelo; usa o alias `gemini-flash-lite-latest` (trocável em `GEMINI_MODELO`).
+- A camada "Contas" da Agenda e o "quanto posso gastar" no Início ficam para a leva (b), junto das fixas.
 
 ## Fase 3: Casa, Receitas e estoque
 Planta, rotinas, mercado, receitas, cardápio.

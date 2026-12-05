@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Fase 2 · Finanças</title>
+<style>
+  body { margin: 0; padding: 56px clamp(24px, 6vw, 96px); font: 16px/1.5 system-ui, sans-serif; background: #f4f4f5; color: #000; }
+  h1 { font-size: 40px; margin: 0 0 6px; letter-spacing: -.02em; }
+  h2 { font-size: 24px; margin: 44px 0 6px; }
+  p { color: #6b6b70; margin: 0 0 24px; max-width: 80ch; }
+  ul.dir { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px; }
+  .dir a { display: block; padding: 24px; border-radius: 18px; background: #fff; color: inherit; text-decoration: none; height: 100%; box-sizing: border-box; }
+  .dir a:hover { outline: 2px solid #000; }
+  .dir b { display: block; font-size: 24px; margin-bottom: 6px; }
+  .cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .cats div { background: #fff; border-radius: 14px; padding: 14px 16px; }
+  .cats b { display: flex; gap: 8px; align-items: center; }
+  .cats i { width: 12px; height: 12px; border-radius: 3px; transform: skewX(-12deg); background: var(--c, #a3a3a8); }
+  .cats small { color: #6b6b70; display: block; margin-top: 4px; font-size: 13px; }
+  .cats em { font-style: normal; font-size: 12px; color: #6b6b70; float: right; }
+</style>
+</head>
+<body>
+<h1>Fase 2: Finanças, direções</h1>
+<p>Cada uma tem Painel, Transações com revisão, Cartão (fatura e parcelas), Orçamento e um relance do Simulador. O "Lançar" (ou o "+" no iPhone) abre o lançamento rápido em texto, com os atalhos do iPhone para não esquecer. O ícone de importar mostra o resultado de um CSV sem duplicar. Botões no canto: iPhone e tema. Dados fictícios: hoje é quarta, 16 de dezembro; o mês começou no salário de 5/12 e vai até 6/01.</p>
+<ul class="dir">
+  <li><a href="d-mistura.html" style="outline:2px solid #34d27f"><b>D · Pista + Recibo</b>A mistura pedida, mais direta: a resposta em uma frase ("você pode gastar R$ 75 por dia"), o mês dia a dia com o limite diário e as contas que vêm aí, e a conta do mês que abre com um toque. Status em palavras (tranquilo, atenção, passou), sem legenda para decifrar.</a></li>
+  <li><a href="a-rio.html"><b>A · Rio</b>O "rio do dinheiro" é a peça central: o salário entra à esquerda e se divide nos destinos; o que ainda está livre é o braço hachurado. Acima, o número grande do "posso gastar". Faturas como afluentes, orçamento em canais com marca de ritmo, simulador em linha.</a></li>
+  <li><a href="b-pista.html"><b>B · Pista</b>O mês é uma pista de salário a salário, como a do Início. O destaque é a cota do dia (R$ 75/dia); cada dia mostra o que foi gasto, o passado fica hachurado e as fixas que vão sair aparecem no alto. Placar de números, orçamento em barras inclinadas, faturas em escada.</a></li>
+  <li><a href="c-recibo.html"><b>C · Recibo</b>O mês é uma conta de subtrair impressa: entrou, saiu linha a linha, e o total no pé é o que ainda posso gastar. O rio fica ao lado. Transações em extrato denso, fatura como cupom, orçamento em planilha.</a></li>
+</ul>
+
+<h2>Categorias iniciais (proposta)</h2>
+<p>As 8 com cor aparecem com identidade nos gráficos (paleta conferida para daltonismo nos dois temas); as outras somam em "Outros". Todas editáveis, com subcategorias. Entradas e movimentos não contam como gasto.</p>
+<div class="cats">
+  <div style="--c:#257de0"><b><i></i>Moradia<em>fixa</em></b><small>Aluguel, condomínio, luz, água, gás, internet, manutenção</small></div>
+  <div style="--c:#f47230"><b><i></i>Mercado</b><small>Supermercado, feira, açougue, padaria</small></div>
+  <div style="--c:#00b894"><b><i></i>Comer fora</b><small>Restaurante, delivery, café e lanche, bar</small></div>
+  <div style="--c:#f2a600"><b><i></i>Transporte</b><small>Aplicativo, ônibus e metrô, combustível, estacionamento</small></div>
+  <div style="--c:#ee7fac"><b><i></i>Lazer</b><small>Cinema e shows, passeios, viagem, jogos</small></div>
+  <div style="--c:#008a17"><b><i></i>Saúde</b><small>Farmácia, consultas, exames, academia</small></div>
+  <div style="--c:#6a4ce2"><b><i></i>Compras</b><small>Roupas, casa, eletrônicos</small></div>
+  <div style="--c:#ec4647"><b><i></i>Assinaturas<em>fixa</em></b><small>Streaming, nuvem, celular, apps</small></div>
+  <div><b><i></i>Cuidados pessoais</b><small>Barbearia, higiene, cosméticos</small></div>
+  <div><b><i></i>Presentes</b></div>
+  <div><b><i></i>Educação</b><small>Cursos, livros</small></div>
+  <div><b><i></i>Taxas e juros</b><small>Tarifas, IOF, juros, anuidade</small></div>
+  <div><b><i></i>Outros</b></div>
+  <div style="--c:#34d27f"><b><i></i>Entradas</b><small>Salário, reembolso, renda extra, rendimento</small></div>
+  <div><b><i></i>Movimentos<em>não contam</em></b><small>Pagamento de fatura, entre contas, caixinha</small></div>
+</div>
+</body>
+</html>

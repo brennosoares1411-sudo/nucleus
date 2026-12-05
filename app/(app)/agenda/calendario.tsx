@@ -314,7 +314,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora']] as const).map(([k, n]) => (
+      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)']] as const).map(([k, n]) => (
         <label key={k} className="ag-linha">
           <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />

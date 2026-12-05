@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 2 · D · Pista + Recibo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="financas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="financas.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* D · Pista + Recibo: cada página com um formato próprio, pouco texto. Painel = número + pista de dias + barra do salário. */
+.bloco { background: var(--superficie); border-radius: 18px; padding: 18px 20px; }
+.rot { font-size: 13px; font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+
+/* Painel */
+.topo-d { display: flex; align-items: end; gap: 22px; flex-wrap: wrap; margin-bottom: 20px; }
+.topo-d .grande { font-size: clamp(88px, 11vw, 160px); line-height: .8; }
+.topo-d .grande small { font-size: .32em; color: var(--suave); }
+.topo-d .lado { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
+.topo-d .lado b { font-size: 20px; }
+.pilula { display: inline-flex; gap: 7px; align-items: center; padding: 7px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 14px; align-self: flex-start; }
+.pilula svg { width: 16px; height: 16px; color: var(--casa); }
+.pilula.ok svg { color: var(--dinheiro); }
+
+.dias-d { display: grid; grid-template-columns: var(--cols); gap: 3px; height: 150px; align-items: end; position: relative; transition: grid-template-columns .45s var(--mola); }
+.dias-d.aberto { height: 230px; }
+.dd { cursor: pointer; }
+.dd:hover { background: color-mix(in srgb, var(--tinta) 7%, transparent); }
+.dd.sel { background: var(--fundo); outline: 2px solid var(--tinta); outline-offset: -1px; cursor: default; }
+.dia-lista { position: absolute; inset: 8px 8px auto; display: flex; flex-direction: column; gap: 4px; font-size: 12px; animation: sobe .35s var(--mola); z-index: 2; }
+.dia-lista header { display: flex; justify-content: space-between; align-items: baseline; font-weight: 800; font-size: 13px; margin-bottom: 2px; }
+.dia-lista header button { color: var(--suave); }
+.dia-lista header svg { width: 14px; height: 14px; }
+.dia-lista .li { display: grid; grid-template-columns: 18px 1fr auto; gap: 6px; align-items: center; }
+.dia-lista .li span:nth-child(2) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.dia-lista .li b { font-variant-numeric: tabular-nums; }
+.dia-lista .li small { grid-column: 2 / -1; color: var(--suave); font-size: 11px; margin-top: -3px; }
+.dia-lista .vazio-d { color: var(--suave); }
+.dd.sel .g, .dd.sel .conta { display: none; }
+.dd { height: 100%; display: flex; flex-direction: column; justify-content: flex-end; border-radius: 6px; position: relative; }
+.dd .g { border-radius: 5px; background: var(--tinta); min-height: 3px; }
+.dd.acima .g { background: var(--casa); }
+.dd.futuro { background: color-mix(in srgb, var(--tinta) 4%, transparent); }
+.dd.hoje { outline: 3px solid var(--dinheiro); outline-offset: -1px; }
+.dd .conta { position: absolute; left: 1px; right: 1px; bottom: 3px; height: 14px; border-radius: 4px; background: var(--c1); }
+.limite-dia { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--suave); pointer-events: none; }
+.limite-dia span { position: absolute; right: 0; top: -20px; font-size: 12px; font-weight: 800; color: var(--suave); background: var(--superficie); padding: 0 4px; }
+.eixo-d { display: grid; grid-template-columns: var(--cols); gap: 3px; margin-top: 6px; transition: grid-template-columns .45s var(--mola); font-size: 11px; font-weight: 700; color: var(--suave); text-align: center; }
+.eixo-d .marco { color: var(--tinta); }
+.vem { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.vem button { display: inline-flex; gap: 6px; align-items: center; padding: 6px 10px; border-radius: 9px; background: var(--fundo); font-weight: 700; font-size: 13px; }
+.vem button i { width: 10px; height: 10px; border-radius: 3px; background: var(--c1); }
+
+.salario-barra { display: flex; gap: 3px; height: 46px; margin: 4px 0 10px; }
+.salario-barra button { border-radius: 8px; background: var(--cor); min-width: 6px; }
+.salario-barra .sobra { background: repeating-linear-gradient(-55deg, var(--superficie) 0 5px, var(--dinheiro) 5px 10px); outline: 2px solid var(--dinheiro); outline-offset: -2px; }
+.salario-leg { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.salario-leg button { text-align: left; display: flex; flex-direction: column; gap: 2px; }
+.salario-leg small { font-size: 13px; font-weight: 700; color: var(--suave); display: flex; gap: 6px; align-items: center; }
+.salario-leg small i { width: 10px; height: 10px; border-radius: 3px; background: var(--cor); }
+.salario-leg b { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.salario-leg .sobra b { font-size: 22px; }
+.duas-d { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 16px; margin-bottom: 16px; }
+.contas-d { display: flex; flex-direction: column; }
+.conta-d { display: grid; grid-template-columns: 36px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--linha); text-align: left; }
+.conta-d:first-child { border: 0; padding-top: 0; }
+.conta-d b { font-weight: 800; font-variant-numeric: tabular-nums; }
+.conta-d .atualizado { display: flex; }
+
+/* Transações: lista de cartões + coluna de revisão */
+.tx-d { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
+.rev-d { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.rev-card { background: var(--superficie); border-radius: 18px; padding: 18px; border: 2px solid var(--dinheiro); }
+.rev-card .quem { display: flex; gap: 10px; align-items: center; margin: 10px 0 4px; }
+.rev-card .quem b { font-size: 18px; }
+.rev-card .valor-r { font: italic 900 44px/1 'Archivo'; font-variation-settings: 'wdth' 62; margin: 4px 0 12px; }
+.rev-card .opcoes { display: flex; flex-wrap: wrap; gap: 6px; }
+.rev-card .regra { margin: 12px 0 0; }
+.bancos-f { display: flex; gap: 8px; flex-wrap: wrap; }
+.bancos-f button { display: inline-flex; gap: 8px; align-items: center; padding: 6px 10px 6px 6px; border-radius: 12px; background: var(--superficie); font-weight: 700; font-size: 14px; }
+.bancos-f button[aria-pressed="true"] { outline: 2px solid var(--tinta); }
+
+/* Orçamento: tubos inclinados */
+.eq { display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px; }
+.col { display: flex; flex-direction: column; gap: 6px; align-items: stretch; text-align: center; }
+.tubo { height: 230px; border-radius: 10px; background: var(--superficie); position: relative; overflow: hidden; transform: skewX(-8deg); }
+.tubo .cheio { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cor); }
+.col .nm { font-weight: 800; font-size: 13px; margin-top: 4px; }
+.col b { font: italic 900 26px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.selo { display: inline-flex; gap: 5px; align-items: center; justify-content: center; font-size: 12px; font-weight: 800; color: var(--suave); }
+.selo svg { width: 14px; height: 14px; }
+.selo.ok svg { color: var(--dinheiro); } .selo.at svg, .selo.passou svg { color: var(--casa); }
+.col.passou .tubo { outline: 3px solid var(--casa); }
+.total-orc { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.total-orc .grande { font-size: clamp(64px, 7vw, 104px); line-height: .82; }
+.total-orc span { font-weight: 700; color: var(--suave); }
+
+/* Cartão (mantido) */
+.fatura-d { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.cab-fatura { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
+.cab-fatura .grande { font-size: clamp(64px, 7vw, 104px); line-height: .82; }
+.cab-fatura p { font-weight: 700; color: var(--suave); }
+.it { display: flex; gap: 8px; align-items: baseline; font-size: 15px; padding: 6px 0; }
+.it .pont { flex: 1; border-bottom: 2px dotted var(--linha); transform: translateY(-4px); }
+.it b { font-weight: 700; font-variant-numeric: tabular-nums; }
+.it .pt { width: 9px; height: 9px; border-radius: 2px; background: var(--cor); transform: skewX(-12deg); align-self: center; flex: none; }
+.total-l { border-top: 3px double var(--tinta); margin-top: 6px; padding-top: 10px; display: flex; align-items: baseline; }
+.total-l b { margin-left: auto; font: italic 900 40px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.prox { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.prox button { background: var(--fundo); border-radius: 12px; padding: 12px; text-align: left; }
+.prox button[aria-pressed="true"] { outline: 2px solid var(--tinta); }
+.prox small { display: block; font-size: 12px; font-weight: 700; color: var(--suave); }
+.prox b { font: italic 900 26px/1.1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.prox .barra { height: 6px; border-radius: 3px; background: var(--linha); margin-top: 6px; overflow: hidden; }
+.prox .barra i { display: block; height: 100%; background: var(--dinheiro); }
+.limite-d { height: 12px; border-radius: 6px; background: var(--fundo); overflow: hidden; margin: 14px 0 6px; }
+.limite-d i { display: block; height: 100%; background: var(--tinta); }
+
+/* Simulador: pergunta e resposta */
+.sim-d { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
+.form-d { display: flex; flex-direction: column; gap: 14px; }
+.form-d label { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .05em; }
+.form-d input { height: 48px; padding: 0 14px; border-radius: 12px; background: var(--fundo); font-size: 18px; font-weight: 700; color: var(--tinta); text-transform: none; letter-spacing: 0; outline: 0; }
+.form-d .segmentos { background: var(--fundo); }
+.resposta-d { display: flex; flex-direction: column; gap: 6px; }
+.resposta-d .grande { font-size: clamp(72px, 9vw, 130px); line-height: .82; display: flex; align-items: center; gap: 16px; }
+.resposta-d .grande svg { width: .7em; height: .7em; stroke-width: 3; color: var(--dinheiro); }
+.resposta-d p { font-size: 18px; font-weight: 600; }
+.meses-s { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 18px; }
+.meses-s button { padding: 12px 2px; border-radius: 10px; background: color-mix(in srgb, var(--dinheiro) 30%, var(--superficie)); text-align: center; }
+.meses-s button.aperta { background: var(--casa); color: #000; }
+.meses-s small { display: block; font-size: 11px; font-weight: 800; text-transform: uppercase; opacity: .7; }
+.meses-s b { font-size: 13px; font-weight: 800; }
+
+@media (max-width: 700px) {
+  .topo-d .grande { font-size: 96px; }
+  .bloco { padding: 16px 14px; }
+  .pista-scroll { overflow-x: auto; margin: 0 -14px; padding: 0 14px; scrollbar-width: none; }
+  .dias-d, .eixo-d { min-width: 640px; }
+  .dica-dia { display: none; }
+  .dias-d.aberto, .dias-d.aberto + .eixo-d { min-width: 860px; }
+  .salario-leg { grid-template-columns: 1fr 1fr; }
+  .duas-d, .tx-d, .fatura-d, .sim-d { grid-template-columns: 1fr; }
+  .rev-d { position: static; order: -1; }
+  .eq { grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
+  .tubo { height: 110px; }
+  .prox { grid-template-columns: 1fr 1fr; }
+  .meses-s { grid-template-columns: repeat(6, 1fr); }
+}
+</style>
+</head>
+<body data-direcao="D · Pista + Recibo">
+<script>
+const D = {};
+const dias = (de, ate) => { const out = []; for (let d = new Date(de); d <= ate; d = new Date(+d + 864e5)) out.push(d); return out; };
+const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
+const v = n => brl(Math.abs(n)).replace('R$', '').trim();
+const ritmo = () => (33 - DIAS_RESTANTES) / 33;
+
+D.painel = () => {
+  const r = resumo(), lista = dias(SALARIOS[MES_ATUAL], FIM_MES), max = 200, px = 130 / max;
+  const gastoDia = d => -TX.filter(x => mesmoDia(x.data, d) && x.tipo === 'variavel' && mesDe(x) === MES_ATUAL).reduce((s, x) => s + x.valor, 0);
+  const contas = TX.filter(x => x.previsto && x.conta !== 'nubank' && mesDe(x) === MES_ATUAL);
+  const adiantado = r.variavel / (r.variavel + r.livre) > ritmo() + .05;
+  const sel = E.dia && lista.find(d => mesmoDia(d, E.dia));
+  const doDia = d => TX.filter(x => mesmoDia(x.data, d) && (!x.parcela || x.parcela[0] === 1)).sort((a, b) => a.valor - b.valor);
+  const listaDia = d => { const xs = doDia(d), saiu = -xs.filter(x => x.valor < 0).reduce((s, x) => s + x.valor, 0), entrou = xs.filter(x => x.valor > 0).reduce((s, x) => s + x.valor, 0);
+    return `<div class="dia-lista"><header><span>${diaLongo(d)}</span><button data-d="dia:fechar" aria-label="Fechar"><i data-lucide="x"></i></button></header>
+      ${xs.length ? xs.map(x => `<div class="li">${logo(x.conta, 18)}<span>${x.nome}</span><b class="${x.valor > 0 ? 'pos' : ''}">${x.valor > 0 ? '+' : '−'}${v(x.parcela ? x.total : x.valor)}</b>
+        <small>${catDe(x.cat).nome}${x.parcela ? ` · ${x.parcela[1]}x de ${v(x.valor)}` : ''}${x.previsto ? ' · ainda vai sair' : ''}${x.conta === 'nubank' && mesDe(x) > MES_ATUAL ? ' · cartão, conta em janeiro' : ''}</small></div>`).join('')
+        + `<div class="li" style="border-top:1px solid var(--linha);padding-top:4px"><span></span><span>${entrou ? `Entrou +${v(entrou)} · ` : ''}Saiu</span><b>−${v(saiu)}</b></div>`
+        : '<span class="vazio-d">Nada neste dia.</span>'}</div>`; };
+  const col = d => { const g = gastoDia(d), cf = contas.find(x => mesmoDia(x.data, d)), aberto = sel && mesmoDia(d, sel);
+    return `<div class="dd${d > HOJE ? ' futuro' : ''}${mesmoDia(d, HOJE) ? ' hoje' : ''}${g > r.porDia ? ' acima' : ''}${aberto ? ' sel' : ''}" ${aberto ? '' : `data-d="dia:${+d}"`} title="${dm(d)}">
+      ${aberto ? listaDia(d) : ''}${cf ? `<span class="conta"></span>` : ''}${g ? `<span class="g" style="height:${Math.min(g, max) * px}px"></span>` : ''}</div>`; };
+  const cols = lista.map(d => sel && mesmoDia(d, sel) ? 'minmax(230px, 9fr)' : 'minmax(12px, 1fr)').join(' ');
+  const entrou = r.renda + r.extra;
+  const partes = [['Contas fixas', r.fixas, 'c1'], ['Parcelas', r.parcelas, 'c7'], ['Guardado', r.guardar, 'dinheiro'], ['Gastos', r.variavel, 'c2'], ['Sobra', r.livre, 'dinheiro', 'sobra']];
+  return `<section class="topo-d">
+      <span class="titulo grande num">${brl0(r.porDia)}<small> por dia</small></span>
+      <div class="lado"><b>${brl0(r.livre)} até o salário de ${dm(SALARIOS[12])}</b>
+        <span class="pilula${adiantado ? '' : ' ok'}"><i data-lucide="${adiantado ? 'gauge' : 'circle-check'}"></i>${adiantado ? 'Um pouco acima do ritmo' : 'No ritmo'}</span></div>
+    </section>
+    <section class="bloco" style="margin-bottom:16px"><div class="rot"><span>Dia a dia</span><span class="dica-dia">${sel ? 'toque em outro dia para trocar' : 'toque num dia para ver o que teve'}</span></div>
+      <div class="pista-scroll"><div class="dias-d${sel ? ' aberto' : ''}" style="--cols:${cols}">${lista.map(col).join('')}<span class="limite-dia" style="bottom:${r.porDia * px}px"><span>limite ${brl0(r.porDia)}</span></span></div>
+      <div class="eixo-d" style="--cols:${cols}">${lista.map(d => `<span class="${mesmoDia(d, HOJE) ? 'marco' : ''}">${mesmoDia(d, HOJE) ? 'hoje' : d.getDate()}</span>`).join('')}</div></div>
+      <div class="vem">${contas.map(x => `<button data-aviso="${x.nome}: ${brl(-x.valor)}, vence ${dm(x.data)}"><i></i>${x.nome} ${brl0(-x.valor)} · dia ${x.data.getDate()}</button>`).join('')}</div>
+    </section>
+    <section class="duas-d">
+      <div class="bloco"><div class="rot"><span>O salário de ${nomeMes(MES_ATUAL)}</span><span>${brl0(entrou)}</span></div>
+        <div class="salario-barra">${partes.map(([n, val, c, cl]) => `<button class="${cl || ''}" style="--cor:var(--${c});flex:${val}" data-aviso="${n}: ${brl(val)}" title="${n}"></button>`).join('')}</div>
+        <div class="salario-leg">${partes.map(([n, val, c, cl]) => `<button class="${cl || ''}" style="--cor:var(--${c})" data-aviso="${n}: abre o detalhe"><small><i></i>${n}</small><b>${brl0(val)}</b></button>`).join('')}</div></div>
+      <div class="bloco contas-d">${CONTAS.map(c => `<button class="conta-d" data-aviso="${c.nome}: extrato">${logo(c.id, 36)}<span><b>${c.nome}</b>${atualizado(c)}</span><b>${c.limite ? brl(r.proximo) : brl(c.saldo)}</b></button>`).join('')}</div>
+    </section>`;
+};
+
+D.transacoes = () => {
+  const itens = TX.filter(x => !x.cat), x = itens[0];
+  const doMes = TX.filter(t => mesDe(t) === MES_ATUAL && t.cat && (E.conta === 'todas' || t.conta === E.conta));
+  const opcoes = x && (x.valor > 0 ? CATS.filter(c => c.grupo === 'entrada') : ['mercado', 'comer', 'compras', 'transporte', 'lazer', 'outros'].map(catDe));
+  const rev = x ? `<div class="rev-card"><div class="rot" style="margin:0"><span>Sem categoria</span><span>${itens.length} para ver</span></div>
+      <div class="quem">${logo(x.conta, 32)}<b>${x.nome}</b></div><small class="suave">${dm(x.data)} · ${x.desc}</small>
+      <div class="valor-r">${brl(x.valor)}</div>
+      <div class="opcoes">${x.sugestao ? `<button class="opc sugerida" data-rev="${x.id}:${x.sugestao}"><i data-lucide="sparkles"></i>${catDe(x.sugestao).nome}</button>` : ''}${opcoes.filter(c => c.id !== x.sugestao).slice(0, 5).map(c => `<button class="opc" data-rev="${x.id}:${c.id}" style="--cor:${corCat(c.id)}"><span class="pt"></span>${c.nome}</button>`).join('')}</div>
+      <label class="regra"><input type="checkbox" ${x.semIA ? '' : 'checked'} data-regra="${x.id}">Lembrar para as próximas</label></div>`
+    : `<div class="rev-card"><div class="rot" style="margin:0"><span>Revisão</span></div><b style="font-size:18px">Tudo categorizado.</b></div>`;
+  return `<div class="tx-d"><div>${txLista(doMes)}</div>
+    <aside class="rev-d">${rev}
+      <div class="bancos-f"><button aria-pressed="${E.conta === 'todas'}" data-conta="todas" style="padding-left:12px">Todas</button>${['bradesco', 'nubank', 'santander'].map(id => `<button aria-pressed="${E.conta === id}" data-conta="${id}">${logo(id, 26)}${contaDe(id).nome}</button>`).join('')}</div>
+      <label class="campo-busca-tx" style="max-width:none"><i data-lucide="search"></i><input placeholder="Buscar"></label>
+    </aside></div>`;
+};
+
+D.clique = el => { const d = el.dataset.d;
+  if (d.startsWith('dia:')) { E.dia = d === 'dia:fechar' ? null : new Date(+d.slice(4)); render(); return; }
+  E.fatura = +d; render(); };
+D.depois = () => { const s = document.querySelector('.dd.sel'), p = document.querySelector('.pista-scroll'); if (s && p && p.scrollWidth > p.clientWidth) p.scrollLeft = s.offsetLeft - 20; };
+D.cartao = () => {
+  const f = E.fatura ?? MES_ATUAL + 1, c = contaDe('nubank'), meses = [MES_ATUAL, MES_ATUAL + 1, MES_ATUAL + 2, MES_ATUAL + 3];
+  const max = Math.max(...meses.map(totalFatura)), usado = [MES_ATUAL + 1, MES_ATUAL + 2, MES_ATUAL + 3].reduce((s, m) => s + totalFatura(m), 0);
+  const itens = TX.filter(x => x.conta === 'nubank' && faturaDe(x) === f).sort((a, b) => a.data - b.data);
+  const estado = f === MES_ATUAL ? 'Paga em 14/12' : f === MES_ATUAL + 1 ? 'Aberta · fecha 07/01 · vence 14/01' : 'Ainda não abriu';
+  return `<section class="cab-fatura">${logo('nubank', 64)}<div><span class="titulo grande num">${brl(totalFatura(f))}</span><p>Fatura de ${nomeMes(f)} · ${estado}</p></div></section>
+    <section class="fatura-d">
+      <div class="bloco"><div class="rot"><span>O que tem nela</span><span>${itens.length} itens</span></div>
+        ${itens.map(x => `<div class="it" style="--cor:${corCat(x.cat)}"><span class="pt"></span>${dm(x.data)} · ${x.nome}${x.parcela ? ` <span class="etq">${x.parcela.join(' de ')}</span>` : ''}${x.previsto ? ' <span class="etq">ainda vai entrar</span>' : ''}<span class="pont"></span><b>${v(x.valor)}</b></div>`).join('')}
+        <div class="total-l"><span style="font-weight:800">Total</span><b class="num">${brl(totalFatura(f))}</b></div></div>
+      <div class="bloco"><div class="rot"><span>Próximas faturas</span></div>
+        <div class="prox">${meses.map(m => `<button data-d="${m}" aria-pressed="${m === f}"><small>${Mes(m)}${m === MES_ATUAL ? ' · paga' : m === MES_ATUAL + 1 ? ' · aberta' : ''}</small><b class="num">${brl0(totalFatura(m))}</b><div class="barra"><i style="width:${totalFatura(m) / max * 100}%"></i></div></button>`).join('')}</div>
+        <div class="limite-d"><i style="width:${usado / c.limite * 100}%"></i></div>
+        <p style="font-weight:600">Limite ${brl0(c.limite)} · <b>${brl0(c.limite - usado)} livres</b></p>
+        <div class="rot" style="margin-top:20px"><span>Parcelas que faltam</span></div>
+        ${TX.filter(x => x.conta === 'nubank' && x.parcela && x.parcela[0] === 1 && faturaDe(x) + x.parcela[1] - 1 > MES_ATUAL).map(p => { const resta = Math.min(p.parcela[1], faturaDe(p) + p.parcela[1] - 1 - MES_ATUAL);
+          return `<div class="it" style="--cor:${corCat(p.cat)}"><span class="pt"></span>${p.nome} · faltam ${resta}<span class="pont"></span><b>${v(p.total / p.parcela[1] * resta)}</b></div>`; }).join('')}
+      </div></section>`;
+};
+
+D.orcamento = () => {
+  const orc = orcamento(), rt = ritmo(), tot = orc.reduce((s, c) => s + Math.max(c.orc - c.gasto, 0), 0);
+  const selo = c => { const p = c.gasto / c.orc;
+    return p > 1 ? `<span class="selo passou"><i data-lucide="circle-alert"></i>Passou</span>` : p > rt + .2 ? `<span class="selo at"><i data-lucide="gauge"></i>Atenção</span>` : `<span class="selo ok"><i data-lucide="circle-check"></i>Tranquilo</span>`; };
+  return `<section class="total-orc"><span class="titulo grande num">${brl0(tot)}</span><span>ainda cabem nos limites de ${nomeMes(MES_ATUAL)}</span></section>
+    <section class="eq">${orc.map(c => { const p = c.gasto / c.orc;
+      return `<button class="col${p > 1 ? ' passou' : ''}" style="--cor:var(--${c.cor})" data-aviso="${c.nome}: gastou ${brl0(c.gasto)} de ${brl0(c.orc)}">
+        <span class="tubo"><span class="cheio" style="height:${Math.min(p, 1) * 100}%"></span></span>
+        <span class="nm">${c.nome}</span><b class="num">${p > 1 ? '−' + brl0(c.gasto - c.orc).slice(3) : brl0(c.orc - c.gasto).slice(3)}</b>${selo(c)}</button>`; }).join('')}</section>`;
+};
+
+D.simulador = () => {
+  const s = simSaldo(), pior = s.indexOf(Math.min(...s));
+  return `<section class="sim-d">
+    <div class="bloco form-d"><div class="rot" style="margin:0"><span>Posso comprar?</span></div>
+      <label>O quê<input value="Notebook"></label>
+      <label>Quanto<input value="R$ 4.800" class="num"></label>
+      <label>Como<span class="segmentos"><button>À vista</button><button aria-pressed="true">10x</button><button>12x</button></span></label>
+      <button class="botao" data-aviso="Recalcula com os seus próximos 12 meses" style="justify-content:center">Ver se cabe</button></div>
+    <div class="bloco resposta-d">
+      <span class="titulo grande"><i data-lucide="circle-check"></i>Cabe</span>
+      <p>Só ${MESES[pior]} fica apertado: sobram ${brl0(s[pior])}.</p>
+      <div class="meses-s">${s.map((val, i) => `<button class="${val < COLCHAO ? 'aperta' : ''}" data-aviso="${MESES[i]}: sobram ${brl(val)}"><small>${SIM.meses[i]}</small><b class="num">${brl0(val).slice(3)}</b></button>`).join('')}</div>
+      <small class="suave" style="margin-top:10px">Quanto sobra em cada mês, já com a parcela. Não cria lançamento.</small></div>
+  </section>`;
+};
+</script>
+</body>
+</html>

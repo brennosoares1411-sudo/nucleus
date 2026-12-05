@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 2 · B · Pista</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="financas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="financas.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* B · Pista: o mês é uma corrida de salário a salário. O que passou fica hachurado; a cota do dia é a linha que o gasto não deve furar. */
+.hero-dia { display: flex; align-items: end; gap: 28px; flex-wrap: wrap; margin-bottom: 18px; }
+.hero-dia .grande { font-size: clamp(72px, 9vw, 136px); line-height: .82; }
+.hero-dia .grande small { font-size: .4em; color: var(--suave); font-style: italic; font-variation-settings: 'wdth' 62; }
+.hero-dia p { font-weight: 600; color: var(--suave); max-width: 34ch; padding-bottom: 6px; }
+.hero-dia p b { color: var(--tinta); }
+.pista { background: var(--superficie); border-radius: 18px; padding: 18px 18px 12px; margin-bottom: 18px; overflow-x: auto; scrollbar-width: thin; }
+.pista-dias { display: grid; grid-template-columns: repeat(var(--n), minmax(24px, 1fr)); gap: 3px; height: 190px; align-items: end; position: relative; min-width: 760px; }
+.dia { height: 100%; position: relative; border-radius: 6px; display: flex; flex-direction: column; justify-content: flex-end; gap: 2px; padding: 0 2px 2px; }
+.dia.passou { background: repeating-linear-gradient(-55deg, transparent 0 5px, color-mix(in srgb, var(--tinta) 7%, transparent) 5px 7px); }
+.dia .g { border-radius: 4px; background: var(--cor); min-height: 3px; }
+.dia .g.jan { background: repeating-linear-gradient(-55deg, var(--superficie) 0 3px, var(--cor) 3px 6px); }
+.dia.hoje { outline: 3px solid var(--tinta); outline-offset: -1px; }
+.dia .flag { position: absolute; left: 2px; right: 2px; top: 4px; border-radius: 5px; background: var(--cor); color: #000; font-size: 10px; font-weight: 800; padding: 3px 2px; writing-mode: vertical-rl; transform: rotate(180deg); text-align: left; }
+.cota { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--dinheiro); pointer-events: none; }
+.cota span { position: absolute; right: 0; top: -20px; font-size: 11px; font-weight: 800; background: var(--dinheiro); color: #000; padding: 2px 6px; border-radius: 5px; }
+.pista-eixo { display: grid; grid-template-columns: repeat(var(--n), minmax(24px, 1fr)); gap: 3px; min-width: 760px; margin-top: 6px; font-size: 11px; font-weight: 700; color: var(--suave); text-align: center; }
+.pista-eixo .sal { color: #000; background: var(--dinheiro); border-radius: 4px; transform: skewX(-12deg); }
+.pista-leg { display: flex; gap: 16px; flex-wrap: wrap; font-size: 12px; color: var(--suave); font-weight: 600; margin-top: 10px; }
+.pista-leg span { display: inline-flex; gap: 6px; align-items: center; }
+.pista-leg i { width: 14px; height: 10px; border-radius: 3px; }
+.placar { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; margin-bottom: 18px; border-radius: 16px; overflow: hidden; }
+.placar > button { background: var(--superficie); padding: 14px 16px; text-align: left; display: flex; flex-direction: column; gap: 4px; }
+.placar small { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; letter-spacing: .04em; display: flex; gap: 6px; align-items: center; }
+.placar small i { width: 14px; height: 5px; background: var(--cor); transform: skewX(-20deg); }
+.placar b { font: italic 900 34px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.placar .total { background: var(--tinta); color: var(--fundo); }
+.placar .total small { color: inherit; opacity: .7; }
+.duas { display: grid; grid-template-columns: 1.5fr 1fr; gap: 18px; }
+.painel-b { background: var(--superficie); border-radius: 18px; padding: 18px; }
+.painel-b h2 { margin-bottom: 12px; }
+.conta-l { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; padding: 10px 0; border-top: 1px solid var(--linha); text-align: left; width: 100%; }
+.conta-l:first-of-type { border: 0; }
+.conta-l b { font-weight: 800; } .conta-l .atualizado { grid-column: 1; }
+
+/* Transações em pista: dia grande à esquerda */
+.tx-dia { display: grid; grid-template-columns: 150px 1fr; gap: 0 16px; align-content: start; }
+.tx-dia h3 { flex-direction: column; justify-content: flex-start; gap: 4px; text-transform: none; letter-spacing: 0; font-size: 13px; margin: 6px 0 0; }
+.tx-dia h3 span:first-child { font: italic 900 22px/.95 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; color: var(--tinta); }
+.tx-dia > .tx { grid-column: 2; }
+.tx-dia h3 { grid-row: span 20; }
+
+/* Cartão */
+.ciclo .pista-dias { height: 230px; }
+.compra { border-radius: 5px; background: var(--cor); color: #000; font-size: 10px; font-weight: 800; padding: 3px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.compra.prev { background: transparent; outline: 2px dashed var(--cor); color: var(--tinta); }
+.escada { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; align-items: end; height: 240px; }
+.degrau { display: flex; flex-direction: column-reverse; gap: 2px; height: 100%; justify-content: flex-start; text-align: center; }
+.degrau .p { border-radius: 5px; background: var(--cor); transform: skewX(-8deg); }
+.degrau .p.ass { background: var(--c0); }
+.degrau b { font: italic 900 22px/1 'Archivo'; font-variation-settings: 'wdth' 62; margin-bottom: 4px; }
+.degrau small { font-size: 12px; color: var(--suave); font-weight: 700; order: -1; margin-top: 6px; }
+.degrau.atual small { color: var(--tinta); }
+
+/* Orçamento: equalizador de barras inclinadas */
+.eq { display: grid; grid-template-columns: repeat(9, 1fr); gap: 14px; background: var(--superficie); border-radius: 18px; padding: 20px 20px 14px; }
+.col { display: flex; flex-direction: column; gap: 8px; align-items: stretch; text-align: center; }
+.tubo { height: 240px; border-radius: 10px; background: var(--fundo); position: relative; overflow: hidden; transform: skewX(-8deg); }
+.tubo .cheio { position: absolute; left: 0; right: 0; bottom: 0; background: var(--cor); }
+.tubo .ritmo { position: absolute; left: -2px; right: -2px; height: 3px; background: var(--tinta); }
+.col.passou .tubo { outline: 3px solid var(--casa); }
+.col b { font: italic 900 24px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.col small { font-size: 12px; color: var(--suave); font-weight: 600; line-height: 1.25; }
+.col .nm { font-weight: 800; font-size: 13px; color: var(--tinta); }
+
+/* Simulador */
+.blocos-l { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.blk { display: inline-flex; gap: 8px; align-items: center; padding: 10px 14px; border-radius: 12px; background: var(--cor); color: #000; font-weight: 700; transform: skewX(-8deg); }
+.blk > * { transform: skewX(8deg); }
+.blk.add { background: transparent; outline: 2px dashed var(--linha); color: var(--suave); }
+.meses-sim { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; align-items: end; height: 230px; position: relative; }
+.ms { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; height: 100%; text-align: center; }
+.ms .b { background: var(--tinta); border-radius: 6px; transform: skewX(-10deg); }
+.ms.aperta .b { background: repeating-linear-gradient(-55deg, var(--superficie) 0 4px, var(--casa) 4px 8px); outline: 2px solid var(--casa); }
+.ms small { font-size: 12px; font-weight: 700; color: var(--suave); }
+.ms b { font-size: 12px; font-weight: 800; }
+.colchao { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--casa); }
+.colchao span { position: absolute; right: 0; top: -18px; font-size: 11px; font-weight: 800; color: var(--suave); }
+h2.titulo.vered { font-size: clamp(48px, 6vw, 80px); line-height: .86; margin-bottom: 6px; }
+
+@media (max-width: 700px) {
+  .hero-dia { gap: 8px; }
+  .hero-dia .grande { font-size: 84px; }
+  .pista { margin: 0 -14px 16px; border-radius: 0; padding: 14px; }
+  .placar { grid-template-columns: repeat(3, 1fr); }
+  .placar b { font-size: 26px; }
+  .duas { grid-template-columns: 1fr; }
+  .tx-dia { grid-template-columns: 1fr; gap: 4px; }
+  .tx-dia h3 { flex-direction: row; justify-content: space-between; grid-row: auto; }
+  .tx-dia > .tx { grid-column: 1; }
+  .tx-dia h3 span:first-child { font-size: 24px; }
+  .escada { gap: 6px; height: 200px; }
+  .eq { grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+  .tubo { height: 120px; }
+  .meses-sim { gap: 4px; height: 190px; }
+  .ms b { display: none; }
+}
+</style>
+</head>
+<body data-direcao="B · Pista">
+<script>
+const D = {};
+const dias = (de, ate) => { const out = []; for (let d = new Date(de); d <= ate; d = new Date(+d + 864e5)) out.push(d); return out; };
+const mesmoDia = (a, b) => a.toDateString() === b.toDateString();
+
+D.painel = () => {
+  const r = resumo(), lista = dias(SALARIOS[MES_ATUAL], FIM_MES);
+  const gastos = d => TX.filter(x => mesmoDia(x.data, d) && x.valor < 0 && ['variavel', 'parcela'].includes(x.tipo) && (!x.parcela || x.parcela[0] === 1));
+  const max = 260, px = 170 / max;
+  const fixasFuturas = TX.filter(x => x.previsto && x.conta !== 'nubank' && mesDe(x) === MES_ATUAL);
+  const coluna = d => { const gs = gastos(d), passou = d < HOJE, hoje = mesmoDia(d, HOJE), fx = fixasFuturas.find(x => mesmoDia(x.data, d));
+    return `<div class="dia${passou ? ' passou' : ''}${hoje ? ' hoje' : ''}" title="${dm(d)}">
+      ${fx ? `<span class="flag" style="--cor:${corCat(fx.cat)}" data-aviso="${fx.nome} ${brl(-fx.valor)} prevista">${fx.nome} ${brl0(-fx.valor)}</span>` : ''}
+      ${gs.map(x => `<span class="g${mesDe(x) > MES_ATUAL ? ' jan' : ''}" style="--cor:${corCat(x.cat)};height:${Math.min(-(x.parcela ? x.total : x.valor), max) * px}px" data-aviso="${x.nome}: ${brl(-x.valor)}${mesDe(x) > MES_ATUAL ? ' · cartão, conta em janeiro' : ''}"></span>`).join('')}
+    </div>`; };
+  const placar = [['Entrou', r.renda + r.extra, 'dinheiro'], ['Fixas', -r.fixas, 'c1'], ['Parcelas', -r.parcelas, 'c7'], ['Guardado', -r.guardar, 'dinheiro'], ['Gasto', -r.variavel, 'c2']];
+  return `<section class="hero-dia">
+      <span class="titulo grande num">${brl0(r.porDia)}<small> /dia</small></span>
+      <p><b>${brl(r.livre)} livres</b> por ${r.dias} dias, até o salário de ${dm(SALARIOS[12])}. Gastando isso por dia, o mês fecha no zero sem mexer no guardado.</p>
+    </section>
+    <section class="pista"><div class="pista-dias" style="--n:${lista.length}">${lista.map(coluna).join('')}
+        <span class="cota" style="bottom:${r.porDia * px + 2}px"><span>cota ${brl0(r.porDia)}</span></span></div>
+      <div class="pista-eixo" style="--n:${lista.length}">${lista.map((d, i) => `<span class="${i === 0 ? 'sal' : ''}">${i === 0 ? '$' : d.getDate()}</span>`).join('')}</div>
+      <div class="pista-leg"><span><i style="background:var(--tinta)"></i>Gasto do dia (cor da categoria)</span><span><i style="background:repeating-linear-gradient(-55deg,var(--superficie) 0 3px,var(--c2) 3px 6px)"></i>No cartão: conta em janeiro</span><span><i style="border-top:2px dashed var(--dinheiro);height:0"></i>Cota por dia</span><span>Faixas no alto: fixas que ainda vão sair</span></div>
+    </section>
+    <section class="placar">${placar.map(([n, v, c]) => `<button style="--cor:var(--${c})" data-aviso="${n}: abre o detalhe"><small><i></i>${n}</small><b class="num">${v > 0 ? '+' : '−'}${brl0(Math.abs(v)).slice(3)}</b></button>`).join('')}
+      <button class="total" data-aviso="Sobra = entrou − fixas − parcelas − guardado − gasto"><small>Livre</small><b class="num">${brl0(r.livre).slice(3)}</b></button></section>
+    <section class="duas">
+      <div class="painel-b"><h2 class="titulo">Rio do mês</h2>${sankey([{ nome: 'Salário', valor: r.renda, cor: 'var(--dinheiro)' }, { nome: 'Outras', valor: r.extra, cor: 'var(--dinheiro)' }], emIphone() ? dobrar(destinosDoMes(), 5) : destinosDoMes(), { w: 560, h: 330, meio: Mes(MES_ATUAL), x0: 70, rot: 150 })}</div>
+      <div class="painel-b"><h2 class="titulo">Contas</h2>${CONTAS.map(c => `<button class="conta-l" data-aviso="${c.nome}: extrato"><b>${c.nome}</b><b class="num">${c.limite ? brl(r.proximo) : brl(c.saldo)}</b>${atualizado(c)}<small class="suave">${c.limite ? 'fatura aberta' : c.tipo}</small></button>`).join('')}</div>
+    </section>`;
+};
+
+D.transacoes = () => telaTransacoes();
+D.depois = () => document.querySelectorAll('.pista').forEach(p => { const h = p.querySelector('.hoje'); if (h) p.scrollLeft = h.offsetLeft - p.clientWidth / 2; });
+
+D.cartao = () => {
+  const ini = dt(11, 8), fim = dt(12, 7), lista = dias(ini, fim), f = MES_ATUAL + 1;
+  const compras = d => TX.filter(x => x.conta === 'nubank' && mesmoDia(x.data, d) && faturaDe(x) === f);
+  const meses = [0, 1, 2, 3, 4, 5].map(i => MES_ATUAL + i), max = Math.max(...meses.map(totalFatura));
+  return `<section class="hero-dia"><span class="titulo grande num">${brl0(totalFatura(f))}</span>
+      <p><b>Fatura de janeiro, aberta.</b> Fecha 07/01, vence 14/01. Limite: ${brl0(contaDe('nubank').limite)}, livre ${brl0(contaDe('nubank').limite - totalFatura(f) - totalFatura(f + 1) - totalFatura(f + 2))}.</p></section>
+    <section class="pista ciclo"><h2 class="titulo" style="margin-bottom:12px">Ciclo da fatura <small>8/12 a 7/01 · cada compra no dia em que foi feita</small></h2>
+      <div class="pista-dias" style="--n:${lista.length}">${lista.map(d => `<div class="dia${d < HOJE ? ' passou' : ''}${mesmoDia(d, HOJE) ? ' hoje' : ''}">
+        ${compras(d).map(x => `<span class="compra${x.previsto ? ' prev' : ''}" style="--cor:${corCat(x.cat)};height:${Math.max(-x.valor / 3, 18)}px" title="${x.nome} ${brl(-x.valor)}" data-aviso="${x.nome} ${brl(-x.valor)}${x.parcela ? ` · parcela ${x.parcela.join('/')}` : ''}"></span>`).join('')}</div>`).join('')}</div>
+      <div class="pista-eixo" style="--n:${lista.length}">${lista.map(d => `<span>${d.getDate()}</span>`).join('')}</div>
+      <div class="pista-leg"><span><i style="background:var(--c8)"></i>Assinaturas</span><span><i style="outline:2px dashed var(--c8)"></i>Prevista</span><span>Fecha no dia 7: o que vier depois cai em fevereiro</span></div></section>
+    <section class="painel-b" style="margin-bottom:18px"><h2 class="titulo">Escada de faturas <small>parcelas e assinaturas já empilhadas nos próximos meses</small></h2>
+      <div class="escada">${(() => { const garantido = m => TX.filter(x => x.conta === 'nubank' && faturaDe(x) === m && (x.parcela || x.tipo === 'fixa'));
+        const topo = Math.max(...meses.map(m => garantido(m).reduce((s, x) => s - x.valor, 0)));
+        return meses.map(m => { const its = garantido(m), parc = its.filter(x => x.parcela), ass = -its.filter(x => !x.parcela).reduce((s, x) => s + x.valor, 0);
+          const bl = [...parc.map(x => ({ n: `${x.nome} ${x.parcela.join('/')}`, v: -x.valor, cor: corCat(x.cat) })), ...(ass ? [{ n: 'Assinaturas', v: ass, cor: 'var(--c0)' }] : [])];
+          return `<div class="degrau${m === f ? ' atual' : ''}"><small>${Mes(m)}${m === MES_ATUAL ? ' (paga)' : ''}</small>${bl.map(b => `<span class="p" style="--cor:${b.cor};height:${b.v / topo * 170}px" title="${b.n}" data-aviso="${b.n}: ${brl(b.v)}"></span>`).join('')}<b class="num">${brl0(bl.reduce((s, b) => s + b.v, 0))}</b></div>`; }).join(''); })()}</div>
+      <p class="suave" style="font-size:13px;margin-top:10px">Só o que já está garantido. Compras do dia a dia entram conforme acontecem.</p></section>
+    <h2 class="titulo" style="margin-bottom:10px">Na fatura de janeiro</h2>${txLista(TX.filter(x => x.conta === 'nubank' && faturaDe(x) === f))}`;
+};
+
+D.orcamento = () => {
+  const r = resumo(), ritmo = (33 - r.dias) / 33, orc = orcamento();
+  return `<section class="hero-dia"><span class="titulo grande num">${Math.round(ritmo * 100)}%<small> do mês</small></span>
+      <p>Dia ${33 - r.dias} de 33. A linha preta em cada barra é onde o gasto deveria estar hoje; acima dela, a categoria corre na frente.</p></section>
+    <section class="eq">${orc.map(c => { const p = c.gasto / c.orc;
+      return `<button class="col${p > 1 ? ' passou' : ''}" style="--cor:var(--${c.cor})" data-aviso="${c.nome}: abre as transações">
+        <span class="tubo"><span class="cheio" style="height:${Math.min(p, 1) * 100}%"></span><span class="ritmo" style="bottom:${ritmo * 100}%"></span></span>
+        <span class="nm">${c.nome}</span><b class="num">${p > 1 ? '−' + brl0(c.gasto - c.orc).slice(3) : brl0(c.orc - c.gasto).slice(3)}</b><small>${p > 1 ? 'acima' : 'livre'} · ${brl0(c.gasto)} de ${brl0(c.orc)}</small></button>`; }).join('')}</section>`;
+};
+
+D.simulador = () => {
+  const s = simSaldo(), max = 2600, pior = s.indexOf(Math.min(...s));
+  return `<div class="blocos-l">${[['Notebook R$ 4.800 em 10x', 'c7', 'laptop'], ['Viagem em março −R$ 1.100', 'c5', 'plane'], ['Colchão R$ 500', 'dinheiro', 'shield']].map(([n, c, ic]) => `<span class="blk" style="--cor:var(--${c})"><i data-lucide="${ic}"></i><span>${n}</span></span>`).join('')}
+      <button class="blk add" data-aviso="Blocos: à vista/parcelado, juros, entrada, renda extra, salário, fixa nova ou cancelada, adiar"><span>+ Bloco</span></button></div>
+    <section class="painel-b"><h2 class="titulo vered">Cabe. Aperta em ${MESES[pior]}.</h2><p class="suave" style="margin-bottom:24px">Em ${MESES[pior]} sobram ${brl0(s[pior])}, menos que o colchão. Adiar a viagem um mês resolve.</p>
+      <div class="meses-sim"><span class="colchao" style="bottom:${COLCHAO / max * 180 + 21}px"></span>
+        ${s.map((v, i) => `<button class="ms${v < COLCHAO ? ' aperta' : ''}" data-aviso="${MESES[i]}: livre ${brl(v)}"><b class="num">${brl0(v).slice(3)}</b><span class="b" style="height:${Math.max(v, 0) / max * 180}px"></span><small>${SIM.meses[i]}</small></button>`).join('')}</div>
+      <p class="suave" style="font-size:13px;margin-top:12px">Livre por mês com o cenário; linha laranja: colchão de ${brl0(COLCHAO)}. Gasto variável pela média de 3 meses, ajustável. Não cria lançamentos.</p></section>`;
+};
+</script>
+</body>
+</html>

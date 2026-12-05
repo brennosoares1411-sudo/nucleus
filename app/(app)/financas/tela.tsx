@@ -1,0 +1,387 @@
+'use client'
+// Finanças, leva (a): transações com revisão ao lado, cartão com fatura e parcelas, contas e importação. Direção D do protótipo.
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { somarMeses } from '@/lib/financas'
+import { decodificar, lerArquivo } from '@/lib/importar'
+import type { Categoria, Conta, ResultadoImportacao, Transacao } from '@/lib/financas-banco'
+import { useItens } from '../itens'
+import { apagarConta, apagarTransacao, categorizar, confirmarSalario, editarTransacao, importarArquivo, salvarConta, type DadosConta } from './acoes'
+import { BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal } from './comum'
+
+type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
+type Props = {
+  aba: string; hoje: string; mes: string; mesHoje: string; inicio: string; fim: string
+  contas: Conta[]; categorias: Categoria[]; transacoes: Transacao[]; revisar: Transacao[]
+  cartoes: Conta[]; fatura: Fatura | null; salario: { mes: string; previsto: string; detectado: string | null } | null
+}
+
+const ABAS = [['transacoes', 'Transações'], ['cartao', 'Cartão'], ['contas', 'Contas']] as const
+const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
+const diaLongo = (d: string, hoje: string) => d === hoje ? 'Hoje' : `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dm(d)}`
+const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
+
+export function TelaFinancas(p: Props) {
+  const { avisar, abrir } = useItens()
+  const router = useRouter()
+  const busca = useSearchParams()
+  const imp = useRef<HTMLDialogElement>(null)
+  const ir = (mudar: Record<string, string | null>) => {
+    const q = new URLSearchParams(busca.toString())
+    for (const [k, v] of Object.entries(mudar)) if (v == null) q.delete(k); else q.set(k, v)
+    router.push(`/financas?${q}`, { scroll: false })
+  }
+  useEffect(() => {
+    if (busca.get('importar')) { imp.current?.showModal(); ir({ importar: null }) }
+    if (busca.get('lancar')) { abrir({ tipo: 'gasto' }); ir({ lancar: null }) }
+  }, [busca]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  return (
+    <main className="financas">
+      <header className="cab-fin">
+        <div>
+          <p className="data">
+            <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></button>
+            <span>{nomeMes(p.mes)} · {dm(p.inicio)} a {dm(p.fim)}</span>
+            <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></button>
+            {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
+          </p>
+          <h1 className="pagina titulo">Finanças</h1>
+        </div>
+        <nav className="abas" aria-label="Seções">
+          {ABAS.map(([id, nome]) => <button key={id} aria-pressed={p.aba === id} onClick={() => ir({ aba: id === 'transacoes' ? null : id })}>
+            {nome}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</button>)}
+        </nav>
+        <div className="cab-acoes">
+          <button className="btn-ic" onClick={() => imp.current?.showModal()} aria-label="Importar extrato ou fatura" title="Importar OFX ou CSV"><FileUp size={20} /></button>
+          <button className="btn-hoje" onClick={() => abrir({ tipo: 'gasto' })}><Plus size={18} strokeWidth={3} />Lançar</button>
+        </div>
+      </header>
+
+      {p.salario && <Salario {...p.salario} />}
+      {p.contas.length === 0 && p.aba !== 'contas' && (
+        <div className="faixa-aviso"><span>Comece cadastrando suas contas e cartões.</span><button className="botao" onClick={() => ir({ aba: 'contas' })}>Cadastrar</button></div>
+      )}
+
+      {p.aba === 'transacoes' && <Transacoes {...p} />}
+      {p.aba === 'cartao' && (p.fatura ? <Cartao f={p.fatura} cartoes={p.cartoes} categorias={p.categorias} hoje={p.hoje} ir={ir} />
+        : <p className="dica">Cadastre um cartão (com dia de fechamento e vencimento) na aba Contas.</p>)}
+      {p.aba === 'contas' && <Contas contas={p.contas} />}
+
+      <dialog className="criar item-dlg" ref={imp} onClick={e => e.target === imp.current && imp.current?.close()}>
+        <Importar contas={p.contas} fechar={() => imp.current?.close()} avisar={avisar} />
+      </dialog>
+    </main>
+  )
+}
+
+// ---------- Salário ----------
+
+function Salario({ mes, previsto, detectado }: { mes: string; previsto: string; detectado: string | null }) {
+  const { avisar } = useItens()
+  const [dia, setDia] = useState(detectado ?? previsto)
+  const [ocupado, iniciar] = useTransition()
+  const ok = () => iniciar(async () => { const r = await confirmarSalario(mes, dia); avisar(r.erro ?? `Mês de ${nomeMes(mes)} começa em ${dm(dia)}`) })
+  return (
+    <div className="faixa-aviso salario">
+      <span>O salário de <b>{nomeMes(mes)}</b> {detectado ? 'caiu' : 'cai'} em</span>
+      <input type="date" value={dia} onChange={e => e.target.value && setDia(e.target.value)} />
+      <span className="suave">{detectado ? 'achei a entrada' : '5º dia útil'}</span>
+      <button className="botao" disabled={ocupado} onClick={ok}>Confirmar</button>
+    </div>
+  )
+}
+
+// ---------- Transações ----------
+
+function Transacoes({ contas, categorias, transacoes, revisar, hoje }: Props) {
+  const [conta, setConta] = useState('todas')
+  const [q, setQ] = useState('')
+  const [aberta, setAberta] = useState<Transacao | null>(null)
+  const dlg = useRef<HTMLDialogElement>(null)
+  const termo = semAcento(q.trim())
+  const lista = transacoes
+    .filter(t => (conta === 'todas' || t.conta_id === conta) && (!termo || semAcento(`${t.descricao} ${categorias.find(c => c.id === t.categoria_id)?.nome ?? ''}`).includes(termo)))
+    .sort((a, b) => ref(b).localeCompare(ref(a)) || b.criado_em.localeCompare(a.criado_em))
+  const dias = new Map<string, Transacao[]>()
+  for (const t of lista) dias.set(ref(t), [...(dias.get(ref(t)) ?? []), t])
+  const bancos = contas.filter(c => transacoes.some(t => t.conta_id === c.id))
+  const abrirTx = (t: Transacao) => { setAberta(t); requestAnimationFrame(() => dlg.current?.showModal()) }
+
+  return (
+    <div className="tx-d">
+      <div>
+        {lista.length === 0 && <p className="dica">{transacoes.length ? 'Nada com esse filtro.' : 'Nenhuma transação neste mês. Lance pelo "+" ou importe um extrato.'}</p>}
+        <div className="tx-lista">
+          {[...dias].map(([d, xs]) => (
+            <section className="tx-dia" key={d}>
+              <h3><span>{diaLongo(d, hoje)}</span><span className="num">{brl(xs.reduce((s, x) => s + Number(x.valor), 0))}</span></h3>
+              {xs.map(t => <LinhaTx key={t.id} t={t} contas={contas} categorias={categorias} onClick={() => abrirTx(t)} />)}
+            </section>
+          ))}
+        </div>
+      </div>
+      <aside className="rev-d">
+        <Revisao itens={revisar} contas={contas} categorias={categorias} />
+        {bancos.length > 1 && <div className="bancos-f">
+          <button aria-pressed={conta === 'todas'} onClick={() => setConta('todas')} style={{ paddingLeft: 12 }}>Todas</button>
+          {bancos.map(c => <button key={c.id} aria-pressed={conta === c.id} onClick={() => setConta(c.id)}><Logo conta={c} t={26} />{c.nome}</button>)}
+        </div>}
+        <label className="campo-busca-tx"><Search size={16} /><input placeholder="Buscar" value={q} onChange={e => setQ(e.target.value)} /></label>
+      </aside>
+      <dialog className="criar item-dlg" ref={dlg} onClose={() => setAberta(null)} onClick={e => e.target === dlg.current && dlg.current?.close()}>
+        {aberta && <EditarTx key={aberta.id} t={aberta} contas={contas} categorias={categorias} fechar={() => dlg.current?.close()} />}
+      </dialog>
+    </div>
+  )
+}
+
+/** Dia em que a linha aparece: a compra no dia dela; parcela 2+ no vencimento da sua fatura. */
+const ref = (t: Transacao) => (t.parcela ?? 1) > 1 && t.fatura ? t.fatura : t.data
+
+function LinhaTx({ t, contas, categorias, onClick }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; onClick: () => void }) {
+  const c = categorias.find(x => x.id === t.categoria_id), cn = contas.find(x => x.id === t.conta_id)
+  const mae = c?.pai_id ? categorias.find(x => x.id === c.pai_id) : null
+  return (
+    <button className="tx" style={{ '--cor': corCat(c, categorias) } as React.CSSProperties} onClick={onClick}>
+      <IconeCat c={c} todas={categorias} />
+      <span><b>{t.descricao}</b><small>
+        <span className="cat"><i />{c ? (mae ? `${mae.nome} · ${c.nome}` : c.nome) : 'Sem categoria'}</span>
+        <Logo conta={cn} t={16} />{cn?.nome}
+        {t.parcela && <span className="etq">{t.parcela}/{t.parcelas}</span>}
+        {cn?.tipo === 'cartao' && t.fatura && <span>fatura {dm(t.fatura)}</span>}
+        {t.origem === 'atalho' && <span>Atalho</span>}
+      </small></span>
+      <span className={`valor num ${t.valor > 0 ? 'pos' : 'neg'}`}>{sinal(Number(t.valor))}</span>
+    </button>
+  )
+}
+
+function Revisao({ itens, contas, categorias }: { itens: Transacao[]; contas: Conta[]; categorias: Categoria[] }) {
+  const { avisar } = useItens()
+  const [lembrar, setLembrar] = useState(true)
+  const [feitos, setFeitos] = useState<string[]>([])
+  const [mais, setMais] = useState(false)
+  const [, iniciar] = useTransition()
+  const fila = itens.filter(x => !feitos.includes(x.id))
+  const x = fila[0]
+  if (!x) return <div className="rev-card"><div className="rot-fin" style={{ margin: 0 }}><span>Revisão</span></div><b style={{ fontSize: 18 }}>Tudo categorizado.</b></div>
+  const grupo = x.valor > 0 ? 'entrada' : 'despesa'
+  const sugestao = categorias.find(c => c.id === x.sugestao_id)
+  const comuns = ['Mercado', 'Comer fora', 'Transporte', 'Compras', 'Lazer', 'Outros']
+  const opcoes = categorias.filter(c => !c.pai_id && c.id !== sugestao?.id && (mais ? c.grupo === grupo || c.grupo === 'movimento' : grupo === 'entrada' ? c.grupo === 'entrada' : comuns.includes(c.nome)))
+  const cn = contas.find(c => c.id === x.conta_id)
+  const escolher = (cat: string) => {
+    setFeitos(f => [...f, x.id]); setMais(false)
+    iniciar(async () => {
+      const r = await categorizar(x.id, cat, lembrar)
+      if (r.erro) { setFeitos(f => f.filter(i => i !== x.id)); return avisar(r.erro) }
+      if (r.dados) avisar(`Regra criada: mais ${r.dados} ${r.dados === 1 ? 'categorizada' : 'categorizadas'}`)
+    })
+  }
+  return (
+    <div className="rev-card">
+      <div className="rot-fin" style={{ margin: 0 }}><span>Sem categoria</span><span>{fila.length} para ver</span></div>
+      <div className="quem"><Logo conta={cn} t={32} /><b>{x.descricao}</b></div>
+      <small className="suave">{dm(x.data)} · {cn?.nome}{x.parcela ? ` · parcela ${x.parcela}/${x.parcelas}` : ''}</small>
+      <div className="valor-r num">{brl(Number(x.valor))}</div>
+      <div className="opcoes">
+        {sugestao && <button className="opc sugerida" onClick={() => escolher(sugestao.id)} title="Sugestão do Gemini"><Sparkles />{sugestao.nome}</button>}
+        {opcoes.map(c => <button key={c.id} className="opc" style={{ '--cor': corCat(c, categorias) } as React.CSSProperties} onClick={() => escolher(c.id)}><span className="pt-cat" />{c.nome}</button>)}
+        {!mais && <button className="opc" onClick={() => setMais(true)}>Outra…</button>}
+      </div>
+      <label className="regra"><input type="checkbox" checked={lembrar} onChange={e => setLembrar(e.target.checked)} />Lembrar para as próximas</label>
+    </div>
+  )
+}
+
+function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; contas: Conta[]; categorias: Categoria[]; fechar: () => void }) {
+  const { avisar } = useItens()
+  const [d, setD] = useState({ descricao: t.descricao, categoria_id: t.categoria_id ?? '', notas: t.notas ?? '', data: t.data, valor: String(Math.abs(t.valor)) })
+  const [ocupado, iniciar] = useTransition()
+  const cn = contas.find(c => c.id === t.conta_id)
+  const rodar = (f: () => Promise<{ erro?: string }>, ok: string) => iniciar(async () => { const r = await f(); if (r.erro) return avisar(r.erro); avisar(ok); fechar() })
+  const linha = (rotulo: string, filho: React.ReactNode) => <label className="campo"><span className="rot">{rotulo}</span><span className="val">{filho}</span></label>
+  const grupos = ['despesa', 'entrada', 'movimento'] as const
+  return (
+    <form className="item-form" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties} onSubmit={e => { e.preventDefault()
+      rodar(() => editarTransacao(t.id, { descricao: d.descricao, categoria_id: d.categoria_id || null, notas: d.notas, data: d.data, valor: Math.sign(t.valor) * Number(d.valor) }), 'Salvo') }}>
+      <div className="dlg-topo"><span className="tipo-rotulo"><Logo conta={cn} t={20} /> {cn?.nome}{t.parcela ? ` · parcela ${t.parcela}/${t.parcelas}` : ''}</span>
+        <button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <input className="nl-grande" value={d.descricao} onChange={e => setD({ ...d, descricao: e.target.value })} aria-label="Descrição" />
+      <div className="campos">
+        {linha('Valor', <span className="quando">{t.valor > 0 ? '+' : '−'}<input type="number" step="0.01" min="0.01" value={d.valor} onChange={e => setD({ ...d, valor: e.target.value })} /></span>)}
+        {linha('Data', <input type="date" value={d.data} onChange={e => e.target.value && setD({ ...d, data: e.target.value })} />)}
+        {linha('Categoria', <select value={d.categoria_id} onChange={e => setD({ ...d, categoria_id: e.target.value })}>
+          <option value="">Sem categoria</option>
+          {grupos.map(g => <optgroup key={g} label={g === 'despesa' ? 'Gastos' : g === 'entrada' ? 'Entradas' : 'Não contam'}>
+            {categorias.filter(c => c.grupo === g && !c.pai_id).flatMap(pai => [<option key={pai.id} value={pai.id}>{pai.nome}</option>,
+              ...categorias.filter(s => s.pai_id === pai.id).map(s => <option key={s.id} value={s.id}>{pai.nome} · {s.nome}</option>)])}
+          </optgroup>)}
+        </select>)}
+        {cn?.tipo === 'cartao' && t.fatura && linha('Fatura', <span>vence {dm(t.fatura)}</span>)}
+        {linha('Origem', <span>{{ manual: 'Lançada à mão', atalho: 'Atalho do iPhone', ofx: 'Importada (OFX)', csv: 'Importada (CSV)' }[t.origem] ?? t.origem}</span>)}
+        {linha('Notas', <textarea rows={2} value={d.notas} onChange={e => setD({ ...d, notas: e.target.value })} placeholder="Adicionar" />)}
+      </div>
+      <div className="dlg-rodape">
+        <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarTransacao(t.id, false), 'Apagada')}><Trash2 size={17} />{t.compra_id ? 'Apagar esta' : 'Apagar'}</button>
+        {t.compra_id && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarTransacao(t.id, true), 'Compra apagada')}>Apagar a compra</button>}
+        <button className="botao" disabled={ocupado}>Salvar</button>
+      </div>
+    </form>
+  )
+}
+
+// ---------- Cartão ----------
+
+function Cartao({ f, cartoes, categorias, hoje, ir }: { f: Fatura; cartoes: Conta[]; categorias: Categoria[]; hoje: string; ir: (m: Record<string, string | null>) => void }) {
+  const mov = new Set(categorias.filter(c => c.grupo === 'movimento').map(c => c.id))
+  const conta = (t: Transacao) => !t.categoria_id || !mov.has(t.categoria_id) // pagamento da fatura não soma
+  const total = (xs: Transacao[]) => -xs.filter(conta).reduce((s, t) => s + Number(t.valor), 0)
+  const faturas = useMemo(() => [...new Set([f.anterior, f.aberta, ...f.futuras.map(t => t.fatura!)])].sort().slice(0, 6), [f])
+  const porFatura = (v: string) => (v === f.sel && f.sel < f.anterior ? f.itens : f.futuras).filter(t => t.fatura === v)
+  const itens = porFatura(f.sel).sort((a, b) => a.data.localeCompare(b.data))
+  const max = Math.max(1, ...faturas.map(v => total(porFatura(v))))
+  const usado = faturas.filter(v => v >= hoje).reduce((s, v) => s + total(porFatura(v)), 0)
+  const estado = f.sel < hoje ? `Venceu em ${dm(f.sel)}` : f.sel === f.aberta ? `Aberta · vence ${dm(f.sel)}` : f.sel === f.anterior ? `Fechada · vence ${dm(f.sel)}` : `Ainda não abriu · vence ${dm(f.sel)}`
+  // Parcelas que faltam: por compra, o que vem depois da fatura aberta.
+  const compras = new Map<string, Transacao[]>()
+  for (const t of f.futuras) if (t.compra_id && t.fatura! > f.aberta) compras.set(t.compra_id, [...(compras.get(t.compra_id) ?? []), t])
+  const nome = (t: Transacao) => t.descricao.replace(/\s*[-–]?\s*parcela\s*\d+\/\d+$/i, '')
+
+  return (
+    <>
+      {cartoes.length > 1 && <div className="bancos-f" style={{ marginBottom: 16 }}>{cartoes.map(c => <button key={c.id} aria-pressed={c.id === f.cartao.id} onClick={() => ir({ cartao: c.id, f: null })}><Logo conta={c} t={26} />{c.nome}</button>)}</div>}
+      <section className="cab-fatura"><Logo conta={f.cartao} t={64} /><div><span className="titulo grande num">{brl(total(itens))}</span><p>Fatura de {nomeMes(f.sel)} · {estado}</p></div></section>
+      <section className="fatura-d">
+        <div className="painel-fin"><div className="rot-fin"><span>O que tem nela</span><span>{itens.length} {itens.length === 1 ? 'item' : 'itens'}</span></div>
+          {itens.length === 0 && <p className="dica">Nada nesta fatura ainda.</p>}
+          {itens.map(t => { const c = categorias.find(x => x.id === t.categoria_id)
+            return <div key={t.id} className={`it${conta(t) ? '' : ' suave'}`} style={{ '--cor': corCat(c, categorias) } as React.CSSProperties}><span className="pt-cat" />{dm(t.data)} · {nome(t)}
+              {t.parcela && <span className="etq">{t.parcela} de {t.parcelas}</span>}<span className="pont" /><b>{sinal(Number(t.valor))}</b></div> })}
+          <div className="total-l"><span style={{ fontWeight: 800 }}>Total</span><b className="num">{brl(total(itens))}</b></div>
+        </div>
+        <div className="painel-fin"><div className="rot-fin"><span>Faturas</span></div>
+          <div className="prox">{faturas.map(v => <button key={v} aria-pressed={v === f.sel} onClick={() => ir({ f: v })}>
+            <small>{nomeMes(v)}{v === f.aberta ? ' · aberta' : v === f.anterior && v >= hoje ? ' · fechada' : ''}</small>
+            <b className="num">{brl0(total(porFatura(v)))}</b><div className="barra"><i style={{ width: `${(total(porFatura(v)) / max) * 100}%` }} /></div></button>)}</div>
+          <div className="prox-nav"><button className="btn-mes texto" onClick={() => ir({ f: somarMeses(f.sel.slice(0, 7), -1) + f.sel.slice(7) })}><ChevronLeft size={16} />Fatura anterior</button></div>
+          {f.cartao.limite ? <>
+            <div className="limite-d"><i style={{ width: `${Math.min(100, (usado / f.cartao.limite) * 100)}%` }} /></div>
+            <p style={{ fontWeight: 600 }}>Limite {brl0(f.cartao.limite)} · <b>{brl0(f.cartao.limite - usado)} livres</b></p>
+          </> : null}
+          <div className="rot-fin" style={{ marginTop: 20 }}><span>Parcelas que faltam</span></div>
+          {compras.size === 0 && <p className="dica">Nenhuma compra parcelada pela frente.</p>}
+          {[...compras.values()].map(xs => { const c = categorias.find(x => x.id === xs[0].categoria_id)
+            return <div key={xs[0].compra_id} className="it" style={{ '--cor': corCat(c, categorias) } as React.CSSProperties}><span className="pt-cat" />{nome(xs[0])} · faltam {xs.length}<span className="pont" /><b>{brl(-xs.reduce((s, t) => s + Number(t.valor), 0))}</b></div> })}
+        </div>
+      </section>
+    </>
+  )
+}
+
+// ---------- Contas ----------
+
+const VAZIA: DadosConta = { nome: '', banco: 'nubank', tipo: 'cartao', principal: false, fecha: 7, vence: 14, limite: null }
+
+function Contas({ contas }: { contas: Conta[] }) {
+  const { avisar } = useItens()
+  const [edit, setEdit] = useState<DadosConta | null>(contas.length ? null : VAZIA)
+  const [ocupado, iniciar] = useTransition()
+  const rodar = (f: () => Promise<{ erro?: string; dados?: unknown }>, ok: string) => iniciar(async () => { const r = await f(); if (r.erro) return avisar(r.erro); avisar(typeof r.dados === 'string' ? `Conta ${r.dados}` : ok); setEdit(null) })
+  const TIPOS = { corrente: 'Conta corrente', cartao: 'Cartão de crédito', poupanca: 'Poupança / caixinha', vr: 'Vale-refeição' } as const
+  const linha = (rotulo: string, filho: React.ReactNode) => <label className="campo"><span className="rot">{rotulo}</span><span className="val">{filho}</span></label>
+
+  return (
+    <div className="contas-tela">
+      <div className="painel-fin contas-d">
+        {contas.map(c => (
+          <button key={c.id} className="conta-d" onClick={() => setEdit({ id: c.id, nome: c.nome, banco: c.banco, tipo: c.tipo, principal: c.principal, fecha: c.fecha, vence: c.vence, limite: c.limite })}>
+            <Logo conta={c} t={36} />
+            <span><b>{c.nome}</b><small className="suave">{TIPOS[c.tipo]}{c.principal ? ' · recebe o salário' : ''}{c.tipo === 'cartao' ? ` · fecha dia ${c.fecha}, vence dia ${c.vence}` : ''}</small></span>
+            <Pencil size={16} className="suave" />
+          </button>
+        ))}
+        {!edit && <button className="botao secundario" style={{ marginTop: 12 }} onClick={() => setEdit(VAZIA)}><Plus size={17} />Nova conta ou cartão</button>}
+      </div>
+      {edit && (
+        <form className="painel-fin" onSubmit={e => { e.preventDefault(); rodar(() => salvarConta(edit), edit.id ? 'Conta salva' : 'Conta criada') }}>
+          <div className="rot-fin"><span>{edit.id ? 'Editar' : 'Nova conta'}</span></div>
+          <div className="campos">
+            {linha('Banco', <span className="bancos-f">{Object.entries(BANCOS).map(([id, b]) => (
+              <button type="button" key={id} aria-pressed={edit.banco === id} onClick={() => setEdit({ ...edit, banco: id, nome: edit.nome || (id === 'outro' ? '' : b.nome) })}>
+                <Logo conta={{ banco: id, nome: b.nome }} t={24} />{b.nome}</button>))}</span>)}
+            {linha('Tipo', <select value={edit.tipo} onChange={e => setEdit({ ...edit, tipo: e.target.value as Conta['tipo'] })}>
+              {Object.entries(TIPOS).map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>)}
+            {linha('Nome', <input value={edit.nome} onChange={e => setEdit({ ...edit, nome: e.target.value })} placeholder="Como aparece nas listas" />)}
+            {edit.tipo === 'corrente' && linha('Salário', <span className="quando"><input type="checkbox" checked={edit.principal} onChange={e => setEdit({ ...edit, principal: e.target.checked })} />cai nesta conta (o &quot;pix&quot; do lançamento rápido usa ela)</span>)}
+            {edit.tipo === 'cartao' && <>
+              {linha('Fecha dia', <input type="number" min={1} max={31} value={edit.fecha ?? ''} onChange={e => setEdit({ ...edit, fecha: Number(e.target.value) || null })} />)}
+              {linha('Vence dia', <input type="number" min={1} max={31} value={edit.vence ?? ''} onChange={e => setEdit({ ...edit, vence: Number(e.target.value) || null })} />)}
+              {linha('Limite', <input type="number" min={0} step="50" value={edit.limite ?? ''} onChange={e => setEdit({ ...edit, limite: Number(e.target.value) || null })} placeholder="Opcional" />)}
+            </>}
+          </div>
+          <div className="dlg-rodape">
+            {edit.id && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarConta(edit.id!), 'Conta apagada')}><Trash2 size={17} />Apagar</button>}
+            {contas.length > 0 && <button type="button" className="botao secundario" onClick={() => setEdit(null)}>Cancelar</button>}
+            <button className="botao" disabled={ocupado}>Salvar</button>
+          </div>
+        </form>
+      )}
+    </div>
+  )
+}
+
+// ---------- Importar ----------
+
+function Importar({ contas, fechar, avisar }: { contas: Conta[]; fechar: () => void; avisar: (t: string) => void }) {
+  const [conta, setConta] = useState(contas[0]?.id ?? '')
+  const [arquivo, setArquivo] = useState<{ nome: string; linhas: ReturnType<typeof lerArquivo> } | null>(null)
+  const [res, setRes] = useState<ResultadoImportacao | null>(null)
+  const [ocupado, iniciar] = useTransition()
+  const ler = async (f: File | undefined) => {
+    if (!f) return
+    setRes(null)
+    try {
+      const linhas = lerArquivo(f.name, decodificar(await f.arrayBuffer()))
+      if (!linhas.length) return avisar('Não achei transações neste arquivo')
+      setArquivo({ nome: f.name, linhas })
+      // Adivinha a conta pelo nome do arquivo ("Nubank_2027-01-14.csv" → cartão Nubank)
+      const nome = f.name.toLowerCase()
+      const achada = contas.find(c => nome.includes(c.banco) && (c.tipo === 'cartao') === /\d{4}-\d{2}-\d{2}/.test(nome)) ?? contas.find(c => nome.includes(c.banco))
+      if (achada) setConta(achada.id)
+    } catch (e) { avisar((e as Error).message) }
+  }
+  const enviar = () => arquivo && iniciar(async () => {
+    const r = await importarArquivo(conta, arquivo.nome, arquivo.linhas)
+    if (r.erro) return avisar(r.erro)
+    setRes(r.dados!); setArquivo(null)
+  })
+  return (
+    <div className="item-form">
+      <div className="dlg-topo"><h2 className="titulo">Importar</h2><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      {contas.length === 0 ? <p className="dica">Cadastre a conta na aba Contas primeiro.</p> : <>
+        <label className="soltar" onDragOver={e => e.preventDefault()} onDrop={e => { e.preventDefault(); ler(e.dataTransfer.files[0]) }}>
+          <FileUp size={28} /><b>{arquivo ? arquivo.nome : 'Escolha ou solte o arquivo'}</b>
+          <span>{arquivo ? `${arquivo.linhas.length} transações lidas` : 'OFX ou CSV do extrato ou da fatura. O que já foi importado é pulado.'}</span>
+          <input type="file" accept=".ofx,.csv,.txt" hidden onChange={e => { ler(e.target.files?.[0]); e.target.value = '' }} />
+        </label>
+        <div className="campos">
+          <label className="campo"><span className="rot">Conta</span><span className="val">
+            <select value={conta} onChange={e => setConta(e.target.value)}>{contas.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></span></label>
+        </div>
+        {res && <div className="resultado-imp">
+          <div><b>{res.novas}</b><small>novas</small></div>
+          <div><b>{res.repetidas + res.ligadas}</b><small>já existiam{res.ligadas ? ` (${res.ligadas} lançadas à mão)` : ''}</small></div>
+          <div><b>{res.revisar}</b><small>para revisar</small></div>
+        </div>}
+        <div className="dlg-rodape">
+          {res ? <Link className="botao" href="/financas" onClick={fechar}>Ver transações</Link>
+            : <button className="botao" disabled={!arquivo || !conta || ocupado} onClick={enviar}>{ocupado ? 'Importando…' : 'Importar'}</button>}
+        </div>
+      </>}
+    </div>
+  )
+}

@@ -1,12 +1,11 @@
-import { createHash } from 'node:crypto'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { hojeSP, interpretar } from '@/lib/linguagem'
 import { criarEvento } from '@/lib/agenda-google'
+import { donoDaChave, texto } from '@/lib/atalho'
 
 // Atalho do iOS (menu Compartilhar): o Atalho pergunta "Tarefa ou Evento?" (e "Quando?") e manda aqui:
 //   POST { destino: 'tarefa' | 'evento', url, quando? }  com  Authorization: Bearer <chave criada em Ajustes>
 // Responde texto curto, que o Atalho mostra na tela.
-const texto = (t: string, status = 200) => new Response(t, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } })
 
 async function tituloDaPagina(url: string) {
   try {
@@ -18,12 +17,10 @@ async function tituloDaPagina(url: string) {
 }
 
 export async function POST(req: Request) {
-  const chave = req.headers.get('authorization')?.replace(/^Bearer\s+/i, '') ?? ''
-  if (chave.length < 20) return texto('Chave ausente. Gere a chave em Ajustes no Nucleus.', 401)
+  const dono = await donoDaChave(req)
+  if ('erro' in dono) return dono.erro
   const admin = supabaseAdmin()
-  const hash = createHash('sha256').update(chave).digest('hex')
-  const { data: integ } = await admin.from('integracoes').select('user_id').eq('atalho_chave_hash', hash).maybeSingle()
-  if (!integ) return texto('Chave inválida. Gere uma nova em Ajustes no Nucleus.', 401)
+  const integ = { user_id: dono.userId }
 
   const corpo = await req.json().catch(() => ({})) as { destino?: string; url?: string; quando?: string; titulo?: string }
   const url = (corpo.url ?? '').trim()

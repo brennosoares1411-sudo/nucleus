@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 2 · C · Recibo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="financas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="financas.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* C · Recibo: o mês é uma conta de subtrair impressa. Entrou, saiu linha a linha, e o total no pé é o que ainda posso gastar. */
+.mesa { display: grid; grid-template-columns: minmax(360px, 440px) 1fr; gap: 22px; align-items: start; }
+.recibo { background: var(--superficie); padding: 24px 26px 34px; position: relative;
+  -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+  mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat, conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+  border-radius: 14px 14px 0 0; }
+.recibo header { text-align: center; padding-bottom: 14px; border-bottom: 2px dashed var(--linha); margin-bottom: 12px; }
+.recibo header .titulo { font-size: 34px; line-height: .9; }
+.recibo header small { color: var(--suave); font-weight: 600; font-size: 13px; }
+.sec { font-size: 12px; font-weight: 800; letter-spacing: .08em; color: var(--suave); text-transform: uppercase; margin: 14px 0 4px; }
+.ln { display: flex; align-items: baseline; gap: 6px; padding: 4px 0; width: 100%; text-align: left; font-size: 15px; }
+.ln:hover .nm { text-decoration: underline; }
+.ln .pont { flex: 1; border-bottom: 2px dotted var(--linha); transform: translateY(-4px); min-width: 12px; }
+.ln .vl { font-weight: 700; font-variant-numeric: tabular-nums; }
+.ln .pt { width: 9px; height: 9px; border-radius: 2px; background: var(--cor); transform: skewX(-12deg); flex: none; align-self: center; }
+.ln.sub { font-size: 13px; color: var(--suave); padding: 2px 0 2px 15px; }
+.ln.sub .vl { font-weight: 600; }
+.igual { border-top: 3px double var(--tinta); margin-top: 14px; padding-top: 12px; }
+.igual small { font-size: 12px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
+.igual .total { font-size: clamp(64px, 6.5vw, 96px); line-height: .85; display: block; margin: 6px 0 8px; }
+.igual p { color: var(--suave); font-weight: 600; font-size: 14px; }
+.igual p b { color: var(--tinta); }
+.igual { position: relative; }
+.carimbo { position: absolute; right: 0; top: 4px; padding: 6px 12px; background: var(--dinheiro); color: #000; transform: rotate(-8deg) skewX(-10deg); font: italic 900 22px/1 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; border-radius: 6px; }
+.lado-c { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.bloco-c { background: var(--superficie); border-radius: 18px; padding: 18px 20px; }
+.bloco-c h2 { margin-bottom: 12px; }
+.contas-t { width: 100%; border-collapse: collapse; font-size: 14px; }
+.contas-t td { padding: 9px 4px; border-top: 1px solid var(--linha); }
+.contas-t tr:first-child td { border: 0; }
+.contas-t td:last-child { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Extrato denso */
+.corpo[data-aba=transacoes] .tx-lista { background: var(--superficie); border-radius: 16px; padding: 6px 18px 12px; gap: 0; }
+.tx-dia h3 { margin: 14px 0 4px; }
+.ex { display: grid; grid-template-columns: 1fr 160px 110px 120px; gap: 12px; align-items: baseline; padding: 8px 0; border-top: 1px solid var(--linha); width: 100%; text-align: left; font-size: 14px; }
+.ex .d b { font-weight: 700; }
+.ex .d small { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 11px; color: var(--suave); }
+.ex .cat { font-size: 13px; color: var(--tinta); }
+.ex .ct { color: var(--suave); font-size: 13px; }
+.ex .v { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.ex.previsto { opacity: .55; }
+.ex.previsto .v::after { content: ' prev.'; font-size: 11px; font-weight: 600; }
+
+/* Cartão */
+.pilha { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.mini-rec { background: var(--superficie); border-radius: 12px; padding: 14px; text-align: left; position: relative; overflow: hidden; }
+.mini-rec small { font-size: 12px; font-weight: 700; color: var(--suave); text-transform: uppercase; display: block; }
+.mini-rec b { font: italic 900 32px/1.1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.mini-rec .carimbo { position: static; display: inline-block; font-size: 14px; padding: 3px 8px; margin-top: 6px; transform: rotate(-4deg) skewX(-10deg); }
+.mini-rec.futura { background: transparent; outline: 2px dashed var(--linha); outline-offset: -2px; }
+.limite-c { height: 10px; border-radius: 5px; background: var(--fundo); overflow: hidden; margin: 10px 0 6px; }
+.limite-c i { display: block; height: 100%; background: var(--tinta); }
+
+/* Orçamento em tabela */
+.planilha { width: 100%; border-collapse: collapse; background: var(--superficie); border-radius: 16px; overflow: hidden; font-size: 15px; }
+.planilha th { text-align: right; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); padding: 14px 16px 8px; font-weight: 800; }
+.planilha th:first-child { text-align: left; }
+.planilha td { padding: 11px 16px; border-top: 1px solid var(--linha); text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+.planilha td:first-child { text-align: left; font-weight: 700; }
+.planilha td.barra { width: 32%; }
+.planilha tr.passou .sobra { color: #b26b00; } [data-tema="escuro"] .planilha tr.passou .sobra { color: var(--casa); }
+.planilha tfoot td { font-weight: 900; font-size: 17px; border-top: 3px double var(--tinta); }
+.trilho { height: 10px; border-radius: 5px; background: var(--fundo); position: relative; }
+.trilho i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; background: var(--cor); }
+.trilho u { position: absolute; top: -4px; bottom: -4px; width: 2px; background: var(--tinta); }
+
+/* Simulador */
+.meses-c { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; margin-top: 8px; }
+.meses-c div { padding: 10px 4px; border-radius: 8px; background: var(--fundo); text-align: center; }
+.meses-c small { display: block; font-size: 11px; color: var(--suave); font-weight: 700; text-transform: uppercase; }
+.meses-c b { font-size: 13px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.meses-c .aperta { background: repeating-linear-gradient(-55deg, var(--superficie) 0 4px, color-mix(in srgb, var(--casa) 45%, transparent) 4px 8px); outline: 2px solid var(--casa); outline-offset: -2px; }
+
+@media (max-width: 700px) {
+  .mesa { grid-template-columns: 1fr; }
+  .recibo { padding: 20px 18px 30px; }
+  .carimbo { font-size: 16px; }
+  .ex { grid-template-columns: 1fr auto; gap: 2px 10px; }
+  .ex .cat { grid-row: 2; } .ex .ct { display: none; } .ex .v { grid-row: 1; grid-column: 2; }
+  .corpo[data-aba=transacoes] .tx-lista { padding: 4px 12px 10px; }
+  .pilha { grid-template-columns: 1fr 1fr 1fr; gap: 6px; } .mini-rec { padding: 10px; } .mini-rec b { font-size: 22px; }
+  .planilha { font-size: 13px; } .planilha th, .planilha td { padding: 9px 8px; }
+  .planilha .so-pc { display: none; }
+  .meses-c { grid-template-columns: repeat(6, 1fr); }
+}
+</style>
+</head>
+<body data-direcao="C · Recibo">
+<script>
+const D = {};
+const ln = (nome, valor, { cor, sub, aviso, sinal = true } = {}) => `<button class="ln${sub ? ' sub' : ''}" data-aviso="${aviso || nome + ': abre as transações'}">${cor ? `<span class="pt" style="--cor:${cor}"></span>` : ''}<span class="nm">${nome}</span><span class="pont"></span><span class="vl">${sinal ? (valor < 0 ? '− ' : '+ ') : ''}${brl(Math.abs(valor)).replace('R$', '').trim()}</span></button>`;
+
+D.painel = () => {
+  const r = resumo(), por = {};
+  TX.filter(x => x.tipo === 'variavel' && mesDe(x) === MES_ATUAL).forEach(x => por[x.cat || 'outros'] = (por[x.cat || 'outros'] || 0) - x.valor);
+  const cats = Object.entries(por).sort((a, b) => b[1] - a[1]);
+  const fixas = TX.filter(x => x.tipo === 'fixa' && mesDe(x) === MES_ATUAL);
+  const fixasG = {}; fixas.forEach(x => fixasG[x.nome] = (fixasG[x.nome] || 0) - x.valor);
+  return `<div class="mesa">
+    <article class="recibo">
+      <header><div class="titulo">${Mes(MES_ATUAL)}</div><small>${dm(SALARIOS[MES_ATUAL])} a ${dm(FIM_MES)} · do salário ao próximo salário</small></header>
+      <div class="sec">Entrou</div>
+      ${ln('Salário · Bradesco', r.renda, { aviso: 'Salário caiu em 5/12; você confirmou o início do mês' })}${ln('Pix de Marina (a revisar)', r.extra)}
+      <div class="sec">Fixas</div>
+      ${Object.entries(fixasG).map(([n, v]) => ln(n, -v, { sub: true, aviso: `${n}: fixa` })).join('')}
+      ${ln('Total de fixas', -r.fixas, { cor: 'var(--c1)' })}
+      <div class="sec">Parcelas e guardado</div>
+      ${ln('Parcelas no cartão', -r.parcelas, { cor: 'var(--c7)' })}${ln('Caixinha', -r.guardar, { cor: 'var(--dinheiro)' })}
+      <div class="sec">Gasto no mês</div>
+      ${cats.map(([id, v]) => ln(catDe(id).nome, -v, { sub: true })).join('')}
+      ${ln('Total gasto', -r.variavel, { cor: 'var(--c2)' })}
+      <div class="igual"><span class="carimbo">Salário ok</span><small>Ainda posso gastar</small><span class="titulo total num">${brl(r.livre)}</span>
+        <p><b>${brl(r.porDia)} por dia</b> nos ${r.dias} dias que faltam.</p></div>
+    </article>
+    <div class="lado-c">
+      <section class="bloco-c"><h2 class="titulo">Rio do mês <small>de onde veio, para onde foi</small></h2>
+        ${sankey([{ nome: 'Salário', valor: r.renda, cor: 'var(--dinheiro)' }, { nome: 'Outras', valor: r.extra, cor: 'var(--dinheiro)' }], emIphone() ? dobrar(destinosDoMes(), 5) : destinosDoMes(), emIphone() ? { w: 340, h: 360, meio: Mes(MES_ATUAL), x0: 70, rot: 128 } : { w: 640, h: 360, meio: Mes(MES_ATUAL), x0: 80, rot: 160 })}</section>
+      <section class="bloco-c"><h2 class="titulo">Contas</h2><table class="contas-t">${CONTAS.map(c => `<tr><td><b>${c.nome}</b><br>${atualizado(c)}</td><td class="suave">${c.limite ? `fatura aberta, vence 14/01` : c.tipo}</td><td>${c.limite ? brl(r.proximo) : brl(c.saldo)}</td></tr>`).join('')}</table></section>
+    </div>
+  </div>`;
+};
+
+const linhaExtrato = x => `<button class="ex${x.previsto ? ' previsto' : ''}" data-aviso="Abre a transação: categoria, conta, nota, dividir">
+  <span class="d"><b>${x.nome}</b>${x.parcela ? ` <span class="etq">${x.parcela.join('/')}</span>` : ''}${x.inicioMes ? ' <span class="etq verde">início do mês</span>' : ''}<small>${x.desc}</small></span>
+  <span class="cat" style="--cor:${corCat(x.cat)}"><i></i>${catDe(x.cat).nome}</span><span class="ct">${contaDe(x.conta).nome}${['Atalho', 'Carteira', 'Manual'].includes(x.origem) ? ' · ' + x.origem : ''}</span>
+  <span class="v ${x.valor > 0 ? 'pos' : ''}">${x.valor > 0 ? '+' : '−'} ${brl(Math.abs(x.valor)).replace('R$', '').trim()}</span></button>`;
+D.transacoes = () => telaTransacoes(linhaExtrato);
+
+D.cartao = () => {
+  const f = MES_ATUAL + 1, itens = TX.filter(x => x.conta === 'nubank' && faturaDe(x) === f).sort((a, b) => a.data - b.data), c = contaDe('nubank');
+  const usado = [f, f + 1, f + 2].reduce((s, m) => s + totalFatura(m), 0);
+  return `<div class="mesa">
+    <article class="recibo">
+      <header><div class="titulo">Nubank · ${Mes(f)}</div><small>compras de 08/12 a 07/01 · vence 14/01</small></header>
+      ${itens.map(x => ln(`${dm(x.data)} ${x.nome}${x.parcela ? ` ${x.parcela.join('/')}` : ''}${x.previsto ? ' (prev.)' : ''}`, x.valor, { cor: corCat(x.cat), sinal: false, aviso: `${x.nome}: ${catDe(x.cat).nome}` })).join('')}
+      <div class="igual"><span class="carimbo">Aberta</span><small>Total até agora</small><span class="titulo total num">${brl(totalFatura(f))}</span>
+        <p>Fecha em <b>07/01</b>. Conta no mês de janeiro, que começa no salário de 07/01.</p></div>
+    </article>
+    <div class="lado-c">
+      <section class="bloco-c"><h2 class="titulo">Outras faturas</h2><div class="pilha">
+        ${[MES_ATUAL, f + 1, f + 2].map(m => `<button class="mini-rec${m > f ? ' futura' : ''}" data-aviso="Fatura de ${nomeMes(m)}"><small>${Mes(m)}</small><b class="num">${brl0(totalFatura(m))}</b>${m === MES_ATUAL ? '<span class="carimbo">Paga</span>' : '<small style="text-transform:none;font-weight:600">parcelas e assinaturas</small>'}</button>`).join('')}</div>
+        <div class="limite-c"><i style="width:${usado / c.limite * 100}%"></i></div><small class="suave">${brl0(usado)} de ${brl0(c.limite)} comprometidos · fecha dia ${c.fecha}, vence dia ${c.vence}</small></section>
+      <section class="bloco-c"><h2 class="titulo">Parcelas em aberto</h2>
+        ${TX.filter(x => x.conta === 'nubank' && x.parcela && x.parcela[0] === 1 && faturaDe(x) + x.parcela[1] - 1 >= f).map(p => { const resta = p.parcela[1] - (f - faturaDe(p));
+          return ln(`${p.nome} · faltam ${resta} de ${p.parcela[1]}`, -(p.total / p.parcela[1]) * resta, { cor: corCat(p.cat), sinal: false, aviso: `Termina em ${nomeMes(faturaDe(p) + p.parcela[1] - 1)}` }); }).join('')}</section>
+    </div></div>`;
+};
+
+D.orcamento = () => {
+  const r = resumo(), ritmo = (33 - r.dias) / 33, orc = orcamento();
+  const tot = orc.reduce((s, c) => ({ orc: s.orc + c.orc, gasto: s.gasto + c.gasto }), { orc: 0, gasto: 0 });
+  return `<p class="suave" style="margin-bottom:14px;font-weight:600">Dia ${33 - r.dias} de 33 do mês. O traço em cada trilho marca o ritmo de hoje. Fixas ficam fora; parcelas contam na categoria.</p>
+    <table class="planilha"><thead><tr><th>Categoria</th><th class="so-pc">Orçado</th><th>Gasto</th><th>Sobra</th><th class="so-pc"></th></tr></thead><tbody>
+    ${orc.map(c => `<tr class="${c.gasto > c.orc ? 'passou' : ''}"><td><span class="cat" style="--cor:var(--${c.cor});color:var(--tinta);font-size:15px"><i></i>${c.nome}</span></td><td class="so-pc">${brl0(c.orc)}</td><td>${brl0(c.gasto)}</td>
+      <td class="sobra">${c.gasto > c.orc ? '− ' + brl0(c.gasto - c.orc) : brl0(c.orc - c.gasto)}</td>
+      <td class="barra so-pc"><div class="trilho" style="--cor:var(--${c.cor})"><i style="width:${Math.min(c.gasto / c.orc, 1) * 100}%"></i><u style="left:${ritmo * 100}%"></u></div></td></tr>`).join('')}
+    </tbody><tfoot><tr><td>Total</td><td class="so-pc">${brl0(tot.orc)}</td><td>${brl0(tot.gasto)}</td><td>${brl0(tot.orc - tot.gasto)}</td><td class="so-pc"></td></tr></tfoot></table>`;
+};
+
+D.simulador = () => {
+  const s = simSaldo(), pior = s.indexOf(Math.min(...s));
+  return `<div class="mesa">
+    <article class="recibo">
+      <header><div class="titulo">Cenário 1</div><small>Notebook · 12 meses a partir de janeiro</small></header>
+      <div class="sec">Blocos (arraste para reordenar)</div>
+      ${ln('Notebook em 10x sem juros', -4800, { cor: 'var(--c7)', aviso: '10 parcelas de R$ 480, jan a out' })}
+      ${ln('Viagem em março', -1100, { cor: 'var(--c5)' })}
+      ${ln('Colchão mínimo por mês', -COLCHAO, { cor: 'var(--dinheiro)', sinal: false })}
+      <button class="ln suave" data-aviso="Blocos: à vista/parcelado, juros, entrada, renda extra, salário, fixa nova ou cancelada, adiar">+ bloco</button>
+      <div class="igual"><span class="carimbo">Cabe, com aperto</span><small>Veredito</small><span class="titulo total" style="font-size:64px">Aperta em ${MESES[pior]}</span>
+        <p>Sobram <b>${brl(s[pior])}</b> em ${MESES[pior]}, abaixo do colchão. No resto do ano cabe.</p></div>
+    </article>
+    <div class="lado-c"><section class="bloco-c"><h2 class="titulo">Livre mês a mês <small>com o cenário</small></h2>
+      <div class="meses-c">${s.map((v, i) => `<div class="${v < COLCHAO ? 'aperta' : ''}"><small>${SIM.meses[i]}</small><b>${brl0(v).slice(3)}</b></div>`).join('')}</div>
+      <p class="suave" style="font-size:13px;margin-top:12px">Gasto variável pela média de 3 meses por categoria, ajustável. Até 3 cenários lado a lado. Não cria lançamentos.</p>
+      <div class="filtros" style="margin:12px 0 0"><button class="filtro" aria-pressed="true">Cenário 1</button><button class="filtro" data-aviso="Cenário 2: à vista com desconto">À vista −8%</button><button class="filtro" data-aviso="Até 3 cenários">+ Cenário</button></div></section></div>
+  </div>`;
+};
+</script>
+</body>
+</html>
