@@ -403,3 +403,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0s !important; } }
+
+/* Troca de página: barra fina no topo enquanto carrega */
+.carregando span { position: fixed; top: 0; left: 0; height: 3px; width: 40%; background: var(--tinta); animation: carregando 1s ease-in-out infinite; z-index: 50; }
+@keyframes carregando { from { transform: translateX(-100%); } to { transform: translateX(260%); } }
