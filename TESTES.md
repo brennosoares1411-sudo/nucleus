@@ -43,7 +43,7 @@ Levas (b) e (c)
 
 ## Fase 3: Casa, Receitas e estoque
 Antes de testar, no computador:
-1. [ ] **Planta:** Casa > ícone de régua > desenhar os cômodos (arrastar, puxar o canto âmbar, duplicar para fazer L) > Salvar planta.
+1. [ ] **Planta fixa:** os 8 cômodos aparecem na divisão desenhada (sem editor); cada um liga ao cadastro pelo nome (um cômodo apagado fica cinza).
 2. [ ] **Rotinas:** as 7 combinadas já vêm criadas, sem cômodo e como "nunca feitas" (atrasadas). Abrir cada uma: ligar ao cômodo e, em "Fiz em outro dia", marcar a última vez.
 
 Leva (a): Casa
@@ -62,7 +62,7 @@ Leva (b): Mercado e estoque
 
 Leva (c): Receitas e cardápio
 13. [ ] Importar de **site** (receita marcada vem sem IA, com foto), **YouTube** (link de vídeo de receita), **Instagram** (os 2 reels: se não ler, colar a legenda ou prints) e **foto** de livro/caderno. Sempre abre a revisão antes de salvar; dúvidas da IA aparecem em "Confira".
-14. [ ] Atalho "Compartilhar": novo destino **Receita**; entra em Caderno > "Para revisar".
+14. [ ] Atalho "Receita no Nucleus" (Compartilhar) com site e YouTube também; entra em Caderno > "Para revisar".
 15. [ ] Porções +/− recalculam; ingrediente que falta aparece como "falta"; o que vence em 3 dias fica âmbar; "Faltantes para a lista".
 16. [ ] **Modo cozinha no iPhone:** a tela não apaga (aparece "tela acesa"; precisa iOS 18.4 ou mais novo); timer do passo toca/vibra no fim; sair e voltar ao app mantém a tela acesa.
 17. [ ] "Cozinhei": baixa no estoque (conferir o que fica), zerou vai para a lista; lote com sobras preenche os próximos almoços/jantares livres e entra no estoque como "(lote)".

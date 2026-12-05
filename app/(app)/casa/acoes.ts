@@ -31,23 +31,6 @@ async function salvarPrefCasa(mudar: Partial<PrefCasa>) {
   ok(await supabase.from('preferencias').upsert({ casa: { ...atual, ...mudar }, atualizado_em: new Date().toISOString() }))
 }
 
-// ---------- Planta ----------
-export type DadosComodo = { id?: string; nome: string; x: number; y: number; w: number; h: number; icone: string }
-/** Salva a planta inteira de uma vez (o editor manda todos os cômodos); apaga os que saíram. */
-export async function salvarPlanta(comodos: DadosComodo[]) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const atuais = ok<{ id: string }[]>(await supabase.from('comodos').select('id'))
-    const ficam = new Set(comodos.filter(c => c.id).map(c => c.id))
-    const sair = atuais.filter(c => !ficam.has(c.id)).map(c => c.id)
-    if (sair.length) ok(await supabase.from('comodos').delete().in('id', sair))
-    const linha = (c: DadosComodo) => ({ nome: c.nome.trim() || 'Cômodo', x: Math.max(0, Math.round(c.x)), y: Math.max(0, Math.round(c.y)), w: Math.max(1, Math.round(c.w)), h: Math.max(1, Math.round(c.h)), icone: c.icone })
-    for (const c of comodos.filter(c => c.id)) ok(await supabase.from('comodos').update(linha(c)).eq('id', c.id!))
-    const novos = comodos.filter(c => !c.id).map(linha)
-    if (novos.length) ok(await supabase.from('comodos').insert(novos))
-  })
-}
-
 // ---------- Rotinas ----------
 export async function salvarRotina(r: { id?: string; nome: string; cada: number; comodo_id: string | null; ultima?: string | null }) {
   return tentar(async () => {

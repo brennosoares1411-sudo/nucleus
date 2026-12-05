@@ -4,16 +4,16 @@ import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
-  Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, Copy, DoorOpen, Footprints, Minus, Monitor, Pencil, PencilRuler, Plus,
+  Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
   Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, type LucideIcon,
 } from 'lucide-react'
-import { diasEntre, frescor, lugarSugerido, validadeSugerida, type Lugar } from '@/lib/casa'
+import { diasEntre, frescor, lugarSugerido, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
 import { useItens } from '../itens'
 import { DialogoMercado, DialogoPendencia, STATUS, type Comodo, type Pendencia } from './dialogos'
 import {
   apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
-  salvarEstoque, salvarPlanta, salvarRotina, statusPendencia, type DadosComodo, type Guardar,
+  salvarEstoque, salvarRotina, statusPendencia, type Guardar,
 } from './acoes'
 
 export type Rotina = { id: string; nome: string; comodo_id: string | null; cada: number; ultima: string | null }
@@ -35,7 +35,6 @@ const LUGARES: Record<Lugar, string> = { geladeira: 'Geladeira', congelador: 'Co
 export function TelaCasa(p: Dados) {
   const { avisar } = useItens()
   const [aba, setAba] = useState<Aba>(p.abaInicial)
-  const [editando, setEditando] = useState(false)
   const dlg = useRef<HTMLDialogElement>(null)
   const [conteudo, setConteudo] = useState<React.ReactNode>(null)
   const abrir = useCallback((n: React.ReactNode) => { setConteudo(n); requestAnimationFrame(() => dlg.current?.showModal()) }, [])
@@ -48,7 +47,7 @@ export function TelaCasa(p: Dados) {
     if (!('caches' in window) || !navigator.onLine || Date.now() - Number(localStorage.getItem('nucleus-casa-guardada') ?? 0) < 3600_000) return
     caches.open('nucleus-v1').then(c => c.add('/casa')).then(() => localStorage.setItem('nucleus-casa-guardada', String(Date.now()))).catch(() => null)
   }, [])
-  const trocar = (a: Aba) => { setAba(a); setEditando(false); history.replaceState(null, '', a === 'casa' ? '/casa' : `/casa?aba=${a}`) }
+  const trocar = (a: Aba) => { setAba(a); history.replaceState(null, '', a === 'casa' ? '/casa' : `/casa?aba=${a}`) }
   useEffect(() => {
     const pend = p.pendencias.find(x => x.id === p.pendenciaAberta)
     if (pend) abrir(<DialogoPendencia inicial={pend} comodos={p.comodos} avisar={avisar} fechar={fechar} />)
@@ -56,7 +55,6 @@ export function TelaCasa(p: Dados) {
 
   const naLista = p.mercado.filter(m => !m.feito).length
   const ctx = { ...p, avisar, abrir, fechar }
-  if (editando) return <main className="casa"><Editor comodos={p.comodos} avisar={avisar} sair={() => setEditando(false)} /></main>
 
   return (
     <main className="casa">
@@ -64,7 +62,6 @@ export function TelaCasa(p: Dados) {
         <div><p className="data">{aba === 'casa' ? 'Planta, rotinas e pendências' : aba === 'mercado' ? 'Lista única, por corredor' : 'Armário e geladeira'}</p>
           <h1 className="pagina titulo">Casa<span className="ponto-casa">.</span></h1></div>
         <div className="cab-acoes">
-          {aba === 'casa' && <button className="btn-ic" onClick={() => setEditando(true)} aria-label="Editar a planta" title="Editar a planta"><PencilRuler size={20} /></button>}
           <button className="btn-hoje" onClick={() => aba === 'casa' ? abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} />)
             : aba === 'mercado' ? abrir(<DialogoMercado avisar={avisar} fechar={fechar} />) : abrir(<DialogoEstoque hoje={p.hoje} avisar={avisar} fechar={fechar} />)}>
             <Plus size={18} strokeWidth={3} />{aba === 'casa' ? 'Pendência' : 'Adicionar'}</button>
@@ -75,7 +72,7 @@ export function TelaCasa(p: Dados) {
         </nav>
       </header>
 
-      {aba === 'casa' && <PlantaELista {...ctx} editar={() => setEditando(true)} />}
+      {aba === 'casa' && <PlantaELista {...ctx} />}
       {aba === 'mercado' && <Mercado {...ctx} />}
       {aba === 'estoque' && <Estoque {...ctx} />}
 
@@ -96,22 +93,36 @@ function estadoComodo(id: string, rotinas: Rotina[], pendencias: Pendencia[], ho
   return { n: atras + pend, acende: atras + pend > 0, morno: fr.some(f => f.estado === 'quase'), ids }
 }
 
+// Planta fixa da casa (desenhada pelo usuário em 05/12; não se edita mais). Duas colunas; linhas = proporção da altura de cada cômodo.
+// Cada cômodo liga ao cadastro (tabela comodos) pelo começo do nome, para rotinas e pendências continuarem ligadas.
+const PLANTA = [
+  { chave: 'cozinha', nome: 'Cozinha e lavanderia', icone: 'cooking-pot', col: 2, linhas: '1 / 6' },
+  { chave: 'sala', nome: 'Sala', icone: 'sofa', col: 1, linhas: '3 / 9' },
+  { chave: 'varanda', nome: 'Varanda', icone: 'sun', col: 2, linhas: '6 / 9' },
+  { chave: 'escrit', nome: 'Escritório', icone: 'monitor', col: 2, linhas: '9 / 12' },
+  { chave: 'corred', nome: 'Corredor', icone: 'footprints', col: 1, linhas: '9 / 13' },
+  { chave: 'quarto', nome: 'Quarto', icone: 'bed-double', col: 2, linhas: '12 / 16' },
+  { chave: 'banh', nome: 'Banheiro', icone: 'bath', col: 1, linhas: '13 / 16' },
+  { chave: 'quintal', nome: 'Quintal', icone: 'sun', col: 2, linhas: '16 / 19' },
+]
+const doCadastro = (chave: string, comodos: Comodo[]) => comodos.find(c => normalizar(c.nome).startsWith(chave))
+
 function Planta({ comodos, rotinas, pendencias, hoje, sel, tocar }: { comodos: Comodo[]; rotinas: Rotina[]; pendencias: Pendencia[]; hoje: string; sel: string | null; tocar: (id: string) => void }) {
-  const cols = Math.max(4, ...comodos.map(c => c.x + c.w)), rows = Math.max(3, ...comodos.map(c => c.y + c.h))
   const selNome = comodos.find(c => c.id === sel)?.nome
   return (
-    <div className="planta" style={{ gridTemplateColumns: `repeat(${cols}, 1fr)`, gridTemplateRows: `repeat(${rows}, 1fr)`, aspectRatio: `${cols} / ${rows}` }}>
-      {comodos.map(c => {
-        const s = estadoComodo(c.id, rotinas, pendencias, hoje, comodos), I = ICONES[c.icone] ?? DoorOpen
-        return <button key={c.id} className={`comodo${s.acende ? ' acende' : s.morno ? ' morno' : ''}${selNome === c.nome ? ' sel' : ''}`} onClick={() => tocar(c.id)}
-          style={{ gridColumn: `${c.x + 1} / span ${c.w}`, gridRow: `${c.y + 1} / span ${c.h}` }}>
-          <span className="c-nome"><I size={14} />{c.nome}</span>{s.n > 0 && <span className="c-n">{s.n}</span>}</button>
+    <div className="planta fixa">
+      {PLANTA.map(f => {
+        const c = doCadastro(f.chave, comodos), I = ICONES[f.icone]
+        const s = c ? estadoComodo(c.id, rotinas, pendencias, hoje, comodos) : null
+        return <button key={f.chave} disabled={!c} className={`comodo${s?.acende ? ' acende' : s?.morno ? ' morno' : ''}${c && selNome === c.nome ? ' sel' : ''}`} onClick={() => c && tocar(c.id)}
+          style={{ gridColumn: f.col, gridRow: f.linhas }}>
+          <span className="c-nome"><I size={15} />{c?.nome ?? f.nome}</span>{s && s.n > 0 && <span className="c-n">{s.n}</span>}</button>
       })}
     </div>
   )
 }
 
-function PlantaELista(p: Ctx & { editar: () => void }) {
+function PlantaELista(p: Ctx) {
   const [sel, setSel] = useState<string | null>(null)
   const { hoje, comodos, rotinas, pendencias, avisar, abrir, fechar } = p
   const ids = sel ? estadoComodo(sel, rotinas, pendencias, hoje, comodos).ids : null
@@ -127,11 +138,8 @@ function PlantaELista(p: Ctx & { editar: () => void }) {
   return (
     <div className="casa-a">
       <div className="papel">
-        {comodos.length ? <>
-          <Planta comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} sel={sel} tocar={id => setSel(s => s && comodos.find(c => c.id === s)?.nome === comodos.find(c => c.id === id)?.nome ? null : id)} />
-          <div className="legenda"><span><i />em dia</span><span><i className="l2" />vence logo</span><span><i className="l3" />atrasada ou pendência</span></div>
-        </> : <div className="planta-vazia"><PencilRuler size={36} /><b>Desenhe a planta da casa</b><span className="dica">Cômodos são retângulos numa grade de 50 cm. Melhor fazer no computador.</span>
-            <button className="botao" onClick={p.editar}>Desenhar</button></div>}
+        <Planta comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} sel={sel} tocar={id => setSel(s => s && comodos.find(c => c.id === s)?.nome === comodos.find(c => c.id === id)?.nome ? null : id)} />
+        <div className="legenda"><span><i />em dia</span><span><i className="l2" />vence logo</span><span><i className="l3" />atrasada ou pendência</span></div>
       </div>
       <div className="lista-a">
         {sel && <h2 className="titulo comodo-tit">{nomeComodo(sel)}<button className="btn-ic" onClick={() => setSel(null)} aria-label="Ver a casa toda"><X size={18} /></button></h2>}
@@ -192,74 +200,6 @@ function DialogoRotina({ rotina, comodos, feitas, hoje, avisar, fechar, comodoIn
         <button className="botao" disabled={ocupado}>{rotina ? 'Salvar' : 'Criar'}</button>
       </div>
     </form>
-  )
-}
-
-// ---------- Editor de cômodos ----------
-const COLS = 24, ROWS = 18 // 12 × 9 metros
-const ICONES_LISTA = Object.keys(ICONES)
-type ComodoEd = DadosComodo & { chave: string }
-
-function Editor({ comodos, avisar, sair }: { comodos: Comodo[]; avisar: (t: string) => void; sair: () => void }) {
-  const [lista, setLista] = useState<ComodoEd[]>(() => comodos.map(c => ({ ...c, chave: c.id })))
-  const [sel, setSel] = useState<string | null>(lista[0]?.chave ?? null)
-  const grade = useRef<HTMLDivElement>(null)
-  const [ocupado, iniciar] = useTransition()
-  const c = lista.find(x => x.chave === sel)
-  const mudar = (chave: string, m: Partial<ComodoEd>) => setLista(l => l.map(x => x.chave === chave ? { ...x, ...m } : x))
-  const novo = (base?: ComodoEd) => {
-    const n: ComodoEd = base ? { ...base, id: undefined, chave: crypto.randomUUID(), x: Math.min(COLS - base.w, base.x + base.w) } : { chave: crypto.randomUUID(), nome: 'Cômodo', x: 0, y: 0, w: 6, h: 5, icone: 'door-open' }
-    setLista(l => [...l, n]); setSel(n.chave)
-  }
-  // Arrastar move; puxar a alça muda o tamanho. Tudo encaixa na grade.
-  const arrastar = (e: React.PointerEvent, item: ComodoEd, redimensionar: boolean) => {
-    e.preventDefault(); e.stopPropagation(); setSel(item.chave)
-    const cel = grade.current!.getBoundingClientRect().width / COLS, x0 = e.clientX, y0 = e.clientY, ini = { ...item }
-    const mover = (ev: PointerEvent) => {
-      const dx = Math.round((ev.clientX - x0) / cel), dy = Math.round((ev.clientY - y0) / cel)
-      mudar(item.chave, redimensionar
-        ? { w: Math.max(1, Math.min(COLS - ini.x, ini.w + dx)), h: Math.max(1, Math.min(ROWS - ini.y, ini.h + dy)) }
-        : { x: Math.max(0, Math.min(COLS - ini.w, ini.x + dx)), y: Math.max(0, Math.min(ROWS - ini.h, ini.y + dy)) })
-    }
-    addEventListener('pointermove', mover)
-    addEventListener('pointerup', () => removeEventListener('pointermove', mover), { once: true })
-  }
-  const salvar = () => iniciar(async () => {
-    const r = await salvarPlanta(lista.map(({ chave: _, ...x }) => x))
-    if (r.erro) return avisar(r.erro)
-    avisar('Planta salva'); sair()
-  })
-  const I = (n: string) => ICONES[n] ?? DoorOpen
-
-  return (
-    <div className="editor">
-      <header className="ed-topo">
-        <div><h1 className="titulo ed-tit">Editar planta</h1><p className="dica">Arraste para mover; puxe o canto âmbar para o tamanho. Cada quadrado tem 50 cm. Cômodo em L: duplique e encoste, com o mesmo nome.</p></div>
-        <div className="cab-acoes"><button className="botao secundario" onClick={() => novo()}><Plus size={17} />Cômodo</button>
-          <button className="botao secundario" onClick={sair}>Cancelar</button><button className="botao" disabled={ocupado} onClick={salvar}>{ocupado ? 'Salvando…' : 'Salvar planta'}</button></div>
-      </header>
-      <div className="ed-corpo">
-        <div className="ed-grade"><div className="planta edit" ref={grade} style={{ gridTemplateColumns: `repeat(${COLS}, 1fr)`, gridTemplateRows: `repeat(${ROWS}, 1fr)`, aspectRatio: `${COLS} / ${ROWS}`, backgroundSize: `calc(100% / ${COLS}) calc(100% / ${ROWS})` }}
-          onPointerDown={() => setSel(null)}>
-          {lista.map(x => { const Ic = I(x.icone); return (
-            <div key={x.chave} className={`comodo${sel === x.chave ? ' sel' : ''}`} style={{ gridColumn: `${x.x + 1} / span ${x.w}`, gridRow: `${x.y + 1} / span ${x.h}` }}
-              onPointerDown={e => arrastar(e, x, false)}>
-              <span className="c-nome"><Ic size={14} />{x.nome}</span><span className="c-med">{x.w / 2} × {x.h / 2} m</span>
-              <span className="alca" onPointerDown={e => arrastar(e, x, true)} /></div>) })}
-        </div></div>
-        <aside className="ed-lado caixa-c">
-          {c ? <>
-            <label className="ed-campo">Nome<input value={c.nome} onChange={e => mudar(c.chave, { nome: e.target.value })} /></label>
-            <div className="ed-med"><span>Largura <b>{c.w / 2} m</b></span><span>Fundo <b>{c.h / 2} m</b></span></div>
-            <span className="ed-campo">Ícone</span>
-            <div className="ed-icones">{ICONES_LISTA.map(n => { const Ic = I(n); return <button key={n} aria-pressed={c.icone === n} onClick={() => mudar(c.chave, { icone: n })} aria-label={n}><Ic size={18} /></button> })}</div>
-            <button className="botao secundario" onClick={() => novo(c)}><Copy size={17} />Duplicar (para fazer L)</button>
-            <button className="botao secundario" onClick={() => { setLista(l => l.filter(x => x.chave !== c.chave)); setSel(null) }}><Trash2 size={17} />Apagar</button>
-            <p className="dica">Rotinas e pendências de um cômodo apagado ficam como "Casa toda".</p>
-          </> : <p className="dica">Toque num cômodo para mudar nome e ícone, ou crie um novo.</p>}
-        </aside>
-      </div>
-    </div>
   )
 }
 

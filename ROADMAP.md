@@ -75,12 +75,12 @@ Pendências técnicas (levas b e c):
 Planta, rotinas, mercado, receitas, cardápio. Visual: Casa, Mercado e Estoque da direção A (Traço); Receitas e Semana da B (Bloco).
 Levas (a), (b) e (c) feitas juntas em 05/12/2026. Verificado: typecheck, `node lib/casa.check.ts` (e os outros checks) e `npx next build`. Não testado no navegador (testes no fim: [TESTES.md](TESTES.md), fase 3).
 
-- [ ] Rodar `supabase/migrations/0006_casa.sql` no Supabase.
-- [ ] Publicar.
-- [ ] Atalho do iOS: acrescentar o destino "Receita".
+- [x] Rodar `supabase/migrations/0006_casa.sql` no Supabase (05/12).
+- [x] Publicar (05/12).
+- [x] Atalho do iOS "Receita no Nucleus" (separado do de tarefa/evento) criado e testado (05/12).
 
 Pendências:
-- [ ] Desenhar a planta da casa no editor (no computador).
+- [x] Planta desenhada (05/12) e depois fixada no código, sem editor, a pedido.
 - [x] Rotinas combinadas (vêm criadas na primeira visita; ligar ao cômodo e marcar a última vez).
 - [x] Chave gratuita do Gemini (já existe desde a fase 2).
 - [x] Links de Instagram para testar (2 reels).
