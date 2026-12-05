@@ -7,9 +7,16 @@ Identidade, sidebar, barra do iPhone, login, banco, PWA, Início simples, backup
 
 Pendências do usuário:
 - [x] Contas Supabase, Vercel e GitHub criadas; projeto Supabase com o banco rodado; app em nucleus-sv1r.vercel.app.
-- [ ] Google Cloud: cliente OAuth publicado "Em produção" + Google ligado no Supabase + 2 variáveis na Vercel (ver `prompts/fase-0-continuacao.md`).
-- [ ] Testar login no PC e no iPhone (app instalado), tema, backup manual.
-- [ ] Autorizar o Google Drive (backup semanal).
+- [x] Google Cloud: cliente OAuth publicado "Em produção" + Google ligado no Supabase (04/12).
+- [x] 2 variáveis do Google na Vercel + Redeploy (04/12).
+- [x] Testar login no PC e no iPhone (app instalado), tema, backup manual, isolamento, cron (04/12, relatado pelo usuário).
+- [x] Autorizar o Google Drive (backup semanal) (04/12).
+- [ ] Conferir no iPhone a barra inferior encostada embaixo (corrigida em 04/12; antes ficava alta).
+
+Pendências técnicas (deixadas para depois):
+- Busca no menu recolhido fica apertada sob o botão de recolher.
+- Sem service worker: offline chega nas fases que precisarem.
+- Backups antigos no Drive não são apagados; decidir retenção.
 
 ## Fase 1: Agenda e Tarefas
 Google Agenda em dois sentidos, notificações, Atalho do iOS.
@@ -17,7 +24,7 @@ Google Agenda em dois sentidos, notificações, Atalho do iOS.
 Pendências:
 - [ ] Autorizar o Google Agenda (conta pessoal).
 - [ ] Instalar o web app no iPhone e criar o Atalho de compartilhar (passo a passo na hora).
-- [ ] Técnica: conferir expiração de acesso do app OAuth em modo teste.
+- [x] Técnica: app OAuth publicado "Em produção", sem expiração de 7 dias.
 
 ## Fase 2: Finanças
 Levas: (a) contas, importação, transações, categorias, cartão; (b) orçamento, fixas, fluxo, metas, pessoas; (c) relatórios, alertas, simulador.

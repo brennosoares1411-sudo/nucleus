@@ -157,8 +157,8 @@ dialog[open] { animation: sobe .35s var(--mola); }
   .placar { display: grid; grid-template-columns: 1fr 1fr; }
   .placar dd { font-size: 26px; }
   .barra-inferior {
-    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 40;
-    padding: 8px 6px; background: light-dark(#000, #1c1c1f); color: #fff; border-radius: 22px;
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: center; position: fixed; left: 10px; right: 10px; bottom: 10px; z-index: 40;
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: light-dark(#000, #1c1c1f); color: #fff; border-radius: 22px;
   }
   .barra-inferior > * { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; color: #9a9aa0; }
   .barra-inferior .ativo { color: #fff; }
