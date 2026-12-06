@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 8 · B · Trilho vertical</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css"><link rel="stylesheet" href="../fase-2/financas.css"><link rel="stylesheet" href="f8.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="f8.js"></script>
+<script>
+const cab = () => `<div class="cab-i"><div><p class="data">${DATA8}</p><h1 class="saudacao titulo">${SAUDACAO8}</h1></div><div class="prox-chip" style="--cor:var(--${proximo8.a})">${ic(proximo8.ic)}<span>Próximo · ${h8(proximo8.i)} ${falta8()}<small>${proximo8.t}</small></span></div></div>`;
+const PH = 40, H0 = 7, H1 = 23;
+const trilho = () => { const n = H1 - H0;
+  const horas = Array.from({ length: n + 1 }, (_, k) => `<div class="trilho-h" style="top:${k * PH}px"><span>${H0 + k}h</span></div>`).join('');
+  const itens = DIA8.map(x => `<div class="trilho-i ${passou8(x) ? 'passou' : ''} ${x === proximo8 ? 'prox' : ''}" style="--cor:var(--${x.a});top:${(x.i - H0) * PH + 2}px;height:${Math.max(34, (x.f - x.i) * PH - 4)}px"><span>${h8(x.i)} ${x.t}</span>${(x.f - x.i) * PH > 50 ? `<small>${x.d}</small>` : ''}</div>`).join('');
+  return `<section class="trilho" style="--n:${n};--ph:${PH}px"><h2 class="titulo">Hoje <small>${DIA8.length} coisas</small></h2><div class="trilho-eixo">${horas}${itens}<div class="trilho-agora" style="top:${(AGORA8 - H0) * PH}px"></div></div></section>`; };
+montar8('Início', () => `${cab()}<div class="inicio-b">${trilho()}<div class="mosaico">${cartao8('dinheiro', 'g')}${cartao8('casa')}${cartao8('look')}${cartao8('eu')}${cartao8('cultura', 'l')}${cartao8('mundo', 'l')}</div></div>`);
+</script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="B · Trilho vertical"></body>
+</html>

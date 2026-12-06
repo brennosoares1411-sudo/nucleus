@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 8 · C · Placar das áreas</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css"><link rel="stylesheet" href="../fase-2/financas.css"><link rel="stylesheet" href="f8.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="f8.js"></script>
+<script>
+const cab = () => `<div class="cab-i"><div><p class="data">${DATA8}</p><h1 class="saudacao titulo">${SAUDACAO8}</h1></div><div class="prox-chip" style="--cor:var(--${proximo8.a})">${ic(proximo8.ic)}<span>Próximo · ${h8(proximo8.i)} ${falta8()}<small>${proximo8.t}</small></span></div></div>`;
+const pc = (id, g = '') => { const a = AREAS8[id]; return `<a href="#" data-aviso="${a.href} abriria aqui" class="pc ${g}" style="--cor:var(--${a.cor})"><span class="n">${a.nome}</span><b class="titulo">${a.grande}${a.peq ? `<small>${a.peq}</small>` : ''}</b><p>${a.leg}<small>${a.linhas.map(l => l[2]).slice(0, 2).join(' · ')}</small></p></a>`; };
+const pista = () => { const A = 7, B = 23, pos = x => (x - A) / (B - A) * 100;
+  return `<section class="pista8"><header><h2 class="titulo">Hoje <small>${DIA8.length} coisas · próximo ${h8(proximo8.i)}</small></h2></header>
+  <div class="pista-t">${DIA8.map(x => `<span class="pi ${passou8(x) ? 'passou' : ''} ${x === proximo8 ? 'prox' : ''}" style="--cor:var(--${x.a});left:${pos(x.i)}%;width:${(x.f - x.i) / (B - A) * 100}%"><span>${x.t.split(':')[0].replace('Pagar a conta de ', '')}</span><small>${h8(x.i)}</small></span>`).join('')}<i class="ag" style="left:${pos(AGORA8)}%"></i></div>
+  <div class="pista-eixo">${[7, 9, 11, 13, 15, 17, 19, 21, 23].map(h => `<span>${h}h</span>`).join('')}</div>
+  <div class="lista-c">${DIA8.filter(x => !passou8(x)).slice(0, 3).map((x, k) => itemDia8(x, k === 0)).join('')}</div></section>`; };
+montar8('Início', () => `${cab()}<div class="placar-c">${pc('dinheiro', 'g')}${pc('casa', 'g')}${pc('look')}${pc('eu')}${pc('cultura')}${pc('mundo')}</div>${pista()}`);
+</script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="C · Placar das áreas"></body>
+</html>

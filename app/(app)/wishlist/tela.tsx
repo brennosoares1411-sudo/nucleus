@@ -26,7 +26,7 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
   const item = itens.find(i => i.id === aberto)
 
   return (
-    <main style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
+    <main data-faixa="dinheiro" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
       <div className="mu-cab">
         <h1 className="pagina titulo">Wishlist<span>.</span></h1>
         <div className="segmentos"><button aria-pressed={aba === 'lista'} onClick={() => setAba('lista')}>Lista</button><button aria-pressed={aba === 'arquivo'} onClick={() => setAba('arquivo')}>Arquivo</button></div>

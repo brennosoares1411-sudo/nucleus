@@ -58,7 +58,7 @@ export function TelaFinancas(p: Dados) {
   const comMes = !['cartao', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'].includes(p.aba)
 
   return (
-    <main className="financas">
+    <main className="financas" data-faixa="dinheiro">
       <header className="cab-fin">
         <div>
           <p className="data">

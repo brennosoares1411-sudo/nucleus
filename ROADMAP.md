@@ -176,6 +176,12 @@ Pendências técnicas:
 - A hierarquia de cor (faixa colorida no alto) está só nas telas novas; Finanças, Casa e as outras ainda estão no estilo anterior.
 
 ## Fase 8: Início completo e acabamento
-Sem pendências.
+Feita em 06/12/2026. Visual: A2 (`prototipos/fase-8/inicio-a2.html`): coluna "Hoje" à esquerda e um painel por área à direita, cada um com formato próprio e rótulo de cor (os cartões todos iguais foram rejeitados; sem separação ficava confuso). Telas antigas ganham a faixa de cor da área (`main[data-faixa]`, só CSS), a partir de `prototipos/fase-8/financas.html`.
+Verificado: typecheck, todos os `node lib/*.check.ts` (Finanças ganhou a soma do gasto por dia) e `npx next build`. Não testado no navegador (testes no fim: [TESTES.md](TESTES.md), fase 8).
+
+Pendências técnicas:
+- Início: cada bloco falha sozinho (consultas protegidas); o clima só traz mínima, máxima e chuva (sem temperatura de agora nem por hora).
+- Faixas das telas antigas: só cor e título grande; os 2 a 3 números esportivos de cada tela não entraram (pediriam consulta própria por tela).
+- Fora desta leva: logotipo oficial do TMDB (precisa do arquivo oficial), Treino offline (exige fila e cache próprios), alvos de toque e contraste revisados tela a tela.
 
 O Início ganha cartões a cada fase. Ligações com módulos ainda não construídos entram quando o segundo módulo chegar.

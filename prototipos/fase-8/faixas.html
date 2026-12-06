@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 8 · Faixas das telas antigas</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css"><link rel="stylesheet" href="../fase-2/financas.css"><link rel="stylesheet" href="f8.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="f8.js"></script>
+<script>
+const F = [['Finanças', 'dinheiro', 'wallet', [['R$ 118', 'por dia'], ['5 dias', 'fatura']], 'Posso gastar, fatura, contas'], ['Casa', 'casa', '', [['5', 'pendências'], ['2', 'atrasadas']], 'Rotinas, mercado, estoque'], ['Receitas', 'casa', '', [['12', 'no cardápio'], ['3', 'a comprar']], 'Cardápio da semana'], ['Guarda-roupa', 'casa', '', [['19°–27°', 'hoje'], ['38', 'peças']], 'Look do dia'], ['Diário', 'eu', '', [['1', 'registro hoje'], ['214', 'dias seguidos']], 'Há um ano'], ['Anotações', 'eu', '', [['46', 'notas'], ['4', 'cadernos']], 'Recentes'], ['Pessoas', 'mundo', '', [['14/12', 'aniversário'], ['3', 'faz tempo']], 'Mural'], ['Lugares', 'mundo', '', [['58', 'selos'], ['6', 'quero ir']], 'Mapa'], ['Wishlist', 'dinheiro', '', [['R$ 3.999', 'geladeira'], ['2', 'caíram de preço']], 'Etiquetas'], ['Agenda', 'hoje', '', [['7', 'hoje'], ['3', 'amanhã']], 'Semana'], ['Tarefas', 'hoje', '', [['6', 'abertas'], ['1', 'atrasada']], 'Hoje e depois']];
+const corpo = () => `<p class="nota8">Cada tela antiga ganha a mesma faixa de cor chapada da sua área, com o título grande e 2 números. O resto da tela não muda de lugar nem de comportamento; só o que pede atenção (atrasado, vencendo, caiu de preço) ganha cor.</p>
+<div class="grade-faixas">${F.map(([t, c, , n]) => `<section class="faixa8" style="--cor:var(--${c})"><div><h1 class="titulo">${t}</h1></div><div class="nums">${n.map(([a, b]) => `<div><b>${a}</b><span>${b}</span></div>`).join('')}</div></section>`).join('')}</div>`;
+montar8('Início', corpo);
+</script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="Faixas das telas antigas"></body>
+</html>

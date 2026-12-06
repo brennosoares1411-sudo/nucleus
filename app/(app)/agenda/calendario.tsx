@@ -73,7 +73,7 @@ export function Calendario(p: Props) {
   const props = { ...p, agora, abrir, mover }
 
   return (
-    <main className="agenda">
+    <main className="agenda" data-faixa="hoje">
       <header className="cab-agenda">
         <div className="cab-linha">
           <h1 className="pagina titulo">{titulo}</h1>

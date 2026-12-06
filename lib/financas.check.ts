@@ -148,6 +148,7 @@ assert.equal(r.parcelas, 400)
 assert.equal(r.guardado, 500)
 assert.equal(r.variavel, 380) // 300 + 100 − 20 de estorno; VR e pagamento de fatura fora
 assert.equal(r.livre, 5200 - 1540 - 400 - 500 - 380)
+assert.equal(Math.round(Object.values(r.variavelPorDia).reduce((s, v) => s + v, 0) * 100), Math.round(r.variavel * 100)) // gasto por dia do Início soma o variável
 assert.equal(r.diasRestantes, 22) // 16/12 a 06/01
 assert.equal(Math.round(r.porDia * 100) / 100, Math.round((2380 / 22) * 100) / 100)
 assert.equal(r.porCat.merc, 380) // Feira soma em Mercado

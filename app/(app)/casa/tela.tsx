@@ -57,7 +57,7 @@ export function TelaCasa(p: Dados) {
   const ctx = { ...p, avisar, abrir, fechar }
 
   return (
-    <main className="casa">
+    <main className="casa" data-faixa="casa">
       <header className="cab-fin">
         <div><p className="data">{aba === 'casa' ? 'Planta, rotinas e pendências' : aba === 'mercado' ? 'Lista única, por corredor' : 'Armário e geladeira'}</p>
           <h1 className="pagina titulo">Casa<span className="ponto-casa">.</span></h1></div>

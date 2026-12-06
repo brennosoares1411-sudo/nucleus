@@ -44,7 +44,7 @@ export function TelaGuardaRoupa(p: Dados) {
   const ctx = { ...p, ativas, verPeca, usei, avisar, abrir, fechar, montar: (r: Rascunho) => { setAba('looks'); setMontando(r) } }
 
   return (
-    <main className="casa gr">
+    <main className="casa gr" data-faixa="casa">
       <header className="cab-fin">
         <div><p className="data">{ativas.filter(x => !x.saiu_em).length} peças · {p.looks.length} looks</p><h1 className="pagina titulo">Armário<span className="ponto-casa">.</span></h1></div>
         <div className="cab-acoes">

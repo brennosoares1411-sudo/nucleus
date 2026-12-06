@@ -41,7 +41,7 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas }: { 
   const chip = (ativo: boolean, nome: string, f: () => void) => <button key={nome} className="mu-filtro" aria-pressed={ativo} onClick={f}>{nome}</button>
 
   return (
-    <main style={estilo({ '--cor': 'var(--mundo)' })}>
+    <main data-faixa="mundo" style={estilo({ '--cor': 'var(--mundo)' })}>
       <div className="mu-cab">
         <h1 className="pagina titulo">Lugares<span>.</span></h1>
         <div className="segmentos">{ABAS.map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>

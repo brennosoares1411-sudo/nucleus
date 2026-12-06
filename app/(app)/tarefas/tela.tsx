@@ -70,8 +70,8 @@ export function TelaTarefas({ visao, lista, hoje, listas, abertas, concluidas }:
     <Link href={url(v)} aria-pressed={visao === v}><Icone size={18} />{nome}{n != null && <small>{n}</small>}</Link>)
 
   return (
-    <main>
-      <h1 className="pagina titulo">Tarefas</h1>
+    <main data-faixa="hoje">
+      <header className="cab-fin"><h1 className="pagina titulo">Tarefas</h1></header>
       <div className="tarefas">
         <nav className="visoes">
           {vis('hoje', 'Hoje', deHoje.filter(t => !t.concluida_em).length + atrasadas.length, Sun)}

@@ -34,7 +34,7 @@ export function TelaNotas() {
     : artigos ? <Artigos /> : <Cadernos aberto={caderno} abrir={setCaderno} />
 
   return (
-    <main className="diario notas-pagina">
+    <main className="diario notas-pagina" data-faixa="eu">
       <div className="cab-agenda"><div className="cab-linha">
         <h1 className="pagina titulo">Notas<span>.</span></h1>
         <div className="segmentos">

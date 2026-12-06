@@ -41,7 +41,10 @@ Uma cor viva por área, igual nos dois temas, sempre com texto preto por cima (`
 - Itens do dia são **faixas** de cor chapada; o que já passou fica hachurado na pista.
 
 ## Hierarquia (pedido na fase 7)
-Cada tela nova tem **uma faixa de cor chapada da área no alto** (`.cu-faixa`, `.tr-placar`) com o título grande e 2 a 3 números em tamanho esportivo; o resto fica neutro, com o destaque de cor só no que pede atenção (estado, vencimento, episódio novo). Estados têm cor própria e fixa (quero = azul, vendo = lilás, vi = verde, abandonei = cinza); vencimentos: vermelho até 7 dias, laranja até 30, amarelo até 60. Evitar telas em que tudo tem o mesmo peso.
+Cada tela nova tem **uma faixa de cor chapada da área no alto** (`.cu-faixa`, `.tr-placar`) com o título grande e 2 a 3 números em tamanho esportivo; o resto fica neutro, com o destaque de cor só no que pede atenção (estado, vencimento, episódio novo). Estados têm cor própria e fixa (quero = azul, vendo = lilás, vi = verde, abandonei = cinza); vencimentos: vermelho até 7 dias, laranja até 30, amarelo até 60. Evitar telas em que tudo tem o mesmo peso. Fase 8: as telas antigas ganham a faixa por CSS (`main[data-faixa]` + `.cab-fin`/`.cab-agenda`/`.mu-cab`).
+
+## Início (fase 8)
+Coluna "Hoje" (faixa azul, itens por hora, passado hachurado, próximo com contorno) e um painel por área, cada um com **rótulo de cor no alto** e **formato próprio** (barras de gasto, fichas e etiquetas, régua de temperatura, citação, semana, folha de calendário e régua de vencimento). Sem rótulo e fundo por painel, as áreas se misturam.
 
 ## Navegação
 - PC: menu preto fixo à esquerda (264px), agrupado por área com traço colorido; recolhe para 84px (só ícones), lembrado por cookie. Busca no topo do menu e em Ctrl K.

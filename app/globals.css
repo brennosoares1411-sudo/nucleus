@@ -1166,3 +1166,15 @@ dialog[open] { animation: sobe .35s var(--mola); }
 }
 .segmentos .seg-link { padding: 9px 16px; border-radius: 9px; font-weight: 600; color: var(--suave); }
 .seg-tipos { flex-wrap: wrap; }
+
+/* ---------- Fase 8: faixa de cor da área no alto de cada tela (DESIGN.md, "Hierarquia") ---------- */
+main[data-faixa="hoje"] { --cor: var(--hoje); } main[data-faixa="casa"] { --cor: var(--casa); } main[data-faixa="dinheiro"] { --cor: var(--dinheiro); }
+main[data-faixa="eu"] { --cor: var(--eu); } main[data-faixa="cultura"] { --cor: var(--cultura); } main[data-faixa="mundo"] { --cor: var(--mundo); }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) { background: var(--cor); color: #000; border-radius: 22px; padding: 22px 26px; margin-bottom: 20px; position: relative; overflow: hidden; }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab)::after { content: ''; position: absolute; right: -40px; top: -50px; width: 240px; height: 240px; border-radius: 50%; background: #fff3; pointer-events: none; }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) > * { position: relative; z-index: 1; }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) h1.pagina { margin: 0; color: #000; font-size: clamp(46px, 7vw, 100px); }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) h1 span { color: #000; }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .data { color: #000b; }
+main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
+@media (max-width: 700px) { main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) { padding: 16px 18px; } main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) h1.pagina { font-size: 44px; } }

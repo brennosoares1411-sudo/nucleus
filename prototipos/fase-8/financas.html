@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 8 · Finanças redesenhada</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css"><link rel="stylesheet" href="../fase-2/financas.css"><link rel="stylesheet" href="f8.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="f8.js"></script>
+<script>
+const dias = Array.from({ length: 31 }, (_, i) => { const v = [60,95,40,130,80,20,0,110,70,55,90,35,150,45,100,60,80,0,120,50,70,30,0,90,65,40,85,0,0,0,0][i]; return `<span class="${i + 1 > 9 ? 'fut' : v > 118 ? 'acima' : ''} ${i + 1 === 9 ? 'hj' : ''}" style="height:${i + 1 > 9 ? 8 : Math.max(3, v / 1.6)}%"></span>`; }).join('');
+const contas = [['luz', 'Luz', 'Enel · débito', '182,40', 'v', 'hoje'], ['14', 'Fatura Nubank', 'cartão · fecha dia 7', '1.846,00', 'v', '5 dias'], ['20', 'Internet', 'fixa · Vivo', '129,90', 'l', '11 dias'], ['05', 'Aluguel', 'fixa · jan', '1.900,00', 'a', '27 dias']];
+const cats = [['Mercado', 78, 'R$ 842'], ['Restaurantes', 52, 'R$ 561'], ['Transporte', 34, 'R$ 366'], ['Assinaturas', 21, 'R$ 229']];
+const corpo = () => `<section class="faixa8" style="--cor:var(--dinheiro)"><div><h1 class="titulo">Finanças</h1><p>9 de dezembro · mês até 05/01</p></div>
+  <div class="nums"><div><b>R$ 118</b><span>Posso gastar por dia</span></div><div><b>R$ 2.124</b><span>Livre até 05/01</span></div><div><b>R$ 1.846</b><span>Fatura em 5 dias</span></div></div></section>
+  <div class="abas8">${['Painel', 'Transações', 'Cartão', 'Fixas', 'Orçamento', 'Metas', 'Relatórios'].map((a, i) => `<button aria-pressed="${i === 0}">${a}</button>`).join('')}</div>
+  <div class="duas8"><div class="pilha8"><div class="bloco8"><h3>Gasto por dia <span>linha laranja = acima do limite de R$ 118</span></h3><div class="dias8">${dias}</div><div class="eixo8"><span>1</span><span>8</span><span>15</span><span>22</span><span>31</span></div></div>
+  <div class="bloco8"><h3>Para onde foi <span>dezembro</span></h3>${cats.map(([n, p, v]) => `<div class="cat8"><span>${n}</span><i style="width:${p}%"></i><small>${v}</small></div>`).join('')}</div></div>
+  <div class="bloco8"><h3>Próximas contas <span>31 dias</span></h3>${contas.map(([d, n, s, v, e, q]) => `<div class="conta8"><div class="dt">${d === 'luz' ? '09' : d}<small>dez</small></div><span><b>${n}</b><small>${s}</small></span><b>R$ ${v}</b><span class="sel8 ${e}">${q}</span></div>`).join('')}
+  <p class="nota8" style="margin:12px 0 0">Vermelho até 7 dias, laranja até 30, amarelo até 60: a mesma regra de Documentos.</p></div></div>`;
+montar8('Finanças', corpo);
+</script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="Finanças redesenhada"></body>
+</html>

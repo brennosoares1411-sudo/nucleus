@@ -28,7 +28,7 @@ export function TelaDiario() {
   const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' ? q.get('aba')! : 'dia'
 
   return (
-    <main className="diario">
+    <main className="diario" data-faixa="eu">
       <div className="cab-agenda"><div className="cab-linha">
         <h1 className="pagina titulo">Diário<span>.</span></h1>
         <div className="segmentos">{[['dia', 'Dia', ''], ['calendario', 'Calendário', '?aba=calendario'], ['retro', 'Retrospectiva', '?aba=retro']].map(([id, nome, url]) =>

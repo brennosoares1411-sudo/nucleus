@@ -258,3 +258,13 @@ Ligações
 38. [ ] Diário › O que aconteceu mostra treino, filme/série visto, álbum ouvido e livro terminado.
 39. [ ] Backup inclui as tabelas novas; no Drive, "Nucleus backups/mundo" recebe as fotos de capas e citações; os arquivos dos documentos ficam em "Nucleus documentos".
 40. [ ] Camadas e avisos novos (Agenda › camadas): Treino, Documentos, "Séries: episódio novo" e "Documentos: vencimentos" ligam e desligam.
+
+## Fase 8: Início completo e acabamento
+Antes de testar: nada a buscar nem a rodar (sem migração nem chave nova). Basta publicar.
+41. [ ] **Início, PC:** à esquerda a coluna "Hoje" (faixa azul): eventos, tarefas, refeições, casa, treino e vencimentos em ordem de hora; o que já passou aparece hachurado; o próximo tem contorno e "em N min"; "Sem hora" e "Amanhã" embaixo. À direita um painel por área, cada um com rótulo de cor e formato próprio. Confira que dá para ver onde um painel acaba e o outro começa.
+42. [ ] **Início, painéis:** Dinheiro (R$ por dia, barras de gasto por dia com a linha do limite, conta próxima e VR), Casa e comida (número, fichas das refeições, etiquetas de validade; vermelha se vence hoje), Look e clima (mínima–máxima numa régua, chuva se ≥ 50%, peças), Eu (frase de há um ano, registros de hoje, treino de hoje), Cultura (semana com o dia do episódio novo, barra do livro, álbum), Pessoas e documentos (folha do aniversário, régua de 60 dias do documento). Cada painel some se não houver dado; clicar abre o módulo.
+43. [ ] **Início, iPhone instalado:** uma coluna, o dia primeiro; nada cortado; claro e escuro.
+44. [ ] **Início sem erro:** com a internet instável ou uma tabela vazia, o Início carrega o que der e some só o painel que falhou.
+45. [ ] **Faixas das telas antigas:** Finanças, Casa, Receitas, Guarda-roupa, Diário, Notas, Pessoas, Lugares, Wishlist, Agenda e Tarefas têm a faixa de cor da área no alto com o título grande; abas, botões de mês e botão "+" continuam funcionando e legíveis (claro e escuro, PC e iPhone).
+46. [ ] **Erro de tela:** se uma página falhar, aparece "Algo falhou" com "Tentar de novo" (difícil de provocar; só anote se aparecer).
+47. [ ] Foco visível ao navegar com Tab nas telas principais.

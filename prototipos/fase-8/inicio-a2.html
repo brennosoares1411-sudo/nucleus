@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 8 · A2 · Cada área com seu formato</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css"><link rel="stylesheet" href="../fase-2/financas.css"><link rel="stylesheet" href="f8.css"><link rel="stylesheet" href="a2.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="f8.js"></script>
+<script>
+const cab = () => `<div class="cab-i"><div><p class="data">${DATA8}</p><h1 class="saudacao titulo">${SAUDACAO8}</h1></div><div class="prox-chip" style="--cor:var(--${proximo8.a})">${ic(proximo8.ic)}<span>Próximo · ${h8(proximo8.i)} ${falta8()}<small>${proximo8.t}</small></span></div></div>`;
+const dia = () => { let ag = false, out = '';
+  DIA8.forEach(x => { if (!ag && x.i > AGORA8) { out += `<div class="agora-l"><span>agora</span><i></i></div>`; ag = true; } out += itemDia8(x, x === proximo8); });
+  return `<section class="dia-c"><header><h2 class="titulo">Hoje</h2><p>${DIA8.length} coisas · ${DIA8.filter(passou8).length} já passaram<br>${DIA8.filter(x => !passou8(x)).length} por vir</p></header>
+  <div class="dia-lista8">${out}</div><div class="sem-hora"><small>Sem hora</small>${SEMHORA8.map(s => `<span>${s}</span>`).join('')}</div></section>`; };
+const barras = () => { const v = [60,95,40,130,80,20,0,110,70]; return Array.from({ length: 31 }, (_, i) => i < 9 ? `<i class="${v[i] > 118 ? 'a' : ''}" style="height:${Math.max(4, v[i] / 1.8)}%"></i>` : `<i class="f" style="height:10%"></i>`).join(''); };
+const a2 = () => `
+<section class="bl dn" style="--cor:var(--dinheiro)"><div class="nome">Dinheiro</div><div class="gr titulo">R$ 118<small>por dia · R$ 2.124 livres até 05/01</small></div><div class="bars">${barras()}<span class="lim" style="bottom:${118 / 1.8}%"></span></div>
+<div class="pills"><span class="v">Luz R$ 182 · hoje</span><span>Fatura Nubank R$ 1.846 · 14/12</span><span>VR Flash R$ 214</span></div></section>
+<section class="bl cs" style="--cor:var(--casa)"><h3>Casa e comida</h3><div class="num titulo">5<small>pendências · 2 rotinas atrasadas</small></div>
+<div class="fichas"><span class="ok">Café<small>feito 8h</small></span><span class="ok">Risoto<small>almoço</small></span><span>Jantar fora<small>19h30</small></span></div>
+<div class="etq"><span class="v">Espinafre · hoje</span><span>Iogurte · amanhã</span></div></section>
+<section class="bl lk" style="--cor:var(--casa)"><h3>Look e clima</h3><div class="temp titulo">19°–27°</div>
+<div class="termo"><em style="left:78%">agora 26°</em><b style="left:78%"></b></div><div class="horas-ch">${['6h','8h','10h','12h','14h','16h','18h','20h'].map((h, k) => `<span><i class="${k === 6 ? 'c' : ''}"></i>${k === 6 ? 'chuva 18h' : h}</span>`).join('')}</div>
+<div class="pecas"><span>${ic('shirt')}camisa de linho</span><span>${ic('footprints')}tênis branco</span><span>${ic('layers')}bermuda</span></div></section>
+<section class="bl eu-b" style="--cor:var(--eu)"><h3>Eu · Diário e treino</h3><div class="aspa">“</div><q>Primeira corrida de 5 km.<small>Diário · há um ano, hoje</small></q><div class="dots"><span>1 registro hoje</span><span>treino de pernas, 7h</span></div></section>
+<section class="bl cl" style="--cor:var(--cultura)"><h3>Cultura</h3><div class="semana">${['qua','qui','sex','sáb','dom','seg','ter'].map((d, k) => `<i class="${k === 0 ? 'h' : ''} ${k === 1 ? 'e' : ''}">${d}</i>`).join('')}</div>
+<p>Os Faroleiros · ep. 6 sai <b>quinta</b></p><p>O Peso do Vento <small>· p. 142 de 288</small></p><div class="prog"><i></i></div><p><span class="eq"><i></i><i></i><i></i></span>Maré Cheia <small>· Lia Campos</small></p></section>
+<section class="bl mn" style="--cor:var(--mundo)"><h3 style="grid-column:span 2">Pessoas e documentos</h3><div class="rasgo"><header>dez</header><b class="titulo">14</b><small>em 5 dias</small></div><div><b>Aniversário do Rafael</b><br><small style="color:var(--suave)">mais 1 em 30 dias</small></div>
+<div class="regua"><span style="left:0">hoje</span><span style="left:35%">CNH 30/12</span><span class="b" style="left:100%;transform:translateX(-100%)">60 dias</span></div></section>`;
+montar8('Início', () => `${cab()}<div class="a2">${dia()}<div class="a2-dir">${a2()}</div></div>`);
+</script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="A2 · Cada área com seu formato"></body>
+</html>

@@ -46,7 +46,7 @@ export function TelaReceitas(p: DadosReceitas) {
   const rascunhos = p.receitas.filter(r => r.rascunho).length
 
   return (
-    <main className="receitas">
+    <main className="receitas" data-faixa="casa">
       {receita ? <PaginaReceita r={receita} {...ctx} /> : <>
         <header className="cab-fin">
           <div><p className="data">{aba === 'caderno' ? `${p.receitas.length} receitas no caderno` : 'O que vai ser cada refeição'}</p>

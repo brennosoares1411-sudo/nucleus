@@ -226,7 +226,7 @@ export function resumoDoMes(a: { txs: TxR[]; contas: ContaR[]; cats: CatR[]; rec
   const raiz = (id: string | null) => { const c = id ? cat.get(id) : undefined; return c?.pai_id ? cat.get(c.pai_id) ?? c : c }
   const pagoPor = new Map<string, number>()
   let recebida = 0, parcelas = 0, guardado = 0, variavel = 0
-  const porCat: Record<string, number> = {}, porVar: Record<string, number> = {}
+  const porCat: Record<string, number> = {}, porVar: Record<string, number> = {}, variavelPorDia: Record<string, number> = {}
   for (const t of a.txs) {
     const ct = conta.get(t.conta_id)
     if (!ct || ct.tipo === 'vr') continue
@@ -238,7 +238,7 @@ export function resumoDoMes(a: { txs: TxR[]; contas: ContaR[]; cats: CatR[]; rec
     if (c?.grupo === 'entrada') { recebida += t.valor; continue }
     if (t.valor > 0 && !c) continue // entrada sem categoria: espera a revisão
     const v = -t.valor
-    if ((t.parcelas ?? 1) > 1) parcelas += v; else variavel += v
+    if ((t.parcelas ?? 1) > 1) parcelas += v; else { variavel += v; variavelPorDia[t.data] = (variavelPorDia[t.data] ?? 0) + v }
     if (c) porCat[c.id] = (porCat[c.id] ?? 0) + v
     if (c && (t.parcelas ?? 1) <= 1) porVar[c.id] = (porVar[c.id] ?? 0) + v
   }
@@ -253,7 +253,7 @@ export function resumoDoMes(a: { txs: TxR[]; contas: ContaR[]; cats: CatR[]; rec
   const diasRestantes = a.hoje > a.fim ? 0 : dias(hojeNoMes, a.fim)
   const total = dias(a.inicio, a.fim)
   return {
-    renda, recebida, prevista, fixas, parcelas, guardado, variavel, livre, porCat, porVar, diasRestantes,
+    renda, recebida, prevista, fixas, parcelas, guardado, variavel, variavelPorDia, livre, porCat, porVar, diasRestantes,
     porDia: diasRestantes ? Math.max(0, livre) / diasRestantes : 0,
     ritmo: Math.min(1, (total - diasRestantes + (a.hoje >= a.inicio && a.hoje <= a.fim ? 1 : 0)) / total),
     fixasPendentes: fixasLista.filter(r => !r.pago),

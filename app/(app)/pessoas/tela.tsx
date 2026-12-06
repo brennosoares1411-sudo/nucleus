@@ -44,7 +44,7 @@ export function TelaPessoas(props: Props) {
     <button key={p.id} className="mu-linha" onClick={() => setAberta(p.id)}><Retrato p={p} mini /><span className="meio"><b>{p.nome}</b><small>visto {haQuanto(p.visto, hoje)}</small></span><small>{direita}</small></button>)
 
   return (
-    <main style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
+    <main data-faixa="mundo" style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
       <div className="mu-cab">
         <h1 className="pagina titulo">Pessoas<span>.</span></h1>
         <div className="segmentos">{ABAS.map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
