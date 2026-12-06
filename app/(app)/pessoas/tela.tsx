@@ -300,17 +300,16 @@ function Importar({ pessoas }: { pessoas: Pessoa[] }) {
       <input type="file" accept={aceita} multiple onChange={e => { ler([...e.target.files ?? []]); e.target.value = '' }} /></label>)}</div>
     <p className="mu-suave" style={{ marginTop: 14 }}>O arquivo é lido no seu aparelho; só quem você marcar é guardado. Nada de Pessoas vai para o Gemini nem para outro serviço.</p>
   </>
-  const visiveis = achados.map((c, i) => ({ c, i })).filter(({ c }) => !busca || normal(c.nome).includes(normal(busca))).slice(0, 300)
+  const visiveis = achados.map((c, i) => ({ c, i })).filter(({ c }) => !busca || normal(c.nome).includes(normal(busca)))
   const alternar = (i: number) => setMarcados(m => { const n = new Set(m); if (!n.delete(i)) n.add(i); return n })
   return (
     <div className="mu-bloco">
       <div className="mu-rot">{achados.length} no arquivo<small>{marcados.size} marcados</small></div>
       <div className="mu-em-linha"><input className="mu-in" placeholder="Procurar no arquivo" value={busca} onChange={e => setBusca(e.target.value)} />
-        <button className="mu-chip" onClick={() => setMarcados(new Set([...marcados, ...visiveis.map(v => v.i)]))}>Marcar os visíveis</button>
+        <button className="mu-chip" onClick={() => setMarcados(new Set([...marcados, ...visiveis.map(v => v.i)]))}>{busca ? 'Marcar os da busca' : 'Marcar todos'}</button>
         <button className="mu-chip" onClick={() => setMarcados(new Set())}>Limpar</button></div>
       {visiveis.map(({ c, i }) => <label key={i} className="mu-linha"><input type="checkbox" checked={marcados.has(i)} onChange={() => alternar(i)} />
         <span className="meio"><b>{c.nome}</b><small>{[ja.has(normal(c.nome)) && 'já está no mural: completa o que falta', c.telefone, c.email, c.aniversario && `aniversário ${dm(c.aniversario)}`].filter(Boolean).join(' · ')}</small></span></label>)}
-      {achados.length > 300 && <p className="mu-suave">Mostrando até 300. Use a busca para achar os outros.</p>}
       <div className="mu-acoes">
         <button className="botao" disabled={ocupado || !marcados.size} onClick={() => rodar(async () => {
           const r = await importarPessoas([...marcados].map(i => achados[i]))
