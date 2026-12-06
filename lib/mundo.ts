@@ -126,10 +126,10 @@ export function lerTakeout(texto: string): LugarImportado[] {
       const p = f.properties ?? {}
       const loc = (p.location ?? p.Location ?? {}) as Record<string, string>
       const link = (p.google_maps_url ?? p['Google Maps URL']) as string | undefined
-      const nome = loc.name ?? loc['Business Name'] ?? (p.Title as string | undefined) ?? (link ? doLink(link).nome : undefined)
+      const nome = loc.name ?? loc['Business Name'] ?? (p.name as string | undefined) ?? (p.Title as string | undefined) ?? (link ? doLink(link).nome : undefined)
       if (!nome) return []
       const [lng, lat] = f.geometry?.coordinates ?? [0, 0]
-      return [{ nome, endereco: loc.address ?? loc.Address, link, ...(coordenada(lat, lng) ?? {}) }]
+      return [{ nome, endereco: loc.address ?? loc.Address ?? (p.address as string | undefined), link, ...(coordenada(lat, lng) ?? {}) }]
     })
   }
   const [cab, ...linhas] = lerCSV(texto.replace(/^﻿/, ''))
