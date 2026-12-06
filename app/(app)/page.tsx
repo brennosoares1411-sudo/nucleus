@@ -6,6 +6,7 @@ import { LinhaDoTempo } from './linha-do-tempo'
 import Link from 'next/link'
 import { carregarMes, saldos, vencimentos } from '@/lib/financas-dados'
 import { diasEntre, frescor } from '@/lib/casa'
+import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
 
 const brl0 = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v)
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -34,16 +35,26 @@ async function resumoCasa(supabase: Awaited<ReturnType<typeof supabaseServidor>>
   } catch { return null }
 }
 
+/** Cartão "look e clima": o look registrado hoje ou a sugestão do dia. Sem peças, não aparece. */
+async function resumoLook(supabase: Awaited<ReturnType<typeof supabaseServidor>>, userId: string, hoje: string) {
+  try {
+    const d = await sugestaoDoDia(supabase, userId, hoje)
+    if (!d.pecas.some(p => !p.rascunho)) return null
+    const nomes = d.usadoHoje ? d.usadoHoje.pecas.map(id => d.pecas.find(p => p.id === id)?.nome).filter(Boolean) : d.sugestao.slice(0, 3).map(s => s.peca.nome)
+    return { clima: d.clima, usado: Boolean(d.usadoHoje), nomes: nomes as string[], ocasiao: d.usadoHoje?.ocasiao ?? d.ocasiao }
+  } catch { return null }
+}
+
 export default async function Inicio() {
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   const meta = (data?.claims.user_metadata ?? {}) as { full_name?: string; name?: string }
   const nome = (meta.full_name ?? meta.name ?? '').split(' ')[0]
   const hoje = hojeSP().data, amanha = somarDias(hoje, 1)
-  const [{ itens }, { atrasadas }, { data: integ }, fin, casa] = await Promise.all([
+  const [{ itens }, { atrasadas }, { data: integ }, fin, casa, look] = await Promise.all([
     carregarPeriodo(supabase, hoje, amanha), carregarPendentes(supabase, hoje),
     supabaseAdmin().from('integracoes').select('ultimo_backup, google_refresh_token').eq('user_id', data!.claims.sub).maybeSingle(),
-    resumoFinancas(supabase, data!.claims.sub, hoje), resumoCasa(supabase, hoje),
+    resumoFinancas(supabase, data!.claims.sub, hoje), resumoCasa(supabase, hoje), resumoLook(supabase, data!.claims.sub, hoje),
   ])
   const { data: dataTexto, saudacao } = agoraSP()
 
@@ -72,6 +83,11 @@ export default async function Inicio() {
         {casa && casa.vencendo.length > 0 && <div style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
           <dt><Link href="/casa?aba=estoque">Vencendo</Link></dt>
           <dd className="titulo">{casa.vencendo.length}<small>{casa.vencendo.slice(0, 3).map(e => `${e.nome} ${(n => n < 0 ? 'venceu' : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`)(diasEntre(hoje, e.validade!))}`).join(' · ')}</small></dd>
+        </div>}
+        {look && <div style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+          <dt><Link href="/guarda-roupa">{look.usado ? 'Look de hoje' : 'Look e clima'}</Link></dt>
+          <dd className="titulo">{look.clima ? `${look.clima.min}°–${look.clima.max}°` : look.ocasiao}
+            <small>{[look.clima && look.clima.chuva >= 50 && `chuva${look.clima.chuvaHora ? ` ${look.clima.chuvaHora}` : ''}`, look.nomes.join(' + ')].filter(Boolean).join(' · ')}</small></dd>
         </div>}
         <div style={{ '--cor': 'var(--hoje)' } as React.CSSProperties}>
           <dt>Backup no Drive</dt>

@@ -1,5 +1,5 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { backupNoDrive } from '@/lib/backup'
+import { backupNoDrive, fotosNoDrive } from '@/lib/backup'
 import { lancarRecargas } from '@/lib/financas-alertas'
 import { hojeSP } from '@/lib/linguagem'
 
@@ -18,6 +18,8 @@ export async function GET(req: Request) {
     if (i.ultimo_backup && Date.now() - new Date(i.ultimo_backup).getTime() < SEIS_DIAS_E_MEIO) { resultado[i.user_id] = 'em dia'; continue }
     try { await backupNoDrive(i.user_id); resultado[i.user_id] = 'feito' } catch (e) { resultado[i.user_id] = (e as Error).message }
   }
+  // Fotos do Guarda-roupa para o Drive, 40 por dia (as que faltam vão nos dias seguintes).
+  for (const i of data) await fotosNoDrive(i.user_id).then(n => { if (n) resultado[`fotos:${i.user_id}`] = `${n} enviadas` }).catch(e => { resultado[`fotos:${i.user_id}`] = (e as Error).message })
   // Recargas do mês (VR: +360 no dia 1). Roda todo dia: se um dia falhar, o seguinte lança.
   const { data: comRecarga } = await supabaseAdmin().from('contas').select('user_id').not('recarga', 'is', null)
   for (const u of new Set((comRecarga ?? []).map(c => c.user_id))) await lancarRecargas(supabaseAdmin(), u, hojeSP().data).catch(e => { resultado[`recarga:${u}`] = (e as Error).message })

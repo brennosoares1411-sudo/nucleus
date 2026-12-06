@@ -93,12 +93,25 @@ Pendências técnicas:
 - Casamento ingrediente ↔ estoque por nome (palavra inteira); se errar muito, guardar o item do estoque no ingrediente.
 
 ## Fase 4: Guarda-roupa
+Levas (a), (b) e (c) feitas juntas em 05/12/2026. Visual: A · Portas (`prototipos/fase-4/a-portas.html`), com o look do dia num boneco na página do armário.
+Verificado: typecheck, `node lib/guarda-roupa.check.ts` (e os outros checks) e `npx next build`. Não testado no navegador (testes no fim: [TESTES.md](TESTES.md), fase 4).
+
 Pendências:
-- [ ] Escolher entre os protótipos A (2D) e B (3D).
-- [ ] Descrever ou fotografar o armário real.
-- [ ] Fotografar algumas peças para teste.
-- [ ] Dizer a cidade para o clima da sugestão do dia.
-- [ ] Decidir: armário fixo (montado a partir da descrição) ou com editor.
+- [x] Escolher entre os protótipos A (2D) e B (3D): A (05/12).
+- [x] Descrever ou fotografar o armário real (foto, 05/12); armário fixo no código, sem editor.
+- [x] Fotos de teste: da internet, no fim (TESTES.md).
+- [x] Cidade do clima: São Paulo (Open-Meteo, sem chave).
+- [x] Armário fixo (montado da foto), não editor.
+- [x] Rodar `supabase/migrations/0007_guarda_roupa.sql` no Supabase (tabelas + bucket privado "guarda-roupa").
+- [ ] Publicar.
+- [ ] Criar o Atalho do iOS "Peças no Nucleus" (Remover Fundo + redimensionar + enviar).
+
+Pendências técnicas:
+- Fotos: uma imagem só por peça, até 600 px (WebP no PC; PNG no iPhone, que não grava WebP). Sem miniatura separada; se o armário ficar lento com centenas de peças, gerar miniatura de 200 px.
+- O que vai em cada compartimento é o palpite aprovado (05/12); muda em `lib/guarda-roupa.ts` (COMPARTIMENTOS e compartimentoDoTipo).
+- Ocasião pela agenda por palavras (plantão, jantar, academia…); sem evento = Casual. Clima num ponto só de São Paulo (entre Vila Prudente e Paulista).
+- Travar/"outra" valem só na tela (não ficam salvos); o Início e o aviso das 7h mostram a sugestão base do dia.
+- Fotos no Drive: 40 por dia pela tarefa diária; foto trocada vai de novo (a antiga continua no Drive).
 
 ## Fase 5: Diário e Anotações
 Pendências:

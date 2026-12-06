@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 4 · B · Giro</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="roupa.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="roupa.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* B · Giro: o mesmo armário em 3D (só CSS, sem biblioteca). Arraste para girar; portas abrem para fora;
+   gaveta puxa para a frente e a câmera desce para olhar dentro. As peças ficam em profundidade. */
+.cena { --w: min(520px, 84vw); --h: calc(var(--w) * 1.02); --p: calc(var(--w) * .34);
+  --madeira: #5b4130; --escuro: #2a1d15; --bronze: #b89d6b;
+  perspective: 1600px; perspective-origin: 50% 30%; padding: calc(var(--w) * .1) 0 calc(var(--w) * .16); touch-action: pan-y; cursor: grab; user-select: none;
+  background: radial-gradient(ellipse 50% 9% at 50% 92%, #0000002e, transparent 70%); border-radius: 22px; }
+.cena.pegando { cursor: grabbing; }
+.caixa3d { position: relative; width: var(--w); height: var(--h); margin: 0 auto; transform-style: preserve-3d;
+  transform: translateZ(calc(var(--p) * -.5)) rotateX(var(--incl, -8deg)) rotateY(var(--giro, -22deg)); transition: transform .8s var(--mola); }
+.cena.pegando .caixa3d { transition: none; }
+.caixa3d * { transform-style: preserve-3d; }
+.madeira { background: repeating-linear-gradient(90deg, #ffffff08 0 1px, transparent 1px 7px, #0000000a 7px 8px, transparent 8px 19px), linear-gradient(90deg, #00000014, transparent 30%, #ffffff06 60%, #0000000f), var(--madeira); }
+.f { position: absolute; backface-visibility: visible; }
+.lado-e { left: 0; top: 0; width: var(--p); height: 100%; transform-origin: left; transform: rotateY(90deg); filter: brightness(.72); }
+.lado-d { right: 0; top: 0; width: var(--p); height: 100%; transform-origin: right; transform: rotateY(-90deg); filter: brightness(.6); }
+.topo3 { left: 0; top: 0; width: 100%; height: var(--p); transform-origin: top; transform: rotateX(-90deg); filter: brightness(1.15); }
+.base3 { left: 0; bottom: 0; width: 100%; height: var(--p); transform-origin: bottom; transform: rotateX(90deg); background: #1a120c; }
+.costas { inset: 0; transform: translateZ(calc(var(--p) * -1)); background: var(--escuro); }
+
+.frente { position: absolute; inset: 0; display: flex; flex-direction: column; }
+.tampo { height: 3.2%; } .trilho { height: 4.5%; } .rodape { height: 2%; background: var(--escuro); }
+.alto { flex: 61; display: grid; grid-template-columns: repeat(3, 1fr); }
+.baixo { flex: 34; display: grid; grid-template-columns: repeat(3, 1fr); }
+.mod { position: relative; }
+.fundo-m { position: absolute; inset: 0; transform: translateZ(calc(var(--p) * -.98)); background: linear-gradient(#0000004d, #0000001a), var(--escuro); box-shadow: inset 0 0 0 2px #0005; }
+.mod.sel .fundo-m { box-shadow: inset 0 0 0 3px var(--casa); }
+.pecas3 { position: absolute; inset: 0; pointer-events: none; }
+.pecas3 button { position: absolute; pointer-events: auto; transition: transform .3s var(--mola); }
+.pecas3 button:hover { filter: brightness(1.15); }
+.varao3 { position: absolute; left: 5%; right: 5%; top: 9%; height: 2.4%; border-radius: 3px; background: linear-gradient(#e7e7ea, #8d8d93); transform: translateZ(calc(var(--p) * -.5)); }
+.prat3 { position: absolute; left: 0; right: 0; height: var(--p); background: color-mix(in srgb, var(--madeira) 85%, #000); transform-origin: top; filter: brightness(.9); }
+.porta { position: absolute; top: 0; bottom: 0; width: 50%; transition: transform .8s var(--mola); box-shadow: inset 0 0 0 1px #0000004d; cursor: pointer; transform: translateZ(1px); }
+.porta.e { left: 0; transform-origin: left center; } .porta.d { right: 0; transform-origin: right center; }
+.porta::after { content: ''; position: absolute; top: var(--puxa, 44%); height: var(--puxa-h, 19%); width: 5%; min-width: 5px; border-radius: 3px; background: linear-gradient(90deg, #8a7148, var(--bronze) 40%, #d9c494 55%, #8a7148); transform: translateZ(4px); }
+.porta.e::after { right: 8%; } .porta.d::after { left: 8%; }
+.baixo .porta { --puxa: 32%; --puxa-h: 34%; }
+.mod.aberto .porta.e { transform: translateZ(1px) rotateY(-112deg); }
+.mod.aberto .porta.d { transform: translateZ(1px) rotateY(112deg); }
+.etq-n { position: absolute; left: 50%; bottom: 7%; transform: translateX(-50%) translateZ(6px); padding: 3px 9px; border-radius: 6px; background: var(--casa); color: #000; font-weight: 800; font-size: 12px; white-space: nowrap; pointer-events: none; transition: opacity .3s; }
+.mod.aberto .etq-n { opacity: 0; }
+
+.gavetas { display: grid; grid-template-rows: repeat(4, 1fr); gap: 3px; padding: 0 2px; }
+.gaveta { position: relative; transition: transform .7s var(--mola); cursor: pointer; }
+.gaveta .cara { position: absolute; inset: 0; box-shadow: inset 0 0 0 1px #0000004d; }
+.gaveta .cara::after { content: ''; position: absolute; left: 34%; right: 34%; top: 40%; height: 13%; border-radius: 3px; background: linear-gradient(#d9c494, var(--bronze) 50%, #8a7148); transform: translateZ(3px); }
+.gaveta.aberto { transform: translateZ(calc(var(--p) * .8)); }
+.caixa-g { position: absolute; left: 3%; right: 3%; top: 0; height: var(--p); transform-origin: top; transform: rotateX(-90deg) translateZ(1px); background: var(--escuro); border: 4px solid var(--madeira); }
+.caixa-g .itens { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 6%; padding: 6%; }
+.caixa-g button { flex: 0 1 24%; transform: rotateX(80deg) translateZ(8px); transform-origin: bottom; }
+.gaveta.sel .cara { box-shadow: inset 0 0 0 3px var(--casa); }
+
+.controle3 { display: flex; gap: 8px; justify-content: center; margin-top: 4px; flex-wrap: wrap; }
+.legenda-mov { text-align: center; font-size: 13px; color: var(--suave); margin-top: 8px; }
+@media (prefers-reduced-motion: reduce) { .caixa3d { transform: rotateX(-4deg) rotateY(0deg) !important; } }
+@media (max-width: 700px) { .etq-n { font-size: 10px; padding: 2px 6px; } .cena { --w: 80vw; } }
+</style>
+</head>
+<body data-direcao="B · Giro (3D)">
+<script>
+E.giro = -22;
+const P3 = 'var(--p)';
+// Peças em profundidade: cabides no meio do fundo; prateleiras com a peça encostada no fundo.
+const pecas3 = c => {
+  const l = noComp(c.id); if (!l.length) return '';
+  const pc = (p, x, y, w, z, rot = 0) => `<button data-peca="${p.id}" title="${p.nome}" style="left:${x}%;top:${y}%;width:${w}%;transform:translateZ(calc(${P3} * ${z})) rotateY(${rot}deg)">${peca(p)}</button>`;
+  if (c.tipo === 'cabide') return `<span class="varao3"></span>${l.map((p, k) => pc(p, 6 + k * (64 / Math.max(1, l.length - 1)), 13, 32, -.5 + (k % 2) * .08, -48)).join('')}`;
+  const nPrat = c.tipo === 'sapateira' ? 2 : 3, por = Math.ceil(l.length / nPrat), alt = 100 / nPrat;
+  return Array.from({ length: nPrat }, (_, k) => `<span class="prat3" style="top:${(k + 1) * alt - .5}%;transform:rotateX(-90deg)"></span>` +
+    l.slice(k * por, k * por + por).map((p, j) => pc(p, 8 + j * (84 / por), k * alt + alt * .3, Math.min(30, 80 / por), -.55)).join('')).join('');
+};
+const modulo = c => `<div class="mod${E.comp === c.id || E.tudo ? ' aberto' : ''}${E.comp === c.id ? ' sel' : ''}"><span class="fundo-m"></span><div class="pecas3">${pecas3(c)}</div>
+  <button class="porta e madeira" data-comp="${c.id}" aria-label="Abrir ${c.nome}"></button><button class="porta d madeira" data-comp="${c.id}" aria-label="Abrir ${c.nome}"></button>
+  ${noComp(c.id).length ? `<span class="etq-n">${c.curto} · ${noComp(c.id).length}</span>` : ''}</div>`;
+const gaveta = c => `<div class="gaveta${E.comp === c.id ? ' aberto sel' : ''}" data-comp="${c.id}" role="button" aria-label="Abrir ${c.nome}">
+  <div class="caixa-g"><div class="itens">${noComp(c.id).map(p => `<button data-peca="${p.id}" title="${p.nome}">${peca(p)}</button>`).join('')}</div></div><span class="cara madeira"></span></div>`;
+const ehGaveta = () => compDe(E.comp)?.zona === 'gaveta';
+
+D.armario = () => `<div class="guarda"><div>
+    <div class="cena"><div class="caixa3d" style="--giro:${E.giro}deg;--incl:${ehGaveta() ? -34 : -8}deg">
+      <div class="f costas"></div><div class="f lado-e madeira"></div><div class="f lado-d madeira"></div><div class="f topo3 madeira"></div><div class="f base3"></div>
+      <div class="frente"><div class="tampo madeira"></div>
+        <div class="alto">${COMP.filter(c => c.zona === 'alto').map(modulo).join('')}</div>
+        <div class="trilho madeira"></div>
+        <div class="baixo">${modulo(compDe('sapat'))}<div class="gavetas">${COMP.filter(c => c.zona === 'gaveta').map(gaveta).join('')}</div>${modulo(compDe('perf'))}</div>
+        <div class="rodape"></div></div></div></div>
+    <div class="controle3"><button class="btn-ic" data-d="giro:-20" aria-label="Girar para a esquerda"><i data-lucide="rotate-ccw"></i></button><button class="botao secundario" data-d="frente">De frente</button><button class="botao secundario" data-d="tudo"><i data-lucide="${E.tudo ? 'door-closed' : 'door-open'}"></i>${E.tudo ? 'Fechar tudo' : 'Abrir tudo'}</button><button class="btn-ic" data-d="giro:20" aria-label="Girar para a direita"><i data-lucide="rotate-cw"></i></button></div>
+    <p class="legenda-mov">Arraste para girar · desenhado da sua foto</p></div>
+  <div>${filtrosCat()}${E.cat !== 'todas' ? `<div class="bloco"><div class="rot"><span>${CATS[E.cat]}</span><span>${doFiltro(PECAS).length}</span></div><div class="grade-pc">${doFiltro(PECAS).map(cartaoPeca).join('')}</div></div>` : painelComp()}</div></div>`;
+D.clique = el => { const [k, v] = el.dataset.d.split(':');
+  if (k === 'tudo') { E.tudo = !E.tudo; E.comp = null; }
+  if (k === 'frente') E.giro = 0;
+  if (k === 'giro') E.giro = Math.max(-55, Math.min(55, E.giro + +v));
+  render(); };
+// Arrastar para girar (só muda a variável; não re-renderiza durante o gesto)
+D.depoisDirecao = () => {
+  const cena = document.querySelector('.cena'); if (!cena) return;
+  const caixa = cena.querySelector('.caixa3d');
+  cena.addEventListener('pointerdown', ev => {
+    if (ev.pointerType === 'touch' && ev.isPrimary === false) return;
+    const x0 = ev.clientX, g0 = E.giro; let moveu = false;
+    const mover = e => { const dx = e.clientX - x0; if (Math.abs(dx) > 6 && !moveu) { moveu = true; cena.classList.add('pegando'); cena.setPointerCapture(ev.pointerId); }
+      if (moveu) { E.giro = Math.max(-55, Math.min(55, g0 + dx * .35)); caixa.style.setProperty('--giro', E.giro + 'deg'); } };
+    const soltar = () => { cena.removeEventListener('pointermove', mover); cena.classList.remove('pegando'); };
+    cena.addEventListener('pointermove', mover); cena.addEventListener('pointerup', soltar, { once: true }); cena.addEventListener('pointercancel', soltar, { once: true });
+  });
+};
+</script>
+</body>
+</html>

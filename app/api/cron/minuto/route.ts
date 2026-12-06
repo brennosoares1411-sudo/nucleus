@@ -5,6 +5,7 @@ import { OFFSET } from '@/lib/agenda'
 import { hojeSP } from '@/lib/linguagem'
 import { alertasDoDia } from '@/lib/financas-alertas'
 import { diasEntre, frescor } from '@/lib/casa'
+import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
 // Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
@@ -63,6 +64,19 @@ export async function POST(req: Request) {
       const vence = (est ?? []).map(e => { const n = diasEntre(sp0.data, e.validade); return `${e.nome.toLowerCase()} ${n < 0 ? 'venceu' : n === 0 ? 'vence hoje' : 'vence amanhã'}` })
       const partes = [atrasadas.length && `Atrasada: ${atrasadas.slice(0, 3).join(', ')}${atrasadas.length > 3 ? ` e mais ${atrasadas.length - 3}` : ''}`, vence.length && `${vence.slice(0, 3).join(', ')}${vence.length > 3 ? '…' : ''}`].filter(Boolean)
       if (partes.length) pendentes.push({ chave: `casa:${sp0.data}`, quando: agora, titulo: 'Casa', corpo: partes.join(' · '), url: atrasadas.length ? '/casa' : '/casa?aba=estoque' })
+    }
+
+    // Às 7h: clima e o look sugerido (só com peças cadastradas e se ainda não registrou o de hoje).
+    if (avisos.look !== false && sp0.minuto >= 7 * 60 && sp0.minuto < 7 * 60 + 5) {
+      try {
+        const d = await sugestaoDoDia(admin, userId, sp0.data)
+        if (d.sugestao.length && !d.usadoHoje) {
+          const c = d.clima, camada = d.sugestao.find(x => x.vaga === 'camada')
+          pendentes.push({ chave: `look:${sp0.data}`, quando: agora, url: '/guarda-roupa',
+            titulo: c ? `Hoje: ${c.min}°–${c.max}°${c.chuva >= 50 ? `, chuva${c.chuvaHora ? ` às ${c.chuvaHora}` : ''}` : ''}` : 'Look de hoje',
+            corpo: `${d.sugestao.filter(x => ['cima', 'baixo', 'pes'].includes(x.vaga)).map(x => x.peca.nome).join(' + ')}${camada ? `. Leve ${camada.peca.nome.toLowerCase()}.` : '.'}` })
+        }
+      } catch (e) { resultado[`look:${userId}`] = (e as Error).message }
     }
 
     // Às 21h, só em dia sem nenhum lançamento: lembra de anotar os gastos.

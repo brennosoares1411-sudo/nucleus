@@ -74,3 +74,30 @@ Leva (c): Receitas e cardápio
 20. [ ] "O que dá para fazer": no caderno e pelo botão do Estoque "O que fazer com eles".
 21. [ ] Favorita, Quero testar, nota, observações, "Já fiz" (histórico).
 22. [ ] Backup inclui as tabelas novas.
+
+## Fase 4: Guarda-roupa
+Antes de testar:
+1. [ ] **Fotos de teste:** salve no iPhone umas 8 fotos de roupa da internet (camisa, camiseta, calça, bermuda, tênis, sapato, jaqueta, relógio, perfume), de preferência com fundo liso.
+2. [ ] **Atalho "Peças no Nucleus"** criado (passo a passo na sessão), usando a mesma chave dos outros Atalhos.
+
+Leva (a): armário e peças
+3. [ ] Atalho: escolher várias fotos nas Fotos › o fundo sai › cada uma chega ("Recebida. N para revisar").
+4. [ ] No app: "N para revisar" › o Gemini sugere tipo, nome, cor, estação e ocasião; corrigir uma; apagar uma; "Salvar". Peça sem tipo não salva (fica âmbar).
+5. [ ] "+ Peças": escolher fotos, tirar foto e **colar recorte** (nas Fotos, segurar a roupa › Copiar › colar no quadro tracejado; no PC, Ctrl V). Também pelo "+" (tipo Peça).
+6. [ ] Armário: parece o seu (6 portas em cima; porta dupla, 4 gavetas e porta dupla embaixo). Tocar nas portas abre e mostra as peças nos cabides/prateleiras; gaveta puxa e mostra a bandeja; "Abrir tudo".
+7. [ ] Cada peça cai no compartimento certo sozinha; trocar o compartimento na peça e ver que ela muda de lugar.
+8. [ ] Peça: editar campos, favoritar, trocar foto, apagar. Busca (Ctrl K) acha a peça pelo nome ou pela cor.
+
+Leva (b): looks
+9. [ ] Montar look: tocar nas peças para pôr, arrastar, aumentar/diminuir e girar; nome, ocasião, favorito; salvar; editar de novo; apagar.
+10. [ ] "Usei" (no look e no "Vou com esse"): dia, lugar em texto e ocasião; registrar de novo no mesmo dia troca o anterior.
+11. [ ] Calendário: o dia mostra as peças usadas; tocar abre para editar; dia passado vazio deixa escolher um look; trocar de mês.
+
+Leva (c): sugestão e números
+12. [ ] Armário › "Look de hoje" no boneco: clima de São Paulo certo; ocasião pela agenda (ex.: evento "Plantão" → Trabalho; "Jantar" → Sair); chuva põe a jaqueta.
+13. [ ] Travar uma peça e "Outra": a travada fica, o resto muda; "trocar só esta" numa vaga.
+14. [ ] Depois de registrar o de hoje, o boneco mostra o que você usou ("Desfazer" volta à sugestão).
+15. [ ] Início: cartão "Look e clima" (ou "Look de hoje" depois de registrar).
+16. [ ] Aviso das 7h com clima e look; desligar em Agenda › camadas › notificações ("Guarda-roupa").
+17. [ ] Números: mais usadas, usa pouco, por categoria. Doar/vender: Doar/Vender separa; "Já saiu" tira do armário; "Saíram" › Voltar; "Manter" some da lista.
+18. [ ] Backup: o arquivo baixado tem `pecas`, `looks` e `looks_usados`; no Drive, a pasta "Nucleus backups/guarda-roupa" recebe as fotos (até 40 por dia, depois do primeiro backup).

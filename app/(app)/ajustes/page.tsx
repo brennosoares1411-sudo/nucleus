@@ -62,7 +62,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
           <h2 className="titulo">Backup</h2>
           <p>
             {conectado
-              ? `Cópia semanal automática na pasta "Nucleus backups" do Google Drive. Última: ${integ?.ultimo_backup ? dataCurtaSP(integ.ultimo_backup) : 'ainda nenhuma'}.`
+              ? `Cópia semanal automática na pasta "Nucleus backups" do Google Drive. Última: ${integ?.ultimo_backup ? dataCurtaSP(integ.ultimo_backup) : 'ainda nenhuma'}. As fotos do Guarda-roupa vão para a subpasta "guarda-roupa" (o arquivo baixado leva só a lista das peças).`
               : 'Baixe tudo quando quiser. Conecte o Google Drive para receber uma cópia toda semana.'}
           </p>
           <div className="acoes">

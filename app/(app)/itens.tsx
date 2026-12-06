@@ -8,8 +8,9 @@ import { apagarEvento, apagarTarefa, concluirTarefa, responderConvite, salvarEve
 import type { Categoria, Conta } from '@/lib/financas-banco'
 import { DialogoGasto, pareceGasto } from './financas/lancar'
 import { DialogoMercado, DialogoPendencia, type Comodo } from './casa/dialogos'
+import { EnviarFotos } from './guarda-roupa/dialogos'
 
-export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado'; data?: string; hora?: number | null }
+export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca'; data?: string; hora?: number | null }
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
 type Ctx = Base & { abrir: (a?: Abertura) => void; avisar: (t: string) => void }
 const Contexto = createContext<Ctx | null>(null)
@@ -86,7 +87,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
   const [texto, setTexto] = useState(abertura.texto ?? '')
   const [tipoFixo, setTipoFixo] = useState(Boolean(abertura.tipo))
   const [gasto, setGasto] = useState(!abertura.item && (abertura.tipo === 'gasto' || (!abertura.tipo && pareceGasto(abertura.texto ?? '', contas))))
-  const [casa, setCasa] = useState<'pendencia' | 'mercado' | null>(abertura.tipo === 'pendencia' || abertura.tipo === 'mercado' ? abertura.tipo : null)
+  const [casa, setCasa] = useState<'pendencia' | 'mercado' | 'peca' | null>(abertura.tipo === 'pendencia' || abertura.tipo === 'mercado' || abertura.tipo === 'peca' ? abertura.tipo : null)
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(x => ({ ...x, [k]: v }))
   const evento = f.tipo === 'evento'
@@ -141,13 +142,14 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
   )
 
   const segmentos = (
-    <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado'] as const).map(t => (
-      <button type="button" key={t} aria-pressed={t === 'pendencia' || t === 'mercado' ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
-        onClick={() => { setCasa(t === 'pendencia' || t === 'mercado' ? t : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
-        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado' }[t]}</button>))}</div>
+    <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado', 'peca'] as const).map(t => (
+      <button type="button" key={t} aria-pressed={t === 'pendencia' || t === 'mercado' || t === 'peca' ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
+        onClick={() => { setCasa(t === 'pendencia' || t === 'mercado' || t === 'peca' ? t : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
+        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça' }[t]}</button>))}</div>
   )
   if (casa === 'pendencia') return <DialogoPendencia comodos={comodos} avisar={avisar} fechar={fechar} segmentos={segmentos} />
   if (casa === 'mercado') return <DialogoMercado avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />
+  if (casa === 'peca') return <EnviarFotos avisar={avisar} fechar={fechar} segmentos={segmentos} rascunhos={0} />
   if (gasto) return <DialogoGasto texto={texto} contas={contas} categorias={categorias} avisar={avisar} fechar={fechar} segmentos={segmentos} />
 
   return (

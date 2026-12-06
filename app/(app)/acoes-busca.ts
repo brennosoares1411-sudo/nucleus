@@ -11,18 +11,22 @@ export type Achado =
   | { tipo: 'transacao'; descricao: string; valor: number; data: string; mes: string }
   | { tipo: 'receita'; id: string; nome: string; colecao: string | null }
   | { tipo: 'pendencia'; id: string; nome: string; status: string }
+  | { tipo: 'peca'; id: string; nome: string; cor: string | null }
+  | { tipo: 'look'; id: string; nome: string; ocasiao: string | null }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
   const t = termo.trim().slice(0, 60).replace(/[%_\,()]/g, ' ')
   if (t.length < 2) return []
   const supabase = await supabaseServidor()
-  const [{ data: tarefas }, { data: eventos }, { data: transacoes }, { data: pref }, { data: receitas }, { data: pendencias }] = await Promise.all([
+  const [{ data: tarefas }, { data: eventos }, { data: transacoes }, { data: pref }, { data: receitas }, { data: pendencias }, { data: pecas }, { data: looks }] = await Promise.all([
     supabase.from('tarefas').select('*').ilike('titulo', `%${t}%`).order('concluida_em', { nullsFirst: true }).order('data', { ascending: false }).limit(5),
     supabase.from('eventos').select('titulo, inicio, dia_inicio').ilike('titulo', `%${t}%`).order('inicio', { ascending: false, nullsFirst: false }).limit(5),
     supabase.from('transacoes').select('descricao, valor, data').ilike('descricao', `%${t}%`).order('data', { ascending: false }).limit(5),
     supabase.from('preferencias').select('salarios').maybeSingle(),
     supabase.from('receitas').select('id, nome, colecao').ilike('nome', `%${t}%`).order('nome').limit(5),
     supabase.from('pendencias').select('id, nome, status').ilike('nome', `%${t}%`).order('criado_em', { ascending: false }).limit(5),
+    supabase.from('pecas').select('id, nome, cor_nome').eq('rascunho', false).is('saiu_em', null).or(`nome.ilike.%${t}%,cor_nome.ilike.%${t}%`).order('nome').limit(5),
+    supabase.from('looks').select('id, nome, ocasiao').ilike('nome', `%${t}%`).order('nome').limit(5),
   ])
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
@@ -30,6 +34,8 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(eventos ?? []).map(e => ({ tipo: 'evento' as const, titulo: e.titulo, data: e.inicio ? hojeSP(new Date(e.inicio)).data : e.dia_inicio })),
     ...(receitas ?? []).map(r => ({ tipo: 'receita' as const, id: r.id, nome: r.nome, colecao: r.colecao })),
     ...(pendencias ?? []).map(p => ({ tipo: 'pendencia' as const, id: p.id, nome: p.nome, status: p.status })),
+    ...(pecas ?? []).map(p => ({ tipo: 'peca' as const, id: p.id, nome: p.nome, cor: p.cor_nome })),
+    ...(looks ?? []).map(l => ({ tipo: 'look' as const, id: l.id, nome: l.nome, ocasiao: l.ocasiao })),
     ...(transacoes ?? []).map(x => ({ tipo: 'transacao' as const, descricao: x.descricao, valor: Number(x.valor), data: x.data, mes: mesFinanceiro(x.data, salarios) })),
   ]
 }

@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, ChefHat, LayoutGrid, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Wallet, Wrench } from 'lucide-react'
+import { CalendarDays, ChefHat, LayoutGrid, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -106,7 +106,7 @@ function BotaoCriar() {
   return <button className="mais" onClick={() => abrir()} aria-label="Criar"><Plus strokeWidth={3} /></button>
 }
 
-// A busca encontra módulos e ajustes; com 2+ letras, também tarefas, eventos, transações, receitas e pendências.
+// A busca encontra módulos e ajustes; com 2+ letras, também tarefas, eventos, transações, receitas, pendências, peças e looks.
 const TODOS = [
   ...AREAS.flatMap(a => a.modulos.map(m => ({ ...m, area: a.id, rotulo: m.pronto ? a.nome : 'em breve' }))),
   { nome: 'Ajustes', href: '/ajustes', icone: Settings, pronto: true, area: 'hoje', rotulo: 'Tema, backup, sair' },
@@ -136,6 +136,8 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
     r.tipo === 'tarefa' ? { chave: `t${n}`, nome: r.tarefa.titulo, rotulo: r.tarefa.concluida_em ? 'Tarefa concluída' : `Tarefa${r.tarefa.data ? ` · ${dmCurto(r.tarefa.data)}` : ''}`, icone: ListChecks, area: 'hoje', acao: () => abrir({ item: itemDeTarefa(r.tarefa, listas) }) }
     : r.tipo === 'evento' ? { chave: `e${n}`, nome: r.titulo, rotulo: `Evento · ${dmCurto(r.data)}`, icone: CalendarDays, area: 'hoje', href: `/agenda?d=${r.data}&v=dia` }
     : r.tipo === 'receita' ? { chave: `r${n}`, nome: r.nome, rotulo: `Receita${r.colecao ? ` · ${r.colecao}` : ''}`, icone: ChefHat, area: 'casa', href: `/receitas?r=${r.id}` }
+    : r.tipo === 'peca' ? { chave: `g${n}`, nome: r.nome, rotulo: `Peça${r.cor ? ` · ${r.cor}` : ''}`, icone: Shirt, area: 'casa', href: `/guarda-roupa?peca=${r.id}` }
+    : r.tipo === 'look' ? { chave: `l${n}`, nome: r.nome, rotulo: `Look${r.ocasiao ? ` · ${r.ocasiao}` : ''}`, icone: Shirt, area: 'casa', href: '/guarda-roupa?aba=looks' }
     : r.tipo === 'pendencia' ? { chave: `p${n}`, nome: r.nome, rotulo: `Pendência · ${{ afazer: 'a fazer', aguardando: 'aguardando', feito: 'feita' }[r.status] ?? ''}`, icone: Wrench, area: 'casa', href: `/casa?p=${r.id}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]
   const ir = (i: Resultado) => { fechar(); if (i.href) router.push(i.href); else i.acao?.() }

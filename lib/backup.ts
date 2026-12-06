@@ -1,10 +1,13 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { enviarBackup } from '@/lib/drive'
+import { enviarBackup, enviarFotos } from '@/lib/drive'
 
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
 const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios',
-  'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos'] as const
+  'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos',
+  'pecas', 'looks', 'looks_usados'] as const
+// Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
+// "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
 
 const ORDEM: Record<string, string> = { preferencias: 'user_id', agendas: 'google_id', eventos: 'google_id' }
 
@@ -38,4 +41,21 @@ export async function backupNoDrive(userId: string) {
     await admin.from('integracoes').update({ ultimo_erro: (e as Error).message }).eq('user_id', userId)
     throw e
   }
+}
+
+/** Copia para o Drive até `limite` fotos de peças que ainda não foram (as novas e as trocadas). Roda todo dia. */
+export async function fotosNoDrive(userId: string, limite = 40) {
+  const admin = supabaseAdmin()
+  const { data: integ } = await admin.from('integracoes').select('google_refresh_token, drive_pasta_id').eq('user_id', userId).single()
+  if (!integ?.google_refresh_token || !integ.drive_pasta_id) return 0 // a pasta nasce no primeiro backup
+  const { data: pecas } = await admin.from('pecas').select('id, foto').eq('user_id', userId).eq('no_drive', false).limit(limite)
+  let n = 0
+  for (const p of pecas ?? []) {
+    const { data: arq } = await admin.storage.from('guarda-roupa').download(p.foto)
+    if (!arq) continue
+    await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, [{ nome: `${p.id}.${p.foto.split('.').pop()}`, tipo: arq.type || 'image/png', dados: arq }])
+    await admin.from('pecas').update({ no_drive: true }).eq('id', p.id)
+    n++
+  }
+  return n
 }
