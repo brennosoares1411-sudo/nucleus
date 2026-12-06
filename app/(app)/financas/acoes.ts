@@ -2,7 +2,7 @@
 // Ações de Finanças. Tudo pelo cliente do usuário (RLS).
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
-import { categoriaAuto, chaveRegra } from '@/lib/financas'
+import { categoriaAuto, chaveRegra, generica } from '@/lib/financas'
 import { importar as importarLinhas, lancar as lancarNoBanco, type Conta, type ResultadoImportacao } from '@/lib/financas-banco'
 import type { Linha } from '@/lib/importar'
 
@@ -101,7 +101,7 @@ export async function categorizar(id: string, categoria_id: string, lembrar: boo
     if (t.compra_id) await supabase.from('transacoes').update({ categoria_id, revisar: false }).eq('compra_id', t.compra_id)
     if (!lembrar) return 0
     const trecho = chaveRegra(t.descricao)
-    if (trecho.length < 2 || /^(PIX|TED|DOC|TRANSF)/.test(trecho)) return 0 // nome de pessoa não vira regra
+    if (trecho.length < 2 || generica(trecho)) return 0 // nome de pessoa ou descrição igual para toda compra não vira regra
     await supabase.from('regras').upsert({ user_id: userId, trecho, categoria_id }, { onConflict: 'user_id,trecho' })
     const { data: outras } = await supabase.from('transacoes').select('id, descricao').eq('revisar', true)
     const iguais = (outras ?? []).filter(o => chaveRegra(o.descricao).includes(trecho)).map(o => o.id)

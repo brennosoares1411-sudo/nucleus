@@ -47,6 +47,7 @@ assert.equal(lerParcela('Loja 5/3'), null)
 assert.equal(idParcela('AMAZON MKTPLC', -129.9, 2, 3), idParcela('Amazon Mktplc', 129.9, 2, 3)) // CSV e manual batem
 
 // Regras
+assert.equal(categorizar('CARTAO VISA ELECTRON', [{ trecho: 'CARTAO VISA ELECTRON', categoria_id: 'x' }]), null) // genérica não categoriza
 assert.equal(chaveRegra('MP *MERCADOLIVRE'), 'MERCADOLIVRE')
 assert.equal(chaveRegra('UBER *TRIP'), 'UBER')
 assert.equal(chaveRegra('PAO DE ACUCAR 1290'), 'PAO DE ACUCAR')

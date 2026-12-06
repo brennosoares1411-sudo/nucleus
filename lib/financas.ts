@@ -101,10 +101,13 @@ export function chaveRegra(descricao: string) {
     .replace(/[\s\d#.-]+$/, '').replace(/\s+/g, ' ').trim()
 }
 
+/** Descrição igual para qualquer compra (extrato do Bradesco: "CARTAO VISA ELECTRON"): não diz onde foi, então nunca vira regra. */
+export const generica = (trecho: string) => /^(CARTAO (VISA|MASTER|ELO)|COMPRA (NO )?(DEBITO|CARTAO)|DEBITO|SAQUE|TARIFA|PAGAMENTO|TRANSFERENCIA|PIX|TED|DOC|TRANSF)(\s|$)/.test(trecho)
+
 /** Categoria pela regra cujo trecho aparece na descrição; a regra mais longa (mais específica) vence. */
 export function categorizar(descricao: string, regras: { trecho: string; categoria_id: string }[]) {
   const d = semAcento(descricao).toUpperCase()
-  return regras.filter(r => r.trecho && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.categoria_id ?? null
+  return regras.filter(r => r.trecho && !generica(r.trecho) && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.categoria_id ?? null
 }
 
 /** Categoria automática: regra; senão o nome de uma categoria escrito na descrição ("mercado 87,50"). */
