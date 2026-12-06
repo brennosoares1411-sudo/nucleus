@@ -1,5 +1,6 @@
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
+import { lerTudo } from '@/lib/mundo-banco'
 import { textosSoltos } from './acoes'
 import { TelaPessoas, type Ligacao, type Pessoa, type Presente } from './tela'
 
@@ -8,7 +9,7 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
   const supabase = await supabaseServidor()
   const hoje = hojeSP().data
   const [pessoas, encontros, visitas, presentes, ligacoes, lugares, soltos] = await Promise.all([
-    supabase.from('pessoas').select('*').order('nome'),
+    lerTudo((de, ate) => supabase.from('pessoas').select('*').order('nome').order('id').range(de, ate)),
     supabase.from('encontros').select('pessoa_id, data').lte('data', hoje),
     supabase.from('visitas').select('pessoas, data').lte('data', hoje),
     supabase.from('presentes').select('id, pessoa_id, nome, dado_em').order('criado_em'),
@@ -22,6 +23,6 @@ export default async function Pessoas({ searchParams }: { searchParams: Promise<
   for (const e of encontros.data ?? []) marcar(e.pessoa_id, e.data)
   for (const v of visitas.data ?? []) for (const id of v.pessoas) marcar(id, v.data)
   return <TelaPessoas key={`${q.p ?? ''}${q.novo ?? ''}`} hoje={hoje} abrir={q.p ?? null} novo={Boolean(q.novo)} abaInicial={q.aba === 'aniversarios' ? 'aniversarios' : 'mural'}
-    pessoas={((pessoas.data ?? []) as Omit<Pessoa, 'visto'>[]).map(p => ({ ...p, visto: visto.get(p.id) ?? null }))}
+    pessoas={(pessoas as Omit<Pessoa, 'visto'>[]).map(p => ({ ...p, visto: visto.get(p.id) ?? null }))}
     presentes={(presentes.data ?? []) as Presente[]} ligacoes={(ligacoes.data ?? []) as Ligacao[]} lugares={lugares.data ?? []} soltos={soltos} />
 }

@@ -2,7 +2,7 @@
 // Pessoas. Nada daqui vai para o Gemini nem para outro serviço externo.
 import { hojeSP } from '@/lib/linguagem'
 import { normal, reconhecer, type Contato } from '@/lib/mundo'
-import { apagarCom, dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 export type DadosPessoa = {
   id?: string; nome: string; apelido: string; aniversario: string; grupo: string; relacao: string; telefone: string; email: string
@@ -109,7 +109,7 @@ export async function linhaDoTempo(id: string) {
 export async function importarPessoas(lista: Contato[]) {
   return tentar<{ novas: number; completadas: number }>(async () => {
     const { supabase } = await usuario()
-    const atuais = ok<Record<string, string | null>[]>(await supabase.from('pessoas').select('id, nome, apelido, telefone, email, instagram, aniversario, cidade'))
+    const atuais = await lerTudo<Record<string, string | null>>((de, ate) => supabase.from('pessoas').select('id, nome, apelido, telefone, email, instagram, aniversario, cidade').order('id').range(de, ate))
     const novas: Record<string, unknown>[] = []
     const vistas = new Set<string>()
     let completadas = 0

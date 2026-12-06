@@ -48,3 +48,14 @@ export async function apagarCom(tabela: 'pessoas' | 'lugares' | 'visitas' | 'des
   const soltas = fotos.filter((f): f is string => Boolean(f))
   if (soltas.length) await supabase.storage.from('mundo').remove(soltas)
 }
+
+/** O Supabase devolve no máximo 1000 linhas por consulta: busca em blocos até acabar. */
+export async function lerTudo<T>(bloco: (de: number, ate: number) => PromiseLike<{ data: T[] | null; error: { message: string } | null }>) {
+  const tudo: T[] = []
+  for (let de = 0; ; de += 1000) {
+    const r = await bloco(de, de + 999)
+    if (r.error) throw new Error(r.error.message)
+    tudo.push(...(r.data ?? []))
+    if ((r.data?.length ?? 0) < 1000) return tudo
+  }
+}
