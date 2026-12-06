@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
-import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
+import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
   id: string; nome: string; apelido: string | null; aniversario: string | null; foto: string | null; grupo: string | null; relacao: string | null
@@ -286,6 +286,8 @@ function Importar({ pessoas }: { pessoas: Pessoa[] }) {
   const [achados, setAchados] = useState<Contato[] | null>(null)
   const [marcados, setMarcados] = useState<Set<number>>(new Set())
   const [busca, setBusca] = useState('')
+  const [ligados, setLigados] = useState<Record<number, string>>({}) // perfil do Instagram → pessoa que já existe
+  const [abrindo, setAbrindo] = useState<number | null>(null)
   const ja = new Set(pessoas.map(p => normal(p.nome)))
   const ler = async (arquivos: File[]) => {
     try {
@@ -308,14 +310,20 @@ function Importar({ pessoas }: { pessoas: Pessoa[] }) {
       <div className="mu-em-linha"><input className="mu-in" placeholder="Procurar no arquivo" value={busca} onChange={e => setBusca(e.target.value)} />
         <button className="mu-chip" onClick={() => setMarcados(new Set([...marcados, ...visiveis.map(v => v.i)]))}>{busca ? 'Marcar os da busca' : 'Marcar todos'}</button>
         <button className="mu-chip" onClick={() => setMarcados(new Set())}>Limpar</button></div>
-      {visiveis.map(({ c, i }) => <label key={i} className="mu-linha"><input type="checkbox" checked={marcados.has(i)} onChange={() => alternar(i)} />
-        <span className="meio"><b>{c.nome}</b><small>{[ja.has(normal(c.nome)) && 'já está no mural: completa o que falta', c.telefone, c.email, c.aniversario && `aniversário ${dm(c.aniversario)}`].filter(Boolean).join(' · ')}</small></span></label>)}
+      {visiveis.map(({ c, i }) => <div key={i} className="mu-linha"><label style={{ display: 'contents' }}><input type="checkbox" checked={marcados.has(i)} disabled={i in ligados} onChange={() => alternar(i)} />
+        <span className="meio"><b>{c.nome}</b><small>{i in ligados ? `ligado a ${pessoas.find(p => p.id === ligados[i])?.nome}` : [ja.has(normal(c.nome)) && 'já está no mural: completa o que falta', c.telefone, c.email, c.aniversario && `aniversário ${dm(c.aniversario)}`].filter(Boolean).join(' · ')}</small></span></label>
+        {c.instagram && (abrindo === i
+          ? <select className="mu-in" style={{ maxWidth: 200 }} autoFocus value={ligados[i] ?? ''} onChange={e => { const v = e.target.value; setLigados(l => { const n = { ...l }; if (v) n[i] = v; else delete n[i]; return n }); setMarcados(m => { const n = new Set(m); n.delete(i); return n }); setAbrindo(null) }} onBlur={() => setAbrindo(null)}>
+              <option value="">Pessoa nova</option>{pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>
+          : <button className="mu-chip" onClick={() => setAbrindo(i)}>{i in ligados ? 'Trocar' : 'É alguém que já tenho'}</button>)}</div>)}
       <div className="mu-acoes">
-        <button className="botao" disabled={ocupado || !marcados.size} onClick={() => rodar(async () => {
+        <button className="botao" disabled={ocupado || (!marcados.size && !Object.keys(ligados).length)} onClick={() => rodar(async () => {
+          const lig = await ligarInstagram(Object.entries(ligados).map(([i, id]) => ({ id, instagram: achados[Number(i)].instagram! })))
+          if (lig.erro) return lig
           const r = await importarPessoas([...marcados].map(i => achados[i]))
-          if (!r.erro) { avisar(`${r.novas} novas, ${r.completadas} completadas`); setAchados(null) }
+          if (!r.erro) { avisar(`${r.novas} novas, ${r.completadas} completadas, ${Object.keys(ligados).length} ligadas`); setLigados({}); setAchados(null) }
           return r
-        })}>Trazer os {marcados.size} marcados</button>
+        })}>Trazer {marcados.size} marcados{Object.keys(ligados).length ? ` e ligar ${Object.keys(ligados).length}` : ''}</button>
         <button className="botao secundario" onClick={() => setAchados(null)}>Voltar</button>
       </div>
     </div>

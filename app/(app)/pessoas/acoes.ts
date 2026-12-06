@@ -128,6 +128,14 @@ export async function importarPessoas(lista: Contato[]) {
   })
 }
 
+/** Liga perfis do Instagram a pessoas que já existem (só preenche o @; não cria ninguém). */
+export async function ligarInstagram(pares: { id: string; instagram: string }[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    for (const p of pares.slice(0, 500)) ok(await supabase.from('pessoas').update({ instagram: texto(p.instagram, 60) }).eq('id', p.id))
+  })
+}
+
 // ---------- Textos antigos que agora viram ligação ----------
 export type Solto = { origem: 'tarefa' | 'acerto' | 'look'; texto: string; ids: string[]; pessoa: string | null; lugar: string | null }
 
