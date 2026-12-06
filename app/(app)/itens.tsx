@@ -9,8 +9,9 @@ import type { Categoria, Conta } from '@/lib/financas-banco'
 import { DialogoGasto, pareceGasto } from './financas/lancar'
 import { DialogoMercado, DialogoPendencia, type Comodo } from './casa/dialogos'
 import { EnviarFotos } from './guarda-roupa/dialogos'
+import { DialogoDiario } from './diario/dialogos'
 
-export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca'; data?: string; hora?: number | null }
+export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca' | 'diario'; data?: string; hora?: number | null }
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
 type Ctx = Base & { abrir: (a?: Abertura) => void; avisar: (t: string) => void }
 const Contexto = createContext<Ctx | null>(null)
@@ -25,6 +26,8 @@ export function diaCurto(d: string) {
   return `${SEMANA[new Date(Date.UTC(a, m - 1, dia)).getUTCDay()]}, ${dia} ${MESES[m - 1]}`
 }
 
+type Outro = 'pendencia' | 'mercado' | 'peca' | 'diario'
+const OUTROS: Outro[] = ['pendencia', 'mercado', 'peca', 'diario']
 const REPETICOES = [['', 'Não repete'], ['FREQ=DAILY', 'Todo dia'], ['FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR', 'Dias úteis'], ['FREQ=WEEKLY', 'Toda semana'], ['FREQ=MONTHLY', 'Todo mês'], ['FREQ=YEARLY', 'Todo ano']]
 const LEMBRETES_TAREFA = [['', 'Na hora'], ['10', '10 min antes'], ['30', '30 min antes'], ['60', '1 hora antes'], ['1440', '1 dia antes']]
 const LEMBRETES_EVENTO = [['', 'Padrão da agenda'], ['0', 'Na hora'], ['10', '10 min antes'], ['30', '30 min antes'], ['60', '1 hora antes'], ['1440', '1 dia antes']]
@@ -87,7 +90,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
   const [texto, setTexto] = useState(abertura.texto ?? '')
   const [tipoFixo, setTipoFixo] = useState(Boolean(abertura.tipo))
   const [gasto, setGasto] = useState(!abertura.item && (abertura.tipo === 'gasto' || (!abertura.tipo && pareceGasto(abertura.texto ?? '', contas))))
-  const [casa, setCasa] = useState<'pendencia' | 'mercado' | 'peca' | null>(abertura.tipo === 'pendencia' || abertura.tipo === 'mercado' || abertura.tipo === 'peca' ? abertura.tipo : null)
+  const [casa, setCasa] = useState<Outro | null>(OUTROS.includes(abertura.tipo as Outro) ? abertura.tipo as Outro : null)
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(x => ({ ...x, [k]: v }))
   const evento = f.tipo === 'evento'
@@ -142,14 +145,15 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
   )
 
   const segmentos = (
-    <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado', 'peca'] as const).map(t => (
-      <button type="button" key={t} aria-pressed={t === 'pendencia' || t === 'mercado' || t === 'peca' ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
-        onClick={() => { setCasa(t === 'pendencia' || t === 'mercado' || t === 'peca' ? t : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
-        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça' }[t]}</button>))}</div>
+    <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado', 'peca', 'diario'] as const).map(t => (
+      <button type="button" key={t} aria-pressed={OUTROS.includes(t as Outro) ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
+        onClick={() => { setCasa(OUTROS.includes(t as Outro) ? t as Outro : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
+        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça', diario: 'Diário' }[t]}</button>))}</div>
   )
   if (casa === 'pendencia') return <DialogoPendencia comodos={comodos} avisar={avisar} fechar={fechar} segmentos={segmentos} />
   if (casa === 'mercado') return <DialogoMercado avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />
   if (casa === 'peca') return <EnviarFotos avisar={avisar} fechar={fechar} segmentos={segmentos} rascunhos={0} />
+  if (casa === 'diario') return <DialogoDiario avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />
   if (gasto) return <DialogoGasto texto={texto} contas={contas} categorias={categorias} avisar={avisar} fechar={fechar} segmentos={segmentos} />
 
   return (

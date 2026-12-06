@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { CalendarDays, ChefHat, LayoutGrid, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
+import { BookOpen, CalendarDays, ChefHat, LayoutGrid, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -25,6 +25,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
 
   useEffect(() => setTudo(false), [caminho])
   useEffect(() => { navigator.serviceWorker?.register('/sw.js').catch(() => null) }, [])
+  useEffect(() => { guardarParaOffline().catch(() => null) }, [])
   useEffect(() => {
     const atalho = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); busca.current?.showModal() }
@@ -100,10 +101,26 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   )
 }
 
-// O "+" abre a criação rápida em linguagem natural (evento ou tarefa). Outros módulos entram nele quando chegarem.
+/** Guarda o Diário e as Notas (página e arquivos do app) para abrirem sem internet, mesmo sem terem sido visitados. Uma vez por hora. */
+async function guardarParaOffline() {
+  if (!('caches' in window) || !navigator.onLine || Date.now() - Number(localStorage.getItem('nucleus-offline') ?? 0) < 3600_000) return
+  const cache = await caches.open('nucleus-v1')
+  for (const pagina of ['/diario', '/anotacoes']) {
+    const r = await fetch(pagina)
+    if (!r.ok || r.redirected) return
+    const html = await r.clone().text()
+    await cache.put(pagina, r)
+    for (const arquivo of new Set(html.match(/\/_next\/static\/[^"'\\\s)]+\.(js|css|woff2)(\?[^"'\\\s)]*)?/g) ?? []))
+      if (!await cache.match(arquivo)) await cache.add(arquivo).catch(() => null)
+  }
+  localStorage.setItem('nucleus-offline', String(Date.now()))
+}
+
+// O "+" abre a criação rápida em linguagem natural (evento ou tarefa) e os outros módulos.
 function BotaoCriar() {
   const { abrir } = useItens()
-  return <button className="mais" onClick={() => abrir()} aria-label="Criar"><Plus strokeWidth={3} /></button>
+  const caminho = usePathname()
+  return <button className="mais" onClick={() => abrir(caminho === '/diario' || caminho === '/anotacoes' ? { tipo: 'diario' } : {})} aria-label="Criar"><Plus strokeWidth={3} /></button>
 }
 
 // A busca encontra módulos e ajustes; com 2+ letras, também tarefas, eventos, transações, receitas, pendências, peças e looks.
@@ -139,6 +156,8 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
     : r.tipo === 'peca' ? { chave: `g${n}`, nome: r.nome, rotulo: `Peça${r.cor ? ` · ${r.cor}` : ''}`, icone: Shirt, area: 'casa', href: `/guarda-roupa?peca=${r.id}` }
     : r.tipo === 'look' ? { chave: `l${n}`, nome: r.nome, rotulo: `Look${r.ocasiao ? ` · ${r.ocasiao}` : ''}`, icone: Shirt, area: 'casa', href: '/guarda-roupa?aba=looks' }
     : r.tipo === 'pendencia' ? { chave: `p${n}`, nome: r.nome, rotulo: `Pendência · ${{ afazer: 'a fazer', aguardando: 'aguardando', feito: 'feita' }[r.status] ?? ''}`, icone: Wrench, area: 'casa', href: `/casa?p=${r.id}` }
+    : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
+    : r.tipo === 'nota' ? { chave: `n${n}`, nome: r.nome, rotulo: r.artigo ? 'Artigo' : 'Nota', icone: StickyNote, area: 'eu', href: `/anotacoes?${r.artigo ? 'a' : 'n'}=${r.id}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]
   const ir = (i: Resultado) => { fechar(); if (i.href) router.push(i.href); else i.acao?.() }
 

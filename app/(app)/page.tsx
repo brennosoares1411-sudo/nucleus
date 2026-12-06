@@ -7,6 +7,7 @@ import Link from 'next/link'
 import { carregarMes, saldos, vencimentos } from '@/lib/financas-dados'
 import { diasEntre, frescor } from '@/lib/casa'
 import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
+import { agoraDoDiario, semMarcas, umAnoAntes } from '@/lib/diario'
 
 const brl0 = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v)
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -45,16 +46,27 @@ async function resumoLook(supabase: Awaited<ReturnType<typeof supabaseServidor>>
   } catch { return null }
 }
 
+/** Cartão do Diário: quantos registros hoje e o que foi escrito há um ano. */
+async function resumoDiario(supabase: Awaited<ReturnType<typeof supabaseServidor>>) {
+  const dia = agoraDoDiario().data
+  const [{ count, error }, { data: antes }] = await Promise.all([
+    supabase.from('registros').select('id', { count: 'exact', head: true }).eq('data', dia),
+    supabase.from('registros').select('texto').eq('data', umAnoAntes(dia)).neq('texto', '').order('hora').limit(1),
+  ])
+  return error ? null : { hoje: count ?? 0, umAno: antes?.[0] ? semMarcas(antes[0].texto).slice(0, 70) : null }
+}
+
 export default async function Inicio() {
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   const meta = (data?.claims.user_metadata ?? {}) as { full_name?: string; name?: string }
   const nome = (meta.full_name ?? meta.name ?? '').split(' ')[0]
   const hoje = hojeSP().data, amanha = somarDias(hoje, 1)
-  const [{ itens }, { atrasadas }, { data: integ }, fin, casa, look] = await Promise.all([
+  const [{ itens }, { atrasadas }, { data: integ }, fin, casa, look, diario] = await Promise.all([
     carregarPeriodo(supabase, hoje, amanha), carregarPendentes(supabase, hoje),
     supabaseAdmin().from('integracoes').select('ultimo_backup, google_refresh_token').eq('user_id', data!.claims.sub).maybeSingle(),
     resumoFinancas(supabase, data!.claims.sub, hoje), resumoCasa(supabase, hoje), resumoLook(supabase, data!.claims.sub, hoje),
+    resumoDiario(supabase),
   ])
   const { data: dataTexto, saudacao } = agoraSP()
 
@@ -88,6 +100,10 @@ export default async function Inicio() {
           <dt><Link href="/guarda-roupa">{look.usado ? 'Look de hoje' : 'Look e clima'}</Link></dt>
           <dd className="titulo">{look.clima ? `${look.clima.min}°–${look.clima.max}°` : look.ocasiao}
             <small>{[look.clima && look.clima.chuva >= 50 && `chuva${look.clima.chuvaHora ? ` ${look.clima.chuvaHora}` : ''}`, look.nomes.join(' + ')].filter(Boolean).join(' · ')}</small></dd>
+        </div>}
+        {diario && <div style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
+          <dt><Link href="/diario">Diário</Link></dt>
+          <dd className="titulo">{diario.hoje || '—'}<small>{diario.umAno ? `há um ano: ${diario.umAno}` : diario.hoje ? `registro${diario.hoje > 1 ? 's' : ''} hoje` : 'nada escrito hoje'}</small></dd>
         </div>}
         <div style={{ '--cor': 'var(--hoje)' } as React.CSSProperties}>
           <dt>Backup no Drive</dt>

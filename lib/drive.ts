@@ -32,25 +32,25 @@ export async function enviarBackup(refreshToken: string, pasta: string | null, n
   return destino
 }
 
-/** Pasta "guarda-roupa" dentro da pasta de backups (acha a que o app já criou ou cria). */
-async function pastaFotos(acesso: string, pai: string) {
-  const q = encodeURIComponent(`name='guarda-roupa' and '${pai}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)
+/** Subpasta de fotos dentro da pasta de backups (acha a que o app já criou ou cria). */
+async function pastaFotos(acesso: string, pai: string, nome: string) {
+  const q = encodeURIComponent(`name='${nome}' and '${pai}' in parents and mimeType='application/vnd.google-apps.folder' and trashed=false`)
   const r = await fetch(`https://www.googleapis.com/drive/v3/files?q=${q}&fields=files(id)`, { headers: { Authorization: `Bearer ${acesso}` } })
   if (!r.ok) throw new Error(`Drive: não listou (${r.status})`)
   const achada = (await r.json()).files?.[0]?.id as string | undefined
   if (achada) return achada
   const c = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
     method: 'POST', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ name: 'guarda-roupa', mimeType: 'application/vnd.google-apps.folder', parents: [pai] }),
+    body: JSON.stringify({ name: nome, mimeType: 'application/vnd.google-apps.folder', parents: [pai] }),
   })
   if (!c.ok) throw new Error(`Drive: não criou a pasta das fotos (${c.status})`)
   return (await c.json()).id as string
 }
 
-/** Copia fotos (binário) para Nucleus backups/guarda-roupa. Devolve os nomes enviados. */
-export async function enviarFotos(refreshToken: string, pastaBackup: string, fotos: { nome: string; tipo: string; dados: Blob }[]) {
+/** Copia fotos (binário) para Nucleus backups/<subpasta>. Devolve os nomes enviados. */
+export async function enviarFotos(refreshToken: string, pastaBackup: string, subpasta: 'guarda-roupa' | 'diario', fotos: { nome: string; tipo: string; dados: Blob }[]) {
   const acesso = await tokenDeAcesso(refreshToken)
-  const pasta = await pastaFotos(acesso, pastaBackup)
+  const pasta = await pastaFotos(acesso, pastaBackup, subpasta)
   const enviadas: string[] = []
   for (const f of fotos) {
     const limite = 'nucleus' + crypto.randomUUID()

@@ -1,0 +1,61 @@
+'use client'
+// "O que aconteceu" (formato A · por hora): só leitura dos outros módulos, nada duplicado.
+// Lugares, pessoas, treino e mídia entram quando esses módulos existirem.
+import { CalendarDays, CircleCheck, Shirt, Utensils, Wrench, type LucideIcon } from 'lucide-react'
+import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
+import { HORARIOS, REFEICOES } from '@/lib/casa'
+import { hojeSP, somarDias } from '@/lib/linguagem'
+import { ordemDaHora } from '@/lib/diario'
+import { banco, useCache } from '@/lib/loja'
+import { hhmm, useItens } from '../itens'
+
+type Fato = { hora: string; tipo: 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look'; titulo: string; detalhe: string }
+const ICONES: Record<Fato['tipo'], [LucideIcon, string]> = {
+  evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'],
+}
+
+export function Aconteceu({ dia }: { dia: string }) {
+  const { agendas } = useItens()
+  const fatos = useCache(`dia:${dia}`, async () => {
+    const sb = banco(), ini = `${dia}T00:00:00${OFFSET}`, fim = `${somarDias(dia, 1)}T00:00:00${OFFSET}`
+    const agora = hojeSP()
+    const [ev, tf, ref, rot, pend, look] = await Promise.all([
+      sb.from('eventos').select('*').or(`and(inicio.lt.${fim},fim.gt.${ini}),and(dia_inicio.lte.${dia},dia_fim.gt.${dia})`),
+      sb.from('tarefas').select('titulo, concluida_em').gte('concluida_em', ini).lt('concluida_em', fim),
+      sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia),
+      sb.from('rotina_feitas').select('rotinas(nome)').eq('feita_em', dia),
+      sb.from('pendencias').select('nome').eq('feito_em', dia),
+      sb.from('looks_usados').select('pecas, ocasiao').eq('data', dia).maybeSingle(),
+    ])
+    const pecas = look.data?.pecas?.length ? (await sb.from('pecas').select('nome').in('id', look.data.pecas)).data ?? [] : []
+    const ligadas = new Set(agendas.filter(a => a.ligada).map(a => a.google_id))
+    const nomes = Object.fromEntries(REFEICOES)
+    const lista: Fato[] = [
+      ...((ev.data ?? []) as Evento[]).filter(e => ligadas.has(e.agenda_id) && e.minha_resposta !== 'declined').flatMap(e => itensDeEvento(e, agendas, dia, dia))
+        .filter(i => i.data === dia && !(dia === agora.data && i.ini != null && i.ini > agora.minuto))
+        .map(i => ({ hora: hhmm(i.ini), tipo: 'evento' as const, titulo: i.titulo, detalhe: i.evento?.local || 'Compromisso' })),
+      ...(tf.data ?? []).map(t => ({ hora: hhmm(hojeSP(new Date(t.concluida_em)).minuto), tipo: 'tarefa' as const, titulo: t.titulo, detalhe: 'Tarefa feita' })),
+      ...(ref.data ?? []).map(r => {
+        const receita = (r.receitas as unknown as { nome: string } | null)?.nome
+        const min = minutos(r.tipo === 'extra' ? r.hora_extra : HORARIOS[r.tipo as keyof typeof HORARIOS])
+        return { hora: hhmm(min), tipo: 'refeicao' as const, titulo: receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra' }[r.espaco as string] ?? 'Refeição',
+          detalhe: r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo] }
+      }).filter(r => !(dia === agora.data && (minutos(r.hora || null) ?? 0) > agora.minuto)),
+      ...(rot.data ?? []).map(r => ({ hora: '', tipo: 'casa' as const, titulo: (r.rotinas as unknown as { nome: string } | null)?.nome ?? 'Rotina', detalhe: 'Casa · rotina feita' })),
+      ...(pend.data ?? []).map(p => ({ hora: '', tipo: 'casa' as const, titulo: p.nome, detalhe: 'Casa · pendência resolvida' })),
+      ...(pecas.length ? [{ hora: '', tipo: 'look' as const, titulo: pecas.map(p => p.nome).join(' + '), detalhe: look.data!.ocasiao ? `Vesti · ${look.data!.ocasiao}` : 'Vesti' }] : []),
+    ]
+    // Sem hora primeiro; depois, na ordem do dia.
+    return lista.sort((a, b) => (a.hora ? ordemDaHora(a.hora) : '').localeCompare(b.hora ? ordemDaHora(b.hora) : ''))
+  })
+
+  if (!fatos) return <p className="oculta">Aparece quando houver internet.</p>
+  if (!fatos.length) return <p className="oculta">Nada registrado nos outros módulos neste dia.</p>
+  return (
+    <ol className="tempo">{fatos.map((f, i) => {
+      const [Icone, area] = ICONES[f.tipo]
+      return <li key={i} style={{ '--c': `var(--${area})` } as React.CSSProperties}>
+        <time>{f.hora || 'dia'}</time><span className="marco-dia"><Icone size={15} /></span><div><b>{f.titulo}</b><small>{f.detalhe}</small></div></li>
+    })}</ol>
+  )
+}

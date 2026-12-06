@@ -24,8 +24,8 @@ export const AREAS: Area[] = [
     { nome: 'Wishlist', href: '/wishlist', icone: Gift },
   ] },
   { id: 'eu', nome: 'Eu', modulos: [
-    { nome: 'Diário', href: '/diario', icone: BookOpen },
-    { nome: 'Anotações', href: '/anotacoes', icone: StickyNote },
+    { nome: 'Diário', href: '/diario', icone: BookOpen, pronto: true },
+    { nome: 'Anotações', href: '/anotacoes', icone: StickyNote, pronto: true },
     { nome: 'Treino', href: '/treino', icone: Dumbbell },
   ] },
   { id: 'cultura', nome: 'Cultura', modulos: [

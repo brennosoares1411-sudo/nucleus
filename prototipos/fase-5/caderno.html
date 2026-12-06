@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 5 · Caderno</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="caderno.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="../comum.js"></script>
+</head>
+<body data-direcao="Caderno">
+<div class="app">
+  <aside class="lateral">
+    <div class="topo-lateral"><span class="marca"><span class="rotulo">Nucleus</span><b>N</b></span><button class="btn-recolher" data-acao="recolher" aria-label="Recolher menu"><i data-lucide="panel-left-close"></i></button></div>
+    <button class="campo-busca" data-acao="busca"><i data-lucide="search"></i><span>Buscar</span><kbd>Ctrl K</kbd></button>
+    <nav data-nav></nav>
+  </aside>
+  <main id="tela"></main>
+</div>
+<nav class="barra-inferior">
+  <a href="#" data-aviso="O Início já existe; este protótipo é só Diário e Anotações"><i data-lucide="house"></i>Início</a>
+  <a href="#" data-aviso="A Agenda já existe; este protótipo é só Diário e Anotações"><i data-lucide="calendar"></i>Agenda</a>
+  <button class="mais" data-criar aria-label="Criar"><i data-lucide="plus"></i></button>
+  <a href="#" data-aviso="Finanças já existe; este protótipo é só Diário e Anotações"><i data-lucide="wallet"></i>Finanças</a>
+  <button data-acao="tudo"><i data-lucide="layout-grid"></i>Tudo</button>
+</nav>
+<dialog class="busca"><input placeholder="Buscar no Nucleus" aria-label="Buscar"><ul></ul></dialog>
+<dialog class="criar"></dialog>
+<script src="caderno.js"></script>
+</body>
+</html>

@@ -78,7 +78,7 @@ Leva (c): Receitas e cardápio
 ## Fase 4: Guarda-roupa
 Antes de testar:
 1. [ ] **Fotos de teste:** salve no iPhone umas 8 fotos de roupa da internet (camisa, camiseta, calça, bermuda, tênis, sapato, jaqueta, relógio, perfume), de preferência com fundo liso.
-2. [ ] **Atalho "Peças no Nucleus"** criado (passo a passo na sessão), usando a mesma chave dos outros Atalhos.
+2. [x] **Atalho "Peças no Nucleus"** criado (passo a passo na sessão), usando a mesma chave dos outros Atalhos.
 
 Leva (a): armário e peças
 3. [ ] Atalho: escolher várias fotos nas Fotos › o fundo sai › cada uma chega ("Recebida. N para revisar").
@@ -101,3 +101,35 @@ Leva (c): sugestão e números
 16. [ ] Aviso das 7h com clima e look; desligar em Agenda › camadas › notificações ("Guarda-roupa").
 17. [ ] Números: mais usadas, usa pouco, por categoria. Doar/vender: Doar/Vender separa; "Já saiu" tira do armário; "Saíram" › Voltar; "Manter" some da lista.
 18. [ ] Backup: o arquivo baixado tem `pecas`, `looks` e `looks_usados`; no Drive, a pasta "Nucleus backups/guarda-roupa" recebe as fotos (até 40 por dia, depois do primeiro backup).
+
+## Fase 5: Diário e Anotações
+Antes de testar:
+1. [ ] Abrir o app com internet no PC e no iPhone (app instalado) e esperar o selo "Sincronizado" no Diário.
+
+Leva (a): Diário
+2. [ ] Escrever 2 ou 3 registros no dia; a hora entra sozinha e dá para mudar; mudar o dia de um registro; apagar um.
+3. [ ] Ditar pelo microfone do teclado do iPhone.
+4. [ ] Fotos: tirar e escolher da galeria; aparecem no outro aparelho; tirar uma.
+5. [ ] Humor: escolher, trocar e desmarcar. Escrever depois da meia-noite (antes das 4h) cai no dia anterior.
+6. [ ] "O que aconteceu": compromisso, tarefa feita, refeição, rotina/pendência feita e look do dia aparecem na ordem da hora; ocultar e mostrar.
+7. [ ] "Há um ano": criar um registro e mudar o dia dele para um ano atrás; aparece na página de hoje e no Início.
+8. [ ] Calendário por humor: cores certas, trocar de mês, tocar num dia abre a página.
+9. [ ] Retrospectiva: números, quadradinhos do ano, "Dias para reler" e fotos.
+10. [ ] Busca do Diário (lupa) e Ctrl K acham o texto.
+11. [ ] "+" no iPhone estando no Diário abre a captura rápida; no "+" de outras telas há o tipo "Diário".
+
+Leva (b): Notas
+12. [ ] Criar caderno, renomear, apagar (as notas ficam sem caderno).
+13. [ ] Editor no PC e no iPhone: Enter, Backspace no começo da linha, "# ", "- ", "1. ", "[] ", "> ", "---", "/" e a barra de baixo (negrito, itálico, foto, subir, descer, apagar).
+14. [ ] "@": citar evento, tarefa, receita, peça, nota e um dia; tocar na citação abre o item.
+15. [ ] Fixar, mover de caderno, buscar no texto, apagar nota.
+
+Leva (c): Artigos
+16. [ ] Mudar de etapa (guarda versão sozinho), "Guardar versão", ver e restaurar uma versão.
+17. [ ] Modo foco, contagem de palavras, referências.
+18. [ ] Exportar Word (abrir no Word ou Google Docs: acentos, título, negrito), Markdown e PDF (no PC e no iPhone app instalado: a impressão abre e sai só o artigo).
+
+Sem internet
+19. [ ] iPhone: abrir o app com internet uma vez; ligar o modo avião, fechar o app, abrir pelo ícone, ir a Diário: escrever, pôr foto, humor; criar uma nota em Notas. Fechar, abrir de novo (tudo continua lá). Religar a internet com o app aberto: vira "Sincronizado" e aparece no PC.
+20. [ ] Conflito: sem internet, editar a mesma nota no iPhone e no PC com textos diferentes; ao sincronizar, ficam as duas (uma marcada "(cópia)").
+21. [ ] Backup inclui `dias`, `registros`, `cadernos`, `notas`, `artigos`, `versoes`, `anexos`; no Drive, a pasta "Nucleus backups/diario" recebe as fotos (depois da tarefa diária).

@@ -103,8 +103,8 @@ Pendências:
 - [x] Cidade do clima: São Paulo (Open-Meteo, sem chave).
 - [x] Armário fixo (montado da foto), não editor.
 - [x] Rodar `supabase/migrations/0007_guarda_roupa.sql` no Supabase (tabelas + bucket privado "guarda-roupa").
-- [ ] Publicar.
-- [ ] Criar o Atalho do iOS "Peças no Nucleus" (Remover Fundo + redimensionar + enviar).
+- [x] Publicar.
+- [x] Criar o Atalho do iOS "Peças no Nucleus" (Remover Fundo + redimensionar + enviar).
 
 Pendências técnicas:
 - Fotos: uma imagem só por peça, até 600 px (WebP no PC; PNG no iPhone, que não grava WebP). Sem miniatura separada; se o armário ficar lento com centenas de peças, gerar miniatura de 200 px.
@@ -114,8 +114,23 @@ Pendências técnicas:
 - Fotos no Drive: 40 por dia pela tarefa diária; foto trocada vai de novo (a antiga continua no Drive).
 
 ## Fase 5: Diário e Anotações
+Levas (a), (b) e (c) feitas juntas em 05/12/2026. Visual: caderno (`prototipos/fase-5/caderno.html`), com "O que aconteceu" por hora no lugar da colagem.
+Verificado: typecheck, `node lib/diario.check.ts` (com sincronização entre dois aparelhos simulados), os outros checks e `npx next build`. Não testado no navegador (testes no fim: [TESTES.md](TESTES.md), fase 5).
+
 Pendências:
-- [ ] Escolher entre caderno e polaroids.
+- [x] Escolher entre caderno e polaroids: caderno (05/12).
+- [ ] Rodar `supabase/migrations/0008_diario.sql` no Supabase.
+- [ ] Publicar.
+
+Pendências técnicas:
+- Offline: Diário e Notas gravam no aparelho (IndexedDB) e sincronizam ao abrir, ao voltar a internet e ao voltar para o app (o Safari não sincroniza em segundo plano). Conflito: ficam as duas versões; humor e nome de caderno, vale o último.
+- Primeira vez sem internet depois de publicar: precisa abrir o app uma vez com internet.
+- Sair da conta não apaga a cópia do aparelho.
+- Foto de outro aparelho só aparece offline depois de vista uma vez. Foto tirada de uma nota (não de um registro) continua guardada no Storage.
+- Editor: formatação aparece ao sair do bloco; desfazer é o do próprio teclado, dentro do bloco.
+- Word: listas saem com o marcador escrito (não como lista automática); artigo não tem foto.
+- PDF pela impressão do navegador: conferir no iPhone instalado.
+- Linha do dia: treino, lugares, pessoas e mídia entram com os módulos.
 
 ## Fase 6: Pessoas, Lugares e Wishlist
 Wishlist liga ao simulador da fase 2.

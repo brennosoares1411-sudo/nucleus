@@ -5,9 +5,11 @@ import { enviarBackup, enviarFotos } from '@/lib/drive'
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
 const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios',
   'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos',
-  'pecas', 'looks', 'looks_usados'] as const
+  'pecas', 'looks', 'looks_usados',
+  'dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes', 'anexos'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
+// As do Diário e das Notas (anexos.caminho) vão para "Nucleus backups/diario", com o mesmo nome do arquivo.
 
 const ORDEM: Record<string, string> = { preferencias: 'user_id', agendas: 'google_id', eventos: 'google_id' }
 
@@ -43,7 +45,7 @@ export async function backupNoDrive(userId: string) {
   }
 }
 
-/** Copia para o Drive até `limite` fotos de peças que ainda não foram (as novas e as trocadas). Roda todo dia. */
+/** Copia para o Drive até `limite` fotos de peças e do diário que ainda não foram (as novas e as trocadas). Roda todo dia. */
 export async function fotosNoDrive(userId: string, limite = 40) {
   const admin = supabaseAdmin()
   const { data: integ } = await admin.from('integracoes').select('google_refresh_token, drive_pasta_id').eq('user_id', userId).single()
@@ -53,8 +55,16 @@ export async function fotosNoDrive(userId: string, limite = 40) {
   for (const p of pecas ?? []) {
     const { data: arq } = await admin.storage.from('guarda-roupa').download(p.foto)
     if (!arq) continue
-    await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, [{ nome: `${p.id}.${p.foto.split('.').pop()}`, tipo: arq.type || 'image/png', dados: arq }])
+    await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, 'guarda-roupa', [{ nome: `${p.id}.${p.foto.split('.').pop()}`, tipo: arq.type || 'image/png', dados: arq }])
     await admin.from('pecas').update({ no_drive: true }).eq('id', p.id)
+    n++
+  }
+  const { data: anexos } = await admin.from('anexos').select('id, caminho').eq('user_id', userId).eq('no_drive', false).limit(limite)
+  for (const a of anexos ?? []) {
+    const { data: arq } = await admin.storage.from('diario').download(a.caminho)
+    if (!arq) continue
+    await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, 'diario', [{ nome: a.caminho.split('/').pop()!, tipo: arq.type || 'image/jpeg', dados: arq }])
+    await admin.from('anexos').update({ no_drive: true }).eq('id', a.id)
     n++
   }
   return n

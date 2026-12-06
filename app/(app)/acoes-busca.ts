@@ -3,6 +3,7 @@
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { mesFinanceiro } from '@/lib/financas'
+import { trecho } from '@/lib/diario'
 import type { Tarefa } from '@/lib/agenda'
 
 export type Achado =
@@ -13,12 +14,14 @@ export type Achado =
   | { tipo: 'pendencia'; id: string; nome: string; status: string }
   | { tipo: 'peca'; id: string; nome: string; cor: string | null }
   | { tipo: 'look'; id: string; nome: string; ocasiao: string | null }
+  | { tipo: 'diario'; data: string; trecho: string }
+  | { tipo: 'nota'; id: string; nome: string; artigo: boolean }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
   const t = termo.trim().slice(0, 60).replace(/[%_\,()]/g, ' ')
   if (t.length < 2) return []
   const supabase = await supabaseServidor()
-  const [{ data: tarefas }, { data: eventos }, { data: transacoes }, { data: pref }, { data: receitas }, { data: pendencias }, { data: pecas }, { data: looks }] = await Promise.all([
+  const [{ data: tarefas }, { data: eventos }, { data: transacoes }, { data: pref }, { data: receitas }, { data: pendencias }, { data: pecas }, { data: looks }, { data: registros }, { data: notas }, { data: artigos }] = await Promise.all([
     supabase.from('tarefas').select('*').ilike('titulo', `%${t}%`).order('concluida_em', { nullsFirst: true }).order('data', { ascending: false }).limit(5),
     supabase.from('eventos').select('titulo, inicio, dia_inicio').ilike('titulo', `%${t}%`).order('inicio', { ascending: false, nullsFirst: false }).limit(5),
     supabase.from('transacoes').select('descricao, valor, data').ilike('descricao', `%${t}%`).order('data', { ascending: false }).limit(5),
@@ -27,6 +30,9 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     supabase.from('pendencias').select('id, nome, status').ilike('nome', `%${t}%`).order('criado_em', { ascending: false }).limit(5),
     supabase.from('pecas').select('id, nome, cor_nome').eq('rascunho', false).is('saiu_em', null).or(`nome.ilike.%${t}%,cor_nome.ilike.%${t}%`).order('nome').limit(5),
     supabase.from('looks').select('id, nome, ocasiao').ilike('nome', `%${t}%`).order('nome').limit(5),
+    supabase.from('registros').select('data, texto').ilike('texto', `%${t}%`).order('data', { ascending: false }).limit(5),
+    supabase.from('notas').select('id, titulo').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('editada_em', { ascending: false }).limit(5),
+    supabase.from('artigos').select('id, titulo').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('editada_em', { ascending: false }).limit(5),
   ])
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
@@ -36,6 +42,9 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(pendencias ?? []).map(p => ({ tipo: 'pendencia' as const, id: p.id, nome: p.nome, status: p.status })),
     ...(pecas ?? []).map(p => ({ tipo: 'peca' as const, id: p.id, nome: p.nome, cor: p.cor_nome })),
     ...(looks ?? []).map(l => ({ tipo: 'look' as const, id: l.id, nome: l.nome, ocasiao: l.ocasiao })),
+    ...(registros ?? []).map(r => ({ tipo: 'diario' as const, data: r.data, trecho: trecho(r.texto, t, 30) ?? r.texto.slice(0, 60) })),
+    ...(notas ?? []).map(n => ({ tipo: 'nota' as const, id: n.id, nome: n.titulo || 'Sem título', artigo: false })),
+    ...(artigos ?? []).map(a => ({ tipo: 'nota' as const, id: a.id, nome: a.titulo || 'Sem título', artigo: true })),
     ...(transacoes ?? []).map(x => ({ tipo: 'transacao' as const, descricao: x.descricao, valor: Number(x.valor), data: x.data, mes: mesFinanceiro(x.data, salarios) })),
   ]
 }

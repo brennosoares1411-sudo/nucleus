@@ -2,7 +2,8 @@
 // Páginas: rede primeiro, cópia do aparelho se a rede falhar. Arquivos do app (/_next/static, com nome único por versão): cópia primeiro.
 // As marcações feitas sem rede ficam numa fila no aparelho (localStorage) e sobem quando a página volta a ter internet (o Safari não tem Background Sync).
 const CACHE = 'nucleus-v1'
-const PAGINAS = ['/', '/casa']
+// O Diário e as Notas (fase 5) também abrem sem internet; os dados deles vêm do IndexedDB (lib/loja.ts).
+const PAGINAS = ['/', '/casa', '/diario', '/anotacoes']
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -30,7 +31,7 @@ async function pagina(req, chave) {
     const r = await Promise.race([rede, espera])
     return r || await rede
   } catch {
-    return (await cache.match(chave)) || new Response('<h1>Sem internet</h1><p>Abra a Casa uma vez com internet para ela ficar guardada.</p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
+    return (await cache.match(chave)) || new Response('<h1>Sem internet</h1><p>Abra esta página uma vez com internet para ela ficar guardada.</p>', { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } })
   }
 }
 
