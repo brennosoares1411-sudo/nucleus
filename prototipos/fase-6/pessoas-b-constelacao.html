@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Pessoas B · Constelação</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="pessoas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="pessoas.js"></script>
+<script src="../comum.js"></script>
+<style>
+.ceu svg { width: 100%; height: auto; max-height: 76vh; display: block; margin: 0 auto; overflow: visible; }
+.orbita { fill: none; stroke: var(--linha); stroke-width: 1.5; }
+.estrela { cursor: pointer; } .estrela:hover circle:first-child { stroke: var(--tinta); stroke-width: 3; }
+.ceu text { text-anchor: middle; fill: var(--tinta); stroke: none; font: 600 15px 'Archivo'; }
+.ceu text.ini { fill: #000; font: italic 900 18px 'Archivo'; }
+.ceu text.grupo { font: italic 900 26px 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; fill: var(--suave); }
+.ceu text.grupo[text-anchor="end"] { text-anchor: end; } .ceu text.grupo[text-anchor="start"] { text-anchor: start; }
+@media (max-width: 700px) { .ceu { padding: 10px; } .ceu text.nm { font-size: 22px; } }
+</style>
+</head>
+<body data-direcao="Pessoas B · Constelação" class="">
+<script>
+// Você no centro; cada quarto é um grupo; quanto mais longe, mais tempo sem ver.
+const anel = p => !p.visto || diasDesde(p.visto) > 90 ? 3 : diasDesde(p.visto) > 30 ? 2 : 1;
+const R = [0, 125, 215, 300];
+const estrelas = () => GRUPOS.map((g, q) => { const l = PESSOAS.filter(p => p.grupo === g);
+  return l.map((p, i) => { const a = (q * 90 - 90 + 90 * (i + .7) / (l.length + .4)) * Math.PI / 180, r = R[anel(p)], x = 330 + r * Math.cos(a), y = 330 + r * Math.sin(a);
+    return `<g class="estrela" data-pessoa="${p.id}" transform="translate(${x} ${y})" tabindex="0"><circle r="22" fill="${p.cor}"/>${atrasada(p) ? '<circle r="28" fill="none" stroke="var(--mundo)" stroke-width="4"/>' : ''}<text class="ini" y="7">${curto(p)[0]}</text><text class="nm" y="40">${curto(p)}</text></g>`; }).join(''); }).join('');
+TELAS.mural = () => `<div class="duas"><div class="bloco ceu"><svg viewBox="-20 -20 700 700">
+  ${[1, 2, 3].map(i => `<circle class="orbita" cx="330" cy="330" r="${R[i]}"/>`).join('')}<path class="orbita" d="M330 0v660M0 330h660"/>
+  ${GRUPOS.map((g, q) => `<text class="grupo" x="${[640, 640, 20, 20][q]}" y="${[10, 665, 665, 10][q]}" text-anchor="${q < 2 ? 'end' : 'start'}">${g}</text>`).join('')}
+  <circle cx="330" cy="330" r="34" fill="var(--mundo)"/><text class="ini" x="330" y="336">Você</text>${estrelas()}</svg>
+  <p class="suave nota">Anel de dentro: visto no último mês. Do meio: até três meses. De fora: mais que isso. Contorno: passou do prazo que você marcou.</p></div>${ladoAvisos()}</div>`;
+</script>
+</body>
+</html>

@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Wishlist B · Etiquetas</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="wishlist.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="wishlist.js"></script>
+<script src="../comum.js"></script>
+<style>
+.varal { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); row-gap: 30px; }
+.pend { display: flex; flex-direction: column; align-items: center; border-top: 4px solid var(--tinta); padding: 0 10px; }
+.pend:hover .tag { transform: rotate(-3deg); }
+.fio { width: 2px; height: 30px; background: var(--suave); }
+.tag { width: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 30px 14px 14px; background: var(--superficie); clip-path: polygon(22% 0, 78% 0, 100% 34px, 100% 100%, 0 100%, 0 34px); border-radius: 0 0 14px 14px; position: relative; transform-origin: top center; transition: transform .35s var(--mola); }
+.furo { position: absolute; top: 10px; width: 12px; height: 12px; border-radius: 50%; background: var(--fundo); box-shadow: 0 0 0 3px var(--dinheiro); }
+.tag .obj { max-width: 100px; } .tag small { color: var(--suave); text-align: center; min-height: 36px; font-size: 13px; }
+.tag b { font: italic 900 34px/1 'Archivo'; font-variation-settings: 'wdth' 62; } .tag s { color: var(--suave); font-size: 13px; } .tag em { font-size: 11px; font-style: normal; color: var(--suave); margin-top: auto; }
+.tag:has(s) b { background: var(--dinheiro); color: #000; padding: 2px 8px; border-radius: 6px; }
+@media (max-width: 700px) { .varal { grid-template-columns: 1fr 1fr; } .pend { padding: 0 5px; } }
+</style>
+</head>
+<body data-direcao="Wishlist B · Etiquetas" class="dinheiro-pg">
+<script>
+TELAS.vitrine = () => topo() + `<div class="varal">${filtrados().map(i => `<button class="pend" data-item="${i.id}"><span class="fio"></span><span class="tag"><span class="furo"></span>${obj(i)}<small>${i.nome}</small><b>${reais(preco(i))}</b>${i.antes ? `<s>${reais(i.antes)}</s>` : ''}<em>${PRI[i.pri]} · ${espera(i)} dias</em></span></button>`).join('')}</div>`;
+</script>
+</body>
+</html>

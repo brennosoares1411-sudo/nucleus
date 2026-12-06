@@ -48,7 +48,7 @@ async function pastaFotos(acesso: string, pai: string, nome: string) {
 }
 
 /** Copia fotos (binário) para Nucleus backups/<subpasta>. Devolve os nomes enviados. */
-export async function enviarFotos(refreshToken: string, pastaBackup: string, subpasta: 'guarda-roupa' | 'diario', fotos: { nome: string; tipo: string; dados: Blob }[]) {
+export async function enviarFotos(refreshToken: string, pastaBackup: string, subpasta: 'guarda-roupa' | 'diario' | 'mundo', fotos: { nome: string; tipo: string; dados: Blob }[]) {
   const acesso = await tokenDeAcesso(refreshToken)
   const pasta = await pastaFotos(acesso, pastaBackup, subpasta)
   const enviadas: string[] = []

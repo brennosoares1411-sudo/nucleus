@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Wishlist A · Vitrine</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="wishlist.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="wishlist.js"></script>
+<script src="../comum.js"></script>
+<style>
+.prateleira-s { margin-bottom: 22px; }
+.vidro { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); row-gap: 18px; background: linear-gradient(115deg, #ffffff00 30%, #ffffff1f 38%, #ffffff00 46%), var(--superficie); border-radius: 18px; padding: 18px 0 14px; }
+.peca { position: relative; display: flex; flex-direction: column; }
+.no-vidro { display: flex; justify-content: center; align-items: flex-end; padding: 0 28px; border-bottom: 8px solid var(--linha); box-shadow: 0 8px 10px -8px #0006; }
+.no-vidro .obj { max-width: 130px; transition: transform .25s var(--mola); } .peca:hover .obj { transform: translateY(-8px); }
+.etiqueta { padding: 10px 14px 0; text-align: center; } .etiqueta b { display: block; font: italic 900 28px/1 'Archivo'; font-variation-settings: 'wdth' 62; } .etiqueta small { color: var(--suave); }
+.peca .queda { position: absolute; right: 12px; top: -4px; z-index: 1; }
+@media (max-width: 700px) { .vidro { grid-template-columns: 1fr 1fr; } .no-vidro { padding: 0 14px; } }
+</style>
+</head>
+<body data-direcao="Wishlist A · Vitrine" class="dinheiro-pg">
+<script>
+TELAS.vitrine = () => topo() + [1, 2, 3].map(p => { const l = filtrados().filter(i => i.pri === p); return l.length ? `<section class="prateleira-s"><div class="rot">${PRI[p]}</div><div class="vidro">${l.map(i => `<button class="peca" data-item="${i.id}">${queda(i)}<span class="no-vidro">${obj(i)}</span><span class="etiqueta"><b>${reais(preco(i))}</b><small>${i.nome}</small></span></button>`).join('')}</div></section>` : ''; }).join('');
+</script>
+</body>
+</html>

@@ -1,0 +1,38 @@
+/* Fase 6 · peças comuns. O casco vem de ../fase-2/financas.css. */
+.pagina-titulo span { color: var(--mundo); }
+.dinheiro-pg .pagina-titulo span { color: var(--dinheiro); }
+.abas .badge { background: var(--mundo); }
+.bloco { background: var(--superficie); border-radius: 18px; padding: 18px 20px; }
+.rot { font-size: 14px; font-weight: 800; display: flex; justify-content: space-between; gap: 10px; margin-bottom: 12px; align-items: baseline; }
+.rot small { font-weight: 500; color: var(--suave); }
+.filtro[aria-pressed="true"] { background: var(--mundo); color: #000; }
+.dinheiro-pg .filtro[aria-pressed="true"] { background: var(--dinheiro); }
+.livre { color: var(--suave); padding: 16px; border: 1.5px dashed var(--linha); border-radius: 12px; font-size: 14px; }
+.duas { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(280px, 1fr); gap: 20px; align-items: start; }
+.pilha { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.linha-l { display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; width: 100%; text-align: left; padding: 9px 4px; border-top: 1px solid var(--linha); }
+.linha-l:first-of-type { border-top: 0; }
+.linha-l b { display: block; }
+.linha-l small { color: var(--suave); font-size: 12px; }
+button.linha-l:hover { background: var(--fundo); }
+.data-q { width: 46px; text-align: center; font: italic 900 28px/.9 'Archivo'; font-variation-settings: 'wdth' 62; }
+.data-q small { display: block; font: 600 12px 'Archivo'; color: var(--suave); }
+.placar-m { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.placar-m div { background: var(--superficie); border-radius: 16px; padding: 14px 16px; }
+.placar-m b { display: block; font: italic 900 52px/.9 'Archivo'; font-variation-settings: 'wdth' 62; }
+.placar-m span { font-size: 13px; color: var(--suave); font-weight: 600; }
+dialog.criar { padding: 20px 24px 24px; max-height: 92vh; overflow: auto; width: min(680px, 94vw); }
+dialog .bloco { background: var(--fundo); margin-top: 12px; }
+.campo-t { display: flex; flex-direction: column; gap: 5px; font-size: 13px; font-weight: 700; color: var(--suave); margin-top: 10px; }
+.campo-t input { height: 44px; padding: 0 12px; border-radius: 10px; background: var(--fundo); font-size: 16px; font-weight: 600; color: var(--tinta); }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chips .chip:first-child { background: var(--fundo); }
+dialog .chips .chip { background: var(--fundo); }
+dialog .bloco .chip, dialog .bloco .botao.secundario { background: var(--superficie); }
+.acoes { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+@media (max-width: 700px) {
+  .duas { grid-template-columns: 1fr; }
+  .placar-m b { font-size: 38px; }
+  .cab-fin .btn-hoje { display: none; }
+  dialog.criar { width: 100%; }
+}

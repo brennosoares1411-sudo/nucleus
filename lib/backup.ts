@@ -6,7 +6,8 @@ import { enviarBackup, enviarFotos } from '@/lib/drive'
 const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios',
   'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos',
   'pecas', 'looks', 'looks_usados',
-  'dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes', 'anexos'] as const
+  'dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes', 'anexos',
+  'ligacoes', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
 // As do Diário e das Notas (anexos.caminho) vão para "Nucleus backups/diario", com o mesmo nome do arquivo.
@@ -66,6 +67,17 @@ export async function fotosNoDrive(userId: string, limite = 40) {
     await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, 'diario', [{ nome: a.caminho.split('/').pop()!, tipo: arq.type || 'image/jpeg', dados: arq }])
     await admin.from('anexos').update({ no_drive: true }).eq('id', a.id)
     n++
+  }
+  // Fotos de pessoas, visitas e itens: "Nucleus backups/mundo", com o mesmo nome do arquivo (o JSON leva o caminho).
+  for (const tabela of ['pessoas', 'visitas', 'desejos']) {
+    const { data: linhas } = await admin.from(tabela).select('id, foto').eq('user_id', userId).eq('no_drive', false).not('foto', 'is', null).limit(limite)
+    for (const l of linhas ?? []) {
+      const { data: arq } = await admin.storage.from('mundo').download(l.foto)
+      if (!arq) continue
+      await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, 'mundo', [{ nome: l.foto.split('/').pop()!, tipo: arq.type || 'image/jpeg', dados: arq }])
+      await admin.from(tabela).update({ no_drive: true }).eq('id', l.id)
+      n++
+    }
   }
   return n
 }

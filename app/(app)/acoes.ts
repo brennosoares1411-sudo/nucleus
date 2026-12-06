@@ -180,7 +180,7 @@ export async function salvarAniversario(nome: string, aniversario: string) {
 export async function apagarAniversario(id: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const { error } = await supabase.from('pessoas').delete().eq('id', id)
+    const { error } = await supabase.from('pessoas').update({ aniversario: null }).eq('id', id)
     if (error) throw new Error(error.message)
   })
 }

@@ -1164,3 +1164,5 @@ dialog[open] { animation: sobe .35s var(--mola); }
   .gr-ficha { grid-template-columns: 84px 1fr; }
   .gr-peca-foto { max-width: 220px; margin: 0 auto; }
 }
+.segmentos .seg-link { padding: 9px 16px; border-radius: 9px; font-weight: 600; color: var(--suave); }
+.seg-tipos { flex-wrap: wrap; }

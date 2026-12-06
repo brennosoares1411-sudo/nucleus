@@ -1,0 +1,34 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Wishlist C · Mural de colagem</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="wishlist.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="wishlist.js"></script>
+<script src="../comum.js"></script>
+<style>
+/* Colagem em grade: o que se quer mais ocupa o dobro. Sem sobreposição. */
+.cortica { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); grid-auto-rows: 232px; grid-auto-flow: dense; gap: 20px; padding: 26px; border-radius: 18px; background: radial-gradient(color-mix(in srgb, var(--tinta) 14%, transparent) 1px, transparent 1.5px) 0 0 / 14px 14px, var(--superficie); }
+.recorte { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: 18px 12px 10px; background: #fff; color: #000; box-shadow: 0 4px 12px #0002; transform: rotate(-1.2deg); transition: transform .25s var(--mola); min-height: 0; }
+.recorte:nth-child(even) { transform: rotate(1.2deg); } .recorte:hover { transform: none; }
+.recorte.p1 { grid-column: span 2; grid-row: span 2; }
+.recorte .obj { flex: 1; min-height: 0; width: 100%; aspect-ratio: auto; }
+.fita { position: absolute; top: -9px; left: 50%; width: 74px; height: 20px; transform: translateX(-50%) rotate(-3deg); background: #34d27fcc; }
+.bilhete { text-align: left; font-size: 13px; } .bilhete b { display: block; } .bilhete > span { display: flex; justify-content: space-between; gap: 6px; font-weight: 800; align-items: center; }
+.recorte.p1 .bilhete { font-size: 17px; }
+@media (max-width: 700px) { .cortica { grid-template-columns: 1fr 1fr; grid-auto-rows: 190px; gap: 14px; padding: 14px; } .recorte.p1 { grid-row: span 1; } .recorte .queda { display: none; } }
+</style>
+</head>
+<body data-direcao="Wishlist C · Mural de colagem" class="dinheiro-pg">
+<script>
+TELAS.vitrine = () => topo() + `<div class="cortica">${filtrados().map(i => `<button class="recorte p${i.pri}" data-item="${i.id}"><span class="fita"></span>${obj(i)}<span class="bilhete"><b>${i.nome}</b><span>${reais(preco(i))} ${queda(i)}</span></span></button>`).join('')}</div>`;
+</script>
+</body>
+</html>

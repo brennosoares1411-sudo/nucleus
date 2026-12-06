@@ -119,8 +119,8 @@ Verificado: typecheck, `node lib/diario.check.ts` (com sincronização entre doi
 
 Pendências:
 - [x] Escolher entre caderno e polaroids: caderno (05/12).
-- [ ] Rodar `supabase/migrations/0008_diario.sql` no Supabase.
-- [ ] Publicar.
+- [x] Rodar `supabase/migrations/0008_diario.sql` no Supabase (05/12).
+- [x] Publicar (05/12).
 
 Pendências técnicas:
 - Offline: Diário e Notas gravam no aparelho (IndexedDB) e sincronizam ao abrir, ao voltar a internet e ao voltar para o app (o Safari não sincroniza em segundo plano). Conflito: ficam as duas versões; humor e nome de caderno, vale o último.
@@ -133,12 +133,25 @@ Pendências técnicas:
 - Linha do dia: treino, lugares, pessoas e mídia entram com os módulos.
 
 ## Fase 6: Pessoas, Lugares e Wishlist
-Wishlist liga ao simulador da fase 2.
+Levas (a), (b) e (c) feitas juntas em 05/12/2026. Visual: Pessoas em polaroids (`prototipos/fase-6/pessoas-a-polaroids.html`, aniversários refeitos a pedido), Wishlist em etiquetas penduradas, Lugares em mapa de selos. Wishlist liga ao simulador da fase 2.
+Verificado: typecheck, `node lib/mundo.check.ts` (e os outros checks) e `npx next build`. Não testado no navegador (testes no fim: [TESTES.md](TESTES.md), fase 6).
 
 Pendências:
-- [ ] Pedir os arquivos de dados do Instagram e do Facebook (demoram a chegar) e exportar contatos do iPhone/Google.
-- [ ] Exportar lugares salvos do Google Maps.
-- [ ] Escolher visual de Pessoas (3 protótipos) e de Wishlist (3 protótipos).
+- [x] Escolher os visuais (05/12).
+- [x] Rodar `supabase/migrations/0009_mundo.sql` no Supabase (05/12).
+- [x] Publicar (05/12).
+- [ ] Pedir os arquivos de dados do Instagram e do Facebook (demoram a chegar) e exportar contatos do iPhone/Google (.vcf).
+- [ ] Exportar lugares salvos do Google Maps (Google Takeout).
+
+Pendências técnicas:
+- Importação (vCard, Instagram, Facebook, Takeout) escrita pelo formato documentado em fontes de terceiros; conferir com os arquivos reais.
+- Preço automático (testado em 05/12 do PC, não do servidor): Electrolux preenche (a geladeira do teste está sem estoque e mostra R$ 3.999); Mercado Livre barra com verificação de conta; Shopee não traz o preço na página. Conferir no servidor depois de publicar.
+- Preços: 1x por dia (~6h), até 40 s por rodada; o que faltar fica para o dia seguinte.
+- Mapa e busca de endereço: servidores públicos do OpenStreetMap; busca só por toque, até 20 lugares por vez em "Localizar".
+- Pessoas, Lugares e Wishlist precisam de internet (a captura offline ficou de fora).
+- Link curto do Maps: depende do redirecionamento do Google; se falhar, escrever o nome.
+- Cartão de Pessoas no Início mostra o próximo aniversário; "faz tempo" fica só no mural.
+- Indicações de mídia ligadas a pessoas entram com a Cultura (fase 7).
 
 ## Fase 7: Cultura, Treino e Documentos
 Pendências:

@@ -27,9 +27,13 @@ function Tela({ base, categorias, saldos, contas }: { base: BaseSimulador; categ
   const { avisar } = useItens()
   const [ocupado, iniciar] = useTransition()
   const [colchao, setColchao] = useState(base.colchao)
-  const [cens, setCens] = useState<Local[]>(() => base.cenarios.length
-    ? base.cenarios.map(c => ({ ...c, chave: c.id }))
-    : [{ nome: 'Cenário 1', blocos: [NOVOS.compra[1]()], ajustes: {}, ordem: 0, chave: 'novo0', mudou: true }])
+  const [cens, setCens] = useState<Local[]>(() => {
+    const salvos: Local[] = base.cenarios.map(c => ({ ...c, chave: c.id }))
+    const item = base.compra
+    // Vindo da Wishlist: um cenário novo já com a compra (só é gravado se você salvar).
+    if (item) return [{ nome: item.nome.slice(0, 40), blocos: [{ ...NOVOS.compra[1](), nome: item.nome, valor: item.valor } as Bloco], ajustes: {}, ordem: salvos.length, chave: 'item', mudou: true }, ...salvos.slice(0, 2)]
+    return salvos.length ? salvos : [{ nome: 'Cenário 1', blocos: [NOVOS.compra[1]()], ajustes: {}, ordem: 0, chave: 'novo0', mudou: true }]
+  })
   const saldoInicial = contas.filter(c => c.tipo === 'corrente').reduce((s, c) => s + (saldos[c.id]?.valor ?? 0), 0)
   const cats = categorias.filter(c => !c.pai_id && base.media[c.id] > 0)
   const variavel = (aj: Record<string, number>) => cats.reduce((s, c) => s + (aj[c.id] ?? base.media[c.id]), 0) + base.semCategoria

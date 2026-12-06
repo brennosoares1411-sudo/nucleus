@@ -1,3 +1,4 @@
+import { menorPreco } from '@/lib/mundo'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { dataQueConta, limitesDoMes, mesFinanceiro, resumoDoMes, salarioPrevisto, somarMeses, vencimentoDaCompra } from '@/lib/financas'
@@ -6,7 +7,7 @@ import { CAMPOS_TX, carregarMes, queContam, saldos, todas, vencimentos, type Rec
 import { TelaFinancas, type Dados } from './tela'
 import { ABAS, type Aba } from './comum'
 
-export default async function Financas({ searchParams }: { searchParams: Promise<{ m?: string; aba?: string; f?: string; cartao?: string; cat?: string }> }) {
+export default async function Financas({ searchParams }: { searchParams: Promise<{ m?: string; aba?: string; f?: string; cartao?: string; cat?: string; item?: string }> }) {
   const q = await searchParams
   const aba: Aba = (ABAS as readonly string[]).includes(q.aba ?? '') ? q.aba as Aba : 'painel'
   const supabase = await supabaseServidor()
@@ -78,7 +79,9 @@ export default async function Financas({ searchParams }: { searchParams: Promise
     for (const r of anteriores) for (const [c, v] of Object.entries(r.porVar)) media[c] = (media[c] ?? 0) + v / 3
     const semCategoria = anteriores.reduce((s, r) => s + r.variavel - Object.values(r.porVar).reduce((x, y) => x + y, 0), 0) / 3
     const ativas = ctx.recorrencias.filter(r => r.ativa)
+    const item = /^[0-9a-f-]{36}$/i.test(q.item ?? '') ? (await supabase.from('desejos').select('nome, lojas(preco)').eq('id', q.item!).maybeSingle()).data : null
     dados.simulador = {
+      compra: item ? { nome: item.nome, valor: menorPreco(item.lojas) ?? 0 } : undefined,
       meses, parcelasExistentes, media, semCategoria, cenarios: cenarios ?? [], colchao: ctx.financas.colchao ?? 500,
       renda: ativas.filter(r => r.tipo === 'renda').reduce((s, r) => s + Number(r.valor), 0) || ctx.resumo.renda,
       fixas: ativas.filter(r => r.tipo !== 'renda').reduce((s, r) => s + Number(r.valor), 0),

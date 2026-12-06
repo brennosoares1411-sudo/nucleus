@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Pessoas C · Aglomerados + roda</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="pessoas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="pessoas.js"></script>
+<script src="../comum.js"></script>
+<style>
+.duas.c { grid-template-columns: minmax(0, 1.2fr) minmax(320px, 1fr); }
+.aglos { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.bolhas { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px 6px; }
+.bolhas button { display: flex; flex-direction: column; align-items: center; gap: 5px; font-size: 13px; }
+.bolhas .retrato { width: 62px; border-radius: 50%; transition: transform .2s var(--mola); } .bolhas button:hover .retrato { transform: scale(1.08); }
+.bolhas .atrasada .retrato { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 7px var(--mundo); }
+.roda { width: 100%; height: auto; max-width: 400px; display: block; margin: 0 auto; }
+.roda text { text-anchor: middle; stroke: none; fill: var(--suave); font: 600 14px 'Archivo'; }
+.roda text.agora { fill: var(--tinta); font-weight: 900; }
+.roda text.ini { fill: #000; font: italic 900 13px 'Archivo'; }
+.roda text.grande { fill: var(--tinta); font: italic 900 40px 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.estrela { cursor: pointer; }
+@media (max-width: 700px) { .duas.c { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body data-direcao="Pessoas C · Aglomerados + roda" class="">
+<script>
+const pt = (m, r) => { const a = (m * 30 - 90) * Math.PI / 180; return [200 + r * Math.cos(a), 200 + r * Math.sin(a)]; };
+const roda = () => `<svg viewBox="0 0 400 400" class="roda">
+  <circle cx="200" cy="200" r="150" fill="none" stroke="var(--linha)" stroke-width="34"/>
+  ${MESES.map((m, i) => { const [x, y] = pt(i + .5, 183); return `<text x="${x}" y="${y + 4}" class="${i === 11 ? 'agora' : ''}">${m}</text>`; }).join('')}
+  ${(() => { const [x, y] = pt(11 + 8 / 31, 122), [a, b] = pt(11 + 8 / 31, 172); return `<path d="M${x} ${y}L${a} ${b}" stroke="var(--mundo)" stroke-width="4"/>`; })()}
+  ${PESSOAS.filter(p => p.aniv).map(p => { const [x, y] = pt(p.aniv.getMonth() + p.aniv.getDate() / 31, 150); return `<g class="estrela" data-pessoa="${p.id}"><circle cx="${x}" cy="${y}" r="13" fill="${p.cor}"/><text x="${x}" y="${y + 5}" class="ini">${curto(p)[0]}</text></g>`; }).join('')}
+  <text x="200" y="185" class="grande">${proximos(1)[0].aniv.getDate()} dez</text><text x="200" y="215">${curto(proximos(1)[0])}, em ${faltam(proximos(1)[0].aniv)} dias</text></svg>`;
+TELAS.mural = () => `<div class="duas c"><div class="aglos">${GRUPOS.map(g => `<section class="bloco"><div class="rot">${g}<small>${PESSOAS.filter(p => p.grupo === g).length}</small></div><div class="bolhas">${PESSOAS.filter(p => p.grupo === g).map(p => `<button data-pessoa="${p.id}" class="${atrasada(p) ? 'atrasada' : ''}">${retrato(p)}<b>${curto(p)}</b></button>`).join('')}</div></section>`).join('')}</div>
+  <div class="pilha"><div class="bloco"><div class="rot">O ano em aniversários</div>${roda()}</div><div class="bloco"><div class="rot">Faz tempo<small>só quem você marcou</small></div>${PESSOAS.filter(atrasada).map(p => linhaP(p)).join('')}</div></div></div>`;
+</script>
+</body>
+</html>

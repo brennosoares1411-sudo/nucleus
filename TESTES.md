@@ -133,3 +133,38 @@ Sem internet
 19. [ ] iPhone: abrir o app com internet uma vez; ligar o modo avião, fechar o app, abrir pelo ícone, ir a Diário: escrever, pôr foto, humor; criar uma nota em Notas. Fechar, abrir de novo (tudo continua lá). Religar a internet com o app aberto: vira "Sincronizado" e aparece no PC.
 20. [ ] Conflito: sem internet, editar a mesma nota no iPhone e no PC com textos diferentes; ao sincronizar, ficam as duas (uma marcada "(cópia)").
 21. [ ] Backup inclui `dias`, `registros`, `cadernos`, `notas`, `artigos`, `versoes`, `anexos`; no Drive, a pasta "Nucleus backups/diario" recebe as fotos (depois da tarefa diária).
+
+## Fase 6: Pessoas, Lugares e Wishlist
+Antes de testar:
+1. [ ] Exportar os contatos em .vcf, os salvos do Google Maps (Google Takeout) e, quando chegarem, os arquivos do Instagram e do Facebook (formato JSON).
+
+Leva (a): Pessoas
+2. [ ] "+ Pessoa" só com o nome; depois completar foto, apelido, grupo, aniversário (com e sem ano) e gostos.
+3. [ ] Mural por grupos com polaroids; filtro e busca.
+4. [ ] Aniversários: destaque do próximo, os três meses seguintes e o ano; Agenda mostra e abre a ficha; aviso às 9h no dia.
+5. [ ] "Tirar o aniversário" pela Agenda não apaga a pessoa. Os aniversários cadastrados antes continuam lá.
+6. [ ] "Nos vimos", lembrete em dias e o quadro "Faz tempo".
+7. [ ] Presentes (ideia › já dei), ligações, pai/mãe e a Árvore.
+8. [ ] Importar .vcf, Instagram e Facebook: marcar só alguns; quem já existe só é completado; acentos certos.
+9. [ ] "Nomes escritos soltos": conferir o que foi reconhecido (tarefas, a receber/pagar, looks), escolher os outros e ligar. O texto antigo continua.
+10. [ ] Linha do tempo: encontro, visita, evento, tarefa, acerto, diário e indicação.
+
+Leva (b): Lugares
+11. [ ] "+ Lugar": "Procurar endereço", "Marcar no mapa" e colar um link do Google Maps (longo e curto).
+12. [ ] Mapa no PC e no iPhone, claro e escuro; selo cheio e tracejado; filtros.
+13. [ ] "Fui aqui" com data, companhia, comida, nota e foto; conta como "visto" na pessoa.
+14. [ ] Sorteio com filtros; "Sortear outro" não repete.
+15. [ ] Passaporte enche por mês.
+16. [ ] Importar CSV de lista e "Saved Places.json"; "Localizar" os sem ponto.
+
+Leva (c): Wishlist
+17. [ ] "+ Item" colando um link (Electrolux preenche; Mercado Livre e Shopee pedem à mão) e sem link, com foto.
+18. [ ] Várias lojas, favorita, histórico (a partir do 2º dia), etiqueta destacada quando baixa e aviso no iPhone.
+19. [ ] "Ainda quero?" depois de 60 dias; caixinha (conta Poupança/caixinha em Finanças).
+20. [ ] "Simular compra" abre o simulador com o item.
+21. [ ] "Comprei": vai ao arquivo sem lançar em Finanças; roupa com foto vai para "para revisar" no Guarda-roupa.
+
+Ligações
+22. [ ] Ctrl K acha pessoas, lugares e itens; "+" tem Pessoa, Lugar e Wishlist; "@" nas notas cita os três.
+23. [ ] Diário › "O que aconteceu" mostra visitas e encontros.
+24. [ ] Backup inclui as tabelas novas; no Drive, a pasta "Nucleus backups/mundo" recebe as fotos.

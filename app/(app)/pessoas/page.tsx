@@ -1,0 +1,27 @@
+import { supabaseServidor } from '@/lib/supabase/server'
+import { hojeSP } from '@/lib/linguagem'
+import { textosSoltos } from './acoes'
+import { TelaPessoas, type Ligacao, type Pessoa, type Presente } from './tela'
+
+export default async function Pessoas({ searchParams }: { searchParams: Promise<{ p?: string; novo?: string; aba?: string }> }) {
+  const q = await searchParams
+  const supabase = await supabaseServidor()
+  const hoje = hojeSP().data
+  const [pessoas, encontros, visitas, presentes, ligacoes, lugares, soltos] = await Promise.all([
+    supabase.from('pessoas').select('*').order('nome'),
+    supabase.from('encontros').select('pessoa_id, data').lte('data', hoje),
+    supabase.from('visitas').select('pessoas, data').lte('data', hoje),
+    supabase.from('presentes').select('id, pessoa_id, nome, dado_em').order('criado_em'),
+    supabase.from('ligacoes').select('id, a_id, b_id, tipo'),
+    supabase.from('lugares').select('id, nome').order('nome'),
+    textosSoltos(),
+  ])
+  // "Visto" = o encontro anotado ou a visita a um lugar em que a pessoa estava, o que for mais recente.
+  const visto = new Map<string, string>()
+  const marcar = (id: string, data: string) => { if (data > (visto.get(id) ?? '')) visto.set(id, data) }
+  for (const e of encontros.data ?? []) marcar(e.pessoa_id, e.data)
+  for (const v of visitas.data ?? []) for (const id of v.pessoas) marcar(id, v.data)
+  return <TelaPessoas key={`${q.p ?? ''}${q.novo ?? ''}`} hoje={hoje} abrir={q.p ?? null} novo={Boolean(q.novo)} abaInicial={q.aba === 'aniversarios' ? 'aniversarios' : 'mural'}
+    pessoas={((pessoas.data ?? []) as Omit<Pessoa, 'visto'>[]).map(p => ({ ...p, visto: visto.get(p.id) ?? null }))}
+    presentes={(presentes.data ?? []) as Presente[]} ligacoes={(ligacoes.data ?? []) as Ligacao[]} lugares={lugares.data ?? []} soltos={soltos} />
+}

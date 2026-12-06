@@ -21,7 +21,7 @@ export const AREAS: Area[] = [
   ] },
   { id: 'dinheiro', nome: 'Dinheiro', modulos: [
     { nome: 'Finanças', href: '/financas', icone: Wallet, pronto: true },
-    { nome: 'Wishlist', href: '/wishlist', icone: Gift },
+    { nome: 'Wishlist', href: '/wishlist', icone: Gift, pronto: true },
   ] },
   { id: 'eu', nome: 'Eu', modulos: [
     { nome: 'Diário', href: '/diario', icone: BookOpen, pronto: true },
@@ -34,7 +34,7 @@ export const AREAS: Area[] = [
     { nome: 'Livros', href: '/livros', icone: Book },
   ] },
   { id: 'mundo', nome: 'Mundo', modulos: [
-    { nome: 'Pessoas', href: '/pessoas', icone: Users },
-    { nome: 'Lugares', href: '/lugares', icone: MapPin },
+    { nome: 'Pessoas', href: '/pessoas', icone: Users, pronto: true },
+    { nome: 'Lugares', href: '/lugares', icone: MapPin, pronto: true },
   ] },
 ]

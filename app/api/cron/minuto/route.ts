@@ -6,6 +6,7 @@ import { hojeSP } from '@/lib/linguagem'
 import { alertasDoDia } from '@/lib/financas-alertas'
 import { diasEntre, frescor } from '@/lib/casa'
 import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
+import { proximoAniversario } from '@/lib/mundo'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
 // Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
@@ -64,6 +65,15 @@ export async function POST(req: Request) {
       const vence = (est ?? []).map(e => { const n = diasEntre(sp0.data, e.validade); return `${e.nome.toLowerCase()} ${n < 0 ? 'venceu' : n === 0 ? 'vence hoje' : 'vence amanhã'}` })
       const partes = [atrasadas.length && `Atrasada: ${atrasadas.slice(0, 3).join(', ')}${atrasadas.length > 3 ? ` e mais ${atrasadas.length - 3}` : ''}`, vence.length && `${vence.slice(0, 3).join(', ')}${vence.length > 3 ? '…' : ''}`].filter(Boolean)
       if (partes.length) pendentes.push({ chave: `casa:${sp0.data}`, quando: agora, titulo: 'Casa', corpo: partes.join(' · '), url: atrasadas.length ? '/casa' : '/casa?aba=estoque' })
+    }
+
+    // Às 9h: quem faz aniversário hoje.
+    if (avisos.aniversarios !== false && sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
+      const { data: gente } = await admin.from('pessoas').select('id, nome, aniversario').eq('user_id', userId).not('aniversario', 'is', null)
+      for (const p of gente ?? []) {
+        const a = proximoAniversario(p.aniversario, sp0.data)
+        if (a.faltam === 0) pendentes.push({ chave: `aniv:${p.id}:${sp0.data}`, quando: agora, titulo: `Hoje é aniversário de ${p.nome}`, corpo: a.idade ? `${a.idade} anos` : 'Mande os parabéns', url: `/pessoas?p=${p.id}` })
+      }
     }
 
     // Às 7h: clima e o look sugerido (só com peças cadastradas e se ainda não registrou o de hoje).

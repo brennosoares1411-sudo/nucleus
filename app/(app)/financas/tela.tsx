@@ -24,7 +24,7 @@ export type Meta = { id: string; nome: string; alvo: number; conta_id: string | 
 export type Divida = { id: string; nome: string; saldo: number; parcela: number; juros: number; fim: string | null; notas: string | null }
 export type Acerto = { id: string; pessoa: string; descricao: string; valor: number; data: string; transacao_id: string | null; quitado_em: string | null }
 export type Cenario = { id: string; nome: string; blocos: Bloco[]; ajustes: Record<string, number>; ordem: number }
-export type BaseSimulador = { meses: string[]; parcelasExistentes: number[]; media: Record<string, number>; semCategoria: number; cenarios: Cenario[]; colchao: number
+export type BaseSimulador = { meses: string[]; parcelasExistentes: number[]; media: Record<string, number>; semCategoria: number; cenarios: Cenario[]; compra?: { nome: string; valor: number }; colchao: number
   renda: number; fixas: number; fixasLista: Recorrencia[]; limite: number | null }
 export type Dados = {
   aba: Aba; hoje: string; mes: string; mesHoje: string; inicio: string; fim: string

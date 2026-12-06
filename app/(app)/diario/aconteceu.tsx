@@ -1,7 +1,7 @@
 'use client'
 // "O que aconteceu" (formato A · por hora): só leitura dos outros módulos, nada duplicado.
-// Lugares, pessoas, treino e mídia entram quando esses módulos existirem.
-import { CalendarDays, CircleCheck, Shirt, Utensils, Wrench, type LucideIcon } from 'lucide-react'
+// Treino e mídia entram quando esses módulos existirem.
+import { CalendarDays, CircleCheck, MapPin, Shirt, Users, Utensils, Wrench, type LucideIcon } from 'lucide-react'
 import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
 import { HORARIOS, REFEICOES } from '@/lib/casa'
 import { hojeSP, somarDias } from '@/lib/linguagem'
@@ -9,9 +9,9 @@ import { ordemDaHora } from '@/lib/diario'
 import { banco, useCache } from '@/lib/loja'
 import { hhmm, useItens } from '../itens'
 
-type Fato = { hora: string; tipo: 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look'; titulo: string; detalhe: string }
+type Fato = { hora: string; tipo: 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look' | 'lugar' | 'pessoa'; titulo: string; detalhe: string }
 const ICONES: Record<Fato['tipo'], [LucideIcon, string]> = {
-  evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'],
+  evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'], lugar: [MapPin, 'mundo'], pessoa: [Users, 'mundo'],
 }
 
 export function Aconteceu({ dia }: { dia: string }) {
@@ -19,13 +19,16 @@ export function Aconteceu({ dia }: { dia: string }) {
   const fatos = useCache(`dia:${dia}`, async () => {
     const sb = banco(), ini = `${dia}T00:00:00${OFFSET}`, fim = `${somarDias(dia, 1)}T00:00:00${OFFSET}`
     const agora = hojeSP()
-    const [ev, tf, ref, rot, pend, look] = await Promise.all([
+    const [ev, tf, ref, rot, pend, look, vis, enc, gente] = await Promise.all([
       sb.from('eventos').select('*').or(`and(inicio.lt.${fim},fim.gt.${ini}),and(dia_inicio.lte.${dia},dia_fim.gt.${dia})`),
       sb.from('tarefas').select('titulo, concluida_em').gte('concluida_em', ini).lt('concluida_em', fim),
       sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia),
       sb.from('rotina_feitas').select('rotinas(nome)').eq('feita_em', dia),
       sb.from('pendencias').select('nome').eq('feito_em', dia),
       sb.from('looks_usados').select('pecas, ocasiao').eq('data', dia).maybeSingle(),
+      sb.from('visitas').select('pessoas, comida, lugares(nome)').eq('data', dia),
+      sb.from('encontros').select('nota, pessoas(nome)').eq('data', dia),
+      sb.from('pessoas').select('id, nome'),
     ])
     const pecas = look.data?.pecas?.length ? (await sb.from('pecas').select('nome').in('id', look.data.pecas)).data ?? [] : []
     const ligadas = new Set(agendas.filter(a => a.ligada).map(a => a.google_id))
@@ -45,6 +48,12 @@ export function Aconteceu({ dia }: { dia: string }) {
       ...(pend.data ?? []).map(p => ({ hora: '', tipo: 'casa' as const, titulo: p.nome, detalhe: 'Casa · pendência resolvida' })),
       ...(pecas.length ? [{ hora: '', tipo: 'look' as const, titulo: pecas.map(p => p.nome).join(' + '), detalhe: look.data!.ocasiao ? `Vesti · ${look.data!.ocasiao}` : 'Vesti' }] : []),
     ]
+    const nomeDe = (id: string) => gente.data?.find(p => p.id === id)?.nome.split(' ')[0]
+    lista.push(
+      ...(vis.data ?? []).map(v => { const com = (v.pessoas as string[]).map(nomeDe).filter(Boolean).join(', ')
+        return { hora: '', tipo: 'lugar' as const, titulo: (v.lugares as unknown as { nome: string } | null)?.nome ?? 'Lugar', detalhe: [com && `com ${com}`, v.comida].filter(Boolean).join(' · ') || 'Fui' } }),
+      ...(enc.data ?? []).map(e => ({ hora: '', tipo: 'pessoa' as const, titulo: (e.pessoas as unknown as { nome: string } | null)?.nome ?? 'Alguém', detalhe: e.nota ?? 'Nos vimos' })),
+    )
     // Sem hora primeiro; depois, na ordem do dia.
     return lista.sort((a, b) => (a.hora ? ordemDaHora(a.hora) : '').localeCompare(b.hora ? ordemDaHora(b.hora) : ''))
   })

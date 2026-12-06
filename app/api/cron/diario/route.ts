@@ -2,9 +2,13 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { backupNoDrive, fotosNoDrive } from '@/lib/backup'
 import { lancarRecargas } from '@/lib/financas-alertas'
 import { hojeSP } from '@/lib/linguagem'
+import { conferirPrecos } from '@/lib/preco'
+import { enviarAviso } from '@/lib/avisos'
 
 // Roda 1x por dia (vercel.json). Mantém o Supabase ativo e faz o backup semanal no Drive.
 // As próximas fases penduram aqui as tarefas diárias delas (preços, avisos).
+export const maxDuration = 60
+
 const SEIS_DIAS_E_MEIO = 6.5 * 24 * 3600 * 1000
 
 export async function GET(req: Request) {
@@ -23,5 +27,17 @@ export async function GET(req: Request) {
   // Recargas do mês (VR: +360 no dia 1). Roda todo dia: se um dia falhar, o seguinte lança.
   const { data: comRecarga } = await supabaseAdmin().from('contas').select('user_id').not('recarga', 'is', null)
   for (const u of new Set((comRecarga ?? []).map(c => c.user_id))) await lancarRecargas(supabaseAdmin(), u, hojeSP().data).catch(e => { resultado[`recarga:${u}`] = (e as Error).message })
+  // Wishlist: preço das lojas com link (melhor esforço) e aviso de queda.
+  const { data: desejos } = await supabaseAdmin().from('desejos').select('user_id').eq('estado', 'quero')
+  for (const u of new Set((desejos ?? []).map(d => d.user_id))) {
+    try {
+      const baratos = await conferirPrecos(supabaseAdmin(), u, hojeSP().data)
+      const { data: pref } = await supabaseAdmin().from('preferencias').select('avisos').eq('user_id', u).maybeSingle()
+      if (baratos.length && (pref?.avisos as Record<string, boolean> | null)?.wishlist !== false) {
+        const brl = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
+        await enviarAviso(u, { titulo: 'Baixou na Wishlist', corpo: baratos.slice(0, 3).map(b => `${b.nome}: ${brl(b.de)} → ${brl(b.para)}`).join(' · '), url: '/wishlist' })
+      }
+    } catch (e) { resultado[`precos:${u}`] = (e as Error).message }
+  }
   return Response.json({ ok: true, backup: resultado })
 }

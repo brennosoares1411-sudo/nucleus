@@ -318,7 +318,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <h3>Aniversários</h3>
       {pessoas.map(x => (
         <div key={x.id} className="ag-linha"><span>{x.nome}</span><small>{x.aniversario.slice(8, 10)}/{x.aniversario.slice(5, 7)}{x.aniversario.startsWith('1900') ? '' : `/${x.aniversario.slice(0, 4)}`}</small>
-          <button className="btn-icone" aria-label={`Apagar ${x.nome}`} onClick={() => rodar(() => apagarAniversario(x.id))}><X size={16} /></button></div>))}
+          <button className="btn-icone" aria-label={`Tirar o aniversário de ${x.nome}`} onClick={() => rodar(() => apagarAniversario(x.id))}><X size={16} /></button></div>))}
       <form className="add-aniversario" onSubmit={e => { e.preventDefault(); rodar(() => salvarAniversario(nome, data), 'Aniversário salvo'); setNome(''); setData('') }}>
         <input placeholder="Nome" value={nome} onChange={e => setNome(e.target.value)} />
         <input type="date" value={data} onChange={e => setData(e.target.value)} aria-label="Data de nascimento" />
@@ -327,7 +327,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)']] as const).map(([k, n]) => (
+      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)']] as const).map(([k, n]) => (
         <label key={k} className="ag-linha">
           <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />

@@ -1,6 +1,7 @@
 'use client'
 // Diálogo único de criar/ver/editar evento ou tarefa. Abre pelo "+", pela Agenda, por Tarefas e pelo Início.
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from 'react'
+import Link from 'next/link'
 import { Check as IconeCheck, Star, Trash2, X } from 'lucide-react'
 import { descreverRepeticao, hojeSP, interpretar, somarDias, type Interpretado } from '@/lib/linguagem'
 import type { Agenda, Item, Lista, Tarefa } from '@/lib/agenda'
@@ -148,7 +149,8 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado', 'peca', 'diario'] as const).map(t => (
       <button type="button" key={t} aria-pressed={OUTROS.includes(t as Outro) ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
         onClick={() => { setCasa(OUTROS.includes(t as Outro) ? t as Outro : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
-        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça', diario: 'Diário' }[t]}</button>))}</div>
+        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça', diario: 'Diário' }[t]}</button>))}
+      {([['/pessoas', 'Pessoa'], ['/lugares', 'Lugar'], ['/wishlist', 'Wishlist']] as const).map(([href, nome]) => <Link key={href} className="seg-link" href={`${href}?novo=1`} onClick={fechar}>{nome}</Link>)}</div>
   )
   if (casa === 'pendencia') return <DialogoPendencia comodos={comodos} avisar={avisar} fechar={fechar} segmentos={segmentos} />
   if (casa === 'mercado') return <DialogoMercado avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />

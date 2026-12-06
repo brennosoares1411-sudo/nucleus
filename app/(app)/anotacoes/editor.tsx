@@ -20,12 +20,15 @@ type Citavel = { nome: string; tipo: string; href: string }
 function useCitaveis(): Citavel[] {
   const deFora = useCache('citaveis', async () => {
     const sb = banco()
-    const [ev, tf, rc, pc, pd] = await Promise.all([
+    const [ev, tf, rc, pc, pd, ps, lg, ds] = await Promise.all([
       sb.from('eventos').select('titulo, inicio, dia_inicio').order('inicio', { ascending: false, nullsFirst: false }).limit(200),
       sb.from('tarefas').select('titulo, data').order('criado_em', { ascending: false }).limit(200),
       sb.from('receitas').select('id, nome').order('nome').limit(500),
       sb.from('pecas').select('id, nome').eq('rascunho', false).is('saiu_em', null).limit(500),
       sb.from('pendencias').select('id, nome').order('criado_em', { ascending: false }).limit(200),
+      sb.from('pessoas').select('id, nome').order('nome').limit(1000),
+      sb.from('lugares').select('id, nome').order('nome').limit(1000),
+      sb.from('desejos').select('id, nome').order('nome').limit(500),
     ])
     return [
       ...(ev.data ?? []).map(e => { const d = e.inicio ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(e.inicio)) : e.dia_inicio
@@ -34,6 +37,9 @@ function useCitaveis(): Citavel[] {
       ...(rc.data ?? []).map(r => ({ nome: r.nome, tipo: 'receita', href: `/receitas?r=${r.id}` })),
       ...(pc.data ?? []).map(p => ({ nome: p.nome, tipo: 'peça', href: `/guarda-roupa?peca=${p.id}` })),
       ...(pd.data ?? []).map(p => ({ nome: p.nome, tipo: 'pendência', href: `/casa?p=${p.id}` })),
+      ...(ps.data ?? []).map(p => ({ nome: p.nome, tipo: 'pessoa', href: `/pessoas?p=${p.id}` })),
+      ...(lg.data ?? []).map(l => ({ nome: l.nome, tipo: 'lugar', href: `/lugares?l=${l.id}` })),
+      ...(ds.data ?? []).map(d => ({ nome: d.nome, tipo: 'wishlist', href: `/wishlist?i=${d.id}` })),
     ]
   })
   return [

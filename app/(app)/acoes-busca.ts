@@ -15,6 +15,7 @@ export type Achado =
   | { tipo: 'peca'; id: string; nome: string; cor: string | null }
   | { tipo: 'look'; id: string; nome: string; ocasiao: string | null }
   | { tipo: 'diario'; data: string; trecho: string }
+  | { tipo: 'mundo'; modulo: 'pessoas' | 'lugares' | 'wishlist'; id: string; nome: string; detalhe: string | null }
   | { tipo: 'nota'; id: string; nome: string; artigo: boolean }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
@@ -34,8 +35,16 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     supabase.from('notas').select('id, titulo').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('editada_em', { ascending: false }).limit(5),
     supabase.from('artigos').select('id, titulo').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('editada_em', { ascending: false }).limit(5),
   ])
+  const [{ data: gente }, { data: lugares }, { data: desejos }] = await Promise.all([
+    supabase.from('pessoas').select('id, nome, grupo').or(`nome.ilike.%${t}%,apelido.ilike.%${t}%`).order('nome').limit(5),
+    supabase.from('lugares').select('id, nome, bairro').or(`nome.ilike.%${t}%,bairro.ilike.%${t}%`).order('nome').limit(5),
+    supabase.from('desejos').select('id, nome, categoria').ilike('nome', `%${t}%`).order('nome').limit(5),
+  ])
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
+    ...(gente ?? []).map(p => ({ tipo: 'mundo' as const, modulo: 'pessoas' as const, id: p.id, nome: p.nome, detalhe: p.grupo })),
+    ...(lugares ?? []).map(l => ({ tipo: 'mundo' as const, modulo: 'lugares' as const, id: l.id, nome: l.nome, detalhe: l.bairro })),
+    ...(desejos ?? []).map(d => ({ tipo: 'mundo' as const, modulo: 'wishlist' as const, id: d.id, nome: d.nome, detalhe: d.categoria })),
     ...(tarefas ?? []).map(x => ({ tipo: 'tarefa' as const, tarefa: x as Tarefa })),
     ...(eventos ?? []).map(e => ({ tipo: 'evento' as const, titulo: e.titulo, data: e.inicio ? hojeSP(new Date(e.inicio)).data : e.dia_inicio })),
     ...(receitas ?? []).map(r => ({ tipo: 'receita' as const, id: r.id, nome: r.nome, colecao: r.colecao })),

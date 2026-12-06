@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · Fase 6 · Pessoas A · Polaroids</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../comum.css">
+<link rel="stylesheet" href="../fase-2/financas.css">
+<link rel="stylesheet" href="mundo.css">
+<link rel="stylesheet" href="pessoas.css">
+<script src="https://unpkg.com/lucide@0.469.0/dist/umd/lucide.min.js"></script>
+<script src="mundo.js"></script>
+<script src="pessoas.js"></script>
+<script src="../comum.js"></script>
+<style>
+.mural-d { grid-template-columns: minmax(0, 2.2fr) minmax(280px, 1fr); }
+.mural { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 16px 14px; margin-bottom: 8px; }
+.mural .polaroide { position: relative; transition: transform .25s var(--mola); }
+.mural .polaroide:nth-child(odd) { transform: rotate(-1deg); } .mural .polaroide:nth-child(even) { transform: rotate(1deg); }
+.mural .polaroide:hover { transform: rotate(0) translateY(-4px); }
+.polaroide small { display: block; font-weight: 500; font-size: 11px; color: #6b6b70; }
+.polaroide em { position: absolute; top: -8px; right: -6px; background: var(--mundo); font: 800 11px 'Archivo'; padding: 3px 7px; border-radius: 6px; display: flex; gap: 4px; }
+.polaroide em svg { width: 12px; height: 12px; }
+@media (max-width: 700px) { .mural-d { grid-template-columns: 1fr; } .mural { grid-template-columns: repeat(3, 1fr); gap: 12px 8px; } .mural .polaroide { padding: 5px 5px 6px; font-size: 13px; } }
+</style>
+</head>
+<body data-direcao="Pessoas A · Polaroids" class="">
+<script>
+const polaroide = p => `<button class="polaroide" data-pessoa="${p.id}">${retrato(p)}<span>${curto(p)}<small>${p.visto ? ha(p.visto) : '—'}</small></span>${p.aniv && faltam(p.aniv) <= 14 ? `<em>${ic('cake')}${dm(p.aniv)}</em>` : ''}</button>`;
+TELAS.mural = () => `<div class="filtros">${['Todos', ...GRUPOS].map(g => `<button class="filtro" data-g="${g}" aria-pressed="${(E.g || 'Todos') === g}">${g}</button>`).join('')}</div>
+  <div class="duas mural-d"><div class="pilha">${GRUPOS.filter(g => !E.g || E.g === 'Todos' || E.g === g).map(g => `<section><div class="rot">${g}<small>${PESSOAS.filter(p => p.grupo === g).length}</small></div><div class="mural">${PESSOAS.filter(p => p.grupo === g).map(polaroide).join('')}</div></section>`).join('')}</div>${ladoAvisos()}</div>`;
+CLIQUES.push(t => { const g = t.closest('[data-g]'); if (g) { E.g = g.dataset.g; render(); return true; } });
+</script>
+</body>
+</html>

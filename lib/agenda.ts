@@ -65,7 +65,7 @@ export function aniversarios(pessoas: { id: string; nome: string; aniversario: s
       const data = `${a}-${mes}-${dia}`
       if (data < de || data > ate) continue
       const idade = ano !== '1900' ? `, ${Number(a) - Number(ano)} anos` : ''
-      itens.push({ chave: `a:${p.id}:${a}`, tipo: 'aniversario', titulo: `${p.nome}${idade}`, data, ini: null, fim: null, cor: COR_ANIVERSARIO })
+      itens.push({ chave: `a:${p.id}:${a}`, tipo: 'aniversario', titulo: `${p.nome}${idade}`, data, ini: null, fim: null, cor: COR_ANIVERSARIO, href: `/pessoas?p=${p.id}` })
     }
   }
   return itens

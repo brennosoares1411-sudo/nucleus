@@ -1,0 +1,12 @@
+.obj { width: 100%; height: auto; aspect-ratio: 1; display: block; stroke-width: 1; filter: drop-shadow(0 3px 4px #0003); }
+.queda { font: 800 12px 'Archivo'; background: var(--dinheiro); color: #000; padding: 3px 7px; border-radius: 6px; white-space: nowrap; }
+.item-topo { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: center; }
+.palco { background: var(--fundo); border-radius: 16px; padding: 18px; }
+.nome-g { font-size: 20px; display: block; }
+.preco-g { font: italic 900 48px/1.1 'Archivo'; font-variation-settings: 'wdth' 62; margin: 4px 0 8px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.ainda { border: 2px solid var(--dinheiro); }
+.hist { width: 100%; height: auto; overflow: visible; }
+.hist polyline { fill: none; stroke: var(--dinheiro); stroke-width: 3; } .hist circle { fill: var(--tinta); stroke: none; }
+.hist-l { display: flex; justify-content: space-between; font-size: 12px; color: var(--suave); font-weight: 700; margin-top: 6px; }
+.tubo { height: 12px; border-radius: 6px; background: var(--superficie); overflow: hidden; } .tubo i { display: block; height: 100%; background: var(--dinheiro); transform: skewX(-12deg); transform-origin: left; }
+@media (max-width: 700px) { .item-topo { grid-template-columns: 110px 1fr; } .preco-g { font-size: 36px; } }

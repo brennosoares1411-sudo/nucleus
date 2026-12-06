@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, CalendarDays, ChefHat, LayoutGrid, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
+import { BookOpen, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -156,6 +156,8 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
     : r.tipo === 'peca' ? { chave: `g${n}`, nome: r.nome, rotulo: `Peça${r.cor ? ` · ${r.cor}` : ''}`, icone: Shirt, area: 'casa', href: `/guarda-roupa?peca=${r.id}` }
     : r.tipo === 'look' ? { chave: `l${n}`, nome: r.nome, rotulo: `Look${r.ocasiao ? ` · ${r.ocasiao}` : ''}`, icone: Shirt, area: 'casa', href: '/guarda-roupa?aba=looks' }
     : r.tipo === 'pendencia' ? { chave: `p${n}`, nome: r.nome, rotulo: `Pendência · ${{ afazer: 'a fazer', aguardando: 'aguardando', feito: 'feita' }[r.status] ?? ''}`, icone: Wrench, area: 'casa', href: `/casa?p=${r.id}` }
+    : r.tipo === 'mundo' ? { chave: `m${n}`, nome: r.nome, rotulo: [{ pessoas: 'Pessoa', lugares: 'Lugar', wishlist: 'Wishlist' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
+      icone: { pessoas: Users, lugares: MapPin, wishlist: Gift }[r.modulo], area: r.modulo === 'wishlist' ? 'dinheiro' : 'mundo', href: `/${r.modulo}?${{ pessoas: 'p', lugares: 'l', wishlist: 'i' }[r.modulo]}=${r.id}` }
     : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
     : r.tipo === 'nota' ? { chave: `n${n}`, nome: r.nome, rotulo: r.artigo ? 'Artigo' : 'Nota', icone: StickyNote, area: 'eu', href: `/anotacoes?${r.artigo ? 'a' : 'n'}=${r.id}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]
