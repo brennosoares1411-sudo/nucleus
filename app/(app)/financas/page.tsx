@@ -13,26 +13,30 @@ export default async function Financas({ searchParams }: { searchParams: Promise
   const supabase = await supabaseServidor()
   const { data: claims } = await supabase.auth.getClaims()
   const userId = claims!.claims.sub
-  await garantirCategorias(supabase, userId)
   const hoje = hojeSP().data
 
-  const ctx = await carregarMes(supabase, userId, hoje, q.m)
+  // Tudo que não depende do resto sai junto: cada ida ao banco custa uma viagem de rede.
+  const buscarRevisar = () => supabase.from('transacoes').select(CAMPOS_TX).eq('revisar', true).order('data', { ascending: false }).limit(200)
+  let [ctx, { data: revisar }] = await Promise.all([carregarMes(supabase, userId, hoje, q.m), buscarRevisar()])
+  if (!ctx.categorias.length) { await garantirCategorias(supabase, userId); ctx = await carregarMes(supabase, userId, hoje, q.m) }
   const { contas, categorias, salarios, mes, mesHoje, inicio, fim } = ctx
-  const { data: revisar } = await supabase.from('transacoes').select(CAMPOS_TX).eq('revisar', true).order('data', { ascending: false }).limit(200)
   const dados: Dados = { aba, hoje, mes, mesHoje, inicio, fim, contas, categorias, revisar: (revisar ?? []) as Transacao[], resumo: ctx.resumo, recorrencias: ctx.recorrencias, filtroCat: q.cat ?? null }
 
   // Lista do mês por data de compra (parcela 2+ no vencimento da sua fatura): Transações e o "dia a dia" do Painel.
-  if (aba === 'transacoes' || aba === 'painel') {
+  // Lista, saldos e vencimentos não dependem um do outro: saem juntos.
+  const listaDoMes = async () => {
     const [doDia, { data: parcelas }] = await Promise.all([
       todas<Transacao>((a, b) => supabase.from('transacoes').select(CAMPOS_TX).gte('data', inicio).lte('data', fim).or('parcela.is.null,parcela.eq.1').order('data', { ascending: false }).range(a, b)),
       supabase.from('transacoes').select(CAMPOS_TX).gt('parcela', 1).gte('fatura', inicio).lte('fatura', fim),
     ])
     dados.transacoes = [...doDia, ...(parcelas ?? [])] as Transacao[]
   }
-
-  if (aba === 'painel' || aba === 'metas' || aba === 'contas' || aba === 'fixas' || aba === 'simulador') dados.saldos = await saldos(supabase, userId, contas, hoje)
-  if (aba === 'painel') dados.vencimentos = await vencimentos(supabase, userId, hoje, fim, ctx)
-  if (aba === 'fixas') dados.vencimentos = await vencimentos(supabase, userId, hoje, somarDias(hoje, 60), ctx)
+  await Promise.all([
+    aba === 'transacoes' || aba === 'painel' ? listaDoMes() : null,
+    aba === 'painel' || aba === 'metas' || aba === 'contas' || aba === 'fixas' || aba === 'simulador' ? saldos(supabase, userId, contas, hoje).then(v => { dados.saldos = v }) : null,
+    aba === 'painel' ? vencimentos(supabase, userId, hoje, fim, ctx).then(v => { dados.vencimentos = v }) : null,
+    aba === 'fixas' ? vencimentos(supabase, userId, hoje, somarDias(hoje, 60), ctx).then(v => { dados.vencimentos = v }) : null,
+  ])
 
   if (aba === 'cartao') {
     const cartoes = contas.filter(c => c.tipo === 'cartao' && c.fecha && c.vence) as Conta[]
