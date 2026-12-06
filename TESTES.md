@@ -268,3 +268,5 @@ Antes de testar: nada a buscar nem a rodar (sem migração nem chave nova). Bast
 45. [ ] **Faixas das telas antigas:** Finanças, Casa, Receitas, Guarda-roupa, Diário, Notas, Pessoas, Lugares, Wishlist, Agenda e Tarefas têm a faixa de cor da área no alto com o título grande; abas, botões de mês e botão "+" continuam funcionando e legíveis (claro e escuro, PC e iPhone).
 46. [ ] **Erro de tela:** se uma página falhar, aparece "Algo falhou" com "Tentar de novo" (difícil de provocar; só anote se aparecer).
 47. [ ] Foco visível ao navegar com Tab nas telas principais.
+48. [ ] **Roteiro /testes:** abre pelo banner azul do Início ou Ctrl K; Passou/Falhou/Pular guarda e avança; recarregar a página (e abrir no iPhone) mantém o progresso; "Copiar lista para a Fase 9" copia as falhas com as notas.
+49. [ ] **Programas:** rodar `scripts/atalhos-programas.reg` uma vez; em Programas (menu Ajustes ou Ctrl K), os botões abrem o Lyra e a Trilha de Dados (permitir o aplicativo no navegador). Desfazer: `remover-atalhos-programas.reg`.
