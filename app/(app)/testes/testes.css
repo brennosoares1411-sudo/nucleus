@@ -1,0 +1,20 @@
+.ts { display: flex; flex-direction: column; gap: 18px; max-width: 860px; }
+.ts-topo { display: flex; align-items: center; gap: 14px; font-size: 13px; font-weight: 700; color: var(--suave); }
+.ts-barra { flex: 1; height: 10px; border-radius: 5px; background: var(--linha); overflow: hidden; } .ts-barra i { display: block; height: 100%; background: var(--hoje); border-radius: 5px; transition: width .4s var(--mola); }
+.ts-fases { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--superficie); overflow-x: auto; scrollbar-width: none; }
+.ts-fases button { padding: 8px 14px; border-radius: 9px; font-weight: 700; color: var(--suave); white-space: nowrap; display: flex; gap: 6px; align-items: baseline; } .ts-fases small { font-size: 11px; opacity: .7; }
+.ts-fases button[aria-selected="true"] { background: var(--tinta); color: var(--fundo); }
+.ts-cartao { background: var(--superficie); border-radius: 22px; padding: 22px 26px; display: flex; flex-direction: column; gap: 14px; }
+.ts-rotulo { font: italic 800 12px 'Archivo'; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.ts-intro { font-size: 14px; color: var(--suave); }
+.ts-cartao h2 { font-size: 34px; } .ts-cartao h2 small { font-size: 14px; }
+.ts-texto { font-size: 18px; line-height: 1.5; } .ts-texto a { color: var(--hoje); font-weight: 700; text-decoration: underline; overflow-wrap: anywhere; } .ts-texto code { background: var(--fundo); padding: 1px 6px; border-radius: 5px; font-size: .88em; overflow-wrap: anywhere; }
+.ts-links { display: flex; gap: 8px; flex-wrap: wrap; } .ts-links a { padding: 8px 12px; border-radius: 10px; background: var(--fundo); font-weight: 700; font-size: 14px; } .ts-links a:hover { outline: 2px solid var(--tinta); }
+.ts-nota { display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 700; color: var(--suave); } .ts-nota textarea { border-radius: 12px; background: var(--fundo); color: var(--tinta); padding: 10px 12px; font: 500 15px 'Archivo'; resize: vertical; border: 0; }
+.ts-erro { color: #ff5a5a; font-weight: 700; }
+.ts-botoes { display: grid; grid-template-columns: 1.4fr 1.4fr 1fr; gap: 8px; } .ts-botoes button { height: 52px; border-radius: 12px; font-weight: 800; font-size: 16px; display: flex; gap: 8px; align-items: center; justify-content: center; background: var(--fundo); }
+.ts-botoes .passou { background: var(--dinheiro); color: #000; } .ts-botoes .falhou { background: #ff5a5a; color: #000; } .ts-botoes button[aria-pressed="true"] { outline: 3px solid var(--tinta); outline-offset: 2px; }
+.ts-nav { display: flex; justify-content: space-between; gap: 8px; } .ts-nav button { display: flex; gap: 4px; align-items: center; font-weight: 700; color: var(--suave); padding: 8px 4px; } .ts-nav button:disabled { opacity: .3; cursor: default; }
+.ts-pontos { display: flex; flex-wrap: wrap; gap: 5px; } .ts-pontos button { min-width: 36px; height: 34px; border-radius: 8px; background: var(--superficie); font: 800 12px 'Archivo'; color: var(--suave); } .ts-pontos .passou { background: var(--dinheiro); color: #000; } .ts-pontos .falhou { background: #ff5a5a; color: #000; } .ts-pontos .pulei { background: var(--linha); } .ts-pontos [aria-current="true"] { outline: 3px solid var(--tinta); outline-offset: 1px; }
+.ts-falhas { background: var(--superficie); border-radius: 18px; padding: 18px 20px; display: flex; flex-direction: column; gap: 12px; } .ts-falhas h3 { font: italic 800 13px 'Archivo'; text-transform: uppercase; letter-spacing: .06em; display: flex; gap: 8px; } .ts-falhas ul { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 14px; } .ts-falhas li em { display: block; color: var(--suave); margin-top: 2px; } .ts-falhas .btn-hoje { align-self: flex-start; display: inline-flex; gap: 8px; align-items: center; }
+@media (max-width: 700px) { .ts-cartao { padding: 18px; } .ts-botoes { grid-template-columns: 1fr 1fr; } .ts-botoes .pulei { grid-column: span 2; } .ts-texto { font-size: 17px; } }

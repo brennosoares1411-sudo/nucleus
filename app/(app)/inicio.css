@@ -73,3 +73,5 @@ a.in-bl:hover { transform: translateY(-3px); }
   .dia-c .tempo-linha, .dia-c .tempo-agora { grid-template-columns: 52px 1fr; gap: 8px; }
   .dia-c .tempo-linha .hm { font-size: 20px; }
 }
+
+.in-teste { display: block; padding: 10px 16px; margin-bottom: 14px; border-radius: 12px; background: var(--hoje); color: #000; font-weight: 800; font-size: 14px; }

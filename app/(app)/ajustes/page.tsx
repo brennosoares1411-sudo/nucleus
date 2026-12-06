@@ -1,3 +1,4 @@
+import Link from 'next/link'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { CalendarDays, Download, HardDriveUpload, LogOut, RefreshCw } from 'lucide-react'
@@ -97,6 +98,12 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
           <h2 className="titulo">Atalho do iPhone</h2>
           <p>Uma chave para os atalhos: links pelo menu Compartilhar, o Atalho &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo">Programas e testes</h2>
+          <p>Atalhos para Lyra e Trilha de Dados (só no PC) e o roteiro passo a passo dos testes.</p>
+          <div className="acoes"><Link className="botao secundario" href="/programas">Programas</Link><Link className="botao secundario" href="/testes">Roteiro de testes</Link></div>
         </section>
 
         <section className="cartao" style={cor('eu')}>

@@ -1,0 +1,18 @@
+Windows Registry Editor Version 5.00
+
+; Cria dois links do Windows (nucleus-lyra e nucleus-trilha) para o Nucleus abrir seus programas.
+; So no seu usuario (HKCU). Para desfazer: remover-atalhos-programas.reg.
+
+[HKEY_CURRENT_USER\Software\Classes\nucleus-lyra]
+@="URL:Lyra"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\nucleus-lyra\shell\open\command]
+@="\"C:\\Users\\Brenno\\Desktop\\lyra\\dist\\win-unpacked\\Lyra.exe\""
+
+[HKEY_CURRENT_USER\Software\Classes\nucleus-trilha]
+@="URL:Trilha de Dados"
+"URL Protocol"=""
+
+[HKEY_CURRENT_USER\Software\Classes\nucleus-trilha\shell\open\command]
+@="wscript.exe \"C:\\Users\\Brenno\\Downloads\\trilha-de-dados-main\\abrir.vbs\""

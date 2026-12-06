@@ -127,6 +127,8 @@ function BotaoCriar() {
 const TODOS = [
   ...AREAS.flatMap(a => a.modulos.map(m => ({ ...m, area: a.id, rotulo: m.pronto ? a.nome : 'em breve' }))),
   { nome: 'Ajustes', href: '/ajustes', icone: Settings, pronto: true, area: 'hoje', rotulo: 'Tema, backup, sair' },
+  { nome: 'Programas (Lyra, Trilha)', href: '/programas', icone: Settings, pronto: true, area: 'hoje', rotulo: 'Atalhos do PC' },
+  { nome: 'Roteiro de testes', href: '/testes', icone: Settings, pronto: true, area: 'hoje', rotulo: 'Temporário' },
 ]
 
 type Resultado = { chave: string; nome: string; rotulo: string; icone: React.ComponentType<{ size?: number }>; area: string; href?: string; acao?: () => void }

@@ -1,0 +1,6 @@
+.pg-grade { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; max-width: 900px; }
+.pg-prog { border-radius: 22px; background: var(--superficie); border-top: 12px solid var(--cor); padding: 20px 24px 24px; display: flex; flex-direction: column; gap: 10px; }
+.pg-prog h2 { font-size: 40px; line-height: .9; } .pg-prog p { color: var(--suave); }
+.pg-acoes { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 6px; } .pg-acoes .btn-hoje { display: inline-flex; align-items: center; background: var(--cor); color: #000; height: 46px; padding: 0 20px; }
+.pg-alt { font-size: 13px; font-weight: 700; color: var(--suave); text-decoration: underline; }
+.pg-ajuda { max-width: 900px; margin-top: 22px; } .pg-ajuda h2 { font-size: 24px; margin-bottom: 10px; } .pg-ajuda ol { padding-left: 20px; display: flex; flex-direction: column; gap: 8px; line-height: 1.5; } .pg-ajuda code { background: var(--superficie); padding: 1px 6px; border-radius: 5px; font-size: .9em; overflow-wrap: anywhere; }

@@ -3,6 +3,7 @@ import { agoraSP, dataCurtaSP } from '@/lib/tempo'
 import { carregarPendentes, carregarPeriodo } from '@/lib/agenda'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { LinhaDoTempo } from './linha-do-tempo'
+import Link from 'next/link'
 import './inicio.css'
 import { Casa, Cultura, Dinheiro, Eu, Look, Mundo } from './inicio-blocos'
 import { carregarMes, saldos, vencimentos } from '@/lib/financas-dados'
@@ -102,6 +103,7 @@ export default async function Inicio() {
 
   return (
     <main>
+      <Link href="/testes" className="in-teste">Roteiro de testes: passo a passo do que conferir, com links e anotações →</Link>
       <div className="in-cab"><div><p className="data">{dataTexto}</p><h1 className="saudacao titulo">{saudacao}{nome && `, ${nome}`}.</h1></div></div>
       <div className="in-grade">
         <LinhaDoTempo hoje={hojeItens} amanha={itens.filter(i => i.data === amanha)} atrasadas={atrasadas.atrasadas} />
