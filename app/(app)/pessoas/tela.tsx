@@ -278,7 +278,7 @@ function Arvore({ pessoas, ligacoes, abrir }: { pessoas: Pessoa[]; ligacoes: Lig
 
 const FONTES: [string, string, string][] = [
   ['Contatos do iPhone ou Google', 'arquivo .vcf', '.vcf,text/vcard'],
-  ['Instagram', 'following.json do "baixar suas informações"', '.json'],
+  ['Instagram', 'following.json (+ followers_1.json juntos: só quem se segue)', '.json'],
   ['Facebook', 'your_friends.json do "baixar suas informações"', '.json'],
 ]
 function Importar({ pessoas }: { pessoas: Pessoa[] }) {
@@ -292,7 +292,12 @@ function Importar({ pessoas }: { pessoas: Pessoa[] }) {
   const ler = async (arquivos: File[]) => {
     try {
       const textos = await Promise.all(arquivos.map(a => a.text()))
-      const lista = textos.flatMap(t => t.includes('BEGIN:VCARD') ? lerVCard(t) : lerMeta(JSON.parse(t))).sort((a, b) => a.nome.localeCompare(b.nome))
+      let lista = textos.flatMap(t => t.includes('BEGIN:VCARD') ? lerVCard(t) : lerMeta(JSON.parse(t)))
+      // following.json + followers_N.json juntos: fica só quem você segue e também te segue.
+      const seguindo = arquivos.flatMap((a, i) => /following/i.test(a.name) ? lerMeta(JSON.parse(textos[i])) : [])
+      const seguidores = new Set(arquivos.flatMap((a, i) => /followers/i.test(a.name) ? lerMeta(JSON.parse(textos[i])).map(c => c.instagram) : []))
+      if (seguindo.length && seguidores.size) lista = seguindo.filter(c => seguidores.has(c.instagram))
+      lista.sort((a, b) => a.nome.localeCompare(b.nome))
       if (!lista.length) return avisar('Não achei contatos nesse arquivo.')
       setAchados(lista); setMarcados(new Set()); setBusca('')
     } catch (e) { avisar(e instanceof SyntaxError ? 'O arquivo não é um JSON. No Instagram/Facebook, peça no formato JSON.' : (e as Error).message) }
