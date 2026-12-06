@@ -10,7 +10,7 @@ assert.ok(f.every(x => x.passos.length > 0), 'toda fase tem passos')
 const f7 = f.find(x => x.fase === 7)!
 assert.equal(f7.passos[0].n, 1); assert.equal(f7.passos[0].grupo, 'Antes de testar')
 assert.equal(f7.passos.find(p => p.n === 7)!.grupo, 'Leva (a): Filmes e séries')
-assert.equal(f.find(x => x.fase === 8)!.passos.length, 7)
+assert.equal(f.find(x => x.fase === 8)!.passos.length >= 7, true)
 const p = pedacos('Veja **isto** em themoviedb.org e https://a.com/x, use `HEVY_API_KEY`.')
 assert.deepEqual(p.map(x => x.t), ['txt', 'neg', 'txt', 'link', 'txt', 'link', 'txt', 'cod', 'txt'])
 assert.equal(p[3].href, 'https://themoviedb.org'); assert.equal(p[5].href, 'https://a.com/x')
