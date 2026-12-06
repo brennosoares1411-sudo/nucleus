@@ -59,7 +59,9 @@ export function lerOFX(texto: string): Linha[] {
 
 /** CSV com aspas, separador , ou ; (o que aparecer mais no cabeçalho). */
 export function lerTabela(texto: string) {
-  const sep = (texto.split('\n')[0].match(/;/g)?.length ?? 0) > (texto.split('\n')[0].match(/,/g)?.length ?? 0) ? ';' : ','
+  // O separador vem da primeira linha com 2 ou mais deles (extratos têm título antes do cabeçalho).
+  const cab = texto.split('\n').find(l => (l.match(/;/g)?.length ?? 0) >= 2 || (l.match(/,/g)?.length ?? 0) >= 2) ?? ''
+  const sep = (cab.match(/;/g)?.length ?? 0) > (cab.match(/,/g)?.length ?? 0) ? ';' : ','
   const linhas: string[][] = []
   let campo = '', atual: string[] = [], aspas = false
   for (let i = 0; i < texto.length; i++) {
@@ -82,16 +84,22 @@ const norm = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCas
  * ponytail: formatos do Nubank pelo que se conhece; conferir com os arquivos reais quando chegarem.
  */
 export function lerCSV(texto: string): Linha[] {
-  const [cab, ...resto] = lerTabela(texto.replace(/^﻿/, ''))
-  if (!cab) return []
-  const h = cab.map(norm)
+  const tabela = lerTabela(texto.replace(/^﻿/, ''))
+  // Bradesco e Santander põem título e dados da conta antes do cabeçalho: ele é a primeira linha com data e valor (ou crédito/débito).
+  const temCab = (r: string[]) => { const h = r.map(norm); return h.some(x => x === 'date' || x.startsWith('data')) && h.some(x => x === 'amount' || x.startsWith('valor') || x.startsWith('credito')) }
+  const k = tabela.findIndex(temCab)
+  if (k < 0) throw new Error('Não reconheci as colunas: o arquivo precisa ter data, valor e descrição.')
+  const h = tabela[k].map(norm), resto = tabela.slice(k + 1)
   const col = (...nomes: string[]) => h.findIndex(x => nomes.some(n => x === n || x.startsWith(n)))
   const iData = col('date', 'data'), iValor = col('amount', 'valor'), iDesc = col('title', 'descricao', 'historico', 'estabelecimento', 'lancamento')
+  const iCred = col('credito'), iDeb = col('debito')
   const iId = col('identificador', 'id')
-  if (iData < 0 || iValor < 0 || iDesc < 0) throw new Error('Não reconheci as colunas: o arquivo precisa ter data, valor e descrição.')
-  const cartao = h[iValor] === 'amount' // fatura do Nubank: compra vem positiva
+  if (iData < 0 || (iValor < 0 && iCred < 0) || iDesc < 0) throw new Error('Não reconheci as colunas: o arquivo precisa ter data, valor e descrição.')
+  const cartao = iValor >= 0 && h[iValor] === 'amount' // fatura do Nubank: compra vem positiva
   return numerar(resto.flatMap(r => {
-    const data = lerData(r[iData] ?? ''), bruto = lerValor(r[iValor] ?? ''), descricao = (r[iDesc] ?? '').trim()
+    const data = lerData(r[iData] ?? ''), descricao = (r[iDesc] ?? '').replace(/\s+/g, ' ').trim()
+    // Bradesco: Crédito e Débito em colunas separadas (Débito vem positivo, vira negativo).
+    const bruto = iValor >= 0 ? lerValor(r[iValor] ?? '') : (lerValor(r[iCred] ?? '') || 0) - (lerValor(r[iDeb] ?? '') || 0)
     if (!data || !bruto || Number.isNaN(bruto)) return []
     const valor = cartao ? -bruto : bruto
     const id = iId >= 0 && r[iId]?.trim() ? `csv:${r[iId].trim()}` : `csv:${data}:${Math.round(valor * 100)}:${chaveRegra(descricao)}`
