@@ -51,7 +51,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   const linkModulo = (m: Modulo) => {
     const conteudo = <><m.icone size={20} strokeWidth={2.25} /><span className="ocultavel">{m.nome}</span>{!m.pronto && <small className="breve">em breve</small>}</>
     return m.pronto
-      ? <Link href={m.href} className={`item${caminho === m.href || (m.href !== '/' && caminho.startsWith(m.href)) ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
+      ? <Link href={m.href} prefetch className={`item${caminho === m.href || (m.href !== '/' && caminho.startsWith(m.href)) ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
       : <button className="item" title={m.nome} onClick={() => emBreve(m.nome)}>{conteudo}</button>
   }
 
@@ -86,10 +86,10 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
       {children}
 
       <nav className="barra-inferior" aria-label="Navegação">
-        <Link href="/" className={caminho === '/' ? 'ativo' : ''}><House size={22} />Início</Link>
-        <Link href="/agenda" className={caminho.startsWith('/agenda') ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
+        <Link href="/" prefetch className={caminho === '/' ? 'ativo' : ''}><House size={22} />Início</Link>
+        <Link href="/agenda" prefetch className={caminho.startsWith('/agenda') ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
         <BotaoCriar />
-        <Link href="/financas" className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>
+        <Link href="/financas" prefetch className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>
         <button className="btn-tudo" onClick={() => setTudo(!tudo)}><LayoutGrid size={22} />Tudo</button>
       </nav>
 
