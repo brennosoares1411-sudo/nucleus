@@ -1,0 +1,2 @@
+.grade-b { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 22px 16px; }
+@media (max-width: 700px) { .grade-b { grid-template-columns: repeat(2, 1fr); } }

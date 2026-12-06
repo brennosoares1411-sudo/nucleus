@@ -65,7 +65,7 @@ export async function linhaDoTempo(id: string) {
     const { supabase } = await usuario()
     const p = ok<{ nome: string; email: string | null }>(await supabase.from('pessoas').select('nome, email').eq('id', id).single())
     const termo = p.nome.replace(/[%_\\,()"]/g, ' ').trim()
-    const [enc, vis, tar, ace, ind, ev, conv, reg] = await Promise.all([
+    const [enc, vis, tar, ace, ind, ev, conv, reg, mIndFilme, mIndAlbum, mIndLivro, mParaFilme, mParaAlbum, mParaLivro] = await Promise.all([
       supabase.from('encontros').select('id, data, nota').eq('pessoa_id', id),
       supabase.from('visitas').select('data, comida, lugares(id, nome)').contains('pessoas', [id]),
       supabase.from('tarefas').select('titulo, data, concluida_em').eq('pessoa_id', id),
@@ -74,6 +74,12 @@ export async function linhaDoTempo(id: string) {
       supabase.from('eventos').select('titulo, inicio, dia_inicio').ilike('titulo', `%${termo}%`).limit(50),
       p.email ? supabase.from('eventos').select('titulo, inicio, dia_inicio').contains('convidados', JSON.stringify([{ email: p.email }])).limit(50) : Promise.resolve({ data: [] }),
       supabase.from('registros').select('data, texto').or(`texto.ilike.%${termo}%,texto.ilike.%/pessoas?p=${id}%`).order('data', { ascending: false }).limit(30),
+      supabase.from('titulos').select('id, titulo, criado_em').eq('indicou_id', id),
+      supabase.from('albuns').select('id, titulo, criado_em').eq('indicou_id', id),
+      supabase.from('livros').select('id, titulo, criado_em').eq('indicou_id', id),
+      supabase.from('titulos').select('id, titulo, criado_em').contains('indicado_para', [id]),
+      supabase.from('albuns').select('id, titulo, criado_em').contains('indicado_para', [id]),
+      supabase.from('livros').select('id, titulo, criado_em').contains('indicado_para', [id]),
     ])
     const dinheiro = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Math.abs(v))
     const eventos = new Map([...(ev.data ?? []), ...(conv.data ?? [])].map(e => [`${e.titulo}${e.inicio ?? e.dia_inicio}`, e]))
@@ -87,6 +93,12 @@ export async function linhaDoTempo(id: string) {
       ...(ace.data ?? []).map(a => ({ data: a.data, tipo: 'acerto' as const, titulo: a.descricao || 'Acerto',
         detalhe: `${a.quitado_em ? 'quitado' : Number(a.valor) > 0 ? 'me deve' : 'devo'} ${dinheiro(Number(a.valor))}`, href: '/financas?aba=pessoas' })),
       ...(ind.data ?? []).map(l => ({ data: l.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: l.nome, detalhe: 'Indicou este lugar', href: `/lugares?l=${l.id}` })),
+      ...(mIndFilme.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indicou este filme ou série', href: `/filmes?t=${x.id}` })),
+      ...(mIndAlbum.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indicou este álbum', href: `/musica?a=${x.id}` })),
+      ...(mIndLivro.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indicou este livro', href: `/livros?l=${x.id}` })),
+      ...(mParaFilme.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indiquei este filme ou série', href: `/filmes?t=${x.id}` })),
+      ...(mParaAlbum.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indiquei este álbum', href: `/musica?a=${x.id}` })),
+      ...(mParaLivro.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indiquei este livro', href: `/livros?l=${x.id}` })),
       ...(reg.data ?? []).map(r => ({ data: r.data, tipo: 'diario' as const, titulo: 'No diário', detalhe: r.texto.replace(/@\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 90), href: `/diario?d=${r.data}` })),
     ]
     return { momentos: momentos.sort((a, b) => b.data.localeCompare(a.data)) }

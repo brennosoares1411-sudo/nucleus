@@ -22,7 +22,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'documento'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -101,6 +101,8 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...(base.camadas.contas !== false ? await contasDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.casa !== false ? await casaDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.refeicoes !== false ? await refeicoesDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.treino !== false ? await treinosDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.documentos !== false ? await documentosDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -163,5 +165,25 @@ async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: str
       return { chave: `m:${r.id}`, tipo: 'refeicao' as const, titulo: `${r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo]}: ${o_que}`, data: r.data,
         ini, fim: ini == null ? null : ini + 30, cor: COR_CASA, href: '/receitas?aba=semana' }
     })
+  } catch { return [] }
+}
+
+/** Camada "Treino": os treinos espelhados do Hevy, na hora em que começaram. */
+async function treinosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const { data } = await supabase.from('treinos').select('id, titulo, inicio, fim').gte('inicio', `${de}T00:00:00${OFFSET}`).lt('inicio', `${somarDias(ate, 1)}T00:00:00${OFFSET}`)
+    return (data ?? []).map(t => {
+      const i = hojeSP(new Date(t.inicio)), f = t.fim ? hojeSP(new Date(t.fim)) : null
+      return { chave: `w:${t.id}`, tipo: 'treino' as const, titulo: t.titulo, data: i.data, ini: i.minuto, fim: f && f.data === i.data ? Math.max(f.minuto, i.minuto + 15) : i.minuto + 60, cor: '#ff6d4d', href: `/treino?t=${t.id}` }
+    })
+  } catch { return [] }
+}
+
+/** Camada "Documentos": o dia em que cada documento vence (só os que ainda valem; os vencidos aparecem hoje). */
+async function documentosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const hoje = hojeSP().data
+    const { data } = await supabase.from('documentos').select('id, nome, vence_em').not('vence_em', 'is', null).lte('vence_em', ate).gte('vence_em', somarDias(hoje, -30))
+    return (data ?? []).map(d => ({ chave: `d:${d.id}`, tipo: 'documento' as const, titulo: `${d.vence_em < hoje ? 'Venceu: ' : 'Vence: '}${d.nome}`, data: d.vence_em < hoje ? hoje : d.vence_em, ini: null, fim: null, cor: COR_CASA, href: `/documentos?d=${d.id}` }))
   } catch { return [] }
 }

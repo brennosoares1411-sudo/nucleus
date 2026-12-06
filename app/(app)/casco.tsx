@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { BookOpen, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
+import { Book, BookOpen, Clapperboard, Dumbbell, FileText, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -158,6 +158,10 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
     : r.tipo === 'pendencia' ? { chave: `p${n}`, nome: r.nome, rotulo: `Pendência · ${{ afazer: 'a fazer', aguardando: 'aguardando', feito: 'feita' }[r.status] ?? ''}`, icone: Wrench, area: 'casa', href: `/casa?p=${r.id}` }
     : r.tipo === 'mundo' ? { chave: `m${n}`, nome: r.nome, rotulo: [{ pessoas: 'Pessoa', lugares: 'Lugar', wishlist: 'Wishlist' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
       icone: { pessoas: Users, lugares: MapPin, wishlist: Gift }[r.modulo], area: r.modulo === 'wishlist' ? 'dinheiro' : 'mundo', href: `/${r.modulo}?${{ pessoas: 'p', lugares: 'l', wishlist: 'i' }[r.modulo]}=${r.id}` }
+    : r.tipo === 'cultura' ? (r.id.startsWith('ex:')
+      ? { chave: `c${n}`, nome: r.nome, rotulo: 'Exercício · Treino', icone: Dumbbell, area: 'eu', href: `/treino?ex=${encodeURIComponent(r.id.slice(3))}` }
+      : { chave: `c${n}`, nome: r.nome, rotulo: [{ filmes: 'Filmes e séries', musica: 'Álbum', livros: 'Livro', documentos: 'Documento' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
+        icone: { filmes: Clapperboard, musica: Music, livros: Book, documentos: FileText }[r.modulo], area: r.modulo === 'documentos' ? 'casa' : 'cultura', href: `/${r.modulo}?${{ filmes: 't', musica: 'a', livros: 'l', documentos: 'd' }[r.modulo]}=${r.id}` })
     : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
     : r.tipo === 'nota' ? { chave: `n${n}`, nome: r.nome, rotulo: r.artigo ? 'Artigo' : 'Nota', icone: StickyNote, area: 'eu', href: `/anotacoes?${r.artigo ? 'a' : 'n'}=${r.id}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]

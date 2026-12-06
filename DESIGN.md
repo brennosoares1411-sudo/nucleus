@@ -40,6 +40,9 @@ Uma cor viva por área, igual nos dois temas, sempre com texto preto por cima (`
 - Raios: 10px (itens, botões), 12–14px (faixas, cartões, pista), 18–22px (diálogos, barra do iPhone).
 - Itens do dia são **faixas** de cor chapada; o que já passou fica hachurado na pista.
 
+## Hierarquia (pedido na fase 7)
+Cada tela nova tem **uma faixa de cor chapada da área no alto** (`.cu-faixa`, `.tr-placar`) com o título grande e 2 a 3 números em tamanho esportivo; o resto fica neutro, com o destaque de cor só no que pede atenção (estado, vencimento, episódio novo). Estados têm cor própria e fixa (quero = azul, vendo = lilás, vi = verde, abandonei = cinza); vencimentos: vermelho até 7 dias, laranja até 30, amarelo até 60. Evitar telas em que tudo tem o mesmo peso.
+
 ## Navegação
 - PC: menu preto fixo à esquerda (264px), agrupado por área com traço colorido; recolhe para 84px (só ícones), lembrado por cookie. Busca no topo do menu e em Ctrl K.
 - iPhone (até 700px): barra preta flutuante com Início, Agenda, +, Finanças, Tudo. "+" tem as cores das áreas e abre a criação rápida; "Tudo" abre o menu inteiro.

@@ -140,8 +140,7 @@ Pendências:
 - [x] Escolher os visuais (05/12).
 - [x] Rodar `supabase/migrations/0009_mundo.sql` no Supabase (05/12).
 - [x] Publicar (05/12).
-- [ ] Pedir os arquivos de dados do Instagram e do Facebook (demoram a chegar) e exportar contatos do iPhone/Google (.vcf).
-- [ ] Exportar lugares salvos do Google Maps (Google Takeout).
+- [x] Arquivos de dados (Instagram, Facebook, contatos .vcf) e lugares do Google Takeout: ficam para os testes no fim (TESTES.md, fase 6, item 1), a pedido (05/12).
 
 Pendências técnicas:
 - Importação (vCard, Instagram, Facebook, Takeout) escrita pelo formato documentado em fontes de terceiros; conferir com os arquivos reais.
@@ -154,12 +153,27 @@ Pendências técnicas:
 - Indicações de mídia ligadas a pessoas entram com a Cultura (fase 7).
 
 ## Fase 7: Cultura, Treino e Documentos
+Levas (a), (b) e (c) feitas juntas em 06/12/2026. Visuais escolhidos: Filmes A (parede de pôsteres), Música A (prateleira e toca-discos), Livros A (estante, capas de frente), Treino = mistura (mapa do corpo + calendário e gráficos), Documentos = mistura (carteira com cartões que inclinam + fichário + vencimentos). Protótipos em `prototipos/fase-7/`. Pedido do usuário: mais cor e hierarquia em tudo (faixa de cor forte no alto de cada tela; ver DESIGN.md).
+Verificado: typecheck, `node lib/cultura.check.ts` (CSV, Letterboxd, zip, par com o TMDB, episódio novo), `node lib/treino.check.ts` (zonas, volume, recordes, evolução, eventos do Hevy), `node lib/documentos.check.ts` (faixas 60/30/7), os checks antigos e `npx next build`. Não testado no navegador nem com as chaves reais (testes no fim: [TESTES.md](TESTES.md), fase 7).
+
 Pendências:
-- [ ] Exportar o histórico do Letterboxd.
-- [ ] Conectar o Spotify.
-- [ ] Colocar a chave do Hevy na configuração secreta do servidor (não colar em chat).
-- [ ] Escolher a pasta do Drive para os documentos.
-- [ ] Técnica: verificar se há integração possível com o Stremio.
+- [x] Escolher os visuais (06/12).
+- [x] Stremio: sem API oficial estável; fica fora (06/12).
+- [x] Spotify: OAuth com Premium, reconexão a cada 6 meses (06/12). Drive: acesso já existente (drive.file). Digitalização: Atalho + botão de arquivo.
+- [ ] Rodar `supabase/migrations/0010_cultura_treino_docs.sql` no Supabase, antes de publicar.
+- [ ] Publicar.
+- [ ] Chaves no servidor: `TMDB_TOKEN`, `SPOTIFY_CLIENT_ID`/`SPOTIFY_CLIENT_SECRET`, `HEVY_API_KEY` (passo a passo em TESTES.md, "Fase 7", itens 2 a 4). Cada integração desliga sozinha sem a chave.
+- [ ] Exportar o histórico do Letterboxd, conectar o Spotify e separar os documentos reais (TESTES.md).
+
+Pendências técnicas:
+- Documentação conferida em 06/12, mas sem as chaves reais: nomes dos campos do Hevy (`/workouts`, `/workouts/events`, `/exercise_templates`, cabeçalho `api-key`), colunas dos CSVs do Letterboxd e o campo `next_episode_to_air` do TMDB vieram de fontes de terceiros e da memória; conferir com os dados reais. Limite de requisições do TMDB não confirmado (o código reduz o uso com lotes de 15).
+- Spotify (modo de desenvolvimento): busca devolve até 10 por tipo; `/me/albums` segue liberado; se o Premium vencer, o app para. O acesso expira em 6 meses (aviso na tela).
+- TMDB: falta o logotipo oficial (hoje só o texto de crédito exigido); JustWatch creditado onde aparece "onde assistir".
+- Treino: a primeira sincronização lê até 1000 treinos; o resto vem nas seguintes. A sincronização diária roda dentro da tarefa diária (limite de 60 s da Vercel grátis); se faltar tempo, o botão "Sincronizar" completa. Treino ainda não funciona offline (o plano previa consulta).
+- Documentos: arquivos até 4 MB pelo app e pelo Atalho; acima disso, guardar no Drive e colar o link. "Compartilhar" envia o arquivo (cópia) e não o link. Como o acesso do Drive é o `drive.file`, só os arquivos criados pelo app podem ser abertos dentro dele; links colados abrem no Drive.
+- Letterboxd: só filmes (a lista do Letterboxd não separa séries); quem não casa por título e ano exatos fica de fora (sem tela de pareamento manual).
+- Música: não há data de "ouvi" além do dia em que o estado muda (vai para o Diário nesse dia). YouTube Music só abre a busca (não há API).
+- A hierarquia de cor (faixa colorida no alto) está só nas telas novas; Finanças, Casa e as outras ainda estão no estilo anterior.
 
 ## Fase 8: Início completo e acabamento
 Sem pendências.

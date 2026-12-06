@@ -1,0 +1,9 @@
+.lendo-l { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 16px; }
+.lendo-c { display: grid; grid-template-columns: 120px 1fr; gap: 18px; text-align: left; align-items: center; } .lendo-c .arte { width: 120px; }
+.lendo-c .titulo { display: block; font-size: 34px; line-height: .88; margin: 4px 0; } .lendo-c em { display: block; color: var(--suave); font-style: normal; margin-bottom: 10px; } .lendo-c small { color: var(--suave); font-weight: 600; } .pg b { font: italic 900 40px/1 'Archivo'; font-variation-settings: 'wdth' 62; }
+.fila { margin-bottom: 22px; } .capas { display: flex; gap: 16px; overflow-x: auto; padding: 4px 4px 12px; scrollbar-width: none; } .capa-b { width: 118px; flex: none; position: relative; transition: transform .25s var(--mola); } .capa-b:hover { transform: translateY(-6px); }
+.tabua { height: 10px; border-radius: 3px; background: var(--linha); margin-top: -2px; box-shadow: 0 3px 0 #0001; }
+.nota-l { position: absolute; right: 4px; bottom: 6px; background: var(--mundo); color: #000; font: 800 11px 'Archivo'; padding: 2px 6px; border-radius: 5px; }
+.cit-g { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; } .cit { display: flex; flex-direction: column; gap: 8px; } .cit i { font-size: 17px; } .cit small { color: var(--suave); }
+.foto-pg { aspect-ratio: 4 / 3; border-radius: 8px; background: repeating-linear-gradient(0deg, #f1ead6 0 14px, #e5dcc2 14px 15px); display: grid; place-items: center; color: #8a7f5f; font-size: 12px; font-weight: 700; }
+@media (max-width: 700px) { .lendo-c { grid-template-columns: 96px 1fr; } .lendo-c .arte { width: 96px; } .capa-b { width: 100px; } }

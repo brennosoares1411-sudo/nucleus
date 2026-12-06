@@ -30,7 +30,7 @@ export async function subirFoto(supabase: Awaited<ReturnType<typeof usuario>>['s
 }
 
 /** Troca (ou tira, com null) a foto de uma linha e apaga o arquivo antigo. */
-export async function trocarFotoDe(tabela: 'pessoas' | 'visitas' | 'desejos', id: string, dataUrl: string | null) {
+export async function trocarFotoDe(tabela: 'pessoas' | 'visitas' | 'desejos' | 'titulos' | 'livros' | 'citacoes', id: string, dataUrl: string | null) {
   const { supabase, userId } = await usuario()
   const antiga = ok<{ foto: string | null }>(await supabase.from(tabela).select('foto').eq('id', id).single()).foto
   const foto = dataUrl ? await subirFoto(supabase, userId, dataUrl) : null

@@ -17,7 +17,7 @@ export const AREAS: Area[] = [
     { nome: 'Pendências', href: '/casa', icone: Wrench, pronto: true },
     { nome: 'Cardápio e receitas', href: '/receitas', icone: ChefHat, pronto: true },
     { nome: 'Guarda-roupa', href: '/guarda-roupa', icone: Shirt, pronto: true },
-    { nome: 'Documentos', href: '/documentos', icone: FileText },
+    { nome: 'Documentos', href: '/documentos', icone: FileText, pronto: true },
   ] },
   { id: 'dinheiro', nome: 'Dinheiro', modulos: [
     { nome: 'Finanças', href: '/financas', icone: Wallet, pronto: true },
@@ -26,12 +26,12 @@ export const AREAS: Area[] = [
   { id: 'eu', nome: 'Eu', modulos: [
     { nome: 'Diário', href: '/diario', icone: BookOpen, pronto: true },
     { nome: 'Anotações', href: '/anotacoes', icone: StickyNote, pronto: true },
-    { nome: 'Treino', href: '/treino', icone: Dumbbell },
+    { nome: 'Treino', href: '/treino', icone: Dumbbell, pronto: true },
   ] },
   { id: 'cultura', nome: 'Cultura', modulos: [
-    { nome: 'Filmes e séries', href: '/filmes', icone: Clapperboard },
-    { nome: 'Música', href: '/musica', icone: Music },
-    { nome: 'Livros', href: '/livros', icone: Book },
+    { nome: 'Filmes e séries', href: '/filmes', icone: Clapperboard, pronto: true },
+    { nome: 'Música', href: '/musica', icone: Music, pronto: true },
+    { nome: 'Livros', href: '/livros', icone: Book, pronto: true },
   ] },
   { id: 'mundo', nome: 'Mundo', modulos: [
     { nome: 'Pessoas', href: '/pessoas', icone: Users, pronto: true },

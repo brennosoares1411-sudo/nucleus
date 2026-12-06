@@ -150,7 +150,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
       <button type="button" key={t} aria-pressed={OUTROS.includes(t as Outro) ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
         onClick={() => { setCasa(OUTROS.includes(t as Outro) ? t as Outro : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
         {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça', diario: 'Diário' }[t]}</button>))}
-      {([['/pessoas', 'Pessoa'], ['/lugares', 'Lugar'], ['/wishlist', 'Wishlist']] as const).map(([href, nome]) => <Link key={href} className="seg-link" href={`${href}?novo=1`} onClick={fechar}>{nome}</Link>)}</div>
+      {([['/pessoas', 'Pessoa'], ['/lugares', 'Lugar'], ['/wishlist', 'Wishlist'], ['/filmes', 'Filme/série'], ['/musica', 'Música'], ['/livros', 'Livro'], ['/documentos', 'Documento']] as const).map(([href, nome]) => <Link key={href} className="seg-link" href={`${href}?novo=1`} onClick={fechar}>{nome}</Link>)}</div>
   )
   if (casa === 'pendencia') return <DialogoPendencia comodos={comodos} avisar={avisar} fechar={fechar} segmentos={segmentos} />
   if (casa === 'mercado') return <DialogoMercado avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />

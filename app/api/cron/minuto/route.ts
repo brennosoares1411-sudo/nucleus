@@ -7,6 +7,7 @@ import { alertasDoDia } from '@/lib/financas-alertas'
 import { diasEntre, frescor } from '@/lib/casa'
 import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
 import { proximoAniversario } from '@/lib/mundo'
+import { avisosDeCultura } from '@/lib/cultura-dados'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
 // Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
@@ -74,6 +75,11 @@ export async function POST(req: Request) {
         const a = proximoAniversario(p.aniversario, sp0.data)
         if (a.faltam === 0) pendentes.push({ chave: `aniv:${p.id}:${sp0.data}`, quando: agora, titulo: `Hoje é aniversário de ${p.nome}`, corpo: a.idade ? `${a.idade} anos` : 'Mande os parabéns', url: `/pessoas?p=${p.id}` })
       }
+    }
+
+    // Às 9h: série com episódio novo e documentos nas faixas de vencimento (60/30/7 dias, ajustáveis por documento).
+    if (sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
+      try { for (const a of await avisosDeCultura(admin, userId, sp0.data, avisos)) pendentes.push({ ...a, quando: agora }) } catch (e) { resultado[`cultura:${userId}`] = (e as Error).message }
     }
 
     // Às 7h: clima e o look sugerido (só com peças cadastradas e se ainda não registrou o de hoje).

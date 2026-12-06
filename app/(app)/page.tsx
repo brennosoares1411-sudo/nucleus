@@ -9,6 +9,8 @@ import { diasEntre, frescor } from '@/lib/casa'
 import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
 import { agoraDoDiario, semMarcas, umAnoAntes } from '@/lib/diario'
 import { proximoAniversario } from '@/lib/mundo'
+import { diasPara, quando } from '@/lib/documentos'
+import { progresso } from '@/lib/cultura'
 
 const brl0 = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }).format(v)
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
@@ -64,17 +66,31 @@ async function resumoPessoas(supabase: Awaited<ReturnType<typeof supabaseServido
   return lista[0] ? { ...lista[0], outros: lista.length - 1 } : null
 }
 
+/** Cartões mínimos de Cultura, Treino e Documentos. Sem a migração ou sem dados, nada aparece. */
+async function resumoFase7(supabase: Awaited<ReturnType<typeof supabaseServidor>>, hoje: string) {
+  try {
+    const [{ data: ult }, { data: ep }, { data: lendo }, { data: ouvindo }, { data: docs }] = await Promise.all([
+      supabase.from('treinos').select('titulo, inicio').order('inicio', { ascending: false }).limit(1),
+      supabase.from('titulos').select('id, titulo, proximo_ep, proximo_ep_info').eq('estado', 'vendo').gte('proximo_ep', hoje).order('proximo_ep').limit(1),
+      supabase.from('livros').select('id, titulo, pagina_atual, paginas').eq('estado', 'lendo').order('criado_em', { ascending: false }).limit(1),
+      supabase.from('albuns').select('id, titulo, artista').eq('estado', 'ouvindo').order('ouvido_em', { ascending: false }).limit(1),
+      supabase.from('documentos').select('id, nome, vence_em').not('vence_em', 'is', null).lte('vence_em', somarDias(hoje, 60)).order('vence_em').limit(1),
+    ])
+    return { treino: ult?.[0] ? { ...ult[0], dia: hojeSP(new Date(ult[0].inicio)).data } : null, ep: ep?.[0] ?? null, livro: lendo?.[0] ?? null, album: ouvindo?.[0] ?? null, doc: docs?.[0] ?? null }
+  } catch { return null }
+}
+
 export default async function Inicio() {
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   const meta = (data?.claims.user_metadata ?? {}) as { full_name?: string; name?: string }
   const nome = (meta.full_name ?? meta.name ?? '').split(' ')[0]
   const hoje = hojeSP().data, amanha = somarDias(hoje, 1)
-  const [{ itens }, { atrasadas }, { data: integ }, fin, casa, look, diario, aniv] = await Promise.all([
+  const [{ itens }, { atrasadas }, { data: integ }, fin, casa, look, diario, aniv, f7] = await Promise.all([
     carregarPeriodo(supabase, hoje, amanha), carregarPendentes(supabase, hoje),
     supabaseAdmin().from('integracoes').select('ultimo_backup, google_refresh_token').eq('user_id', data!.claims.sub).maybeSingle(),
     resumoFinancas(supabase, data!.claims.sub, hoje), resumoCasa(supabase, hoje), resumoLook(supabase, data!.claims.sub, hoje),
-    resumoDiario(supabase), resumoPessoas(supabase, hoje),
+    resumoDiario(supabase), resumoPessoas(supabase, hoje), resumoFase7(supabase, hoje),
   ])
   const { data: dataTexto, saudacao } = agoraSP()
 
@@ -113,6 +129,21 @@ export default async function Inicio() {
           <dt><Link href="/diario">Diário</Link></dt>
           <dd className="titulo">{diario.hoje || '—'}<small>{diario.umAno ? `há um ano: ${diario.umAno}` : diario.hoje ? `registro${diario.hoje > 1 ? 's' : ''} hoje` : 'nada escrito hoje'}</small></dd>
         </div>}
+        {f7?.doc?.vence_em && <div style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+          <dt><Link href={`/documentos?d=${f7.doc.id}`}>Documento a vencer</Link></dt>
+          <dd className="titulo">{diasPara(f7.doc.vence_em, hoje) < 0 ? 'Venceu' : `${diasPara(f7.doc.vence_em, hoje)} dias`}<small>{f7.doc.nome} · {quando(f7.doc.vence_em, hoje)}</small></dd></div>}
+        {f7?.treino && <div style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
+          <dt><Link href="/treino">Último treino</Link></dt>
+          <dd className="titulo">{(n => n === 0 ? 'Hoje' : n === 1 ? 'Ontem' : `${n} dias`)(diasPara(hoje, f7.treino.dia))}<small>{f7.treino.titulo}</small></dd></div>}
+        {f7?.ep && <div style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
+          <dt><Link href={`/filmes?t=${f7.ep.id}`}>Episódio novo</Link></dt>
+          <dd className="titulo">{f7.ep.proximo_ep === hoje ? 'Hoje' : dm(f7.ep.proximo_ep!)}<small>{f7.ep.titulo}{f7.ep.proximo_ep_info ? ` · ${f7.ep.proximo_ep_info}` : ''}</small></dd></div>}
+        {f7?.livro && <div style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
+          <dt><Link href={`/livros?l=${f7.livro.id}`}>Lendo</Link></dt>
+          <dd className="titulo">{f7.livro.paginas ? `${progresso(f7.livro.pagina_atual, f7.livro.paginas)}%` : `p. ${f7.livro.pagina_atual ?? 0}`}<small>{f7.livro.titulo}</small></dd></div>}
+        {f7?.album && <div style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
+          <dt><Link href={`/musica?a=${f7.album.id}`}>Ouvindo</Link></dt>
+          <dd className="titulo">♪<small>{f7.album.titulo} · {f7.album.artista}</small></dd></div>}
         {aniv && <div style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
           <dt><Link href={`/pessoas?p=${aniv.id}`}>Aniversário</Link></dt>
           <dd className="titulo">{aniv.faltam === 0 ? 'Hoje' : dm(aniv.data)}<small>{aniv.nome}{aniv.outros > 0 && ` · mais ${aniv.outros} em 30 dias`}</small></dd>

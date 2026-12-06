@@ -1,0 +1,11 @@
+.deck { display: grid; grid-template-columns: 260px 1fr; gap: 28px; align-items: center; margin-bottom: 26px; padding: 24px; }
+.prato { position: relative; width: 240px; height: 240px; border-radius: 18px; background: var(--fundo); display: grid; place-items: center; }
+.disco { width: 200px; height: 200px; border-radius: 50%; background: repeating-radial-gradient(circle, #111 0 2px, #1c1c1f 2px 4px); display: grid; place-items: center; box-shadow: 0 6px 18px #0005; }
+.disco.gira { animation: gira 5s linear infinite; } @keyframes gira { to { transform: rotate(360deg); } }
+.rotulo-disco { width: 74px; height: 74px; border-radius: 50%; background: hsl(var(--h) 62% 50%); position: relative; } .rotulo-disco::after { content: ''; position: absolute; inset: 50% auto auto 50%; width: 9px; height: 9px; margin: -4.5px; border-radius: 50%; background: var(--fundo); }
+.braco { position: absolute; top: 14px; right: 16px; width: 6px; height: 120px; background: var(--tinta); border-radius: 3px; transform-origin: top; transform: rotate(-24deg); opacity: .75; }
+.deck-t h2 { font-size: clamp(40px, 6vw, 72px); line-height: .86; margin: 4px 0 8px; } .deck-t small { color: var(--mundo); font-weight: 800; text-transform: uppercase; } .deck-t p { color: var(--suave); margin-bottom: 8px; }
+.fila { margin-bottom: 22px; } .capas { display: flex; gap: 14px; overflow-x: auto; padding: 4px 4px 12px; scrollbar-width: none; } .capa-b { width: 128px; flex: none; transition: transform .25s var(--mola); } .capa-b:hover { transform: translateY(-6px); } .capa-b.sel .arte { outline: 3px solid var(--mundo); outline-offset: 3px; }
+.tabua { height: 8px; border-radius: 4px; background: var(--linha); margin-top: -2px; }
+.mini-d { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; background: hsl(var(--h) 60% 48%); color: #000; }
+@media (max-width: 700px) { .deck { grid-template-columns: 1fr; justify-items: center; text-align: center; } .deck .acoes { justify-content: center; } .capa-b { width: 104px; } }

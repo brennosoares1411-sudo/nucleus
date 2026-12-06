@@ -14,7 +14,6 @@ export type Visao = 'semana' | 'dia' | 'mes' | 'lista'
 const PXH = 60 // pixels por hora
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const CAMADAS_FUTURAS = [['Documentos', 'Documentos'], ['Treinos', 'Treino']]
 
 type Props = {
   visao: Visao | null; foco: string; hoje: string; de: string; itens: Item[]; semData: Tarefa[]
@@ -275,7 +274,7 @@ function ListaDias({ itens, de, hoje, abrir }: Comum) {
           <div>{doDia(itens, d).filter(i => !i.tarefa?.concluida_em).map(i => (
             <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => i.href ? router.push(i.href) : (i.tarefa || i.evento) && abrir({ item: i })}>
               <span className="hm">{i.ini != null ? hhmm(i.ini) : 'Dia todo'}</span><span className="pt" />
-              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : i.tipo === 'casa' ? 'Casa' : i.tipo === 'refeicao' ? 'Refeição' : '')}</small></span>
+              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : i.tipo === 'casa' ? 'Casa' : i.tipo === 'refeicao' ? 'Refeição' : i.tipo === 'treino' ? 'Treino' : i.tipo === 'documento' ? 'Documento' : '')}</small></span>
               {i.evento?.meet_url && <Video size={18} />}
             </button>))}</div>
         </section>))}
@@ -313,7 +312,12 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <label className="ag-linha">
         <input type="checkbox" checked={camadas.refeicoes !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, refeicoes: e.target.checked }))} />
         <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Refeições (cardápio da semana)</span></label>
-      {CAMADAS_FUTURAS.map(([n, m]) => <label key={n} className="ag-linha breve-ag"><input type="checkbox" disabled /><span>{n}</span><small>chega com {m}</small></label>)}
+      <label className="ag-linha">
+        <input type="checkbox" checked={camadas.treino !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, treino: e.target.checked }))} />
+        <span className="bolinha" style={estilo({ '--cor': '#ff6d4d' })} /><span>Treino (do Hevy)</span></label>
+      <label className="ag-linha">
+        <input type="checkbox" checked={camadas.documentos !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, documentos: e.target.checked }))} />
+        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Vencimento de documentos</span></label>
 
       <h3>Aniversários</h3>
       {pessoas.map(x => (
@@ -327,7 +331,7 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)']] as const).map(([k, n]) => (
+      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)'], ['episodios', 'Séries: episódio novo (9h)'], ['documentos', 'Documentos: vencimentos 60/30/7 dias (9h)']] as const).map(([k, n]) => (
         <label key={k} className="ag-linha">
           <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />

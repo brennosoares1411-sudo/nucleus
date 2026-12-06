@@ -1,7 +1,7 @@
 'use client'
 // "O que aconteceu" (formato A · por hora): só leitura dos outros módulos, nada duplicado.
-// Treino e mídia entram quando esses módulos existirem.
-import { CalendarDays, CircleCheck, MapPin, Shirt, Users, Utensils, Wrench, type LucideIcon } from 'lucide-react'
+// Treino (Hevy), filmes e séries vistos, música ouvida e livros lidos entram na linha do dia.
+import { Book, CalendarDays, CircleCheck, Clapperboard, Dumbbell, MapPin, Music, Shirt, Users, Utensils, Wrench, type LucideIcon } from 'lucide-react'
 import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
 import { HORARIOS, REFEICOES } from '@/lib/casa'
 import { hojeSP, somarDias } from '@/lib/linguagem'
@@ -9,9 +9,9 @@ import { ordemDaHora } from '@/lib/diario'
 import { banco, useCache } from '@/lib/loja'
 import { hhmm, useItens } from '../itens'
 
-type Fato = { hora: string; tipo: 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look' | 'lugar' | 'pessoa'; titulo: string; detalhe: string }
+type Fato = { hora: string; tipo: 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look' | 'lugar' | 'pessoa' | 'treino' | 'filme' | 'musica' | 'livro'; titulo: string; detalhe: string }
 const ICONES: Record<Fato['tipo'], [LucideIcon, string]> = {
-  evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'], lugar: [MapPin, 'mundo'], pessoa: [Users, 'mundo'],
+  evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'], lugar: [MapPin, 'mundo'], pessoa: [Users, 'mundo'], treino: [Dumbbell, 'eu'], filme: [Clapperboard, 'cultura'], musica: [Music, 'cultura'], livro: [Book, 'cultura'],
 }
 
 export function Aconteceu({ dia }: { dia: string }) {
@@ -19,7 +19,7 @@ export function Aconteceu({ dia }: { dia: string }) {
   const fatos = useCache(`dia:${dia}`, async () => {
     const sb = banco(), ini = `${dia}T00:00:00${OFFSET}`, fim = `${somarDias(dia, 1)}T00:00:00${OFFSET}`
     const agora = hojeSP()
-    const [ev, tf, ref, rot, pend, look, vis, enc, gente] = await Promise.all([
+    const [ev, tf, ref, rot, pend, look, vis, enc, gente, trn, fil, alb, liv] = await Promise.all([
       sb.from('eventos').select('*').or(`and(inicio.lt.${fim},fim.gt.${ini}),and(dia_inicio.lte.${dia},dia_fim.gt.${dia})`),
       sb.from('tarefas').select('titulo, concluida_em').gte('concluida_em', ini).lt('concluida_em', fim),
       sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia),
@@ -29,6 +29,10 @@ export function Aconteceu({ dia }: { dia: string }) {
       sb.from('visitas').select('pessoas, comida, lugares(nome)').eq('data', dia),
       sb.from('encontros').select('nota, pessoas(nome)').eq('data', dia),
       sb.from('pessoas').select('id, nome'),
+      sb.from('treinos').select('titulo, inicio, fim').gte('inicio', ini).lt('inicio', fim),
+      sb.from('titulos').select('titulo, tipo, nota').eq('visto_em', dia),
+      sb.from('albuns').select('titulo, artista, estado').eq('ouvido_em', dia),
+      sb.from('livros').select('titulo, autor').eq('terminado_em', dia),
     ])
     const pecas = look.data?.pecas?.length ? (await sb.from('pecas').select('nome').in('id', look.data.pecas)).data ?? [] : []
     const ligadas = new Set(agendas.filter(a => a.ligada).map(a => a.google_id))
@@ -48,6 +52,13 @@ export function Aconteceu({ dia }: { dia: string }) {
       ...(pend.data ?? []).map(p => ({ hora: '', tipo: 'casa' as const, titulo: p.nome, detalhe: 'Casa · pendência resolvida' })),
       ...(pecas.length ? [{ hora: '', tipo: 'look' as const, titulo: pecas.map(p => p.nome).join(' + '), detalhe: look.data!.ocasiao ? `Vesti · ${look.data!.ocasiao}` : 'Vesti' }] : []),
     ]
+    lista.push(
+      ...(trn.data ?? []).map(t => { const i = hojeSP(new Date(t.inicio)), min = t.fim ? Math.round((Date.parse(t.fim) - Date.parse(t.inicio)) / 60000) : null
+        return { hora: hhmm(i.minuto), tipo: 'treino' as const, titulo: t.titulo, detalhe: `Treino${min ? ` · ${min} min` : ''}` } }).filter(t => !(dia === agora.data && (minutos(t.hora || null) ?? 0) > agora.minuto)),
+      ...(fil.data ?? []).map(f => ({ hora: '', tipo: 'filme' as const, titulo: f.titulo, detalhe: `${f.tipo === 'serie' ? 'Série' : 'Filme'} visto${f.nota ? ` · ${f.nota}★` : ''}` })),
+      ...(alb.data ?? []).map(a => ({ hora: '', tipo: 'musica' as const, titulo: a.titulo, detalhe: `${a.estado === 'ouvindo' ? 'Comecei a ouvir' : 'Ouvi'} · ${a.artista}` })),
+      ...(liv.data ?? []).map(l => ({ hora: '', tipo: 'livro' as const, titulo: l.titulo, detalhe: `Terminei de ler${l.autor ? ` · ${l.autor}` : ''}` })),
+    )
     const nomeDe = (id: string) => gente.data?.find(p => p.id === id)?.nome.split(' ')[0]
     lista.push(
       ...(vis.data ?? []).map(v => { const com = (v.pessoas as string[]).map(nomeDe).filter(Boolean).join(', ')

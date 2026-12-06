@@ -1,0 +1,31 @@
+/* Fase 7 · peças comuns. Casco: ../fase-2/financas.css; peças: ../fase-6/mundo.css. A cor da área vem de --mundo. */
+body.a-cultura { --mundo: var(--cultura); } body.a-eu { --mundo: var(--eu); } body.a-casa { --mundo: var(--casa); }
+.pagina-titulo span { color: var(--mundo); }
+.abas .badge { background: var(--mundo); }
+.busca-l { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 12px; border-radius: 10px; background: var(--superficie); min-width: 220px; color: var(--suave); }
+.busca-l input { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; color: var(--tinta); }
+.barra-l { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+.barra-l .filtros { margin: 0; }
+.barra-l .busca-l { margin-left: auto; }
+/* capas geradas (no app é a imagem do TMDB / Open Library / Spotify) */
+.arte { position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 10px; color: #fff; background: linear-gradient(160deg, hsl(var(--h) 62% 46%), hsl(calc(var(--h) + 40) 58% 18%)); }
+.arte::before { content: ''; position: absolute; width: 90%; aspect-ratio: 1; right: -30%; top: -18%; border-radius: 50%; background: hsl(calc(var(--h) + 20) 80% 70% / .35); }
+.arte b { position: relative; font: italic 900 clamp(15px, 2.2vw, 24px)/.9 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; text-shadow: 0 1px 8px #0006; }
+.arte small { position: relative; font-size: 10px; font-weight: 700; opacity: .85; margin-top: 3px; }
+.arte.p { aspect-ratio: 2 / 3; border-radius: 6px; } .arte.q { aspect-ratio: 1; border-radius: 4px; } .arte.l { aspect-ratio: 2 / 3; border-radius: 3px 8px 8px 3px; box-shadow: inset 6px 0 0 #0003; }
+.est { display: inline-flex; gap: 1px; color: var(--mundo); font-size: 13px; letter-spacing: 1px; } .est i { font-style: normal; opacity: .28; } .est i.on { opacity: 1; }
+.selo-e { position: absolute; top: 6px; left: 6px; z-index: 2; padding: 3px 7px; border-radius: 6px; font: 800 10px 'Archivo'; text-transform: uppercase; background: #fff; color: #000; }
+.selo-e.novo { background: var(--mundo); }
+.barra-p { height: 6px; border-radius: 3px; background: #ffffff40; overflow: hidden; margin-top: 7px; } .barra-p i { display: block; height: 100%; background: #fff; }
+.bloco .barra-p { background: var(--linha); } .bloco .barra-p i { background: var(--mundo); }
+.cartaz { text-align: left; display: flex; flex-direction: column; gap: 6px; min-width: 0; transition: transform .25s var(--mola); }
+.cartaz:hover { transform: translateY(-4px); }
+.cartaz > span { font-weight: 800; font-size: 14px; line-height: 1.15; } .cartaz small { color: var(--suave); font-size: 12px; font-weight: 600; display: block; }
+.det { display: grid; grid-template-columns: 150px 1fr; gap: 18px; } .det .arte { width: 150px; }
+.det h3 { font: italic 900 34px/.9 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; } .det p { color: var(--suave); margin-top: 6px; }
+.rotulo-d { font-size: 12px; font-weight: 800; color: var(--suave); text-transform: uppercase; margin: 16px 0 6px; letter-spacing: .04em; }
+.credito { font-size: 11px; color: var(--suave); margin-top: 14px; }
+.estados { display: flex; gap: 6px; flex-wrap: wrap; } .estados button { padding: 7px 11px; border-radius: 9px; background: var(--fundo); font-weight: 700; font-size: 13px; } .estados button[aria-pressed="true"] { background: var(--mundo); color: #000; }
+.resultado { display: grid; grid-template-columns: 46px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); text-align: left; width: 100%; } .resultado .arte { width: 46px; padding: 0; }
+.ep-grade { display: flex; gap: 5px; flex-wrap: wrap; } .ep-grade span { width: 34px; height: 30px; border-radius: 7px; display: grid; place-items: center; font: 800 12px 'Archivo'; background: var(--fundo); color: var(--suave); } .ep-grade span.v { background: var(--mundo); color: #000; } .ep-grade span.n { outline: 2px dashed var(--mundo); color: var(--tinta); }
+@media (max-width: 700px) { .det { grid-template-columns: 110px 1fr; } .det .arte { width: 110px; } .busca-l { min-width: 0; width: 100%; margin-left: 0 !important; } }

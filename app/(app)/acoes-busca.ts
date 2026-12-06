@@ -17,6 +17,7 @@ export type Achado =
   | { tipo: 'diario'; data: string; trecho: string }
   | { tipo: 'mundo'; modulo: 'pessoas' | 'lugares' | 'wishlist'; id: string; nome: string; detalhe: string | null }
   | { tipo: 'nota'; id: string; nome: string; artigo: boolean }
+  | { tipo: 'cultura'; modulo: 'filmes' | 'musica' | 'livros' | 'documentos'; id: string; nome: string; detalhe: string | null }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
   const t = termo.trim().slice(0, 60).replace(/[%_\,()]/g, ' ')
@@ -40,8 +41,20 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     supabase.from('lugares').select('id, nome, bairro').or(`nome.ilike.%${t}%,bairro.ilike.%${t}%`).order('nome').limit(5),
     supabase.from('desejos').select('id, nome, categoria').ilike('nome', `%${t}%`).order('nome').limit(5),
   ])
+  const [{ data: titulos }, { data: albuns }, { data: livros }, { data: docs }, { data: exs }] = await Promise.all([
+    supabase.from('titulos').select('id, titulo, tipo, ano').ilike('titulo', `%${t}%`).order('titulo').limit(5),
+    supabase.from('albuns').select('id, titulo, artista').or(`titulo.ilike.%${t}%,artista.ilike.%${t}%`).order('titulo').limit(5),
+    supabase.from('livros').select('id, titulo, autor').or(`titulo.ilike.%${t}%,autor.ilike.%${t}%`).order('titulo').limit(5),
+    supabase.from('documentos').select('id, nome, categoria').ilike('nome', `%${t}%`).order('nome').limit(5), // só o nome: número e notas não entram na busca
+    supabase.from('hevy_exercicios').select('template_id, nome').ilike('nome', `%${t}%`).order('nome').limit(3),
+  ])
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
+    ...(titulos ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'filmes' as const, id: x.id, nome: x.titulo, detalhe: `${x.tipo === 'serie' ? 'Série' : 'Filme'}${x.ano ? ` · ${x.ano}` : ''}` })),
+    ...(albuns ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'musica' as const, id: x.id, nome: x.titulo, detalhe: x.artista })),
+    ...(livros ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'livros' as const, id: x.id, nome: x.titulo, detalhe: x.autor })),
+    ...(docs ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'documentos' as const, id: x.id, nome: x.nome, detalhe: x.categoria })),
+    ...(exs ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'documentos' as const, id: `ex:${x.nome}`, nome: x.nome, detalhe: 'Exercício' })),
     ...(gente ?? []).map(p => ({ tipo: 'mundo' as const, modulo: 'pessoas' as const, id: p.id, nome: p.nome, detalhe: p.grupo })),
     ...(lugares ?? []).map(l => ({ tipo: 'mundo' as const, modulo: 'lugares' as const, id: l.id, nome: l.nome, detalhe: l.bairro })),
     ...(desejos ?? []).map(d => ({ tipo: 'mundo' as const, modulo: 'wishlist' as const, id: d.id, nome: d.nome, detalhe: d.categoria })),

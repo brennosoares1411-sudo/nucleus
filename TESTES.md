@@ -3,6 +3,41 @@
 Decisão de 05/12/2026: os testes ficam para o fim, módulo a módulo, depois de todas as fases construídas.
 Cada fase nova acrescenta aqui a sua seção. Ao testar, marque `[x]` e anote o que estranhar com o número do item.
 
+## Para buscar antes de testar (tudo de todas as fases)
+Lista única do que só você pode juntar. Marque aqui; os detalhes estão na seção de cada fase (número entre parênteses). **Comece pelo que demora a chegar.**
+
+Peça já (demoram dias):
+- [ ] **Instagram:** pedir "Baixar suas informações" em formato JSON (Fase 6, item 1).
+- [ ] **Facebook:** pedir "Baixar suas informações" em formato JSON (Fase 6, item 1).
+- [ ] **Google Takeout:** pedir "Mapas (seus lugares)" / lugares salvos (Fase 6, item 1).
+
+Arquivos para exportar:
+- [ ] **Contatos** do iPhone e/ou Google em .vcf (Fase 6, item 1).
+- [ ] **Extrato e fatura** de Nubank, Bradesco e Santander em OFX ou CSV (Fase 2, item 4).
+- [ ] **Letterboxd:** exportar o histórico (zip de CSVs): letterboxd.com › Settings › Data › Export your data (Fase 7, item 1).
+
+Dados para cadastrar no app:
+- [ ] **Finanças:** saldo de hoje de cada conta, VR (recarga 360 no dia 1), saldo da caixinha do Nubank; salário e contas fixas/assinaturas com dia de vencimento; cartões com fechamento, vencimento e limite (Fase 2, itens 1 a 3).
+- [ ] **Casa:** a data da última vez de cada uma das 7 rotinas e o cômodo de cada (Fase 3, item 2).
+- [ ] **Estoque:** o que tem em casa agora, com validade, para testar o estoque (Fase 3, itens 11 e 12).
+
+Fotos e links para ter à mão:
+- [ ] **Roupas:** umas 8 fotos da internet no iPhone (camisa, camiseta, calça, bermuda, tênis, sapato, jaqueta, relógio, perfume), de preferência com fundo liso (Fase 4, item 1).
+- [ ] **Receitas:** foto de uma página de livro ou caderno de receitas; os 4 links de teste já estão no item 13 da Fase 3.
+- [ ] **Wishlist:** 2 ou 3 links de produtos que você quer (Electrolux, Mercado Livre, Shopee) e 1 item sem link, com foto (Fase 6, item 17).
+- [ ] **Documentos:** separe os documentos reais para cadastrar (identidade, CNH, contrato, garantias…) e a data de vencimento de cada (Fase 7).
+
+Contas e chaves (nunca colar em chat; eu guio onde pôr):
+- [ ] **Hevy:** gerar a API key (Hevy › Settings › Developer) e pôr em `HEVY_API_KEY` na Vercel e no `.env.local`; nunca no chat (Fase 7, item 4).
+- [ ] **TMDB:** criar a conta e pedir a chave de uso pessoal; pôr o "Token de Acesso de Leitura da API" em `TMDB_TOKEN` (Fase 7, item 2).
+- [ ] **Spotify:** criar o app no painel de desenvolvedor, pôr `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET` e conectar a conta em Música; reconectar a cada 6 meses (Fase 7, item 3).
+- [ ] **Google Drive:** nada a escolher: o app cria a pasta "Nucleus documentos" sozinho com o acesso que já existe (Fase 7, item 5).
+- [x] **Stremio:** sem API oficial estável; fica fora. Stremio e Prime entram só como campo "streaming" (decidido em 06/12).
+
+Aparelhos:
+- [ ] **iPhone** com iOS 18.4 ou mais novo (tela acesa no modo cozinha, Fase 3, item 16), app instalado pela tela de início, e as permissões de notificação ligadas.
+- [ ] Abrir o app com internet no PC e no iPhone antes dos testes sem internet (Fase 5, item 1).
+
 ## Fase 1: Agenda e Tarefas
 1. [ ] Lembrete de evento e de tarefa com hora chega na hora certa (notificação no iPhone).
 2. [ ] Editar evento recorrente: "só este" e "todos".
@@ -168,3 +203,58 @@ Ligações
 22. [ ] Ctrl K acha pessoas, lugares e itens; "+" tem Pessoa, Lugar e Wishlist; "@" nas notas cita os três.
 23. [ ] Diário › "O que aconteceu" mostra visitas e encontros.
 24. [ ] Backup inclui as tabelas novas; no Drive, a pasta "Nucleus backups/mundo" recebe as fotos.
+
+## Fase 7: Cultura, Treino e Documentos
+Antes de testar (nesta ordem; o app avisa na tela quando falta cada chave, e o resto funciona):
+1. [ ] **Banco:** rodar `supabase/migrations/0010_cultura_treino_docs.sql` no Supabase (o Claude copia o SQL e passa o link) **antes** de publicar.
+2. [ ] **TMDB:** em themoviedb.org, crie a conta › Configurações › API › peça a chave de uso pessoal (não comercial). Copie o **Token de Acesso de Leitura da API** (começa com `eyJ`) para `TMDB_TOKEN` na Vercel (Settings › Environment Variables) e no `.env.local`. Redeploy.
+3. [ ] **Spotify** (precisa de Premium na sua conta): em developer.spotify.com/dashboard › Create app; em "Redirect URIs" ponha `https://nucleus-sv1r.vercel.app/api/spotify/callback`; marque "Web API". Copie o Client ID e o Client secret para `SPOTIFY_CLIENT_ID` e `SPOTIFY_CLIENT_SECRET`. Redeploy. Em Música, "Conectar". O acesso vale 6 meses; o app avisa na tela quando estiver acabando. Se o Premium vencer, o Spotify para de responder.
+4. [ ] **Hevy:** Hevy › Settings › Developer › gerar a API key (conta Pro). Cole em `HEVY_API_KEY` (Vercel e `.env.local`), nunca em chat. Redeploy. Em Treino, "Sincronizar".
+5. [ ] **Drive:** já conectado (backup). A pasta "Nucleus documentos" nasce no primeiro arquivo enviado; nada a escolher.
+6. [ ] **Atalho "Documento no Nucleus"** (opcional; sem ele, o botão de arquivo do próprio app também digitaliza): no app Atalhos, novo atalho com 1) "Digitalizar documentos", 2) "Obter conteúdo de URL": URL `https://nucleus-sv1r.vercel.app/api/documentos/atalho`, método POST, corpo Formulário com o campo **arquivo** = o resultado da digitalização e (opcional) **nome**, cabeçalho `Authorization` = `Bearer ` + a chave de Ajustes, 3) "Mostrar resultado". Ligue "Mostrar na Tela de Início" se quiser.
+
+Leva (a): Filmes e séries
+7. [ ] "+ Filme ou série": buscar no TMDB, adicionar como Quero ver / Vendo / Vi; pôster aparece. Sem a chave: cadastrar à mão.
+8. [ ] Abrir um título: estado, nota (estrelas), comentário, streaming, elenco, sinopse e "Disponível agora no Brasil" (com a nota de crédito ao TMDB e ao JustWatch).
+9. [ ] Série: marcar episódios, "Vi o próximo", mudar temporada; "Próximo episódio" aparece.
+10. [ ] Aviso de episódio novo no iPhone às 9h (série em "Vendo" com episódio saindo no dia; a conferência do TMDB roda todo dia de manhã). Cartão "Episódio novo" no Início.
+11. [ ] Em cartaz, Quero ver, Vi (parede) e Abandonei; filtro Filmes/Séries e busca.
+12. [ ] Importar o Letterboxd: escolher o `.zip` (ou os CSVs), "Casar com o TMDB", conferir os "sem par", importar. Rodar de novo não duplica nem muda quem já está.
+13. [ ] "Quem indicou" e "Indiquei para" ligam a pessoas; aparecem na linha do tempo da pessoa.
+
+Música
+14. [ ] "+ Álbum ou música": buscar no Spotify (até 10 resultados), guardar álbum (Para ouvir / Ouvi) e música avulsa. Sem a chave: cadastrar à mão.
+15. [ ] Prateleira: tocar numa capa a põe no toca-discos; "Abrir no Spotify" abre o app no iPhone; "Ouvindo" faz o disco girar.
+16. [ ] "Nota e estado" muda a nota e a fila; álbum do YouTube Music abre a busca dele no YouTube Music.
+17. [ ] "Da minha biblioteca do Spotify": traz os álbuns salvos que faltam, com os que você marcar.
+
+Livros
+18. [ ] "+ Livro": buscar por título e por ISBN (capa e páginas vêm da Open Library, com o Google Books de reserva); Físico/Digital.
+19. [ ] Lendo: mudar a página atual; a barra e a porcentagem andam; ao marcar "Lido" a página vira o total e a data fica no Diário.
+20. [ ] Citação com foto: tirar a foto, "Ler o texto da foto" (Gemini, só a foto da página), revisar e guardar; ver em Citações.
+21. [ ] Trocar a capa por uma foto sua.
+
+Leva (b): Treino
+22. [ ] Com a chave: "Sincronizar" traz o histórico do Hevy (a primeira vez pode demorar); depois só o que mudou.
+23. [ ] Semana: números grandes, mapa do corpo (frente e costas) acendendo conforme as séries, lista de músculos e os 7 dias; setas mudam a semana.
+24. [ ] Histórico: calendário do mês, volume por semana, lista; abrir um treino mostra os exercícios e séries.
+25. [ ] Exercício: gráfico da carga, recorde (maior peso; 1RM estimado), últimas vezes e lista de recordes. Ctrl K acha um exercício.
+26. [ ] Treino aparece na Agenda (camada "Treino") e em Diário › O que aconteceu, na hora certa.
+27. [ ] Apagar um treino no Hevy e sincronizar: ele some do app. Nada do que você faz no Nucleus altera o Hevy.
+
+Leva (c): Documentos
+28. [ ] "+ Documento" só com o nome; depois número, categoria (as 6 iniciais e novas), vencimento e avisos (60, 30, 7 por padrão; mude à vontade).
+29. [ ] Carteira: marcar "Mostrar na carteira" (RG, CPF, CNH, cartões): o cartão inclina com o dedo/mouse e "Copiar" leva o número em um toque (o aviso confirma).
+30. [ ] Anexar arquivo: foto, PDF ou "Digitalizar Documentos" (no iPhone: botão de arquivo › Arquivos › menu › Digitalizar). Vai para a pasta "Nucleus documentos" no Drive. Acima de 4 MB: guardar no Drive e colar o link.
+31. [ ] "Abrir" mostra o arquivo; "Compartilhar" abre a folha do iPhone com o arquivo; "Tirar" manda o do Drive para a lixeira.
+32. [ ] Fichário (por categoria) e Vencimentos (lista por data, faixas vermelha até 7 dias, laranja até 30, amarela até 60); filtro por categoria; "Sem vencimento" ao fim.
+33. [ ] Aviso no iPhone às 9h nas faixas 60/30/7 (cadastre um documento vencendo daqui a 6 dias para ver); vence hoje e venceu também avisam; cada faixa avisa uma vez só.
+34. [ ] Agenda mostra o vencimento (camada "Vencimento de documentos"); cartão "Documento a vencer" no Início.
+35. [ ] Atalho "Documento no Nucleus" (se criado): digitaliza e o documento novo aparece em Documentos, para completar.
+
+Ligações
+36. [ ] Ctrl K acha título, álbum, livro, documento (só pelo nome) e exercício; "+" tem Filme/série, Música, Livro e Documento; "@" nas notas cita filmes, álbuns e livros.
+37. [ ] Início: cartões de último treino, episódio novo, lendo, ouvindo e documento a vencer (aparecem só com dados).
+38. [ ] Diário › O que aconteceu mostra treino, filme/série visto, álbum ouvido e livro terminado.
+39. [ ] Backup inclui as tabelas novas; no Drive, "Nucleus backups/mundo" recebe as fotos de capas e citações; os arquivos dos documentos ficam em "Nucleus documentos".
+40. [ ] Camadas e avisos novos (Agenda › camadas): Treino, Documentos, "Séries: episódio novo" e "Documentos: vencimentos" ligam e desligam.

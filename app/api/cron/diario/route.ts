@@ -4,6 +4,8 @@ import { lancarRecargas } from '@/lib/financas-alertas'
 import { hojeSP } from '@/lib/linguagem'
 import { conferirPrecos } from '@/lib/preco'
 import { enviarAviso } from '@/lib/avisos'
+import { atualizarEpisodios } from '@/lib/cultura-dados'
+import { sincronizarHevy, temHevy } from '@/lib/hevy'
 
 // Roda 1x por dia (vercel.json). Mantém o Supabase ativo e faz o backup semanal no Drive.
 // As próximas fases penduram aqui as tarefas diárias delas (preços, avisos).
@@ -38,6 +40,11 @@ export async function GET(req: Request) {
         await enviarAviso(u, { titulo: 'Baixou na Wishlist', corpo: baratos.slice(0, 3).map(b => `${b.nome}: ${brl(b.de)} → ${brl(b.para)}`).join(' · '), url: '/wishlist' })
       }
     } catch (e) { resultado[`precos:${u}`] = (e as Error).message }
+  }
+  // Cultura: próximo episódio das séries (TMDB) e treinos novos do Hevy (só leitura).
+  for (const i of data) {
+    await atualizarEpisodios(supabaseAdmin(), i.user_id).catch(e => { resultado[`episodios:${i.user_id}`] = (e as Error).message })
+    if (temHevy()) await sincronizarHevy(supabaseAdmin(), i.user_id).catch(e => { resultado[`hevy:${i.user_id}`] = (e as Error).message })
   }
   return Response.json({ ok: true, backup: resultado })
 }

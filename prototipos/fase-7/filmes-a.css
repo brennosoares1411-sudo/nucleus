@@ -1,0 +1,10 @@
+.lobby { background: #0d0d11; color: #fff; border-radius: 22px; padding: 18px 22px 26px; position: relative; overflow: hidden; box-shadow: inset 0 0 80px #d38bff1a; }
+.lampadas { display: flex; justify-content: space-between; margin-bottom: 14px; } .lampadas i { width: 8px; height: 8px; border-radius: 50%; background: #ffd66b; box-shadow: 0 0 10px #ffd66bcc; animation: pisca 2.4s infinite; } .lampadas i:nth-child(even) { animation-delay: 1.2s; }
+@keyframes pisca { 50% { opacity: .35; } }
+.lobby-t { display: flex; align-items: baseline; gap: 14px; margin-bottom: 18px; flex-wrap: wrap; } .lobby-t h2 { font-size: clamp(44px, 7vw, 84px); line-height: .84; color: var(--cultura); } .lobby-t span { color: #9a9aa2; font-weight: 600; }
+.grade-p { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 24px 18px; }
+.moldura .arte { box-shadow: 0 0 0 3px #1c1c22, 0 0 0 5px #3a3a44, 0 10px 24px #000a; } .moldura:hover .arte { box-shadow: 0 0 0 3px #1c1c22, 0 0 0 5px var(--cultura), 0 0 28px #d38bff66; }
+.moldura small { color: #9a9aa2; } .moldura .est i { opacity: .25; } .moldura .est i.on { opacity: 1; }
+.moldura.grande .arte { aspect-ratio: 2 / 3; }
+.lobby .selo-e { top: 8px; left: 8px; }
+@media (max-width: 700px) { .grade-p { grid-template-columns: repeat(2, 1fr); } .lampadas i:nth-child(n+16) { display: none; } }

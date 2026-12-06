@@ -20,7 +20,7 @@ type Citavel = { nome: string; tipo: string; href: string }
 function useCitaveis(): Citavel[] {
   const deFora = useCache('citaveis', async () => {
     const sb = banco()
-    const [ev, tf, rc, pc, pd, ps, lg, ds] = await Promise.all([
+    const [ev, tf, rc, pc, pd, ps, lg, ds, fl, al, lv] = await Promise.all([
       sb.from('eventos').select('titulo, inicio, dia_inicio').order('inicio', { ascending: false, nullsFirst: false }).limit(200),
       sb.from('tarefas').select('titulo, data').order('criado_em', { ascending: false }).limit(200),
       sb.from('receitas').select('id, nome').order('nome').limit(500),
@@ -29,6 +29,9 @@ function useCitaveis(): Citavel[] {
       sb.from('pessoas').select('id, nome').order('nome').limit(1000),
       sb.from('lugares').select('id, nome').order('nome').limit(1000),
       sb.from('desejos').select('id, nome').order('nome').limit(500),
+      sb.from('titulos').select('id, titulo').order('titulo').limit(1000),
+      sb.from('albuns').select('id, titulo').order('titulo').limit(1000),
+      sb.from('livros').select('id, titulo').order('titulo').limit(1000),
     ])
     return [
       ...(ev.data ?? []).map(e => { const d = e.inicio ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(e.inicio)) : e.dia_inicio
@@ -40,6 +43,9 @@ function useCitaveis(): Citavel[] {
       ...(ps.data ?? []).map(p => ({ nome: p.nome, tipo: 'pessoa', href: `/pessoas?p=${p.id}` })),
       ...(lg.data ?? []).map(l => ({ nome: l.nome, tipo: 'lugar', href: `/lugares?l=${l.id}` })),
       ...(ds.data ?? []).map(d => ({ nome: d.nome, tipo: 'wishlist', href: `/wishlist?i=${d.id}` })),
+      ...(fl.data ?? []).map(f => ({ nome: f.titulo, tipo: 'filme/série', href: `/filmes?t=${f.id}` })),
+      ...(al.data ?? []).map(a => ({ nome: a.titulo, tipo: 'álbum', href: `/musica?a=${a.id}` })),
+      ...(lv.data ?? []).map(l => ({ nome: l.titulo, tipo: 'livro', href: `/livros?l=${l.id}` })),
     ]
   })
   return [
