@@ -6,6 +6,8 @@ import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
 import { NOME_ZONA, ZONAS, type Zona } from '@/lib/treino'
 import type { DadosTreino, ExInfo, TreinoResumo } from '@/lib/treino-dados'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
+import type { PrefTreino } from '@/lib/treino-ia'
+import { NovoTreino } from './novo-treino'
 import { detalheDoTreino, sincronizar, type SerieDoTreino } from './acoes'
 import '../cultura.css'
 import './treino.css'
@@ -50,10 +52,10 @@ function Grafico({ pontos }: { pontos: { semana: string; peso_kg: number }[] }) 
   )
 }
 
-export function TelaTreino({ hoje, dados, hevy, abrir, exercicio }: { hoje: string; dados: DadosTreino | null; hevy: boolean; abrir: string | null; exercicio: string | null }) {
+export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref }: { hoje: string; dados: DadosTreino | null; hevy: boolean; abrir: string | null; exercicio: string | null; pref: Partial<PrefTreino> }) {
   const router = useRouter()
   const { rodar, ocupado } = useRodar()
-  const [aba, setAba] = useState<'semana' | 'hist' | 'ex'>(exercicio ? 'ex' : 'semana')
+  const [aba, setAba] = useState<'semana' | 'hist' | 'ex' | 'novo'>(exercicio ? 'ex' : 'semana')
   const [i, setI] = useState((dados?.semanas.length ?? 1) - 1)
   const [mes, setMes] = useState(hoje.slice(0, 7))
   const [ex, setEx] = useState(exercicio ?? dados?.exercicios[0]?.nome ?? '')
@@ -76,11 +78,11 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio }: { hoje: stri
     <main style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
       <div className="mu-cab">
         <h1 className="pagina titulo">Treino<span>.</span></h1>
-        <div className="segmentos">{([['semana', 'Semana'], ['hist', 'Histórico'], ['ex', 'Exercício']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
+        <div className="segmentos">{([['semana', 'Semana'], ['hist', 'Histórico'], ['ex', 'Exercício'], ['novo', 'Novo treino']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
         {hevy && <button className="btn-hoje" disabled={ocupado} onClick={() => sync()}><RefreshCw size={15} /> {ocupado ? 'Buscando…' : 'Sincronizar'}</button>}
       </div>
 
-      {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">Hevy ainda não está ligado</div><p className="mu-suave">Quando a chave do Hevy estiver no servidor, o app espelha seus treinos aqui (só leitura: nada é escrito no Hevy). Passo a passo em TESTES.md, "Antes de testar".</p></div>}
+      {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">Hevy ainda não está ligado</div><p className="mu-suave">Quando a chave do Hevy estiver no servidor, o app espelha seus treinos aqui (só lê; a única escrita é o "Novo treino", que cria uma pasta de rotinas). Passo a passo em TESTES.md, "Antes de testar".</p></div>}
       {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em "Sincronizar" para buscar o histórico do Hevy.</p>}
       {dados?.ultimaSync && <p className="tr-sync" style={{ marginBottom: 14 }}>Última sincronização: {new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}</p>}
 
@@ -110,6 +112,8 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio }: { hoje: stri
         <div className="mu-bloco" style={{ marginTop: 14 }}><div className="mu-rot">Recordes<small>maior peso de cada exercício</small></div>
           {dados.exercicios.map(e => <button key={e.nome} className="mu-linha" onClick={() => setEx(e.nome)}><span className="meio"><b>{e.nome}</b><small>{e.musculo ?? ''} · {dm(e.recorde.data)}</small></span><b style={{ font: 'italic 900 26px Archivo', fontVariationSettings: "'wdth' 62" }}>{e.recorde.peso_kg} kg × {e.recorde.reps}</b></button>)}</div>
       </>}
+
+      {aba === 'novo' && (hevy ? <NovoTreino inicial={pref} /> : <p className="livre">Ligue o Hevy primeiro: a IA usa seu histórico e manda o treino para lá.</p>)}
 
       {detalhe && <DetalheTreino t={detalhe} fechar={() => setAberto(null)} />}
     </main>

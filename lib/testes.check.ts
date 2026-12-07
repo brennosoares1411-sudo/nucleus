@@ -5,7 +5,7 @@ import { lerTestes, pedacos } from './testes.ts'
 const f = lerTestes(readFileSync(new URL('../TESTES.md', import.meta.url), 'utf8'))
 assert.equal(f[0].fase, 0)
 assert.ok(f[0].passos.length >= 10, 'preparação lida')
-assert.deepEqual(f.map(x => x.fase).slice(1), [1, 2, 3, 4, 5, 6, 7, 8])
+assert.deepEqual(f.map(x => x.fase).slice(1), [1, 2, 3, 4, 5, 6, 7, 8, 9])
 assert.ok(f.every(x => x.passos.length > 0), 'toda fase tem passos')
 const f7 = f.find(x => x.fase === 7)!
 assert.equal(f7.passos[0].n, 1); assert.equal(f7.passos[0].grupo, 'Antes de testar')

@@ -8,6 +8,6 @@ export default async function Treino({ searchParams }: { searchParams: Promise<{
   const q = await searchParams
   const supabase = await supabaseServidor()
   const hoje = hojeSP().data
-  const dados = await carregarTreino(supabase, hoje).catch(() => null)
-  return <TelaTreino key={`${q.t ?? ''}${q.ex ?? ''}`} hoje={hoje} dados={dados} hevy={temHevy()} abrir={q.t ?? null} exercicio={q.ex ?? null} />
+  const [dados, { data: pref }] = await Promise.all([carregarTreino(supabase, hoje).catch(() => null), supabase.from('preferencias').select('treino').maybeSingle()])
+  return <TelaTreino key={`${q.t ?? ''}${q.ex ?? ''}`} hoje={hoje} dados={dados} hevy={temHevy()} abrir={q.t ?? null} exercicio={q.ex ?? null} pref={pref?.treino ?? {}} />
 }

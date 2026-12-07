@@ -1,4 +1,4 @@
-// Hevy: só leitura. A chave (HEVY_API_KEY) fica só no servidor; este arquivo só faz GET.
+// Hevy: lê o histórico e, no Treino com IA, cria uma pasta de rotinas. A chave (HEVY_API_KEY) fica só no servidor.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { lerEventosHevy, lerTreinoHevy, type HevyTreino } from '@/lib/treino'
 
@@ -61,4 +61,20 @@ export async function sincronizarHevy(supabase: SupabaseClient, userId: string) 
   if (apagar.length) ok(await supabase.from('treinos').delete().eq('user_id', userId).in('hevy_id', apagar))
   await supabase.from('preferencias').update({ hevy_sync: inicio }).eq('user_id', userId)
   return { treinos: atualizar.length, apagados: apagar.length }
+}
+
+/** Cria a pasta e uma rotina por dia no Hevy. Devolve quantas rotinas criou. */
+export async function criarRotinasHevy(pasta: string, rotinas: object[]) {
+  if (!process.env.HEVY_API_KEY) throw new Error('Falta a chave do Hevy no servidor (HEVY_API_KEY).')
+  const enviar = async (caminho: string, corpo: object) => {
+    const r = await fetch(`${BASE}${caminho}`, { method: 'POST', headers: { 'api-key': process.env.HEVY_API_KEY!, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corpo), cache: 'no-store' })
+    if (r.status === 401 || r.status === 403) throw new Error('O Hevy recusou a chave para criar rotinas (confira se a conta é Pro).')
+    if (r.status === 429) throw new Error('O Hevy pediu para esperar (limite de rotinas); tente em 5 minutos.')
+    if (!r.ok) throw new Error(`Hevy respondeu ${r.status}: ${(await r.text()).slice(0, 200)}`)
+    return r.json() as Promise<Record<string, unknown>>
+  }
+  const j = await enviar('/routine_folders', { routine_folder: { title: pasta } })
+  const pastaId = Number((j.routine_folder as { id?: number } | undefined)?.id ?? j.id) || null
+  for (const r of rotinas) await enviar('/routines', { routine: { ...(r as { routine: object }).routine, folder_id: pastaId } })
+  return rotinas.length
 }

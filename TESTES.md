@@ -270,3 +270,14 @@ Antes de testar: nada a buscar nem a rodar (sem migração nem chave nova). Bast
 47. [ ] Foco visível ao navegar com Tab nas telas principais.
 48. [ ] **Roteiro /testes:** abre pelo banner azul do Início ou Ctrl K; Passou/Falhou/Pular guarda e avança; recarregar a página (e abrir no iPhone) mantém o progresso; "Copiar lista para a Fase 9" copia as falhas com as notas.
 49. [ ] **Programas:** rodar `scripts/atalhos-programas.reg` uma vez; em Programas (menu Ajustes ou Ctrl K), os botões abrem o Lyra e a Trilha de Dados (permitir o aplicativo no navegador). Desfazer: `remover-atalhos-programas.reg`.
+
+## Fase 9: Melhorias (velocidade, Agenda, Carteira, Revisar pessoas, Treino com IA)
+Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0012_revisar_treino_atalho.sql` e rodar. O servidor agora roda em Portland (pdx1), ao lado do banco.
+50. [ ] **Velocidade:** trocar de página e de aba no celular parece rápido (antes cada consulta cruzava o continente; agora ~50 ms). Em Finanças, trocar de aba e de mês é quase instantâneo depois que a tela abre; na Agenda, as setas e "Hoje" também.
+51. [ ] **Agenda:** as rotinas e pendências atrasadas da Casa aparecem como um item só hoje ("Casa: N atrasadas"), que abre a Casa; o que ainda vai vencer continua no dia certo.
+52. [ ] **Contraste:** as setas da Agenda (e os outros botões de ícone) têm borda visível no claro e no escuro.
+53. [ ] **Carteira:** seguir o passo a passo em Ajustes > Atalho do iPhone > "Como criar a automação da Carteira"; pagar algo por aproximação com Apple Pay; o gasto entra em Finanças e Ajustes mostra "Última chamada recebida". Se não aparecer nada lá, o iPhone não chegou a mandar (rever a automação).
+54. [ ] **Pessoas > Revisar:** um cartão por vez; arrastar para a direita (ou →) mantém e não volta mais; para a esquerda (ou ←) apaga; "Desfazer" traz de volta o último apagado; quem tem aniversário/encontros/presentes/notas mostra o selo amarelo e vem por último; ao voltar para "Pessoas", o mural já está sem os apagados.
+55. [ ] **Treino > Novo treino:** preencher e "Montar treino": a prévia mostra uma rotina por dia com séries, repetições e carga; "Gerar de novo" traz outra versão; as respostas voltam preenchidas ao reabrir.
+56. [ ] **Treino > Mandar pro Hevy:** cria no Hevy a pasta "Nucleus · Mês Ano" com uma rotina por dia; abrir uma no Hevy e conferir exercícios, séries e cargas.
+57. [ ] **Treino > Copiar prompt:** colar em outra IA (ChatGPT/Claude), colar a resposta em "Resposta de outra IA" > "Ler resposta": vira a mesma prévia e dá para mandar pro Hevy.

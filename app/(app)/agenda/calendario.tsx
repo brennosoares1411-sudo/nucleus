@@ -54,8 +54,8 @@ export function Calendario(p: Props) {
 
   const visao: Visao = p.visao ?? (celular ? 'dia' : 'semana')
   const ir = (d: string, v: Visao = visao) => router.push(`/agenda?d=${d}&v=${v}`)
-  const passo = (n: number) => ir(n === 0 ? p.hoje : visao === 'dia' ? somarDias(p.foco, n) : visao === 'semana' ? somarDias(p.foco, 7 * n)
-    : visao === 'mes' ? `${mesSeguinte(p.foco, n)}-01` : somarDias(p.foco, 30 * n))
+  const urlPasso = (n: number) => `/agenda?d=${n === 0 ? p.hoje : visao === 'dia' ? somarDias(p.foco, n) : visao === 'semana' ? somarDias(p.foco, 7 * n)
+    : visao === 'mes' ? `${mesSeguinte(p.foco, n)}-01` : somarDias(p.foco, 30 * n)}&v=${visao}`
 
   const titulo = (() => {
     const [a, m] = p.foco.split('-').map(Number)
@@ -78,9 +78,10 @@ export function Calendario(p: Props) {
         <div className="cab-linha">
           <h1 className="pagina titulo">{titulo}</h1>
           <div className="cab-acoes">
-            <button className="btn-ic" onClick={() => passo(-1)} aria-label="Anterior"><ChevronLeft size={20} /></button>
-            <button className="btn-hoje" onClick={() => passo(0)}>Hoje</button>
-            <button className="btn-ic" onClick={() => passo(1)} aria-label="Próximo"><ChevronRight size={20} /></button>
+            {/* Links pré-carregados: o período vizinho já está no aparelho. */}
+            <Link className="btn-ic" prefetch href={urlPasso(-1)} aria-label="Anterior"><ChevronLeft size={20} /></Link>
+            <Link className="btn-hoje" prefetch href={urlPasso(0)}>Hoje</Link>
+            <Link className="btn-ic" prefetch href={urlPasso(1)} aria-label="Próximo"><ChevronRight size={20} /></Link>
             <button className="btn-ic" onClick={() => painel.current?.showModal()} aria-label="Agendas e camadas"><Layers size={20} /></button>
           </div>
         </div>

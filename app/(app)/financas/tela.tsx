@@ -46,11 +46,12 @@ export function TelaFinancas(p: Dados) {
   const router = useRouter()
   const busca = useSearchParams()
   const imp = useRef<HTMLDialogElement>(null)
-  const ir: Ir = mudar => {
+  const url = (mudar: Record<string, string | null>) => {
     const q = new URLSearchParams(busca.toString())
     for (const [k, v] of Object.entries(mudar)) if (v == null) q.delete(k); else q.set(k, v)
-    router.push(`/financas?${q}`, { scroll: false })
+    return `/financas?${q}`
   }
+  const ir: Ir = mudar => router.push(url(mudar), { scroll: false })
   useEffect(() => {
     if (busca.get('importar')) { imp.current?.showModal(); ir({ importar: null }) }
     if (busca.get('lancar')) { abrir({ tipo: 'gasto' }); ir({ lancar: null }) }
@@ -63,9 +64,9 @@ export function TelaFinancas(p: Dados) {
         <div>
           <p className="data">
             {comMes ? <>
-              <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></button>
+              <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></Link>
               <span>{nomeMes(p.mes)} · {dm(p.inicio)} a {dm(p.fim)}</span>
-              <button className="btn-mes" onClick={() => ir({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></button>
+              <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></Link>
               {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
             </> : <span>{nomeMes(p.mesHoje)} · {dm(p.inicio)} a {dm(p.fim)}</span>}
           </p>
@@ -76,8 +77,9 @@ export function TelaFinancas(p: Dados) {
           <button className="btn-hoje" onClick={() => abrir({ tipo: 'gasto' })}><Plus size={18} strokeWidth={3} />Lançar</button>
         </div>
         <nav className="abas" aria-label="Seções">
-          {ABAS.map(id => <button key={id} aria-pressed={p.aba === id} onClick={() => ir({ aba: id === 'painel' ? null : id, cat: null, f: null })}>
-            {NOMES[id]}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</button>)}
+          {/* Links pré-carregados: a aba já está pronta no aparelho quando você toca. */}
+          {ABAS.map(id => <Link key={id} prefetch scroll={false} aria-current={p.aba === id ? 'page' : undefined} href={url({ aba: id === 'painel' ? null : id, cat: null, f: null })}>
+            {NOMES[id]}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</Link>)}
         </nav>
       </header>
 

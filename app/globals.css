@@ -183,7 +183,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .cab-acoes { display: flex; gap: 6px; align-items: center; }
 .btn-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--superficie); color: var(--tinta); border: 1.5px solid color-mix(in srgb, var(--tinta) 35%, transparent); }
 .btn-ic:hover, .btn-hoje:hover { outline: 2px solid var(--tinta); }
-.btn-hoje { height: 40px; padding: 0 16px; border-radius: 10px; background: var(--tinta); color: var(--fundo); font-weight: 800; }
+.btn-hoje { height: 40px; padding: 0 16px; border-radius: 10px; background: var(--tinta); color: var(--fundo); font-weight: 800; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .cab-agenda .segmentos { margin: 0; background: var(--superficie); }
 .nl-rapido { flex: 1; max-width: 460px; display: flex; align-items: center; gap: 10px; padding: 0 14px; height: 44px; border-radius: 12px; background: var(--superficie); color: var(--suave); }
 .nl-rapido input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; color: var(--tinta); font: inherit; font-weight: 600; }
@@ -433,8 +433,8 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .btn-mes.texto { width: auto; padding: 0 10px; display: inline-flex; gap: 4px; align-items: center; font-weight: 700; font-size: 13px; text-transform: none; }
 .cab-fin .btn-hoje { display: inline-flex; align-items: center; gap: 6px; }
 .abas { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--superficie); overflow-x: auto; scrollbar-width: none; }
-.abas button { padding: 8px 14px; border-radius: 9px; font-weight: 700; color: var(--suave); white-space: nowrap; display: flex; gap: 6px; align-items: center; }
-.abas button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.abas button, .abas a { padding: 8px 14px; border-radius: 9px; font-weight: 700; color: var(--suave); white-space: nowrap; display: flex; gap: 6px; align-items: center; }
+.abas button[aria-pressed="true"], .abas a[aria-current="page"] { background: var(--tinta); color: var(--fundo); }
 .abas .badge { font-size: 11px; min-width: 18px; padding: 2px 5px; border-radius: 6px; background: var(--dinheiro); color: #000; }
 .faixa-aviso.salario input { padding: 6px 8px; border-radius: 8px; background: var(--fundo); border: 0; font: inherit; color: inherit; }
 .faixa-aviso.salario .botao { margin-left: auto; }
