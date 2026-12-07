@@ -139,12 +139,14 @@ async function casaDoPeriodo(supabase: SupabaseClient, de: string, ate: string):
       supabase.from('pendencias').select('id, nome, prazo, status').neq('status', 'feito').not('prazo', 'is', null).lte('prazo', ate),
       supabase.from('rotinas').select('id, nome, cada, ultima'),
     ])
-    const dia = (d: string) => d < hoje ? hoje : d
-    const itens = [
-      ...(pend ?? []).map(p => ({ chave: `p:${p.id}`, tipo: 'casa' as const, titulo: `${p.prazo < hoje ? 'Atrasada: ' : ''}${p.nome}${p.status === 'aguardando' ? ' (aguardando)' : ''}`, data: dia(p.prazo), href: `/casa?p=${p.id}` })),
-      ...(rot ?? []).map(r => { const f = frescor(r.cada, r.ultima, hoje)
-        return { chave: `r:${r.id}`, tipo: 'casa' as const, titulo: `${f.estado === 'atrasada' ? 'Atrasada: ' : ''}${r.nome}`, data: dia(f.vence), href: '/casa' } }),
+    const todos = [
+      ...(pend ?? []).map(p => ({ chave: `p:${p.id}`, tipo: 'casa' as const, titulo: `${p.nome}${p.status === 'aguardando' ? ' (aguardando)' : ''}`, data: p.prazo as string, href: `/casa?p=${p.id}` })),
+      ...(rot ?? []).map(r => ({ chave: `r:${r.id}`, tipo: 'casa' as const, titulo: r.nome as string, data: frescor(r.cada, r.ultima, hoje).vence, href: '/casa' })),
     ]
+    // O que já passou vira um item só, hoje: muitas atrasadas não tomam a agenda inteira.
+    const atrasadas = todos.filter(i => i.data < hoje)
+    const itens = todos.filter(i => i.data >= hoje)
+    if (atrasadas.length) itens.push({ chave: 'casa:atrasadas', tipo: 'casa', titulo: `Casa: ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}`, data: hoje, href: '/casa' })
     return itens.filter(i => i.data >= de && i.data <= ate).map((i): Item => ({ ...i, ini: null, fim: null, cor: COR_CASA }))
   } catch { return [] }
 }

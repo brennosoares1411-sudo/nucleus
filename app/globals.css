@@ -181,7 +181,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .cab-linha { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .cab-agenda h1.pagina { margin: 0; animation: largada .7s var(--mola) both; }
 .cab-acoes { display: flex; gap: 6px; align-items: center; }
-.btn-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--superficie); }
+.btn-ic { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 10px; background: var(--superficie); color: var(--tinta); border: 1.5px solid color-mix(in srgb, var(--tinta) 35%, transparent); }
 .btn-ic:hover, .btn-hoje:hover { outline: 2px solid var(--tinta); }
 .btn-hoje { height: 40px; padding: 0 16px; border-radius: 10px; background: var(--tinta); color: var(--fundo); font-weight: 800; }
 .cab-agenda .segmentos { margin: 0; background: var(--superficie); }
