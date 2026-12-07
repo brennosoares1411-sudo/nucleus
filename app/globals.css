@@ -648,6 +648,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .bloco-campos > input:first-child, .bloco-campos > select:first-child { flex: 1 1 100%; width: auto; }
 .ajustes summary { cursor: pointer; font-weight: 700; font-size: 14px; padding: 6px 0; }
 .ajustes .it input { width: 90px; text-align: right; }
+.guia ol { margin: 10px 0 0; padding-left: 22px; display: grid; gap: 8px; line-height: 1.45; } .guia ul { padding-left: 18px; margin-top: 6px; display: grid; gap: 4px; } .guia code, .ajustes .mensagem code { font-size: 13px; word-break: break-all; background: var(--fundo); padding: 1px 5px; border-radius: 5px; }
 
 @media (max-width: 900px) {
   .duas-d, .sim-cols { grid-template-columns: 1fr; }

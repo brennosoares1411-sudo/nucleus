@@ -15,7 +15,12 @@ export async function POST(req: Request) {
   if ('erro' in dono) return dono.erro
   const { userId } = dono
   const db = supabaseAdmin()
-  const corpo = await req.json().catch(() => ({})) as { texto?: string; valor?: string | number; estabelecimento?: string; cartao?: string }
+  // JSON ou Formulário: o Atalho aceita os dois e é fácil escolher o errado.
+  const bruto0 = await req.text().catch(() => '')
+  let corpo: { texto?: string; valor?: string | number; estabelecimento?: string; cartao?: string }
+  try { corpo = JSON.parse(bruto0) } catch { corpo = Object.fromEntries(new URLSearchParams(bruto0)) }
+  // Guarda a última chamada (Ajustes mostra): se a Carteira não lança, dá para ver se o iPhone chegou a mandar.
+  await db.from('integracoes').update({ atalho_ultima: { em: new Date().toISOString(), corpo: bruto0.slice(0, 500) } }).eq('user_id', userId)
 
   const { data: contas } = await db.from('contas').select('*').eq('user_id', userId).eq('arquivada', false).order('criado_em')
   const ativas = (contas ?? []) as Conta[]
@@ -24,7 +29,7 @@ export async function POST(req: Request) {
   let g
   if (corpo.texto?.trim()) g = interpretarGasto(corpo.texto.slice(0, 200), ativas)
   else {
-    const valor = Math.abs(typeof corpo.valor === 'number' ? corpo.valor : lerValor(String(corpo.valor ?? '')))
+    const valor = Math.abs(typeof corpo.valor === 'number' ? corpo.valor : lerValor(String(corpo.valor ?? '').replace(/[^\d,.-]/g, '')))
     const cartao = String(corpo.cartao ?? '').toLowerCase()
     const conta = ativas.find(c => c.tipo === 'cartao' && cartao.includes(c.banco)) ?? ativas.find(c => cartao.includes(c.banco)) ?? ativas.find(c => c.tipo === 'cartao')
     g = { descricao: String(corpo.estabelecimento ?? '').trim().slice(0, 200), valor: Number.isFinite(valor) ? valor : null, parcelas: 1, entrada: false, data: hojeSP().data, conta_id: conta?.id ?? null }

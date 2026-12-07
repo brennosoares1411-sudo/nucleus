@@ -39,9 +39,10 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
   const { drive } = await searchParams
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
-  const [{ data: pref }, { data: integ }] = await Promise.all([
+  const [{ data: pref }, { data: integ }, { data: ultima }] = await Promise.all([
     supabase.from('preferencias').select('tema').maybeSingle(),
     supabaseAdmin().from('integracoes').select('google_refresh_token, google_escopos, ultimo_backup, ultimo_erro, agenda_sincronizada_em, atalho_chave_hash').eq('user_id', data!.claims.sub).maybeSingle(),
+    supabaseAdmin().from('integracoes').select('atalho_ultima').eq('user_id', data!.claims.sub).maybeSingle(), // à parte: sem a migração 0012, o resto não quebra
   ])
   const tema = pref?.tema ?? 'sistema'
   const conectado = Boolean(integ?.google_refresh_token)
@@ -98,6 +99,32 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
           <h2 className="titulo">Atalho do iPhone</h2>
           <p>Uma chave para os atalhos: links pelo menu Compartilhar, o Atalho &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
+          <p className="mensagem">{ultima?.atalho_ultima
+            ? <>Última chamada recebida: {new Date(ultima.atalho_ultima.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · <code>{ultima.atalho_ultima.corpo}</code></>
+            : 'Nenhuma chamada da Carteira ou do Atalho "Gasto" recebida ainda.'}</p>
+          <details className="guia">
+            <summary>Como criar a automação da Carteira (passo a passo)</summary>
+            <p>Dispara só em pagamento por <b>aproximação com Apple Pay</b> (iPhone ou relógio). Cartão físico, compra online e Pix não disparam.</p>
+            <ol>
+              <li>Abra o app <b>Atalhos</b> e toque na aba <b>Automação</b> (embaixo, no meio).</li>
+              <li>Toque no <b>+</b> (canto de cima) e role até <b>Transação</b> (ícone da Carteira). Toque nele.</li>
+              <li>Em <b>Cartão</b>, marque os cartões que você usa no Apple Pay. Deixe <b>Categoria</b> e <b>Comerciante</b> como estão (qualquer).</li>
+              <li>Embaixo, escolha <b>Executar Imediatamente</b> (não &quot;Após Confirmação&quot;) e desligue <b>Notificar ao Executar</b> se quiser. Toque em <b>Seguinte</b>.</li>
+              <li>Toque em <b>Nova Ação em Branco</b> (ou &quot;Criar Novo Atalho&quot;).</li>
+              <li>Toque em <b>Adicionar Ação</b>, busque <b>Obter Conteúdo de URL</b> e toque nela.</li>
+              <li>No campo <b>URL</b>, digite: <code>https://nucleus-sv1r.vercel.app/api/gasto</code></li>
+              <li>Toque na setinha <b>&gt;</b> ao lado da ação (ou &quot;Mostrar Mais&quot;). Em <b>Método</b>, escolha <b>POST</b>.</li>
+              <li>Em <b>Cabeçalhos</b>, toque em <b>Adicionar novo cabeçalho</b>. Chave: <code>Authorization</code>. Texto: <code>Bearer </code> (com espaço) e cole a chave gerada acima logo depois.</li>
+              <li>Em <b>Corpo da Solicitação</b>, escolha <b>JSON</b>. Toque em <b>Adicionar novo campo</b> → <b>Texto</b>, três vezes:
+                <ul>
+                  <li>Chave <code>valor</code>: toque no campo do valor, escolha a variável <b>Entrada do Atalho</b>, toque nela de novo e mude para <b>Quantia</b> (Amount).</li>
+                  <li>Chave <code>estabelecimento</code>: mesma coisa, escolhendo <b>Comerciante</b> (Merchant).</li>
+                  <li>Chave <code>cartao</code>: mesma coisa, escolhendo <b>Cartão ou Passe</b> (Card or Pass).</li>
+                </ul></li>
+              <li>Opcional, para conferir nos primeiros dias: adicione a ação <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>. A resposta do Nucleus aparece na tela (&quot;Gasto lançado…&quot; ou o erro).</li>
+              <li>Toque em <b>OK</b>/<b>Concluído</b>. Pague algo por aproximação e volte aqui: a linha &quot;Última chamada recebida&quot; mostra o que chegou.</li>
+            </ol>
+          </details>
         </section>
 
         <section className="cartao" style={cor('hoje')}>
