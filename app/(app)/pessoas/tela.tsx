@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
+import { Revisar } from './revisar'
 import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
@@ -14,8 +15,8 @@ export type Pessoa = {
 export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: string | null }
 export type Ligacao = { id: string; a_id: string; b_id: string; tipo: string }
 type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; ligacoes: Ligacao[]; lugares: { id: string; nome: string }[]; soltos: Solto[] }
-type Aba = 'mural' | 'aniversarios' | 'arvore' | 'importar'
-const ABAS: [Aba, string][] = [['mural', 'Pessoas'], ['aniversarios', 'Aniversários'], ['arvore', 'Árvore'], ['importar', 'Importar']]
+type Aba = 'mural' | 'revisar' | 'aniversarios' | 'arvore' | 'importar'
+const ABAS: [Aba, string][] = [['mural', 'Pessoas'], ['revisar', 'Revisar'], ['aniversarios', 'Aniversários'], ['arvore', 'Árvore'], ['importar', 'Importar']]
 const CORES = ['#ffb4a2', '#9bd1ff', '#c9e88a', '#ffd66b', '#d8b4fe', '#7fe0cf', '#ffc2dd', '#b8c4ff']
 const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
 const idadeTexto = (n: number | null) => n == null ? 'aniversário' : `faz ${n} anos`
@@ -87,6 +88,7 @@ export function TelaPessoas(props: Props) {
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={setAberta} />}
       {aba === 'arvore' && <Arvore pessoas={pessoas} ligacoes={props.ligacoes} abrir={setAberta} />}
       {aba === 'importar' && <Importar pessoas={pessoas} />}
+      {aba === 'revisar' && <Revisar pessoas={pessoas} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
 
       {pessoa && !editando && <Ficha key={pessoa.id} p={pessoa} {...props} irPara={setAberta} fechar={() => setAberta(null)} editar={() => setEditando(pessoa)} />}
       {editando && <Editar p={editando === 'nova' ? null : editando} pessoas={pessoas} grupos={grupos} fechar={() => setEditando(null)} salvo={id => { setEditando(null); setAberta(id) }} apagado={() => { setEditando(null); setAberta(null) }} />}

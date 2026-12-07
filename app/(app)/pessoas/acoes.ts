@@ -174,3 +174,13 @@ export async function ligarSoltos(lista: { origem: Solto['origem']; ids: string[
     }
   })
 }
+
+/** Revisar (estilo Tinder): manter marca como revisada; não manter apaga. Sem revalidar: a fila fica no aparelho e não recarrega a lista de mil pessoas a cada deslize. */
+export async function revisarPessoa(id: string, manter: boolean): Promise<{ erro?: string }> {
+  try {
+    const { supabase } = await usuario()
+    if (manter) ok(await supabase.from('pessoas').update({ revisada: true }).eq('id', id))
+    else await apagarCom('pessoas', id)
+    return {}
+  } catch (e) { return { erro: (e as Error).message } }
+}

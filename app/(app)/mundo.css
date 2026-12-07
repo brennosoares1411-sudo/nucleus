@@ -139,3 +139,16 @@ dialog.mu-dlg .mu-bloco .mu-chip, dialog.mu-dlg .mu-bloco .botao.secundario { ba
   .carimbo { width: 104px; height: 104px; }
   dialog.mu-dlg { width: 100%; }
 }
+
+/* Pessoas > Revisar: um cartão por vez, arrasta para os lados */
+.rv { display: grid; justify-items: center; gap: 14px; padding: 8px 0 40px; }
+.rv-cartao { position: relative; width: min(340px, 100%); background: var(--superficie); border: 2px solid var(--linha); border-radius: 18px; padding: 22px 18px; display: grid; justify-items: center; gap: 12px; text-align: center; touch-action: pan-y; user-select: none; cursor: grab; }
+.rv-cartao.manter { border-color: var(--dinheiro); } .rv-cartao.apagar { border-color: var(--eu); }
+.rv-cartao img, .rv-letra { width: 160px; height: 160px; border-radius: 14px; object-fit: cover; pointer-events: none; }
+.rv-letra { display: grid; place-items: center; font-size: 72px; background: var(--mundo); color: #000; }
+.rv-cartao > b { font-size: 30px; line-height: 1; overflow-wrap: anywhere; }
+.rv-cartao .mu-chips { justify-content: center; }
+.rv-selo { font-size: 13px; font-weight: 800; color: #000; background: var(--casa); padding: 4px 10px; border-radius: 99px; }
+.rv-marca { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: center; font-weight: 900; letter-spacing: .08em; }
+.rv-cartao.manter .rv-marca { color: var(--dinheiro); } .rv-cartao.apagar .rv-marca { color: var(--eu); }
+.rv-botoes { display: flex; gap: 10px; }
