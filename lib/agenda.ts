@@ -143,11 +143,19 @@ async function casaDoPeriodo(supabase: SupabaseClient, de: string, ate: string):
       ...(pend ?? []).map(p => ({ chave: `p:${p.id}`, tipo: 'casa' as const, titulo: `${p.nome}${p.status === 'aguardando' ? ' (aguardando)' : ''}`, data: p.prazo as string, href: `/casa?p=${p.id}` })),
       ...(rot ?? []).map(r => ({ chave: `r:${r.id}`, tipo: 'casa' as const, titulo: r.nome as string, data: frescor(r.cada, r.ultima, hoje).vence, href: '/casa' })),
     ]
-    // O que já passou vira um item só, hoje: muitas atrasadas não tomam a agenda inteira.
-    const atrasadas = todos.filter(i => i.data < hoje)
-    const itens = todos.filter(i => i.data >= hoje)
-    if (atrasadas.length) itens.push({ chave: 'casa:atrasadas', tipo: 'casa', titulo: `Casa: ${atrasadas.length} atrasada${atrasadas.length > 1 ? 's' : ''}`, data: hoje, href: '/casa' })
-    return itens.filter(i => i.data >= de && i.data <= ate).map((i): Item => ({ ...i, ini: null, fim: null, cor: COR_CASA }))
+    // No máximo UM item da Casa por dia: o que já passou conta como hoje. O detalhe fica na Casa.
+    const porDia = new Map<string, { n: number; atrasadas: number; um: typeof todos[number] }>()
+    for (const i of todos) {
+      const d = i.data < hoje ? hoje : i.data
+      const g = porDia.get(d) ?? { n: 0, atrasadas: 0, um: i }
+      g.n++; if (i.data < hoje) g.atrasadas++
+      porDia.set(d, g)
+    }
+    return [...porDia].filter(([d]) => d >= de && d <= ate).map(([d, g]): Item => ({
+      chave: `casa:${d}`, tipo: 'casa', data: d, ini: null, fim: null, cor: COR_CASA,
+      href: g.n === 1 ? g.um.href : '/casa',
+      titulo: g.n === 1 ? `${g.atrasadas ? 'Atrasada: ' : ''}${g.um.titulo}` : `Casa: ${g.n} coisas${g.atrasadas ? ` (${g.atrasadas} atrasada${g.atrasadas > 1 ? 's' : ''})` : ''}`,
+    }))
   } catch { return [] }
 }
 

@@ -274,7 +274,7 @@ Antes de testar: nada a buscar nem a rodar (sem migração nem chave nova). Bast
 ## Fase 9: Melhorias (velocidade, Agenda, Carteira, Revisar pessoas, Treino com IA)
 Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0012_revisar_treino_atalho.sql` e rodar. O servidor agora roda em Portland (pdx1), ao lado do banco.
 50. [ ] **Velocidade:** trocar de página e de aba no celular parece rápido (antes cada consulta cruzava o continente; agora ~50 ms). Em Finanças, trocar de aba e de mês é quase instantâneo depois que a tela abre; na Agenda, as setas e "Hoje" também.
-51. [ ] **Agenda:** as rotinas e pendências atrasadas da Casa aparecem como um item só hoje ("Casa: N atrasadas"), que abre a Casa; o que ainda vai vencer continua no dia certo.
+51. [ ] **Agenda:** a Casa ocupa no máximo um item por dia ("Casa: N coisas (K atrasadas)"; com uma só, aparece o nome dela). O que já passou conta como hoje. Tocar abre a Casa.
 52. [ ] **Contraste:** as setas da Agenda (e os outros botões de ícone) têm borda visível no claro e no escuro.
 53. [ ] **Carteira:** seguir o passo a passo em Ajustes > Atalho do iPhone > "Como criar a automação da Carteira"; pagar algo por aproximação com Apple Pay; o gasto entra em Finanças e Ajustes mostra "Última chamada recebida". Se não aparecer nada lá, o iPhone não chegou a mandar (rever a automação).
 54. [ ] **Pessoas > Revisar:** um cartão por vez; arrastar para a direita (ou →) mantém e não volta mais; para a esquerda (ou ←) apaga; "Desfazer" traz de volta o último apagado; quem tem aniversário/encontros/presentes/notas mostra o selo amarelo e vem por último; ao voltar para "Pessoas", o mural já está sem os apagados.
