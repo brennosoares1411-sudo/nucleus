@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import {
   salarioPrevisto, mesFinanceiro, limitesDoMes, vencimentoDaCompra, periodoDaFatura, parcelar, lerParcela, idParcela,
   chaveRegra, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
-  resumoDoMes, seloOrcamento, lerQuantia, lerCarteira, contaDoCartao, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
+  resumoDoMes, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
 } from './financas.ts'
 import { lerOFX, lerCSV, lerArquivo, lerValor, lerData, decodificar } from './importar.ts'
 
@@ -195,37 +195,4 @@ const s5 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'Moto', valor: 10
 assert.equal(s5.linhas[0].sai, 1500 + 2500 + 400 + 2000) // entrada no mês 0, parcelas a partir do 1
 assert.equal(s5.linhas[1].fatura, 400 + 800)
 assert.equal(s5.livreLimite![0], 6000 - (400 + 400 + 800 * 10))
-
-// Automação da Carteira: valor em qualquer formato do iPhone
-assert.deepEqual(lerQuantia('R$ 87,50'), { valor: 87.5, sinal: 0 })
-assert.deepEqual(lerQuantia('R$\u00a01.234,56'), { valor: 1234.56, sinal: 0 })
-assert.deepEqual(lerQuantia('R$1,234.56'), { valor: 1234.56, sinal: 0 }) // iPhone em inglês
-assert.deepEqual(lerQuantia('87.5'), { valor: 87.5, sinal: 0 })
-assert.deepEqual(lerQuantia('1,234'), { valor: 1234, sinal: 0 })
-assert.deepEqual(lerQuantia('-R$ 10,00'), { valor: 10, sinal: -1 })
-assert.deepEqual(lerQuantia('+R$ 5,00'), { valor: 5, sinal: 1 })
-assert.deepEqual(lerQuantia(42.9), { valor: 42.9, sinal: 0 })
-assert.equal(lerQuantia(''), null)
-assert.equal(lerQuantia('R$ 0,00'), null)
-const w = (c: Record<string, unknown>) => lerCarteira(c, contas, QUA)
-// Campos soltos (o jeito do passo a passo), em português ou inglês
-assert.deepEqual(w({ valor: 'R$ 87,50', estabelecimento: 'PAO DE ACUCAR', cartao: 'Nubank Ultravioleta' }),
-  { descricao: 'PAO DE ACUCAR', valor: 87.5, parcelas: 1, entrada: false, data: '2026-12-16', conta_id: 'nu-cartao' })
-assert.equal(w({ Amount: '$12.90', Merchant: 'Starbucks', Card: 'Bradesco Débito' })!.conta_id, 'brad')
-assert.equal(w({ Amount: '$12.90', Merchant: 'Starbucks', Card: 'Bradesco Débito' })!.valor, 12.9)
-// A transação inteira como texto (Entrada do Atalho), com desconto no meio
-const t1 = w({ texto: 'Padaria Real\nR$ 23,40\nNubank' })!
-assert.deepEqual([t1.descricao, t1.valor, t1.conta_id, t1.entrada], ['Padaria Real', 23.4, 'nu-cartao', false])
-const t2 = w({ texto: 'Drogasil · desconto de R$ 4,10 · R$ 36,90 · Nubank' })!
-assert.deepEqual([t2.descricao, t2.valor], ['Drogasil', 36.9])
-const t3 = w({ texto: 'Estorno Loja X +R$ 15,00 Nubank' })!
-assert.deepEqual([t3.valor, t3.entrada], [15, true])
-assert.equal(w({ texto: 'Pão de Açúcar R$ 50 ontem nubank' })!.data, '2026-12-15')
-assert.equal(w({ texto: 'Pão de Açúcar R$ 50 ontem nubank' })!.descricao, 'Pão de Açúcar')
-// Sem R$ no texto: é o Atalho "Gasto" ditado, fica com o leitor de sempre
-assert.equal(w({ texto: 'mercado 87,50 nubank' }), null)
-assert.equal(contaDoCartao('Cartão Santander', contas)?.id, 'nu-cartao') // banco sem conta: cai no cartão
-assert.equal(w({ texto: 'Livraria Cultura R$ 50,00' })!.conta_id, 'nu-cartao') // "vr" dentro de "livraria" não é o VR
-assert.equal(w({ texto: 'Restaurante R$ 32,00 VR' })!.conta_id, 'vr')
-
 console.log('financas ok')

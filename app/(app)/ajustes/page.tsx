@@ -124,16 +124,6 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               <li>Opcional, para conferir nos primeiros dias: adicione a ação <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>. A resposta do Nucleus aparece na tela (&quot;Gasto lançado…&quot; ou o erro).</li>
               <li>Toque em <b>OK</b>/<b>Concluído</b>. Pague algo por aproximação e volte aqui: a linha &quot;Última chamada recebida&quot; mostra o que chegou.</li>
             </ol>
-            <p>Também vale mandar um campo só, <code>texto</code> = <b>Entrada do Atalho</b>: o Nucleus acha o valor com R$ (ignora &quot;desconto de R$…&quot; e &quot;cashback&quot;), o cartão e o estabelecimento. Valor com &quot;+&quot; (estorno) entra como entrada. Os três campos acima são o jeito mais garantido.</p>
-          </details>
-          <details className="guia">
-            <summary>Não lançou sozinho? Confira nesta ordem</summary>
-            <ol>
-              <li><b>A &quot;Última chamada recebida&quot; acima não mudou depois da compra:</b> o iPhone nem chegou a mandar. Na automação, confira <b>Executar Imediatamente</b> (com &quot;Após Confirmação&quot; ela espera você tocar numa notificação), se o cartão usado está marcado em <b>Cartão</b> e se a compra foi por <b>aproximação com Apple Pay</b> (cartão físico, compra online, Pix e débito automático não disparam).</li>
-              <li><b>Mudou, mas não entrou em Finanças:</b> chega a notificação &quot;Gasto não lançado&quot; com o texto recebido. Copie a linha da última chamada e me mande: é o formato que o iPhone usou.</li>
-              <li><b>Erro 401:</b> a chave do Atalho mudou. Gere de novo aqui e cole no cabeçalho <code>Authorization</code>.</li>
-              <li><b>Entrou no cartão errado:</b> o Nucleus escolhe pelo nome do cartão na Carteira (&quot;Nubank…&quot;, &quot;Bradesco Débito&quot; vai na conta corrente). Dê às contas em Finanças o nome do banco.</li>
-            </ol>
           </details>
         </section>
 
