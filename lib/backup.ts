@@ -8,7 +8,7 @@ const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pes
   'pecas', 'looks', 'looks_usados',
   'dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes', 'anexos',
   'ligacoes', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos',
-  'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'documentos', 'testes_progresso'] as const
+  'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'documentos'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
 // As do Diário e das Notas (anexos.caminho) vão para "Nucleus backups/diario", com o mesmo nome do arquivo.

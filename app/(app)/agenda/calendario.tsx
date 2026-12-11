@@ -7,7 +7,7 @@ import { Cake, ChevronLeft, ChevronRight, GripVertical, Layers, RefreshCw, Spark
 import type { Agenda, Item, Tarefa } from '@/lib/agenda'
 import { diaDaSemana, hojeSP, somarDias } from '@/lib/linguagem'
 import { Caixinha, diaCurto, hhmm, useItens } from '../itens'
-import { apagarAniversario, ligarAgenda, moverTarefa, salvarAniversario, salvarPreferencia, sincronizar } from '../acoes'
+import { adicionarAgendaIcs, apagarAgendaIcs, apagarAniversario, ligarAgenda, moverTarefa, salvarAniversario, salvarPreferencia, sincronizar } from '../acoes'
 import { Notificacoes } from '../notificacoes'
 
 export type Visao = 'semana' | 'dia' | 'mes' | 'lista'
@@ -293,12 +293,14 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <div className="dlg-topo"><h2 className="titulo">Agendas e camadas</h2><button className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
       <h3>Google Agenda</h3>
       {!google.conectado && <a className="botao" href="/api/drive/conectar?para=agenda">Conectar Google Agenda</a>}
-      {agendas.map(a => (
+      {agendas.filter(a => !a.ics_url).map(a => (
         <label key={a.google_id} className="ag-linha">
           <input type="checkbox" checked={a.ligada} disabled={ocupado} onChange={e => rodar(() => ligarAgenda(a.google_id, e.target.checked))} />
           <span className="bolinha" style={estilo({ '--cor': a.cor })} /><span>{a.nome}</span>{!a.pode_editar && <small>só leitura</small>}
         </label>))}
       {google.conectado && <button className="botao secundario" disabled={ocupado} onClick={() => rodar(() => sincronizar(true), 'Sincronizado')}><RefreshCw size={16} />Sincronizar agora</button>}
+
+      <AgendasIcs agendas={agendas.filter(a => a.ics_url)} ocupado={ocupado} rodar={rodar} />
 
       <h3>Camadas do Nucleus</h3>
       <label className="ag-linha">
@@ -338,4 +340,37 @@ function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Pr
       <Notificacoes />
     </div>
   )
+}
+
+const CORES_ICS = ['#b8c4ff', '#9bd1ff', '#c9e88a', '#ffd66b', '#ffb4a2', '#d8b4fe']
+
+/** Calendário do trabalho (ou qualquer outro) por link .ics: só leitura, atualiza a cada 10 minutos. */
+function AgendasIcs({ agendas, ocupado, rodar }: { agendas: Agenda[]; ocupado: boolean; rodar: (f: () => Promise<{ erro?: string }>, ok?: string) => void }) {
+  const [nova, setNova] = useState<{ nome: string; url: string; cor: string } | null>(null)
+  const quando = (em: string) => new Date(em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+  return <>
+    <h3>Trabalho e outras agendas (link .ics)</h3>
+    {agendas.map(a => (
+      <div key={a.google_id} className="ag-linha">
+        <input type="checkbox" checked={a.ligada} disabled={ocupado} aria-label={`Mostrar ${a.nome}`} onChange={e => rodar(() => ligarAgenda(a.google_id, e.target.checked))} />
+        <span className="bolinha" style={estilo({ '--cor': a.cor })} />
+        <span>{a.nome}<br /><small>{a.ics_erro ? `Erro: ${a.ics_erro}` : a.ics_em ? `atualizada ${quando(a.ics_em)}` : 'só leitura'}</small></span>
+        <button className="btn-icone" disabled={ocupado} aria-label={`Tirar ${a.nome}`} onClick={() => confirm(`Tirar a agenda "${a.nome}" do Nucleus? (No calendário original nada muda.)`) && rodar(() => apagarAgendaIcs(a.google_id), 'Agenda tirada')}><X size={16} /></button>
+      </div>))}
+    {nova ? <form className="add-aniversario" style={{ flexWrap: 'wrap' }} onSubmit={e => { e.preventDefault(); rodar(async () => { const r = await adicionarAgendaIcs(nova.nome, nova.url, nova.cor); if (!r.erro) setNova(null); return r }, 'Agenda ligada') }}>
+      <input placeholder="Nome (ex.: Trabalho)" value={nova.nome} onChange={e => setNova({ ...nova, nome: e.target.value })} />
+      <input placeholder="https://… .ics ou webcal://…" value={nova.url} onChange={e => setNova({ ...nova, url: e.target.value })} required inputMode="url" autoComplete="off" style={{ flex: '1 1 100%' }} />
+      <span style={{ display: 'flex', gap: 6 }}>{CORES_ICS.map(c => <button type="button" key={c} aria-label={`Cor ${c}`} aria-pressed={nova.cor === c} onClick={() => setNova({ ...nova, cor: c })}
+        style={{ width: 26, height: 26, borderRadius: 99, background: c, border: nova.cor === c ? '3px solid var(--tinta)' : '1px solid var(--linha)' }} />)}</span>
+      <button className="botao" disabled={ocupado || !nova.url.trim()}>{ocupado ? 'Conferindo…' : 'Ligar'}</button>
+      <button type="button" className="botao secundario" onClick={() => setNova(null)}>Cancelar</button>
+    </form> : <button className="botao secundario" onClick={() => setNova({ nome: 'Trabalho', url: '', cor: CORES_ICS[0] })}>+ Ligar agenda do trabalho</button>}
+    <details className="dica">
+      <summary>Onde pegar o link .ics</summary>
+      <p><b>Outlook / Microsoft 365 (Teams):</b> outlook.office.com › Configurações (engrenagem) › Calendário › Calendários compartilhados › <i>Publicar um calendário</i> › escolha o calendário e &quot;Pode exibir todos os detalhes&quot; › Publicar › copie o link <b>ICS</b>.</p>
+      <p><b>Google Workspace:</b> calendar.google.com (na conta do trabalho) › Configurações › clique no calendário › <i>Endereço secreto no formato iCal</i> › copie.</p>
+      <p><b>iCloud:</b> app Calendário › (i) ao lado do calendário › Calendário Público › copie o link (webcal://).</p>
+      <p>Só leitura: o Nucleus mostra e avisa, não cria nem muda nada no calendário do trabalho. Se a empresa bloquear a publicação, o Outlook não mostra a opção: aí não tem como por link.</p>
+    </details>
+  </>
 }

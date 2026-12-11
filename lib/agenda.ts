@@ -8,7 +8,7 @@ import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
 export const OFFSET = '-03:00'
 
 export type Lista = { id: string; nome: string; cor: string }
-export type Agenda = { google_id: string; nome: string; cor: string; ligada: boolean; principal: boolean; pode_editar: boolean }
+export type Agenda = { google_id: string; nome: string; cor: string; ligada: boolean; principal: boolean; pode_editar: boolean; ics_url?: string | null; ics_erro?: string | null; ics_em?: string | null }
 export type Tarefa = {
   id: string; titulo: string; data: string | null; hora: string | null; prazo: string | null; importante: boolean
   repeticao: string | null; lembrete_min: number | null; notas: string | null; anexo_url: string | null; vinculo: string | null
@@ -73,7 +73,7 @@ export function aniversarios(pessoas: { id: string; nome: string; aniversario: s
 
 export async function carregarBase(supabase: SupabaseClient) {
   const [{ data: agendas }, { data: listas }, { data: pref }] = await Promise.all([
-    supabase.from('agendas').select('google_id, nome, cor, ligada, principal, pode_editar').order('principal', { ascending: false }).order('nome'),
+    supabase.from('agendas').select('*').order('principal', { ascending: false }).order('nome'),
     supabase.from('listas').select('id, nome, cor').order('criado_em'),
     supabase.from('preferencias').select('camadas, avisos').maybeSingle(),
   ])

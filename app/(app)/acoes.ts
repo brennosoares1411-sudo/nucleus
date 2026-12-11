@@ -9,6 +9,8 @@ import {
   alterarEvento, apagarEvento as apagarNoGoogle, criarEvento, espelharTarefa, responderConvite as responderNoGoogle,
   sincronizarAgenda, type DadosEvento,
 } from '@/lib/agenda-google'
+import { ehIcs, sincronizarIcs, sincronizarUmaIcs } from '@/lib/agenda-ics'
+import { linkIcs } from '@/lib/ics'
 
 type Resultado = { erro?: string }
 
@@ -139,14 +141,22 @@ export async function responderConvite(agendaId: string, googleId: string, respo
   return tentar(async () => { const { userId } = await usuario(); await responderNoGoogle(userId, agendaId, googleId, resposta) })
 }
 
-/** Ao abrir a Agenda: sincroniza se a última foi há mais de 2 minutos. */
+/** Ao abrir a Agenda: sincroniza se a última foi há mais de 2 minutos (Google e agendas .ics). */
 export async function sincronizar(forcar = false) {
   return tentar(async () => {
     const { userId } = await usuario()
-    const { data } = await supabaseAdmin().from('integracoes').select('google_escopos, agenda_sincronizada_em').eq('user_id', userId).maybeSingle()
-    if (!data?.google_escopos?.includes('calendar.events')) return
-    if (!forcar && data.agenda_sincronizada_em && Date.now() - new Date(data.agenda_sincronizada_em).getTime() < 120_000) return
-    await sincronizarAgenda(userId)
+    const admin = supabaseAdmin()
+    const recente = (em: string | null | undefined) => !forcar && em && Date.now() - new Date(em).getTime() < 120_000
+    const [{ data }, { data: ics }] = await Promise.all([
+      admin.from('integracoes').select('google_escopos, agenda_sincronizada_em').eq('user_id', userId).maybeSingle(),
+      admin.from('agendas').select('ics_em').eq('user_id', userId).not('ics_url', 'is', null).eq('ligada', true),
+    ])
+    const erros: string[] = []
+    await Promise.all([
+      data?.google_escopos?.includes('calendar.events') && !recente(data.agenda_sincronizada_em) ? sincronizarAgenda(userId).catch(e => erros.push((e as Error).message)) : null,
+      ics?.length && !ics.every(a => recente(a.ics_em)) ? sincronizarIcs(userId).catch(e => erros.push((e as Error).message)) : null,
+    ])
+    if (erros.length) throw new Error(erros.join(' · '))
   })
 }
 
@@ -154,7 +164,36 @@ export async function ligarAgenda(googleId: string, ligada: boolean) {
   return tentar(async () => {
     const { supabase, userId } = await usuario()
     await supabase.from('agendas').update({ ligada }).eq('google_id', googleId)
-    await sincronizarAgenda(userId)
+    if (ehIcs(googleId)) await sincronizarIcs(userId)
+    else await sincronizarAgenda(userId)
+  })
+}
+
+// ---------- Agendas por link .ics (trabalho) ----------
+
+/** Liga um calendário pelo link .ics (só leitura). Confere o link baixando na hora: se não abrir, nada é salvo. */
+export async function adicionarAgendaIcs(nome: string, url: string, cor: string) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const link = linkIcs(url)
+    const id = `ics:${crypto.randomUUID().slice(0, 12)}`
+    const { error } = await supabase.from('agendas').insert({
+      google_id: id, nome: nome.trim().slice(0, 60) || 'Trabalho', cor: /^#[0-9a-f]{6}$/i.test(cor) ? cor : '#b8c4ff',
+      ligada: true, principal: false, pode_editar: false, ics_url: link,
+    })
+    if (error) throw new Error(error.message.includes('ics_url') ? 'Rode a migração 0013_agenda_trabalho.sql no Supabase primeiro.' : error.message)
+    try { await sincronizarUmaIcs(userId, id, link) } catch (e) {
+      await supabase.from('agendas').delete().eq('google_id', id)
+      throw e
+    }
+  })
+}
+
+export async function apagarAgendaIcs(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (!ehIcs(id)) throw new Error('Só dá para tirar daqui as agendas por link.')
+    await supabase.from('agendas').delete().eq('google_id', id) // os eventos saem junto (cascade)
   })
 }
 

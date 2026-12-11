@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
-import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
+import { anotarEncontro, apagarDe, apagarPessoa, apagarPessoas, editarPessoas, fotoPessoa, salvarCampo, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
   id: string; nome: string; apelido: string | null; aniversario: string | null; foto: string | null; grupo: string | null; relacao: string | null
@@ -35,11 +35,34 @@ export function TelaPessoas(props: Props) {
   const [editando, setEditando] = useState<Pessoa | 'nova' | null>(props.novo ? 'nova' : null)
   const [grupo, setGrupo] = useState('')
   const [busca, setBusca] = useState('')
+  const [vista, setVista] = useState<'mural' | 'lista'>('mural')
+  const [selecao, setSelecao] = useState<Set<string> | null>(null) // null = fora do modo Selecionar
+  const [ultimo, setUltimo] = useState<string | null>(null)
   const pessoa = pessoas.find(p => p.id === aberta)
   const grupos = [...new Set(pessoas.map(p => p.grupo).filter(Boolean) as string[])].sort()
   const aniversariantes = pessoas.filter(p => p.aniversario).map(p => ({ p, ...proximoAniversario(p.aniversario!, hoje) })).sort((a, b) => a.faltam - b.faltam)
   const atrasadas = pessoas.filter(p => atrasado(p.lembrar_dias, p.visto, hoje))
   const filtradas = pessoas.filter(p => (!grupo || p.grupo === grupo) && (!busca || normal(`${p.nome} ${p.apelido ?? ''}`).includes(normal(busca))))
+
+  // Selecionar: toque marca; Shift+clique (PC) marca o intervalo desde o último.
+  const ordem = [...grupos, ''].flatMap(g => filtradas.filter(p => (p.grupo ?? '') === g))
+  const marcar = (id: string, intervalo = false) => {
+    setSelecao(atual => {
+      const n = new Set(atual ?? [])
+      const a = ordem.findIndex(p => p.id === ultimo), b = ordem.findIndex(p => p.id === id)
+      if (intervalo && a >= 0 && b >= 0) { const ligar = !n.has(id); for (const p of ordem.slice(Math.min(a, b), Math.max(a, b) + 1)) if (ligar) n.add(p.id); else n.delete(p.id) }
+      else if (!n.delete(id)) n.add(id)
+      return n
+    })
+    setUltimo(id)
+  }
+  const tocar = (p: Pessoa, e: React.MouseEvent) => selecao ? marcar(p.id, e.shiftKey) : setAberta(p.id)
+  useEffect(() => {
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape' && selecao && !aberta && !editando) setSelecao(null) }
+    window.addEventListener('keydown', esc); return () => window.removeEventListener('keydown', esc)
+  }, [selecao, aberta, editando])
+  // Quem foi apagado em outro lugar sai da seleção.
+  useEffect(() => { if (selecao) { const vivos = new Set(pessoas.map(p => p.id)); if ([...selecao].some(id => !vivos.has(id))) setSelecao(new Set([...selecao].filter(id => vivos.has(id)))) } }, [pessoas]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const linha = (p: Pessoa, direita: string) => (
     <button key={p.id} className="mu-linha" onClick={() => setAberta(p.id)}><Retrato p={p} mini /><span className="meio"><b>{p.nome}</b><small>visto {haQuanto(p.visto, hoje)}</small></span><small>{direita}</small></button>)
@@ -58,8 +81,13 @@ export function TelaPessoas(props: Props) {
           <button className="mu-filtro" aria-pressed={!grupo} onClick={() => setGrupo('')}>Todos</button>
           {grupos.map(g => <button key={g} className="mu-filtro" aria-pressed={grupo === g} onClick={() => setGrupo(g)}>{g}</button>)}
           <input className="mu-in" style={{ maxWidth: 220 }} placeholder="Procurar" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar pessoa" />
+          <span className="pe-ferramentas">
+            <span className="segmentos" style={{ margin: 0 }}>{(['mural', 'lista'] as const).map(v => <button key={v} aria-pressed={vista === v} onClick={() => setVista(v)}>{v === 'mural' ? 'Mural' : 'Lista'}</button>)}</span>
+            <button className="mu-filtro" aria-pressed={Boolean(selecao)} onClick={() => setSelecao(selecao ? null : new Set())}>{selecao ? 'Concluir' : 'Selecionar'}</button>
+          </span>
         </div>
-        <div className="mu-duas">
+        {vista === 'lista' ? <ListaPessoas pessoas={ordem} grupos={grupos} selecao={selecao} marcar={marcar} abrir={setAberta} selecionar={() => setSelecao(new Set())} />
+        : <div className="mu-duas">
           <div className="mu-pilha">
             {!pessoas.length && <p className="livre">Ninguém ainda. Use "+ Pessoa" (só o nome basta) ou a aba Importar.</p>}
             {[...grupos, ''].map(g => {
@@ -68,7 +96,7 @@ export function TelaPessoas(props: Props) {
               return <section key={g}><div className="mu-rot">{g || (grupos.length ? 'Sem grupo' : 'Todo mundo')}<small>{l.length}</small></div>
                 <div className="mural">{l.map(p => {
                   const a = p.aniversario ? proximoAniversario(p.aniversario, hoje) : null
-                  return <button key={p.id} className="polaroide" onClick={() => setAberta(p.id)}><Retrato p={p} />
+                  return <button key={p.id} className="polaroide" aria-pressed={selecao ? selecao.has(p.id) : undefined} onClick={e => tocar(p, e)}><Retrato p={p} />
                     <span>{curto(p)}<small>{p.visto ? haQuanto(p.visto, hoje) : p.relacao ?? ' '}</small></span>
                     {a && a.faltam <= 14 && <em>{a.faltam === 0 ? 'hoje!' : dm(a.data)}</em>}</button>
                 })}</div></section>
@@ -82,7 +110,8 @@ export function TelaPessoas(props: Props) {
               {atrasadas.map(p => linha(p, `a cada ${p.lembrar_dias} dias`))}
               {!atrasadas.length && <p className="mu-suave">Tudo em dia.</p>}</div>
           </div>
-        </div>
+        </div>}
+        {selecao && <BarraSelecao selecao={selecao} visiveis={ordem} grupos={grupos} setSelecao={setSelecao} />}
       </>}
 
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={setAberta} />}
@@ -155,6 +184,7 @@ function Ficha({ p, pessoas, presentes, ligacoes, hoje, fechar, editar, irPara }
             <button className="botao" onClick={() => setEncontro(encontro ? null : { data: hoje, nota: '' })}>Nos vimos</button>
             <button className="botao secundario" onClick={editar}>Editar</button>
             <EscolherFoto rotulo={p.foto ? 'Trocar foto' : 'Foto'} aoEscolher={d => rodar(() => fotoPessoa(p.id, d), 'Foto salva')} />
+            <button className="botao secundario" disabled={ocupado} onClick={() => confirm(`Apagar ${p.nome}, com presentes e encontros?`) && rodar(() => apagarPessoa(p.id), 'Apagado', fechar)}>Apagar</button>
           </div>
         </div>
       </div>
@@ -359,3 +389,66 @@ function Soltos({ soltos, pessoas, lugares }: { soltos: Solto[]; pessoas: Pessoa
     </details>
   )
 }
+
+/** Lista: uma linha por pessoa, com os campos do dia a dia editáveis ali mesmo (salva ao sair do campo). */
+function ListaPessoas({ pessoas, grupos, selecao, marcar, abrir, selecionar }: { pessoas: Pessoa[]; grupos: string[]; selecao: Set<string> | null; marcar: (id: string, intervalo?: boolean) => void; abrir: (id: string) => void; selecionar: () => void }) {
+  const [limite, setLimite] = useState(150) // mil linhas com campos pesam no iPhone: mostra aos poucos
+  if (!pessoas.length) return <p className="livre">Ninguém com esse filtro.</p>
+  return (
+    <div className="mu-bloco pe-lista">
+      <div className="pe-linha pe-cab" aria-hidden="true"><span /><span /><span>Nome</span><span>Grupo</span><span>Relação</span><span>Aniversário</span><span>Telefone</span><span /></div>
+      <datalist id="grupos-lista">{grupos.map(g => <option key={g} value={g} />)}</datalist>
+      {pessoas.slice(0, limite).map(p => <LinhaPessoa key={p.id} p={p} marcada={Boolean(selecao?.has(p.id))} marcar={e => { if (!selecao) selecionar(); marcar(p.id, e) }} abrir={() => abrir(p.id)} />)}
+      {pessoas.length > limite && <button className="botao secundario" style={{ marginTop: 12 }} onClick={() => setLimite(l => l + 300)}>Mostrar mais ({pessoas.length - limite})</button>}
+    </div>
+  )
+}
+
+function LinhaPessoa({ p, marcada, marcar, abrir }: { p: Pessoa; marcada: boolean; marcar: (intervalo: boolean) => void; abrir: () => void }) {
+  const { avisar } = useRodar()
+  const salvar = (campo: Parameters<typeof salvarCampo>[1], antes: string | null) => (e: React.FocusEvent<HTMLInputElement>) => {
+    const v = e.target.value.trim()
+    if (v === (antes ?? '')) return
+    salvarCampo(p.id, campo, v).then(r => { if (r.erro) { avisar(r.erro); e.target.value = antes ?? '' } })
+  }
+  const campo = (k: 'nome' | 'grupo' | 'relacao' | 'aniversario' | 'telefone', extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
+    <input className="mu-in" defaultValue={p[k] ?? ''} onBlur={salvar(k, p[k])} onKeyDown={e => e.key === 'Enter' && e.currentTarget.blur()} aria-label={`${k} de ${p.nome}`} {...extra} />
+  return (
+    <div className="pe-linha" aria-selected={marcada}>
+      <input type="checkbox" checked={marcada} onChange={() => {}} onClick={e => marcar(e.shiftKey)} aria-label={`Selecionar ${p.nome}`} />
+      <Retrato p={p} mini />
+      {campo('nome', { required: true })}
+      {campo('grupo', { list: 'grupos-lista', placeholder: '—' })}
+      {campo('relacao', { placeholder: '—' })}
+      {campo('aniversario', { type: 'date' })}
+      {campo('telefone', { type: 'tel', placeholder: '—' })}
+      <button className="mu-chip" onClick={abrir}>Abrir</button>
+    </div>
+  )
+}
+
+/** Barra do modo Selecionar: marcar todas, mudar grupo/relação/cidade/lembrete de uma vez, apagar. */
+function BarraSelecao({ selecao, visiveis, grupos, setSelecao }: { selecao: Set<string>; visiveis: Pessoa[]; grupos: string[]; setSelecao: (s: Set<string> | null) => void }) {
+  const { ocupado, rodar } = useRodar()
+  const [mudar, setMudar] = useState<{ campo: 'grupo' | 'relacao' | 'cidade' | 'lembrar_dias'; valor: string } | null>(null)
+  const n = selecao.size
+  const todas = visiveis.length > 0 && visiveis.every(p => selecao.has(p.id))
+  const NOMES = { grupo: 'Grupo', relacao: 'Relação', cidade: 'Cidade', lembrar_dias: 'Lembrar a cada (dias)' }
+  return (
+    <div className="pe-barra" role="toolbar" aria-label="Ações nas pessoas selecionadas">
+      <b>{n} {n === 1 ? 'selecionada' : 'selecionadas'}</b>
+      <button className="mu-chip" onClick={() => setSelecao(todas ? new Set() : new Set([...selecao, ...visiveis.map(p => p.id)]))}>{todas ? 'Nenhuma' : `Todas as ${visiveis.length}`}</button>
+      {mudar ? <form className="mu-em-linha" onSubmit={e => { e.preventDefault(); rodar(() => editarPessoas([...selecao], { [mudar.campo]: mudar.valor }), `${NOMES[mudar.campo]} mudado em ${n}`, () => setMudar(null)) }}>
+        <input className="mu-in" autoFocus placeholder={`${NOMES[mudar.campo]} (vazio tira)`} value={mudar.valor} onChange={e => setMudar({ ...mudar, valor: e.target.value })}
+          list={mudar.campo === 'grupo' ? 'grupos-barra' : undefined} type={mudar.campo === 'lembrar_dias' ? 'number' : 'text'} min={1} max={730} />
+        <datalist id="grupos-barra">{grupos.map(g => <option key={g} value={g} />)}</datalist>
+        <button className="botao" disabled={ocupado || !n}>Aplicar</button><button type="button" className="botao secundario" onClick={() => setMudar(null)}>Voltar</button>
+      </form> : <>
+        {(['grupo', 'relacao', 'cidade', 'lembrar_dias'] as const).map(c => <button key={c} className="mu-chip" disabled={!n} onClick={() => setMudar({ campo: c, valor: '' })}>{c === 'lembrar_dias' ? 'Lembrete' : NOMES[c]}</button>)}
+        <button className="mu-chip pe-apagar" disabled={!n || ocupado} onClick={() => confirm(`Apagar ${n} ${n === 1 ? 'pessoa' : 'pessoas'}, com presentes e encontros? Não dá para desfazer.`) && rodar(() => apagarPessoas([...selecao]), `${n} apagadas`, () => setSelecao(new Set()))}>Apagar</button>
+      </>}
+      <button className="mu-chip" onClick={() => setSelecao(null)} aria-label="Sair do modo Selecionar">×</button>
+    </div>
+  )
+}
+

@@ -1,14 +1,15 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { donoDaChave, texto } from '@/lib/atalho'
-import { categoriaAuto, interpretarGasto } from '@/lib/financas'
+import { categoriaAuto, interpretarGasto, lerCarteira } from '@/lib/financas'
 import { lancar, type Conta } from '@/lib/financas-banco'
-import { lerValor } from '@/lib/importar'
 import { hojeSP } from '@/lib/linguagem'
 import { enviarAviso } from '@/lib/avisos'
 
 // Gasto pelo iPhone, com a mesma chave do Atalho de Ajustes. Duas formas:
 //   Atalho "Gasto" (ditado ou digitado):  POST { texto: "mercado 87,50 nubank" }
 //   Automação da Carteira (ao pagar):      POST { valor: "R$ 87,50", estabelecimento: "PAO DE ACUCAR", cartao: "Nubank" }
+//                                          ou { texto: <Entrada do Atalho inteira> }, em JSON, formulário ou texto puro.
+//   "+R$" (estorno, cashback) entra como entrada; "desconto de R$ x" no texto não é confundido com o valor.
 // Cai na revisão se a regra não souber a categoria. Na importação do extrato ele é reconhecido e não duplica.
 export async function POST(req: Request) {
   const dono = await donoDaChave(req)
@@ -17,8 +18,10 @@ export async function POST(req: Request) {
   const db = supabaseAdmin()
   // JSON ou Formulário: o Atalho aceita os dois e é fácil escolher o errado.
   const bruto0 = await req.text().catch(() => '')
-  let corpo: { texto?: string; valor?: string | number; estabelecimento?: string; cartao?: string }
-  try { corpo = JSON.parse(bruto0) } catch { corpo = Object.fromEntries(new URLSearchParams(bruto0)) }
+  let corpo: Record<string, unknown>
+  try { const j = JSON.parse(bruto0); corpo = j && typeof j === 'object' ? j : { texto: String(j) } } catch { corpo = Object.fromEntries(new URLSearchParams(bruto0)) }
+  // Corpo vazio ou texto puro (Atalho mandando "Arquivo"/"Texto" em vez de JSON): vale como texto.
+  if (!Object.keys(corpo).length || (Object.keys(corpo).length === 1 && !bruto0.includes('=') && !bruto0.trim().startsWith('{'))) corpo = { texto: bruto0 }
   // Guarda a última chamada (Ajustes mostra): se a Carteira não lança, dá para ver se o iPhone chegou a mandar.
   await db.from('integracoes').update({ atalho_ultima: { em: new Date().toISOString(), corpo: bruto0.slice(0, 500) } }).eq('user_id', userId)
 
@@ -26,16 +29,11 @@ export async function POST(req: Request) {
   const ativas = (contas ?? []) as Conta[]
   if (!ativas.length) return texto('Cadastre suas contas em Finanças no Nucleus primeiro.', 400)
 
-  let g
-  if (corpo.texto?.trim()) g = interpretarGasto(corpo.texto.slice(0, 200), ativas)
-  else {
-    const valor = Math.abs(typeof corpo.valor === 'number' ? corpo.valor : lerValor(String(corpo.valor ?? '').replace(/[^\d,.-]/g, '')))
-    const cartao = String(corpo.cartao ?? '').toLowerCase()
-    const conta = ativas.find(c => c.tipo === 'cartao' && cartao.includes(c.banco)) ?? ativas.find(c => cartao.includes(c.banco)) ?? ativas.find(c => c.tipo === 'cartao')
-    g = { descricao: String(corpo.estabelecimento ?? '').trim().slice(0, 200), valor: Number.isFinite(valor) ? valor : null, parcelas: 1, entrada: false, data: hojeSP().data, conta_id: conta?.id ?? null }
-  }
+  // Carteira primeiro (campos soltos ou a transação como texto, com R$); senão é o Atalho "Gasto" ditado.
+  const textoLivre = typeof corpo.texto === 'string' ? corpo.texto.slice(0, 300) : ''
+  const g = lerCarteira(corpo, ativas) ?? interpretarGasto(textoLivre.slice(0, 200), ativas)
   // A automação da Carteira roda sem tela: se não entender, avisa por notificação com o texto que chegou.
-  const bruto = (corpo.texto ?? JSON.stringify(corpo)).slice(0, 300)
+  const bruto = (textoLivre || JSON.stringify(corpo)).slice(0, 300)
   if (!g.valor) {
     await enviarAviso(userId, { titulo: 'Gasto não lançado', corpo: `Não entendi: ${bruto}`, url: '/financas?lancar=1', tag: `gasto:${Date.now()}` }).catch(() => 0)
     return texto('Não entendi o valor. Ex.: "mercado 87,50 nubank".', 400)

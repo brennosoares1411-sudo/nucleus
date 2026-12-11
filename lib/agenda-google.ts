@@ -112,7 +112,7 @@ export async function sincronizarAgenda(userId: string) {
       ligada: ligadaAntes.get(a.id) ?? a.id !== AGENDA_ANIVERSARIOS, // aniversários do Google ficam desligados: o Nucleus tem os seus
     }))
     if (agendas.length) await admin.from('agendas').upsert(agendas)
-    const sumiram = [...ligadaAntes.keys()].filter(id => !itens.some(a => a.id === id))
+    const sumiram = [...ligadaAntes.keys()].filter(id => !id.startsWith('ics:') && !itens.some(a => a.id === id)) // as .ics não são do Google
     if (sumiram.length) await admin.from('agendas').delete().eq('user_id', userId).in('google_id', sumiram)
 
     for (const a of agendas) {

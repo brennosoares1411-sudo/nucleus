@@ -27,6 +27,52 @@ export async function salvarPessoa(p: DadosPessoa) {
   })
 }
 export const apagarPessoa = async (id: string) => tentar(() => apagarCom('pessoas', id))
+
+const ids = (lista: string[]) => [...new Set(lista.map(uuidOuNull).filter((x): x is string => Boolean(x)))].slice(0, 2000)
+
+/** Apaga várias de uma vez (com presentes, encontros e fotos). */
+export async function apagarPessoas(lista: string[]) {
+  return tentar<{ apagadas: number }>(async () => {
+    const { supabase } = await usuario()
+    const alvo = ids(lista)
+    let apagadas = 0
+    for (let i = 0; i < alvo.length; i += 200) {
+      const bloco = alvo.slice(i, i + 200)
+      const fotos = ok<{ foto: string | null }[]>(await supabase.from('pessoas').select('foto').in('id', bloco)).map(x => x.foto).filter((f): f is string => Boolean(f))
+      ok(await supabase.from('pessoas').delete().in('id', bloco))
+      if (fotos.length) await supabase.storage.from('mundo').remove(fotos)
+      apagadas += bloco.length
+    }
+    return { apagadas }
+  })
+}
+
+/** Muda o mesmo campo em várias (grupo, relação, cidade, lembrete). Vazio tira. */
+export async function editarPessoas(lista: string[], mudar: { grupo?: string; relacao?: string; cidade?: string; lembrar_dias?: string }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const linha: Record<string, unknown> = {}
+    if (mudar.grupo !== undefined) linha.grupo = texto(mudar.grupo, 40)
+    if (mudar.relacao !== undefined) linha.relacao = texto(mudar.relacao, 60)
+    if (mudar.cidade !== undefined) linha.cidade = texto(mudar.cidade, 60)
+    if (mudar.lembrar_dias !== undefined) { const d = Math.round(Number(mudar.lembrar_dias)); linha.lembrar_dias = d >= 1 && d <= 730 ? d : null }
+    if (!Object.keys(linha).length) throw new Error('Nada para mudar.')
+    const alvo = ids(lista)
+    for (let i = 0; i < alvo.length; i += 200) ok(await supabase.from('pessoas').update(linha).in('id', alvo.slice(i, i + 200)))
+  })
+}
+
+const CAMPOS_RAPIDOS = { nome: 120, apelido: 40, grupo: 40, relacao: 60, telefone: 40, cidade: 60, aniversario: 10 } as const
+/** Um campo só, direto da lista (salva ao sair do campo). */
+export async function salvarCampo(id: string, campo: keyof typeof CAMPOS_RAPIDOS, valor: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (!(campo in CAMPOS_RAPIDOS) || !uuidOuNull(id)) throw new Error('Campo desconhecido.')
+    const v = campo === 'aniversario' ? dataOuNull(valor) : texto(valor, CAMPOS_RAPIDOS[campo])
+    if (campo === 'nome' && !v) throw new Error('O nome não pode ficar vazio.')
+    ok(await supabase.from('pessoas').update({ [campo]: v }).eq('id', id))
+  })
+}
 export const fotoPessoa = async (id: string, dataUrl: string | null) => tentar(() => trocarFotoDe('pessoas', id, dataUrl))
 
 export async function anotarEncontro(pessoa_id: string, data: string, nota: string) {

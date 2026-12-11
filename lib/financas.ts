@@ -163,6 +163,74 @@ export function interpretarGasto(texto: string, contas: ContaNL[], agora = new D
   return r
 }
 
+// ---------- Automação da Carteira (Apple Pay): o iPhone manda campos soltos ou a transação inteira como texto ----------
+
+/** Valor em qualquer formato que o iPhone use: "R$ 1.234,56", "R$1,234.56", "87.5", "-R$ 10,00", "+R$ 5,00", 87.5. */
+export function lerQuantia(v: unknown): { valor: number; sinal: -1 | 0 | 1 } | null {
+  if (typeof v === 'number') return Number.isFinite(v) && v !== 0 ? { valor: Math.abs(v), sinal: v < 0 ? -1 : 0 } : null
+  const s = String(v ?? '').replace(/[\s\u00a0]/g, '')
+  const antes = s.match(/^[^\d]*/)![0] // o que vem antes do número: "-R$", "R$-", "+R$", "("
+  const sinal = /[-−–(]/.test(antes) || /-$/.test(s) ? -1 : antes.includes('+') ? 1 : 0
+  let n = s.replace(/[^\d.,]/g, '')
+  if (!/\d/.test(n)) return null
+  const virgula = n.lastIndexOf(','), ponto = n.lastIndexOf('.')
+  if (virgula >= 0 && ponto >= 0) n = virgula > ponto ? n.replace(/\./g, '').replace(',', '.') : n.replace(/,/g, '')
+  else if (virgula >= 0) n = /^\d{1,3}(,\d{3})+$/.test(n) ? n.replace(/,/g, '') : n.replace(/,(?=.*,)/g, '').replace(',', '.')
+  else if (ponto >= 0 && /^\d{1,3}(\.\d{3})+$/.test(n)) n = n.replace(/\./g, '')
+  const valor = Number(n)
+  return Number.isFinite(valor) && valor > 0 ? { valor: Math.round(valor * 100) / 100, sinal } : null
+}
+
+/** Conta pelo nome do cartão da Carteira ("Nubank Ultravioleta", "Bradesco Débito"): débito vai na conta corrente do banco. */
+export function contaDoCartao(cartao: string, contas: ContaNL[]) {
+  const c = ` ${semAcento(cartao.toLowerCase()).replace(/[^a-z0-9]+/g, ' ')} `
+  const tem = (x: string) => c.includes(` ${semAcento(x.toLowerCase()).replace(/[^a-z0-9]+/g, ' ').trim()} `) // palavra inteira: "vr" não casa com "livraria"
+  const doBanco = contas.filter(x => (x.banco !== 'outro' && tem(x.banco)) || tem(x.nome) || (x.banco === 'nubank' && tem('nu')))
+  const debito = /debito|debit/.test(c)
+  return (debito ? doBanco.find(x => x.tipo === 'corrente') : doBanco.find(x => x.tipo === 'cartao')) ?? doBanco[0]
+    ?? (debito ? contas.find(x => x.tipo === 'corrente' && x.principal) ?? contas.find(x => x.tipo === 'corrente') : contas.find(x => x.tipo === 'cartao'))
+}
+
+const MOEDA = /([-−–+]?)\s*(?:R\$|BRL|US\$|\$)\s*([-−–+]?)\s*(\d[\d.,]*\d|\d)/gi
+const CHAVES = { valor: ['valor', 'quantia', 'amount', 'total'], estabelecimento: ['estabelecimento', 'comerciante', 'merchant', 'loja', 'nome', 'name'], cartao: ['cartao', 'cartão', 'card', 'cartao ou passe', 'card or pass'] }
+
+/**
+ * Lê o que a automação da Carteira mandou. Aceita os campos (valor/estabelecimento/cartao, em português ou inglês)
+ * ou a transação inteira em `texto`. Sinal "+" (estorno, cashback) vira entrada; sem sinal ou "-" é gasto.
+ * Devolve null quando não é da Carteira (sem valor em moeda nem campo de valor): aí é o Atalho "Gasto" ditado.
+ */
+export function lerCarteira(corpo: Record<string, unknown>, contas: ContaNL[], agora = new Date()): Gasto | null {
+  const campo = (k: keyof typeof CHAVES) => { for (const [chave, v] of Object.entries(corpo)) if (CHAVES[k].includes(semAcento(chave.toLowerCase()).trim()) && v != null && String(v).trim()) return v; return undefined }
+  const texto = typeof corpo.texto === 'string' ? corpo.texto : ''
+  let q = campo('valor') != null ? lerQuantia(campo('valor')) : null
+  let resto = texto
+  if (!q && texto) {
+    // A transação como texto: o primeiro valor com moeda é o da compra; o resto do texto é o estabelecimento.
+    const achados = [...texto.matchAll(MOEDA)]
+    if (!achados.length) return null
+    // "desconto de R$ 10", "cashback R$ 2": não é o valor da compra.
+    const m = achados.find(a => !/(desconto|economi|cashback|off)\W*(de)?\W*$/i.test(semAcento(texto.slice(Math.max(0, a.index! - 20), a.index)))) ?? achados[0]
+    q = lerQuantia(`${m[1] || m[2]}${m[3]}`)
+    for (const a of achados) resto = resto.replace(a[0], ' ')
+  }
+  if (!q && campo('valor') == null) return null
+  const cartao = String(campo('cartao') ?? '')
+  // Texto (Carteira ou Atalho ditado com "R$"): data, parcelas e conta pelo mesmo leitor do "+" ("ontem", "3x", "nubank").
+  const nl = !campo('valor') ? interpretarGasto(resto, contas, agora) : null
+  const conta = cartao ? contaDoCartao(cartao, contas) : contas.find(c => c.id === nl?.conta_id) ?? contaDoCartao(resto, contas)
+  let descricao = String(campo('estabelecimento') ?? '').trim()
+  if (!descricao) {
+    // Tira do texto o nome do cartão/banco e palavras de sistema; sobra o estabelecimento.
+    const fora = new Set(['nubank', 'nu', 'bradesco', 'santander', 'vr', 'cartao', 'credito', 'debito', 'visa', 'mastercard', 'elo', 'apple', 'pay', 'transacao', 'compra', 'desconto', 'cashback'].concat(conta ? semAcento(conta.nome.toLowerCase()).split(/\s+/) : []))
+    descricao = (nl?.descricao ?? resto).split(/[\s,;|·•]+/).filter(w => w && !fora.has(semAcento(w.toLowerCase())) && !/^[-+:()]+$/.test(w)).join(' ').replace(/^((em|de|no|na|com)\s+)+|(\s+(em|de|no|na|com))+$/gi, '').trim()
+    if (descricao) descricao = descricao[0].toUpperCase() + descricao.slice(1)
+  }
+  return {
+    descricao: descricao.slice(0, 200), valor: q?.valor ?? null, parcelas: nl?.parcelas ?? 1, entrada: q?.sinal === 1 || Boolean(nl?.entrada),
+    data: nl?.data ?? hojeSP(agora).data, conta_id: conta?.id ?? null,
+  }
+}
+
 // ---------- Categorias iniciais (aprovadas no protótipo da fase 2) ----------
 
 export const CATEGORIAS_INICIAIS: { nome: string; icone: string; cor: string | null; grupo: 'despesa' | 'entrada' | 'movimento'; subs?: string[]; fixa?: boolean }[] = [

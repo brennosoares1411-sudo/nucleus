@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { enviarAviso } from '@/lib/avisos'
 import { sincronizarAgenda } from '@/lib/agenda-google'
+import { sincronizarIcs } from '@/lib/agenda-ics'
 import { OFFSET } from '@/lib/agenda'
 import { hojeSP } from '@/lib/linguagem'
 import { alertasDoDia } from '@/lib/financas-alertas'
@@ -10,7 +11,7 @@ import { proximoAniversario } from '@/lib/mundo'
 import { avisosDeCultura } from '@/lib/cultura-dados'
 
 // Chamada a cada minuto pelo Supabase (pg_cron + pg_net, ver supabase/migrations/0003_relogio.sql).
-// Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda.
+// Manda os lembretes que venceram e, a cada 10 minutos, sincroniza o Google Agenda e as agendas .ics.
 const TOLERANCIA = 5 * 60_000 // se um minuto falhar, o próximo ainda manda
 
 export async function POST(req: Request) {
@@ -119,6 +120,9 @@ export async function POST(req: Request) {
   if (new Date(agora).getUTCMinutes() % 10 === 0) {
     const { data } = await admin.from('integracoes').select('user_id').like('google_escopos', '%calendar.events%')
     for (const i of data ?? []) await sincronizarAgenda(i.user_id).catch(e => { resultado[`sync:${i.user_id}`] = (e as Error).message })
+    // Agendas por link .ics (trabalho): mesmo ritmo de 10 minutos.
+    const { data: ics } = await admin.from('agendas').select('user_id').not('ics_url', 'is', null).eq('ligada', true)
+    for (const u of new Set((ics ?? []).map(i => i.user_id))) await sincronizarIcs(u).catch(e => { resultado[`ics:${u}`] = (e as Error).message })
   }
   return Response.json({ ok: true, ...resultado })
 }
