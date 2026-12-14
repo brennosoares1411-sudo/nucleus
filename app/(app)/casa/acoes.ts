@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
+import { validarPlanta, type Planta } from '@/lib/planta'
+import { ligarComodos } from './planta-servidor'
 import { corredorSugerido, interpretarItens, normalizar, type Lugar, type PrefCasa, type TipoEstoque } from '@/lib/casa'
 
 type Resultado = { erro?: string }
@@ -31,6 +33,19 @@ async function salvarPrefCasa(mudar: Partial<PrefCasa>) {
   ok(await supabase.from('preferencias').upsert({ casa: { ...atual, ...mudar }, atualizado_em: new Date().toISOString() }))
 }
 
+// ---------- Planta ----------
+/** Guarda a planta editada (limpa no servidor) e acerta a tabela de cômodos. */
+export async function salvarPlanta(bruta: unknown) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const atual = await lerPrefCasa()
+    const antes = atual.planta ? validarPlanta(atual.planta) : undefined
+    const p: Planta = await ligarComodos(supabase, validarPlanta(bruta), antes)
+    if (!p.salas.length) throw new Error('A planta precisa de pelo menos um cômodo.')
+    await salvarPrefCasa({ planta: p })
+  })
+}
+
 // ---------- Rotinas ----------
 export async function salvarRotina(r: { id?: string; nome: string; cada: number; comodo_id: string | null; ultima?: string | null }) {
   return tentar(async () => {
@@ -56,12 +71,12 @@ export async function rotinaFeita(id: string, dia?: string) {
 }
 
 // ---------- Pendências ----------
-export type DadosPendencia = { id?: string; nome: string; comodo_id: string | null; status: 'afazer' | 'aguardando' | 'feito'; prazo: string | null; quem: string | null; obs: string | null }
+export type DadosPendencia = { id?: string; nome: string; comodo_id: string | null; status: 'afazer' | 'aguardando' | 'feito'; prazo: string | null; quem: string | null; obs: string | null; movel?: string | null }
 export async function salvarPendencia(p: DadosPendencia) {
   return tentar(async () => {
     const { supabase } = await usuario()
     if (!p.nome.trim()) throw new Error('O que precisa ser feito?')
-    const linha = { nome: p.nome.trim().slice(0, 200), comodo_id: p.comodo_id || null, status: p.status, prazo: dataOuNull(p.prazo), quem: texto(p.quem), obs: texto(p.obs, 1000),
+    const linha = { nome: p.nome.trim().slice(0, 200), comodo_id: p.comodo_id || null, status: p.status, prazo: dataOuNull(p.prazo), quem: texto(p.quem), obs: texto(p.obs, 1000), ...(p.movel !== undefined ? { movel: texto(p.movel, 40) } : {}),
       feito_em: p.status === 'feito' ? hojeSP().data : null }
     ok(p.id ? await supabase.from('pendencias').update(linha).eq('id', p.id) : await supabase.from('pendencias').insert(linha))
   })

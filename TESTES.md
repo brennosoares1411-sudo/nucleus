@@ -322,3 +322,16 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 12. [ ] **Trocar ingrediente:** tocar em um ou mais ingredientes (e/ou escrever um pedido, como "sem lactose") > "Adaptar": mostra o que mudou, a lista nova (itens novos marcados) e os passos; "Salvar como minha versão" abre a revisão.
 13. [ ] **Minha versão:** a versão salva aparece no caderno, com "versão de …" no topo; a original mostra o link para a versão e não mudou. A foto da original vem junto se você não escolher outra.
 14. [ ] **Capa do Instagram:** importar um reel/post de receita: a capa vira a foto. Se o Instagram bloquear (plano B), "Colar print" na revisão põe a foto copiada.
+
+## Fase 13: Revisão de 14/12 · Etapa 4: Casa em 3D
+Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0014_planta_moveis.sql` e rodar **antes** de publicar (sem ele as pendências não carregam).
+1. [ ] **3D no PC:** Casa abre com o apartamento em 3D: paredes nas cores reais (sala verde-escura, escritório terracota, quarto azul, cozinha verde-sálvia com armário amarelo), móveis e Varanda/Quintal com mureta. Arrastar gira; roda do mouse dá zoom.
+2. [ ] **2D no iPhone:** no celular abre a planta 2D (a mesma); o botão "3D" mostra o apartamento em 3D, girando com o dedo.
+3. [ ] **Chão das rotinas:** cômodo com rotina atrasada fica com o chão vermelho, vencendo logo amarelo, em dia verde; sem rotina, sem cor.
+4. [ ] **Alfinetes:** pendência aberta mostra um alfinete com o número sobre o cômodo (vermelho "A fazer", amarelo só "Aguardando"); tocar no alfinete filtra a lista.
+5. [ ] **Pendência no móvel:** "Nova pendência" tem o campo "Móvel" (só os do cômodo escolhido); salvar com um móvel põe o alfinete em cima dele, e a lista mostra "Cômodo › Móvel".
+6. [ ] **Móvel abre módulo:** tocar na geladeira mostra o cartão "Geladeira" com "Abrir Estoque de comida"; armário de limpeza abre o estoque de limpeza; guarda-roupa, arara e sapateira abrem o Guarda-roupa; aparador com vitrola abre Música; rack abre Filmes; estante abre Livros. "Pendência aqui" já vem com o móvel.
+7. [ ] **Editar planta:** "Editar planta" abre o editor em tela cheia: arrastar cômodo, móvel, porta e janela; a alça amarela no canto do cômodo estica; painel com nome, medidas em cm, cor da parede e do piso, área externa; móvel com medidas, cor, altura do chão, "Ao tocar, abre", Girar, Duplicar, Apagar. "Desfazer" volta passos; "3D" mostra o rascunho em 3D.
+8. [ ] **Corrigir o que chutei:** portas, janelas e a cortina da sala para a varanda estão em posições presumidas (sem o vídeo dos quintais): arrastar para o lugar certo e "Salvar". Ao recarregar, continua igual.
+9. [ ] **Cômodo novo/apagado:** "+ Cômodo" cria um retângulo; salvar faz ele aparecer no campo "Cômodo" das rotinas e pendências. Apagar um cômodo leva as rotinas e pendências dele para "Casa toda".
+10. [ ] **Wishlist na planta:** "Da Wishlist" > escolher o item > medidas em cm > "Pôr na planta": aparece roxo e translúcido; arrastar para ver se cabe. Fora do editor, tocar nele mostra "Ver na Wishlist".

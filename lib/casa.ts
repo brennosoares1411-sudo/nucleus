@@ -22,7 +22,7 @@ export const ROTINAS_INICIAIS: [string, number][] = [
 export const CORREDORES = ['Hortifrúti', 'Padaria', 'Açougue', 'Frios e laticínios', 'Mercearia', 'Bebidas', 'Congelados', 'Limpeza', 'Higiene']
 export const HORARIOS = { cafe: '08:00', almoco: '12:00', jantar: '19:30', ceia: '21:00' }
 export const REFEICOES = [['cafe', 'Café'], ['almoco', 'Almoço'], ['jantar', 'Jantar'], ['ceia', 'Ceia']] as const
-export type PrefCasa = { corredores?: string[]; horarios?: Partial<typeof HORARIOS>; memoria?: Record<string, string>; semeado?: boolean }
+export type PrefCasa = { planta?: unknown; corredores?: string[]; horarios?: Partial<typeof HORARIOS>; memoria?: Record<string, string>; semeado?: boolean }
 
 // Palavra → corredor. A correção do usuário (memória) vence o dicionário.
 const DICIONARIO: [RegExp, string][] = [

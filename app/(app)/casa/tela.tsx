@@ -5,12 +5,15 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
-  Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
+  ArrowUpRight, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
 } from 'lucide-react'
 import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
 import { useItens } from '../itens'
-import { DialogoMercado, DialogoPendencia, STATUS, type Comodo, type Pendencia } from './dialogos'
+import { DialogoMercado, DialogoPendencia, STATUS, type Comodo, type MovelPend, type Pendencia } from './dialogos'
+import { MODULOS, salaDe, type Planta } from '@/lib/planta'
+import { PlantaCasa } from './planta-casa'
+import { EditorPlanta } from './editor'
 import { DialogoInventario, DialogoNota, DialogoPrateleira } from './entrada'
 import {
   apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
@@ -24,7 +27,7 @@ type Aba = 'casa' | 'mercado' | 'estoque'
 export type Dados = {
   hoje: string; gerado: number; abaInicial: Aba; pendenciaAberta: string | null
   comodos: Comodo[]; rotinas: Rotina[]; feitas: { rotina_id: string; feita_em: string }[]; pendencias: Pendencia[]
-  mercado: ItemMercado[]; estoque: ItemEstoque[]; corredores: string[]
+  mercado: ItemMercado[]; estoque: ItemEstoque[]; corredores: string[]; planta: Planta; desejos: { id: string; nome: string }[]
 }
 
 export const ICONES: Record<string, LucideIcon> = { sofa: Sofa, 'cooking-pot': CookingPot, 'bed-double': BedDouble, bath: Bath, 'washing-machine': WashingMachine,
@@ -51,7 +54,7 @@ export function TelaCasa(p: Dados) {
   const trocar = (a: Aba) => { setAba(a); history.replaceState(null, '', a === 'casa' ? '/casa' : `/casa?aba=${a}`) }
   useEffect(() => {
     const pend = p.pendencias.find(x => x.id === p.pendenciaAberta)
-    if (pend) abrir(<DialogoPendencia inicial={pend} comodos={p.comodos} avisar={avisar} fechar={fechar} />)
+    if (pend) abrir(<DialogoPendencia inicial={pend} comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const naLista = p.mercado.filter(m => !m.feito).length
@@ -63,7 +66,7 @@ export function TelaCasa(p: Dados) {
         <div><p className="data">{aba === 'casa' ? 'Planta, rotinas e pendências' : aba === 'mercado' ? 'Lista única, por corredor' : 'Armário e geladeira'}</p>
           <h1 className="pagina titulo">Casa<span className="ponto-casa">.</span></h1></div>
         <div className="cab-acoes">
-          <button className="btn-hoje" onClick={() => aba === 'casa' ? abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} />)
+          <button className="btn-hoje" onClick={() => aba === 'casa' ? abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)
             : aba === 'mercado' ? abrir(<DialogoMercado avisar={avisar} fechar={fechar} />) : abrir(<DialogoEstoque hoje={p.hoje} avisar={avisar} fechar={fechar} />)}>
             <Plus size={18} strokeWidth={3} />{aba === 'casa' ? 'Pendência' : 'Adicionar'}</button>
         </div>
@@ -84,66 +87,53 @@ export function TelaCasa(p: Dados) {
 type Ctx = Dados & { avisar: (t: string) => void; abrir: (n: React.ReactNode) => void; fechar: () => void }
 
 // ---------- Planta ----------
-function estadoComodo(id: string, rotinas: Rotina[], pendencias: Pendencia[], hoje: string, comodos: Comodo[]) {
+function estadoComodo(id: string, pendencias: Pendencia[], comodos: Comodo[]) {
   // Cômodo em L: dois retângulos com o mesmo nome contam juntos.
   const nome = comodos.find(c => c.id === id)?.nome
-  const ids = new Set(comodos.filter(c => c.nome === nome).map(c => c.id))
-  const fr = rotinas.filter(r => r.comodo_id && ids.has(r.comodo_id)).map(r => frescor(r.cada, r.ultima, hoje))
-  const atras = fr.filter(f => f.estado === 'atrasada').length
-  const pend = pendencias.filter(x => x.comodo_id && ids.has(x.comodo_id) && x.status !== 'feito').length
-  return { n: atras + pend, acende: atras + pend > 0, morno: fr.some(f => f.estado === 'quase'), ids }
+  const ids = new Set(comodos.filter(c => c.nome === nome).map(c => c.id)); ids.add(id)
+  return { ids, n: pendencias.filter(x => x.comodo_id && ids.has(x.comodo_id) && x.status !== 'feito').length }
 }
-
-// Planta fixa da casa (desenhada pelo usuário em 05/12; não se edita mais). Duas colunas; linhas = proporção da altura de cada cômodo.
-// Cada cômodo liga ao cadastro (tabela comodos) pelo começo do nome, para rotinas e pendências continuarem ligadas.
-const PLANTA = [
-  { chave: 'cozinha', nome: 'Cozinha e lavanderia', icone: 'cooking-pot', col: 2, linhas: '1 / 6' },
-  { chave: 'sala', nome: 'Sala', icone: 'sofa', col: 1, linhas: '3 / 9' },
-  { chave: 'varanda', nome: 'Varanda', icone: 'sun', col: 2, linhas: '6 / 9' },
-  { chave: 'escrit', nome: 'Escritório', icone: 'monitor', col: 2, linhas: '9 / 12' },
-  { chave: 'corred', nome: 'Corredor', icone: 'footprints', col: 1, linhas: '9 / 13' },
-  { chave: 'quarto', nome: 'Quarto', icone: 'bed-double', col: 2, linhas: '12 / 16' },
-  { chave: 'banh', nome: 'Banheiro', icone: 'bath', col: 1, linhas: '13 / 16' },
-  { chave: 'quintal', nome: 'Quintal', icone: 'sun', col: 2, linhas: '16 / 19' },
-]
-const doCadastro = (chave: string, comodos: Comodo[]) => comodos.find(c => normalizar(c.nome).startsWith(chave))
-
-function Planta({ comodos, rotinas, pendencias, hoje, sel, tocar }: { comodos: Comodo[]; rotinas: Rotina[]; pendencias: Pendencia[]; hoje: string; sel: string | null; tocar: (id: string) => void }) {
-  const selNome = comodos.find(c => c.id === sel)?.nome
-  return (
-    <div className="planta fixa">
-      {PLANTA.map(f => {
-        const c = doCadastro(f.chave, comodos), I = ICONES[f.icone]
-        const s = c ? estadoComodo(c.id, rotinas, pendencias, hoje, comodos) : null
-        return <button key={f.chave} disabled={!c} className={`comodo${s?.acende ? ' acende' : s?.morno ? ' morno' : ''}${c && selNome === c.nome ? ' sel' : ''}`} onClick={() => c && tocar(c.id)}
-          style={{ gridColumn: f.col, gridRow: f.linhas }}>
-          <span className="c-nome"><I size={15} />{c?.nome ?? f.nome}</span>{s && s.n > 0 && <span className="c-n">{s.n}</span>}</button>
-      })}
-    </div>
-  )
-}
+/** Móveis que podem ter pendência (os da Wishlist ainda não existem). */
+export const moveisDa = (planta: Planta): MovelPend[] => planta.moveis.filter(m => !m.desejo_id && m.tipo !== 'tapete').map(m => ({ id: m.id, nome: m.nome, sala: salaDe(planta, m.x, m.y)?.id ?? null }))
 
 function PlantaELista(p: Ctx) {
   const [sel, setSel] = useState<string | null>(null)
-  const { hoje, comodos, rotinas, pendencias, avisar, abrir, fechar } = p
-  const ids = sel ? estadoComodo(sel, rotinas, pendencias, hoje, comodos).ids : null
+  const [selMovel, setSelMovel] = useState<string | null>(null)
+  const { hoje, comodos, rotinas, pendencias, planta, avisar, abrir, fechar } = p
+  const [editando, setEditando] = useState(false)
+  const moveis = useMemo(() => moveisDa(planta), [planta])
+  const ids = sel ? estadoComodo(sel, pendencias, comodos).ids : null
   const doComodo = (x: { comodo_id: string | null }) => !ids || (x.comodo_id != null && ids.has(x.comodo_id))
+  const daPend = (x: Pendencia) => selMovel ? x.movel === selMovel : doComodo(x)
   const rot = rotinas.filter(doComodo).map(r => ({ r, f: frescor(r.cada, r.ultima, hoje) })).sort((a, b) => a.f.resta - b.f.resta)
-  const abertas = pendencias.filter(x => x.status !== 'feito' && doComodo(x)), feitas = pendencias.filter(x => x.status === 'feito' && doComodo(x))
+  const abertas = pendencias.filter(x => x.status !== 'feito' && daPend(x)), feitas = pendencias.filter(x => x.status === 'feito' && daPend(x))
   const [, iniciar] = useTransition()
   const feita = (r: Rotina) => iniciar(async () => { const x = await rotinaFeita(r.id); avisar(x.erro ?? `${r.nome}: feita. Próxima em ${r.cada} dias`) })
   const abrirRotina = (r?: Rotina) => abrir(<DialogoRotina rotina={r} {...p} comodoInicial={sel} />)
-  const abrirPend = (x?: Pendencia) => abrir(<DialogoPendencia inicial={x} comodos={comodos} avisar={avisar} fechar={fechar} comodoInicial={sel} />)
-  const nomeComodo = (id: string | null) => comodos.find(c => c.id === id)?.nome ?? 'Casa toda'
+  const abrirPend = (x?: Pendencia) => abrir(<DialogoPendencia inicial={x} comodos={comodos} avisar={avisar} fechar={fechar} comodoInicial={sel} moveis={moveis} movelInicial={selMovel} />)
+  const nomeComodo = (id: string | null) => comodos.find(c => c.id === id)?.nome ?? planta.salas.find(s => s.id === id)?.nome ?? 'Casa toda'
+  const nomeMovel = (id: string | null | undefined) => planta.moveis.find(m => m.id === id)?.nome
+  const movel = planta.moveis.find(m => m.id === selMovel)
 
   return (
     <div className="casa-a">
-      <div className="papel">
-        <Planta comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} sel={sel} tocar={id => setSel(s => s && comodos.find(c => c.id === s)?.nome === comodos.find(c => c.id === id)?.nome ? null : id)} />
-        <div className="legenda"><span><i />em dia</span><span><i className="l2" />vence logo</span><span><i className="l3" />atrasada ou pendência</span></div>
+      <div>
+        <PlantaCasa planta={planta} comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} selComodo={sel} selMovel={selMovel}
+          escolher={(c, m) => { setSel(c); setSelMovel(m) }} editar={() => setEditando(true)} />
+        {editando && <EditorPlanta planta={planta} desejos={p.desejos} avisar={avisar} fechar={() => setEditando(false)} />}
       </div>
       <div className="lista-a">
-        {sel && <h2 className="titulo comodo-tit">{nomeComodo(sel)}<button className="btn-ic" onClick={() => setSel(null)} aria-label="Ver a casa toda"><X size={18} /></button></h2>}
+        {sel && !movel && <h2 className="titulo comodo-tit">{nomeComodo(sel)}<button className="btn-ic" onClick={() => setSel(null)} aria-label="Ver a casa toda"><X size={18} /></button></h2>}
+        {movel && <div className="pc-movel">
+          <div className="pc-movel-topo"><span><small>{nomeComodo(sel)}</small><b className="titulo">{movel.nome}</b></span>
+            <button className="btn-ic" onClick={() => setSelMovel(null)} aria-label="Voltar ao cômodo"><X size={18} /></button></div>
+          {movel.desejo_id && <p className="dica">Ainda na Wishlist: está na planta para ver se cabe.</p>}
+          <div className="pc-movel-acoes">
+            {movel.abre && <Link className="botao" href={MODULOS[movel.abre][1]}><ArrowUpRight size={17} />Abrir {MODULOS[movel.abre][0]}</Link>}
+            {movel.desejo_id && <Link className="botao" href="/wishlist"><ArrowUpRight size={17} />Ver na Wishlist</Link>}
+            {!movel.desejo_id && <button className="botao secundario" onClick={() => abrirPend()}><Plus size={17} />Pendência aqui</button>}
+          </div>
+        </div>}
         <section>
           <h3>Rotinas<span>{rot.filter(x => x.f.estado === 'atrasada').length} atrasadas</span></h3>
           {rot.map(({ r, f }) => (
@@ -160,7 +150,7 @@ function PlantaELista(p: Ctx) {
           <h3>Pendências<span>{abertas.length}</span></h3>
           {abertas.map(x => (
             <button key={x.id} className={`linha-a pend ${x.status}`} onClick={() => abrirPend(x)}>
-              <span className="corpo-l"><b>{x.nome}</b><small>{[nomeComodo(x.comodo_id), x.quem, x.obs, x.prazo && `até ${dm(x.prazo)}`].filter(Boolean).join(' · ')}</small></span>
+              <span className="corpo-l"><b>{x.nome}</b><small>{[[nomeComodo(x.comodo_id), nomeMovel(x.movel)].filter(Boolean).join(' › '), x.quem, x.obs, x.prazo && `até ${dm(x.prazo)}`].filter(Boolean).join(' · ')}</small></span>
               <span className={`etq ${x.status}`}>{STATUS[x.status]}</span></button>))}
           {!abertas.length && <p className="dica">Nada pendente{sel ? ' aqui' : ''}.</p>}
           <button className="add-l" onClick={() => abrirPend()}><Plus size={16} />Nova pendência</button>
