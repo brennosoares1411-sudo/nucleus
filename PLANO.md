@@ -100,3 +100,11 @@ Bloco 4 (Pendências com o Alcove), decidido:
 - Móvel da Wishlist pode ser posto na planta para ver se cabe, com medidas.
 - 3D no PC; no iPhone, planta 2D do mesmo desenho com botão para ver em 3D.
 - Material: vídeo do apartamento enviado pelo usuário (frames extraídos com ffmpeg).
+
+Bloco 5 (Treino), decidido:
+- Academia 3D (inspiração: Office Designer): cada aparelho representa seus exercícios; os do treino de hoje acendem; clicar mostra histórico, recordes e evolução. Usa os aparelhos da academia real (inventário) para os substitutos.
+- Rotinas editadas no Nucleus e gravadas no Hevy (Hevy é a fonte da verdade; o Nucleus lê as rotinas a cada sincronização).
+- Substitutos sem IA: mesmo músculo principal, equipamento disponível, primeiro os já feitos (com a carga usada); Gemini como "sugira outros".
+- Padrão: ABC (troca o AABB).
+- Extras: progressão de carga sugerida; peso corporal e medidas (revoga "Saúde fora" só para isso); meta de séries por músculo com aviso; troca de exercício só no treino do dia.
+- Fora: deload.
