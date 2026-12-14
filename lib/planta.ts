@@ -3,7 +3,7 @@
 // Eixos da planta: x para a direita, y para baixo (no 3D, y vira z). rot em graus, sentido horário, de 90 em 90.
 // Frente de um móvel com rot 0 = lado +y (para baixo na planta).
 
-export type Modulo = 'estoque' | 'limpeza' | 'guarda-roupa' | 'musica' | 'filmes' | 'treino' | 'livros'
+export type Modulo = 'estoque' | 'limpeza' | 'guarda-roupa' | 'musica' | 'filmes' | 'treino' | 'livros' | 'jogos'
 export type Sala = { id: string; chave: string; nome: string; x: number; y: number; w: number; h: number; parede: string; piso: string; externo?: boolean }
 export type Movel = { id: string; tipo: string; nome: string; x: number; y: number; w: number; d: number; h: number; z?: number; rot: number; cor: string; abre?: Modulo | null; desejo_id?: string | null }
 export type Abertura = { id: string; tipo: 'porta' | 'janela' | 'cortina'; x: number; y: number; w: number; rot: number }
@@ -11,7 +11,7 @@ export type Planta = { versao: 1; salas: Sala[]; moveis: Movel[]; aberturas: Abe
 
 export const MODULOS: Record<Modulo, [string, string]> = {
   estoque: ['Estoque de comida', '/casa?aba=estoque'], limpeza: ['Estoque de limpeza', '/casa?aba=estoque&tipo=casa'], 'guarda-roupa': ['Guarda-roupa', '/guarda-roupa'],
-  musica: ['Música', '/musica'], filmes: ['Filmes e séries', '/filmes'], treino: ['Treino', '/treino'], livros: ['Livros', '/livros'],
+  musica: ['Música', '/musica'], filmes: ['Filmes e séries', '/filmes'], treino: ['Treino', '/treino'], livros: ['Livros', '/livros'], jogos: ['Jogos', '/jogos'],
 }
 
 /** Catálogo: nome, largura (x), profundidade (y), altura, cor e módulo que abre. z = altura do chão (armário suspenso). */
@@ -32,7 +32,7 @@ export const CATALOGO: Record<string, { nome: string; w: number; d: number; h: n
   'armario-alto': { nome: 'Armário suspenso', w: 2.0, d: .35, h: .7, z: 1.5, cor: '#f2c230' },
   maquina: { nome: 'Máquina de lavar', w: .6, d: .6, h: .9, cor: '#f5f5f3' },
   'armario-limpeza': { nome: 'Armário de limpeza', w: .6, d: .45, h: 1.8, cor: '#e9ece4', abre: 'limpeza' },
-  escrivaninha: { nome: 'Escrivaninha', w: 1.2, d: .6, h: .75, cor: '#f4f2ee' },
+  escrivaninha: { nome: 'Escrivaninha', w: 1.2, d: .6, h: .75, cor: '#f4f2ee', abre: 'jogos' },
   'cadeira-escritorio': { nome: 'Cadeira de escritório', w: .6, d: .6, h: 1.2, cor: '#c0392b' },
   'guarda-roupa': { nome: 'Guarda-roupa', w: 1.6, d: .6, h: 2.0, cor: '#6e4a2f', abre: 'guarda-roupa' },
   arara: { nome: 'Arara', w: 1.0, d: .45, h: 1.6, cor: '#2d2d2d', abre: 'guarda-roupa' },

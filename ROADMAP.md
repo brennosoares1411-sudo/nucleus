@@ -196,7 +196,7 @@ Uma etapa por vez, cada uma publicada e testada antes da próxima.
 3. [feito, 14/12] Estoque e receitas: NFC-e por QR (foto como plano B), nomes limpos pelo Gemini com memória, estoque de limpeza, validade/lugar presumidos, modo inventário e fotos de prateleira; adaptar receita (trocar ingrediente, ajustar por ingrediente, versão própria); capa do Instagram.
 4. [feito, 14/12] Pendências em 3D (Alcove): apartamento com móveis e cores reais, editor, alfinetes, rotinas no chão, móveis que abrem módulos, Wishlist na planta; 2D no iPhone.
 5. [feito, 14/12] Treino: rotinas lidas e editadas (Hevy), ABC em 4 dias, substitutos, progressão, peso corporal, meta por músculo, troca no dia, treinos na Agenda; academia 3D simples (só os aparelhos).
-6. Cultura: [feito, 14/12] Livros (estante 3D, lombada na cor da capa, capa desenhada) e Filmes (sala de cinema, cortina, letreiro, bilheteria); [feito, 14/12] Música (vitrola 3D, tocando pelo Spotify no PC); falta Jogos (IGDB, TV de tubo).
+6. Cultura: [feito, 14/12] Livros (estante 3D, lombada na cor da capa, capa desenhada) e Filmes (sala de cinema, cortina, letreiro, bilheteria); [feito, 14/12] Música (vitrola 3D, tocando pelo Spotify no PC); [feito, 14/12] Jogos (IGDB, TV de tubo com controle).
 7. Finanças com Meu Pluggy: contas, saldos, transações e faturas; caixinhas do Nubank.
 
 Pendências do usuário (no momento de cada etapa):

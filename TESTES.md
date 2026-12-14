@@ -374,3 +374,15 @@ Antes de testar: em Música, "Conectar de novo" (a permissão nova é a de tocar
 6. [ ] **Conexão antiga:** se o Spotify foi conectado antes desta etapa, ao tocar aparece "Conecte de novo para tocar aqui" com o link; depois de reconectar, toca.
 7. [ ] **Músicas avulsas no PC:** cada música do Spotify tem "Tocar"; a que estiver tocando aparece embaixo da lista com os controles.
 8. [ ] **iPhone:** continua o toca-discos 2D com "Abrir no Spotify" (o player do Spotify não funciona no navegador do iPhone).
+
+## Fase 17: Revisão de 14/12 · Etapa 6c: Jogos
+Antes de testar: rodar `supabase/migrations/0017_jogos.sql` no SQL Editor do Supabase. Na Vercel, TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET (já feito).
+1. [ ] **Busca no IGDB:** Cultura > Jogos > "+ Jogo", escrever um nome (ex.: Hollow Knight) e Buscar: aparecem capa, ano, estúdio e plataformas. Escolher "Onde vai jogar" (Epic Games) e tocar "Jogando".
+2. [ ] **TV de tubo no PC:** a aba Jogando mostra a TV com a arte do jogo, "CH 01" e o nome embaixo. O guia de canais ao lado lista os jogos da aba.
+3. [ ] **Trocar de canal:** clicar nas setas do controle (ou ← → no teclado) chia a tela, gira o botão de canal e entra o jogo seguinte. B sorteia um canal.
+4. [ ] **Abrir:** o botão A do controle (ou Enter, ou tocar de novo no canal do guia) abre o jogo.
+5. [ ] **Detalhe:** estado, nota, onde jogo, horas jogadas, comentário, gêneros e resumo. Mudar para "Zerei" marca a data de hoje (dá para trocar).
+6. [ ] **Filtros:** com jogos em mais de um lugar (Epic, Steam, Riot), aparecem os filtros; a busca na lista filtra a TV e as capas.
+7. [ ] **iPhone:** TV 2D com chiado ao trocar e o controle de botões de verdade embaixo.
+8. [ ] **Sem IGDB:** "Cadastrar à mão" funciona (TV mostra barras coloridas quando não há imagem).
+9. [ ] **Casa:** a escrivaninha nova da planta abre Jogos (numa já existente, "Ao tocar, abre" > Jogos).

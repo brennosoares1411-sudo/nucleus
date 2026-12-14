@@ -166,3 +166,62 @@
 .mv-ctrl { display: flex; align-items: center; gap: 10px; } .mv-ctrl button { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
 .mv-ctrl .mv-play { width: 44px; height: 44px; background: #fff; color: #000; }
 .mv-vol { margin-left: auto; display: flex; align-items: center; gap: 6px; opacity: .8; } .mv-vol input { width: 80px; --p: 70%; }
+
+/* ---------- Jogos: TV de tubo, controle e guia de canais (etapa 6) ---------- */
+.jg { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 14px; margin-bottom: 20px; }
+.jg-palco { position: relative; border-radius: 24px; overflow: hidden; background: radial-gradient(120% 90% at 40% 30%, #3a2c44, #1b1420); }
+.jg-3d { height: min(64vh, 600px); touch-action: none; } .jg-3d.carregando { display: grid; place-items: center; color: #b7a6c4; font-weight: 700; }
+.jg-dica { position: absolute; left: 16px; bottom: 14px; margin: 0; display: flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 999px; background: rgb(15 10 20 / .7); backdrop-filter: blur(8px); color: #d9cfe2; font-size: 12px; font-weight: 700; pointer-events: none; }
+.jg-guia { background: #0a0f2a; color: #e6ecff; border-radius: 24px; padding: 14px; display: flex; flex-direction: column; min-height: 0; max-height: min(64vh, 600px); box-shadow: inset 0 0 0 3px #1c2758; font-family: ui-monospace, monospace; }
+.jg-guia-topo { display: flex; align-items: center; gap: 8px; font: 800 15px ui-monospace, monospace; letter-spacing: .04em; text-transform: uppercase; color: #62ff62; padding: 4px 6px 10px; border-bottom: 2px dashed #26336e; }
+.jg-guia-topo small { margin-left: auto; color: #8d98c8; font-size: 12px; }
+.jg-guia ol { list-style: none; margin: 8px 0 0; padding: 0; overflow-y: auto; scrollbar-width: thin; }
+.jg-guia li button { width: 100%; display: grid; grid-template-columns: 32px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 9px 8px; border-radius: 8px; color: inherit; font: inherit; }
+.jg-guia li button:hover { background: #17204a; } .jg-guia li button[aria-pressed='true'] { background: #62ff62; color: #04140a; }
+.jg-guia .h { font-weight: 800; font-size: 13px; opacity: .85; } .jg-guia .n { font: 800 14px system-ui, sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jg-guia .tp { font-size: 10px; font-weight: 800; padding: 2px 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px currentColor; opacity: .7; }
+.jg-estante { margin-top: 4px; } .jg-estante .cu-item > b { color: #fff; }
+.jg-linha { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; margin-top: 10px; }
+
+/* TV 2D (iPhone) */
+.jg-2d { padding: 34px 16px 18px; display: grid; gap: 18px; justify-items: center; background: repeating-linear-gradient(90deg, #3a2c44 0 14px, #433351 14px 32px); }
+.jg-tv { position: relative; width: min(100%, 460px); }
+.jg-antena { position: absolute; left: 50%; top: -30px; width: 0; height: 0; }
+.jg-antena::after { content: ''; position: absolute; left: -16px; top: 22px; width: 32px; height: 14px; border-radius: 16px 16px 0 0; background: #222; }
+.jg-antena i { position: absolute; bottom: -24px; width: 3px; height: 62px; background: linear-gradient(#ddd, #888); border-radius: 2px; transform-origin: bottom; }
+.jg-antena i:first-child { transform: rotate(-32deg); } .jg-antena i:last-child { transform: rotate(32deg); }
+.jg-antena i::before { content: ''; position: absolute; top: -4px; left: -2.5px; width: 8px; height: 8px; border-radius: 50%; background: #ccc; }
+.jg-gab { position: relative; display: grid; grid-template-columns: 1fr 64px; gap: 12px; padding: 16px; border-radius: 22px; background: linear-gradient(160deg, #8a5a33, #5a3519); box-shadow: inset 0 2px 0 #ffffff30, inset 0 -6px 0 #0004, 0 18px 30px #0008; }
+.jg-tela { position: relative; aspect-ratio: 4 / 3; border-radius: 18% / 14%; overflow: hidden; background: #05060a; box-shadow: 0 0 0 8px #151212, 0 0 0 10px #000, inset 0 0 40px #000; display: grid; place-items: center; }
+.jg-tela img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; } .jg-tela img.borrado { filter: blur(14px) brightness(.5); transform: scale(1.2); }
+.jg-tela img.capa { position: relative; inset: auto; width: auto; height: 78%; object-fit: contain; box-shadow: 0 8px 24px #000; margin-bottom: 14%; }
+.jg-tela::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(#0000 0 2px, #0004 2px 3px), radial-gradient(ellipse at center, #0000 55%, #000a); }
+.jg-barras { position: absolute; inset: 0 0 32%; background: linear-gradient(90deg, #c0c0c0 0 14.3%, #c0c000 0 28.6%, #00c0c0 0 42.9%, #00c000 0 57.2%, #c000c0 0 71.5%, #c00000 0 85.8%, #0000c0 0); }
+.jg-ch { position: absolute; top: 9%; right: 9%; z-index: 1; font: 800 clamp(16px, 4.6vw, 24px) ui-monospace, monospace; color: #62ff62; text-shadow: 2px 2px 0 #0a3a0a; }
+.jg-leg { position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; padding: 30px 8% 9%; background: linear-gradient(#0000, #000c); display: grid; gap: 2px; }
+.jg-leg b { color: #fff; font: italic 900 clamp(16px, 5vw, 24px)/1 'Archivo'; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.jg-leg small { color: #9dff9d; font: 700 11px ui-monospace, monospace; text-transform: uppercase; }
+.jg-tela canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; opacity: 0; z-index: 2; transition: opacity .08s; } .jg-tela canvas.on { opacity: 1; }
+.jg-lado { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 0; border-radius: 10px; background: #201c1c; }
+.jg-knob { width: 34px; height: 34px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #f2ece0, #9c9483); box-shadow: 0 3px 0 #0006; position: relative; transition: rotate .3s var(--mola); }
+.jg-knob::after { content: ''; position: absolute; left: 50%; top: 3px; width: 3px; height: 11px; margin-left: -1.5px; background: #222; border-radius: 2px; } .jg-knob.p { width: 26px; height: 26px; }
+.jg-grade { flex: 1; width: 40px; min-height: 40px; background: repeating-linear-gradient(#3b3434 0 3px, #1a1616 3px 7px); border-radius: 4px; }
+.jg-lado em { width: 7px; height: 7px; border-radius: 50%; background: #ff3b2f; box-shadow: 0 0 8px #ff3b2f; } .jg-lado em.on { background: #ff9b6a; }
+.jg-ctrl { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 16px; width: min(100%, 380px); padding: 16px 20px; border-radius: 14px; background: #c7c3bd; box-shadow: inset 0 -4px 0 #0003, 0 10px 20px #0007; }
+.jg-cruz { display: grid; grid-template: 30px 30px 30px / 30px 30px 30px; }
+.jg-cruz button, .jg-cruz i { background: #111; border-radius: 4px; } .jg-cruz i { grid-area: 2 / 2; border-radius: 0; }
+.jg-cruz .c { grid-area: 1 / 2; } .jg-cruz .e { grid-area: 2 / 1; } .jg-cruz .d { grid-area: 2 / 3; } .jg-cruz .b { grid-area: 3 / 2; }
+.jg-cruz button:active { transform: scale(.92); background: #333; }
+.jg-meio { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; } .jg-meio i { width: 30px; height: 10px; border-radius: 6px; background: #3a3a3c; rotate: -20deg; }
+.jg-meio small { flex-basis: 100%; text-align: center; font: 800 9px ui-monospace, monospace; color: #c4232b; letter-spacing: .1em; }
+.jg-ab { display: flex; gap: 14px; align-items: flex-end; } .jg-ab span { display: grid; justify-items: center; gap: 4px; } .jg-ab span:first-child { margin-bottom: -10px; }
+.jg-ab button { width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff5a5f, #c4232b 60%); box-shadow: 0 4px 0 #7a1218, 0 0 0 5px #1d1d1f; }
+.jg-ab button:active { transform: translateY(3px); box-shadow: 0 1px 0 #7a1218, 0 0 0 5px #1d1d1f; }
+.jg-ab small { font: italic 900 14px 'Archivo'; color: #c4232b; }
+
+@media (max-width: 899px) {
+  .jg { grid-template-columns: 1fr; }
+  .jg-guia { max-height: 300px; }
+}
+@media (max-width: 420px) { .jg-ctrl { gap: 10px; padding: 14px; } .jg-cruz { grid-template: 26px 26px 26px / 26px 26px 26px; } .jg-ab button { width: 40px; height: 40px; } .jg-gab { grid-template-columns: 1fr 46px; padding: 12px; } }
+@media (prefers-reduced-motion: reduce) { .jg-tela canvas { display: none; } }
