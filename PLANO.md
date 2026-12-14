@@ -74,7 +74,8 @@ Bloco 1, decidido:
 - Tarefas dentro da Agenda, como no Google: com data na grade (com caixinha), painel lateral recolhível com sem data, atrasadas e listas; "Criar" pergunta Evento ou Tarefa. `/tarefas` deixa de existir.
 - Visual do Google só na Agenda (opção a); o resto do Nucleus segue a identidade atual.
 - Funções do Google: todas (arrastar para criar, mover e esticar; criação rápida em janela; mini calendário; 3/4 dias; programação; atalhos C T D W M; mostrar/esconder agendas; duplicar; convidados e presença; busca).
-- Agenda do trabalho: Google Workspace; só entra se o TI permitir, com cor própria. Em aberto: ver abaixo.
+- Agenda do trabalho: sai de vez.
+- Semana começa no domingo; camadas com a paleta do Google; look e clima no cartão "Hoje".
 
 Bloco 2 (revisão de Pessoas), decidido:
 - O cartão da revisão vira editável: tocar no nome edita; grupos existentes como botões de um toque; "mais campos" abre aniversário, cidade, Instagram, relação, notas e foto.

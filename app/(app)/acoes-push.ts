@@ -21,6 +21,6 @@ export async function avisoDeTeste() {
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   if (!data?.claims) return { erro: 'Entre de novo.' }
-  const n = await enviarAviso(data.claims.sub, { titulo: 'Nucleus', corpo: 'Notificações funcionando neste aparelho.', url: '/agenda', tag: 'teste' })
+  const n = await enviarAviso(data.claims.sub, { titulo: 'Nucleus', corpo: 'Notificações funcionando neste aparelho.', url: '/', tag: 'teste' })
   return n ? {} : { erro: 'Nenhum aparelho recebeu. Ative as notificações primeiro.' }
 }

@@ -1,5 +1,5 @@
 import {
-  Book, BookOpen, CalendarDays, ChefHat, CircleCheck, Clapperboard, Dumbbell, FileText, Gift, House,
+  Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, FileText, Gift,
   MapPin, Music, Shirt, StickyNote, Users, Wallet, Wrench, type LucideIcon,
 } from 'lucide-react'
 
@@ -9,9 +9,7 @@ export type Area = { id: 'hoje' | 'casa' | 'dinheiro' | 'eu' | 'cultura' | 'mund
 // Cada módulo liga "pronto" na fase em que for construído.
 export const AREAS: Area[] = [
   { id: 'hoje', nome: 'Hoje', modulos: [
-    { nome: 'Início', href: '/', icone: House, pronto: true },
-    { nome: 'Agenda', href: '/agenda', icone: CalendarDays, pronto: true },
-    { nome: 'Tarefas', href: '/tarefas', icone: CircleCheck, pronto: true },
+    { nome: 'Agenda', href: '/', icone: CalendarDays, pronto: true },
   ] },
   { id: 'casa', nome: 'Casa', modulos: [
     { nome: 'Pendências', href: '/casa', icone: Wrench, pronto: true },

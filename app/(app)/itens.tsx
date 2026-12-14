@@ -12,7 +12,7 @@ import { DialogoMercado, DialogoPendencia, type Comodo } from './casa/dialogos'
 import { EnviarFotos } from './guarda-roupa/dialogos'
 import { DialogoDiario } from './diario/dialogos'
 
-export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca' | 'diario'; data?: string; hora?: number | null }
+export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca' | 'diario'; data?: string; hora?: number | null; horaFim?: number | null; titulo?: string; lista?: string }
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
 type Ctx = Base & { abrir: (a?: Abertura) => void; avisar: (t: string) => void }
 const Contexto = createContext<Ctx | null>(null)
@@ -42,9 +42,9 @@ type Form = {
 function formDe(a: Abertura, agendas: Agenda[]): Form {
   const principal = agendas.find(x => x.principal && x.pode_editar)?.google_id ?? agendas.find(x => x.pode_editar)?.google_id ?? ''
   const vazio: Form = {
-    tipo: a.tipo === 'evento' ? 'evento' : 'tarefa', titulo: '', data: a.data ?? '', hora: hhmm(a.hora ?? null), horaFim: a.hora != null ? hhmm(a.hora + 60) : '',
+    tipo: a.tipo === 'evento' ? 'evento' : 'tarefa', titulo: a.titulo ?? '', data: a.data ?? '', hora: hhmm(a.hora ?? null), horaFim: a.hora != null ? hhmm(a.horaFim ?? a.hora + 60) : '',
     diaTodo: false, diaFim: '', prazo: '', importante: false, repeticao: '', lembrete: '', notas: '', anexo: '', vinculo: '',
-    lista: '', noGoogle: false, agenda: principal, local: '', meet: false, convidados: '',
+    lista: a.lista ?? '', noGoogle: false, agenda: principal, local: '', meet: false, convidados: '',
   }
   const t = a.item?.tarefa, e = a.item?.evento
   if (t) return { ...vazio, tipo: 'tarefa', titulo: t.titulo, data: t.data ?? '', hora: t.hora?.slice(0, 5) ?? '', prazo: t.prazo ?? '', importante: t.importante,
@@ -58,10 +58,11 @@ function formDe(a: Abertura, agendas: Agenda[]): Form {
   return vazio
 }
 
-function aplicarTexto(f: Form, r: Interpretado, listas: Lista[], tipoFixo: boolean): Form {
+function aplicarTexto(f: Form, r: Interpretado, listas: Lista[], tipoFixo: boolean, padrao?: Abertura): Form {
   const lista = r.lista ? listas.find(l => l.nome.toLowerCase().startsWith(r.lista!.toLowerCase()))?.id ?? f.lista : f.lista
-  const hora = hhmm(r.hora)
-  return { ...f, tipo: tipoFixo ? f.tipo : r.tipo, titulo: r.titulo, data: r.data ?? '', hora, horaFim: r.hora != null ? hhmm(r.hora + 60) : '',
+  // Sem dia/hora no texto, vale o que veio de onde se abriu (o horário arrastado na Agenda, por exemplo).
+  const hora = r.hora ?? (r.data ? null : padrao?.hora ?? null), fim = r.hora != null ? r.hora + 60 : hora != null ? padrao?.horaFim ?? hora + 60 : null
+  return { ...f, tipo: tipoFixo ? f.tipo : r.tipo, titulo: r.titulo, data: r.data ?? padrao?.data ?? '', hora: hhmm(hora), horaFim: hhmm(fim),
     repeticao: r.repeticao ?? '', importante: r.importante, lista }
 }
 
@@ -88,7 +89,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     const base = formDe(abertura, agendas)
     return abertura.texto ? aplicarTexto(base, interpretar(abertura.texto), listas, false) : base
   })
-  const [texto, setTexto] = useState(abertura.texto ?? '')
+  const [texto, setTexto] = useState(abertura.texto ?? abertura.titulo ?? '')
   const [tipoFixo, setTipoFixo] = useState(Boolean(abertura.tipo))
   const [gasto, setGasto] = useState(!abertura.item && (abertura.tipo === 'gasto' || (!abertura.tipo && pareceGasto(abertura.texto ?? '', contas))))
   const [casa, setCasa] = useState<Outro | null>(OUTROS.includes(abertura.tipo as Outro) ? abertura.tipo as Outro : null)
@@ -169,7 +170,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
 
       {novo
         ? <input className="nl-grande" autoFocus placeholder='Escreva: "dentista sexta 15h"' value={texto}
-            onChange={x => { setTexto(x.target.value); if (!tipoFixo && pareceGasto(x.target.value, contas)) setGasto(true); setF(v => aplicarTexto(v, interpretar(x.target.value), listas, tipoFixo)) }} />
+            onChange={x => { setTexto(x.target.value); if (!tipoFixo && pareceGasto(x.target.value, contas)) setGasto(true); setF(v => aplicarTexto(v, interpretar(x.target.value), listas, tipoFixo, abertura)) }} />
         : <input className="nl-grande" value={f.titulo} onChange={x => set('titulo', x.target.value)} disabled={soLeitura} aria-label="Título" />}
 
       {novo && <Previa f={f} listas={listas} />}

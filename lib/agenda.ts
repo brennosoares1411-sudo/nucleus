@@ -33,8 +33,10 @@ export type Item = {
   href?: string // itens de outros módulos abrem a página deles
 }
 
-const COR_TAREFA = '#5b8cff'
-const COR_ANIVERSARIO = '#2dd2bf'
+// Cores de camada na paleta de eventos do Google (revisão de 14/12).
+export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', documentos: '#616161', refeicoes: '#e67c73' }
+const COR_TAREFA = CORES_CAMADA.tarefas
+const COR_ANIVERSARIO = CORES_CAMADA.aniversarios
 
 export const minutos = (hora: string | null) => hora ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) : null
 
@@ -125,12 +127,12 @@ async function contasDoPeriodo(supabase: SupabaseClient, de: string, ate: string
     const fmt = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 })
     return (await vencimentos(supabase, data.claims.sub, de < hoje ? hoje : de, ate)).map((v, i) => ({
       chave: `c:${v.data}:${i}`, tipo: 'conta' as const, titulo: `${v.tipo === 'renda' ? '+' : ''}${v.nome} ${fmt.format(v.valor)}`, data: v.data, ini: null, fim: null,
-      cor: v.tipo === 'renda' ? '#34d27f' : v.tipo === 'fatura' ? '#6a4ce2' : '#257de0',
+      cor: CORES_CAMADA.contas,
     }))
   } catch { return [] }
 }
 
-const COR_CASA = '#ffb51f'
+const COR_CASA = CORES_CAMADA.casa
 /** Camada "Casa": pendências com prazo e o próximo vencimento de cada rotina. O que já passou aparece hoje. Sem cadastro duplo. */
 async function casaDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
   try {
@@ -173,7 +175,7 @@ async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: str
       const o_que = receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra', receita: '' }[r.espaco as string] ?? ''
       const ini = minutos(r.tipo === 'extra' ? r.hora_extra : horarios[r.tipo as keyof typeof HORARIOS])
       return { chave: `m:${r.id}`, tipo: 'refeicao' as const, titulo: `${r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo]}: ${o_que}`, data: r.data,
-        ini, fim: ini == null ? null : ini + 30, cor: COR_CASA, href: '/receitas?aba=semana' }
+        ini, fim: ini == null ? null : ini + 30, cor: CORES_CAMADA.refeicoes, href: '/receitas?aba=semana' }
     })
   } catch { return [] }
 }
@@ -184,7 +186,7 @@ async function treinosDoPeriodo(supabase: SupabaseClient, de: string, ate: strin
     const { data } = await supabase.from('treinos').select('id, titulo, inicio, fim').gte('inicio', `${de}T00:00:00${OFFSET}`).lt('inicio', `${somarDias(ate, 1)}T00:00:00${OFFSET}`)
     return (data ?? []).map(t => {
       const i = hojeSP(new Date(t.inicio)), f = t.fim ? hojeSP(new Date(t.fim)) : null
-      return { chave: `w:${t.id}`, tipo: 'treino' as const, titulo: t.titulo, data: i.data, ini: i.minuto, fim: f && f.data === i.data ? Math.max(f.minuto, i.minuto + 15) : i.minuto + 60, cor: '#ff6d4d', href: `/treino?t=${t.id}` }
+      return { chave: `w:${t.id}`, tipo: 'treino' as const, titulo: t.titulo, data: i.data, ini: i.minuto, fim: f && f.data === i.data ? Math.max(f.minuto, i.minuto + 15) : i.minuto + 60, cor: CORES_CAMADA.treino, href: `/treino?t=${t.id}` }
     })
   } catch { return [] }
 }
@@ -194,6 +196,6 @@ async function documentosDoPeriodo(supabase: SupabaseClient, de: string, ate: st
   try {
     const hoje = hojeSP().data
     const { data } = await supabase.from('documentos').select('id, nome, vence_em').not('vence_em', 'is', null).lte('vence_em', ate).gte('vence_em', somarDias(hoje, -30))
-    return (data ?? []).map(d => ({ chave: `d:${d.id}`, tipo: 'documento' as const, titulo: `${d.vence_em < hoje ? 'Venceu: ' : 'Vence: '}${d.nome}`, data: d.vence_em < hoje ? hoje : d.vence_em, ini: null, fim: null, cor: COR_CASA, href: `/documentos?d=${d.id}` }))
+    return (data ?? []).map(d => ({ chave: `d:${d.id}`, tipo: 'documento' as const, titulo: `${d.vence_em < hoje ? 'Venceu: ' : 'Vence: '}${d.nome}`, data: d.vence_em < hoje ? hoje : d.vence_em, ini: null, fim: null, cor: CORES_CAMADA.documentos, href: `/documentos?d=${d.id}` }))
   } catch { return [] }
 }

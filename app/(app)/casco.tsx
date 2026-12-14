@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Book, BookOpen, Clapperboard, Dumbbell, FileText, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, House, Shirt, Wallet, Wrench } from 'lucide-react'
+import { Book, BookOpen, Clapperboard, Dumbbell, FileText, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -86,8 +86,8 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
       {children}
 
       <nav className="barra-inferior" aria-label="Navegação">
-        <Link href="/" prefetch className={caminho === '/' ? 'ativo' : ''}><House size={22} />Início</Link>
-        <Link href="/agenda" prefetch className={caminho.startsWith('/agenda') ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
+        <Link href="/casa?aba=mercado" prefetch className={caminho.startsWith('/casa') ? 'ativo' : ''}><ShoppingCart size={22} />Compras</Link>
+        <Link href="/" prefetch className={caminho === '/' ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
         <BotaoCriar />
         <Link href="/financas" prefetch className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>
         <button className="btn-tudo" onClick={() => setTudo(!tudo)}><LayoutGrid size={22} />Tudo</button>
@@ -153,7 +153,7 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
     .map(i => ({ chave: i.href, nome: i.nome, rotulo: i.rotulo, icone: i.icone, area: i.area, href: i.pronto ? i.href : undefined, acao: i.pronto ? undefined : () => emBreve(i.nome) }))
   const achados: Resultado[] = [...modulos, ...registros.map((r, n): Resultado =>
     r.tipo === 'tarefa' ? { chave: `t${n}`, nome: r.tarefa.titulo, rotulo: r.tarefa.concluida_em ? 'Tarefa concluída' : `Tarefa${r.tarefa.data ? ` · ${dmCurto(r.tarefa.data)}` : ''}`, icone: ListChecks, area: 'hoje', acao: () => abrir({ item: itemDeTarefa(r.tarefa, listas) }) }
-    : r.tipo === 'evento' ? { chave: `e${n}`, nome: r.titulo, rotulo: `Evento · ${dmCurto(r.data)}`, icone: CalendarDays, area: 'hoje', href: `/agenda?d=${r.data}&v=dia` }
+    : r.tipo === 'evento' ? { chave: `e${n}`, nome: r.titulo, rotulo: `Evento · ${dmCurto(r.data)}`, icone: CalendarDays, area: 'hoje', href: `/?d=${r.data}&v=dia` }
     : r.tipo === 'receita' ? { chave: `r${n}`, nome: r.nome, rotulo: `Receita${r.colecao ? ` · ${r.colecao}` : ''}`, icone: ChefHat, area: 'casa', href: `/receitas?r=${r.id}` }
     : r.tipo === 'peca' ? { chave: `g${n}`, nome: r.nome, rotulo: `Peça${r.cor ? ` · ${r.cor}` : ''}`, icone: Shirt, area: 'casa', href: `/guarda-roupa?peca=${r.id}` }
     : r.tipo === 'look' ? { chave: `l${n}`, nome: r.nome, rotulo: `Look${r.ocasiao ? ` · ${r.ocasiao}` : ''}`, icone: Shirt, area: 'casa', href: '/guarda-roupa?aba=looks' }

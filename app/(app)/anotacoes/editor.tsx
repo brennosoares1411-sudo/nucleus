@@ -35,8 +35,8 @@ function useCitaveis(): Citavel[] {
     ])
     return [
       ...(ev.data ?? []).map(e => { const d = e.inicio ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(e.inicio)) : e.dia_inicio
-        return { nome: e.titulo, tipo: 'evento', href: `/agenda?d=${d}&v=dia` } }),
-      ...(tf.data ?? []).map(t => ({ nome: t.titulo, tipo: 'tarefa', href: t.data ? `/agenda?d=${t.data}&v=dia` : '/tarefas' })),
+        return { nome: e.titulo, tipo: 'evento', href: `/?d=${d}&v=dia` } }),
+      ...(tf.data ?? []).map(t => ({ nome: t.titulo, tipo: 'tarefa', href: t.data ? `/?d=${t.data}&v=dia` : '/' })),
       ...(rc.data ?? []).map(r => ({ nome: r.nome, tipo: 'receita', href: `/receitas?r=${r.id}` })),
       ...(pc.data ?? []).map(p => ({ nome: p.nome, tipo: 'peça', href: `/guarda-roupa?peca=${p.id}` })),
       ...(pd.data ?? []).map(p => ({ nome: p.nome, tipo: 'pendência', href: `/casa?p=${p.id}` })),

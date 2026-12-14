@@ -191,7 +191,7 @@ O Início ganha cartões a cada fase. Ligações com módulos ainda não constru
 ## Fase 9: Revisão de 14/12 (decisões em PLANO.md, "Revisão de 14/12/2026")
 Uma etapa por vez, cada uma publicada e testada antes da próxima.
 
-1. Agenda como página inicial: Início sai; tarefas dentro da agenda (painel lateral, "Criar" Evento/Tarefa); visual e funções do Google Agenda; barra do iPhone com Lista de compras.
+1. [feito, 14/12] Agenda como página inicial: Início sai; tarefas dentro da agenda (painel lateral, "Criar" Evento/Tarefa); visual e funções do Google Agenda; barra do iPhone com Lista de compras.
 2. Revisão de Pessoas editável (nome, grupo, relação, árvore, mais campos); rever por grupo.
 3. Estoque e receitas: NFC-e por QR (foto como plano B), nomes limpos pelo Gemini com memória, estoque de limpeza, validade/lugar presumidos, modo inventário e fotos de prateleira; adaptar receita (trocar ingrediente, ajustar por ingrediente, versão própria); capa do Instagram.
 4. Pendências em 3D (Alcove): apartamento com móveis e cores reais, editor, alfinetes, rotinas no chão, móveis que abrem módulos, Wishlist na planta; 2D no iPhone.

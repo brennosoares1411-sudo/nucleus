@@ -51,12 +51,13 @@ export function pedacos(s: string): Pedaco[] {
 
 export const TELAS_DA_FASE: Record<number, [string, string][]> = {
   0: [['Ajustes', '/ajustes']],
-  1: [['Agenda', '/agenda'], ['Tarefas', '/tarefas']],
+  1: [['Agenda e tarefas', '/']],
   2: [['Finanças', '/financas']],
   3: [['Casa', '/casa'], ['Receitas', '/receitas']],
   4: [['Guarda-roupa', '/guarda-roupa']],
   5: [['Diário', '/diario'], ['Notas', '/anotacoes']],
   6: [['Pessoas', '/pessoas'], ['Lugares', '/lugares'], ['Wishlist', '/wishlist']],
   7: [['Filmes e séries', '/filmes'], ['Música', '/musica'], ['Livros', '/livros'], ['Treino', '/treino'], ['Documentos', '/documentos']],
-  8: [['Início', '/']],
+  8: [['Agenda (tela inicial)', '/']],
+  10: [['Agenda', '/'], ['Compras', '/casa?aba=mercado']],
 }

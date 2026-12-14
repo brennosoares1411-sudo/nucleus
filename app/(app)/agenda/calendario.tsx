@@ -1,30 +1,54 @@
 'use client'
-// Agenda · direção A (Grade): o Google Agenda com o visual do Nucleus. Cada dia é uma raia vertical de horas.
+// Agenda (tela inicial): o Google Agenda dentro do Nucleus. Eventos do Google, tarefas e as camadas dos outros módulos.
+// Trocar de visão ou andar dentro do mês carregado não volta ao servidor; fora dele, a página carrega o novo período.
+import './agenda.css'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useRef, useState, useTransition } from 'react'
-import { Cake, ChevronLeft, ChevronRight, GripVertical, Layers, RefreshCw, Sparkle, Video, X } from 'lucide-react'
-import type { Agenda, Item, Tarefa } from '@/lib/agenda'
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
+import {
+  Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CirclePlus, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSun,
+  Keyboard, ListTodo, Menu, Plus, Search, Settings, Shirt, Snowflake, Star, Sun, Trash2, X,
+} from 'lucide-react'
+import { CORES_CAMADA, itemDeTarefa, minutos, type Agenda, type Item, type Tarefa } from '@/lib/agenda'
+import { DIAS_PROG, domingo, nDias, passo, precisa, VISOES, type Visao } from '@/lib/agenda-vista'
 import { diaDaSemana, hojeSP, somarDias } from '@/lib/linguagem'
-import { Caixinha, diaCurto, hhmm, useItens } from '../itens'
-import { apagarAniversario, ligarAgenda, moverTarefa, salvarAniversario, salvarPreferencia, sincronizar } from '../acoes'
-import { Notificacoes } from '../notificacoes'
-
-export type Visao = 'semana' | 'dia' | 'mes' | 'lista'
-const PXH = 60 // pixels por hora
-const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
-const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
+import { tempoTexto, type DiaPrevisao } from '@/lib/clima'
+import type { Clima } from '@/lib/guarda-roupa'
+import { useItens } from '../itens'
+import {
+  apagarEvento, apagarLista, apagarTarefa, concluirTarefa, ligarAgenda, moverEvento, moverTarefa, responderConvite, salvarEvento, salvarLista,
+  salvarPreferencia, salvarTarefa, sincronizar,
+} from '../acoes'
+import { buscarRegistros } from '../acoes-busca'
+import { Grade, Mes, Prog, type Comum } from './vistas'
+import { Detalhe, Pop, Rapido, type Novo } from './pop'
+import { Ajustes } from './ajustes'
+import { cap, camadaDe, dadosDe, diasEntre, dn, hm, longo, MES, NOME_CAMADA, ret, SEML, type Ret } from './util'
 
 type Props = {
-  visao: Visao | null; foco: string; hoje: string; de: string; itens: Item[]; semData: Tarefa[]
+  visao: Visao | null; foco: string; hoje: string; de: string; ate: string; itens: Item[]
+  atrasadas: Tarefa[]; semData: Tarefa[]; feitas: Tarefa[]
   agendas: Agenda[]; camadas: Record<string, boolean>; avisos: Record<string, boolean>
   pessoas: { id: string; nome: string; aniversario: string }[]
+  clima: Clima | null; previsao: Record<string, DiaPrevisao>; look: { usado: boolean; nomes: string[] } | null
   google: { conectado: boolean; erro: string | null; retorno: string | null }
 }
 
-const dataNum = (d: string) => Number(d.slice(8, 10))
-const segunda = (d: string) => somarDias(d, -((diaDaSemana(d) + 6) % 7))
-const estilo = (o: Record<string, string | number>) => o as React.CSSProperties
+type Mudanca = { data: string; ini: number | null; fim: number | null }
+type Otim = { mover: Record<string, Mudanca>; feita: Record<string, boolean>; some: Record<string, true>; estrela: Record<string, boolean>; novos: Item[] }
+const OTIM: Otim = { mover: {}, feita: {}, some: {}, estrela: {}, novos: [] }
+type PopAberto = { tipo: 'det'; i: Item; ancora: Ret } | ({ tipo: 'novo'; ancora: Ret } & Novo)
+type Toast = { texto: string; desfazer?: () => void; n: number }
+
+const NOMES_VISAO: Record<Visao, string> = { dia: 'Dia', '4dias': '4 dias', semana: 'Semana', mes: 'Mês', prog: 'Programação' }
+const TECLA_VISAO: Record<Visao, string> = { dia: 'D', '4dias': 'X', semana: 'W', mes: 'M', prog: 'A' }
+const CAMADAS = ['tarefas', 'aniversarios', 'treino', 'contas', 'casa', 'documentos', 'refeicoes'] as const
+const CORES_LISTA = ['#3f51b5', '#039be5', '#33b679', '#f6bf26', '#f4511e', '#8e24aa', '#e67c73', '#616161']
+const ATALHOS = [['C', 'Criar evento'], ['T', 'Ir para hoje'], ['D', 'Dia'], ['X', '4 dias'], ['W', 'Semana'], ['M', 'Mês'], ['A', 'Programação'],
+  ['J ou N', 'Próximo período'], ['K ou P', 'Período anterior'], ['/', 'Pesquisar'], ['E', 'Editar o item aberto'], ['Delete', 'Apagar o item aberto'],
+  ['Esc', 'Fechar'], ['?', 'Esta lista'], ['Ctrl K', 'Buscar no Nucleus inteiro']]
+const sem = <T,>(o: Record<string, T>, k: string) => { const c = { ...o }; delete c[k]; return c }
+const provisorio = (i: Item) => i.chave.startsWith('novo:')
 
 function useAgora() {
   const [agora, setAgora] = useState<{ data: string; minuto: number } | null>(null)
@@ -32,310 +56,478 @@ function useAgora() {
   return agora
 }
 
+function IconeTempo({ codigo }: { codigo: number }) {
+  const I = codigo === 0 ? Sun : codigo <= 2 ? CloudSun : codigo === 3 ? Cloud : codigo <= 48 ? CloudFog : codigo <= 57 ? CloudDrizzle
+    : codigo <= 67 ? CloudRain : codigo <= 77 ? Snowflake : codigo <= 82 ? CloudRain : CloudLightning
+  return <I size={34} />
+}
+
 export function Calendario(p: Props) {
   const router = useRouter()
-  const { abrir, avisar } = useItens()
-  const [celular, setCelular] = useState(false)
-  const [, iniciar] = useTransition()
-  const painel = useRef<HTMLDialogElement>(null)
+  const { abrir, avisar, listas } = useItens()
+  const [carregando, iniciar] = useTransition()
   const agora = useAgora()
+  const rolagem = useRef<number | null>(null)
+  const campoBusca = useRef<HTMLInputElement>(null)
+  const toque = useRef<{ x: number; y: number } | null>(null)
 
+  const [celular, setCelular] = useState(false)
+  const [nav, setNav] = useState<{ foco: string; visao: Visao }>({ foco: p.foco, visao: p.visao ?? 'semana' })
+  const [mini, setMini] = useState(p.foco.slice(0, 7))
+  const [esq, setEsq] = useState(true)
+  const [tarefasAbertas, setTarefasAbertas] = useState(true)
+  const [menu, setMenu] = useState<'vis' | 'criar' | null>(null)
+  const [dlg, setDlg] = useState<'atalhos' | 'ajustes' | null>(null)
+  const [pop, setPop] = useState<PopAberto | null>(null)
+  const [busca, setBusca] = useState<string | null>(null)
+  const [achados, setAchados] = useState<Item[]>([])
+  const [toast, setToast] = useState<Toast | null>(null)
+  const [otim, setOtim] = useState<Otim>(OTIM)
+  const [forcadas, setForcadas] = useState<Record<string, boolean>>({})
+  const [listaSel, setListaSel] = useState('')
+  const [novaLista, setNovaLista] = useState<string | null>(null)
+
+  // Tamanho da tela, preferências do aparelho e a visão de quando abriu sem ?v.
   useEffect(() => {
     const mq = matchMedia('(max-width: 700px)')
     const f = () => setCelular(mq.matches); f(); mq.addEventListener('change', f)
+    const salva = localStorage.getItem('agenda-visao') as Visao | null
+    if (!p.visao) setNav(n => ({ ...n, visao: mq.matches ? (salva && salva !== 'semana' ? salva : 'dia') : salva && VISOES.includes(salva) ? salva : 'semana' }))
+    if (mq.matches) { setEsq(false); setTarefasAbertas(false) }
+    else { setEsq(localStorage.getItem('agenda-esq') !== '0'); setTarefasAbertas(localStorage.getItem('agenda-tarefas') !== '0') }
     return () => mq.removeEventListener('change', f)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+  // O servidor trouxe outro período (navegação para fora do que estava carregado).
+  useEffect(() => { setNav(n => ({ foco: p.foco, visao: p.visao ?? n.visao })); setMini(p.foco.slice(0, 7)) }, [p.foco, p.visao])
   // Ao abrir: traz o que mudou no Google (no máximo a cada 2 min).
   useEffect(() => { if (p.google.conectado) iniciar(async () => { await sincronizar() }) }, [p.google.conectado])
   useEffect(() => {
     if (p.google.retorno === 'ok') avisar('Google Agenda conectado')
     if (p.google.retorno === 'erro') avisar('Não deu para conectar o Google Agenda; tente de novo')
   }, [p.google.retorno, avisar])
+  useEffect(() => { if (!toast) return; const t = setTimeout(() => setToast(null), 6000); return () => clearTimeout(t) }, [toast])
+  const abrindoBusca = busca === ''
+  useEffect(() => { if (abrindoBusca) campoBusca.current?.focus() }, [abrindoBusca])
 
-  const visao: Visao = p.visao ?? (celular ? 'dia' : 'semana')
-  const ir = (d: string, v: Visao = visao) => router.push(`/agenda?d=${d}&v=${v}`)
-  const urlPasso = (n: number) => `/agenda?d=${n === 0 ? p.hoje : visao === 'dia' ? somarDias(p.foco, n) : visao === 'semana' ? somarDias(p.foco, 7 * n)
-    : visao === 'mes' ? `${mesSeguinte(p.foco, n)}-01` : somarDias(p.foco, 30 * n)}&v=${visao}`
+  const { foco, visao } = nav
+  const n = nDias(visao, celular)
+  const inicio = visao === 'semana' ? domingo(foco) : foco
+  const dias = Array.from({ length: n }, (_, k) => somarDias(inicio, k))
+  const fecharPop = useCallback(() => setPop(null), [])
+  const aviso = (texto: string, desfazer?: () => void) => setToast({ texto, desfazer, n: Date.now() })
 
+  const ir = (d: string, v: Visao = visao) => {
+    setPop(null); setMenu(null)
+    if (celular) setEsq(false)
+    localStorage.setItem('agenda-visao', v)
+    const url = `/?d=${d}&v=${v}`
+    const [a, b] = precisa(v, d, celular)
+    if (a >= p.de && b <= p.ate) { setNav({ foco: d, visao: v }); setMini(d.slice(0, 7)); history.replaceState(null, '', url) }
+    else iniciar(() => router.push(url, { scroll: false }))
+  }
+
+  // ---------- o que aparece ----------
+  const ligada = (k: string) => k in forcadas ? forcadas[k]
+    : k.startsWith('g:') ? p.agendas.find(a => a.google_id === k.slice(2))?.ligada ?? true
+    : k === 'aniversarios' ? Boolean(p.camadas.aniversarios) : p.camadas[k] !== false
+  const comOtim = useCallback((i: Item): Item => {
+    let x = i
+    const m = otim.mover[i.chave]
+    if (m) x = { ...x, ...m }
+    const t = x.tarefa
+    if (t && (t.id in otim.feita || t.id in otim.estrela)) x = { ...x, tarefa: { ...t,
+      concluida_em: t.id in otim.feita ? (otim.feita[t.id] ? 'agora' : null) : t.concluida_em, importante: otim.estrela[t.id] ?? t.importante } }
+    return x
+  }, [otim])
+  const todos = useMemo(() => [...p.itens.filter(i => !otim.some[i.chave]), ...otim.novos.filter(i => i.data)].map(comOtim), [p.itens, otim, comOtim])
+  const visiveis = todos.filter(i => ligada(camadaDe(i)))
+
+  const daLista = (t: Tarefa) => !listaSel || t.lista_id === listaSel
+  const painel = (l: Tarefa[]) => l.filter(t => !otim.some[`t:${t.id}`]).map(t => comOtim(itemDeTarefa(t, listas)))
+  const novosSemData = otim.novos.filter(i => i.tarefa && !i.data).map(comOtim)
+  const doPainel = [...novosSemData, ...painel(p.atrasadas), ...painel(p.semData), ...painel(p.feitas)]
+  const abertas = (l: Item[]) => l.filter(i => !i.tarefa!.concluida_em && daLista(i.tarefa!))
+  const atrasadas = abertas(painel(p.atrasadas))
+  const semData = abertas([...novosSemData, ...painel(p.semData)])
+  const feitas = doPainel.filter(i => i.tarefa!.concluida_em && daLista(i.tarefa!))
+
+  const agendaDe = (i: Item) => i.evento ? p.agendas.find(a => a.google_id === i.evento!.agenda_id) : undefined
+  const editavel = (i: Item) => !provisorio(i) && (Boolean(i.tarefa) || Boolean(i.evento && agendaDe(i)?.pode_editar && !i.evento.organizador))
+  const principal = p.agendas.find(a => a.principal && a.pode_editar) ?? p.agendas.find(a => a.pode_editar && a.ligada)
+
+  // ---------- ações (a tela muda na hora; o servidor confirma) ----------
+  const executar = (mudar: (o: Otim) => Otim, voltar: (o: Otim) => Otim, acao: () => Promise<{ erro?: string }>, ok?: string, desfazer?: () => void) => {
+    setOtim(mudar)
+    iniciar(async () => {
+      const r = await acao()
+      setOtim(voltar)
+      if (r.erro) aviso(r.erro)
+      else if (ok) aviso(ok, desfazer)
+    })
+  }
+
+  const concluir = (t: Tarefa) => {
+    const v = !(t.id in otim.feita ? otim.feita[t.id] : t.concluida_em)
+    setPop(null)
+    executar(o => ({ ...o, feita: { ...o.feita, [t.id]: v } }), o => ({ ...o, feita: sem(o.feita, t.id) }), () => concluirTarefa(t.id, v),
+      v ? `Concluída: ${t.titulo}${t.repeticao ? ' · próxima criada' : ''}` : 'Tarefa reaberta', () => concluir({ ...t, concluida_em: v ? 'agora' : null }))
+  }
+  const estrela = (t: Tarefa) => {
+    const v = !(otim.estrela[t.id] ?? t.importante)
+    executar(o => ({ ...o, estrela: { ...o.estrela, [t.id]: v } }), o => ({ ...o, estrela: sem(o.estrela, t.id) }), () => salvarTarefa({ id: t.id, ...dadosDe(t), importante: v }))
+  }
+  const moverT = (t: Tarefa, data: string | null, ini: number | null) => {
+    const chave = `t:${t.id}`, hora = data && ini != null ? hm(ini) : null
+    const novo = itemDeTarefa({ ...t, data, hora }, listas)
+    executar(o => ({ ...o, some: { ...o.some, [chave]: true }, novos: [...o.novos.filter(x => x.chave !== chave), novo] }),
+      o => ({ ...o, some: sem(o.some, chave), novos: o.novos.filter(x => x !== novo) }),
+      () => moverTarefa(t.id, data, hora),
+      data ? `Tarefa marcada para ${longo(data).toLowerCase()}${hora ? `, ${hora}` : ''}` : 'Tarefa sem data', () => moverT({ ...t, data, hora }, t.data, minutos(t.hora)))
+  }
+  const moverE = (i: Item, data: string, ini: number | null, fim: number | null) => {
+    const e = i.evento!
+    if (!editavel(i)) return aviso(e.organizador ? `Só quem organizou (${e.organizador}) muda este evento` : 'Esta agenda é só de leitura')
+    // Dia inteiro com vários dias anda inteiro: o dia arrastado leva o começo junto.
+    const span = !e.inicio && e.dia_inicio && e.dia_fim ? diasEntre(e.dia_inicio, e.dia_fim) - 1 : 0
+    const comeco = ini == null && e.dia_inicio && !e.inicio ? somarDias(e.dia_inicio, diasEntre(i.data, data)) : data
+    const dur = ini == null ? 0 : (fim ?? ini + 60) - ini
+    const m: Mudanca = { data, ini, fim: ini == null ? null : ini + dur }
+    const esticou = i.data === data && i.ini === ini
+    executar(o => ({ ...o, mover: { ...o.mover, [i.chave]: m } }), o => ({ ...o, mover: sem(o.mover, i.chave) }),
+      () => moverEvento(e.agenda_id, e.google_id, comeco, ini, dur, ini == null ? somarDias(comeco, span) : undefined),
+      ini == null ? `Evento movido para ${longo(data).toLowerCase()}` : esticou ? `Agora termina às ${hm(ini + dur)}` : `Evento movido para ${longo(data).toLowerCase()}, ${hm(ini)}`,
+      () => moverE({ ...i, ...m }, i.data, i.ini, i.fim))
+  }
+  const mover = (i: Item, data: string, ini: number | null, fim: number | null) => {
+    if (i.data === data && i.ini === ini && i.fim === fim) return
+    if (i.tarefa) moverT(i.tarefa, data, ini)
+    else if (i.evento) moverE(i, data, ini, fim)
+  }
+  const soltar = (chave: string, data: string, ini: number | null | undefined) => {
+    const i = [...todos, ...doPainel].find(x => x.chave === chave)
+    if (!i || provisorio(i)) return
+    if (ini === undefined) return mover(i, data, i.ini, i.fim) // no mês: mantém a hora
+    mover(i, data, ini, ini == null ? null : i.ini != null && i.fim != null ? ini + (i.fim - i.ini) : ini + 60)
+  }
+
+  const apagar = (i: Item) => {
+    setPop(null)
+    if (i.tarefa) {
+      const t = i.tarefa
+      return executar(o => ({ ...o, some: { ...o.some, [i.chave]: true } }), o => ({ ...o, some: sem(o.some, i.chave) }), () => apagarTarefa(t.id), 'Tarefa apagada',
+        () => iniciar(async () => { const r = await salvarTarefa(dadosDe(t)); aviso(r.erro ?? 'Tarefa de volta') }))
+    }
+    const e = i.evento
+    if (!e) return
+    if (e.serie_id) return abrir({ item: i }) // "este ou todos?" fica no diálogo completo
+    executar(o => ({ ...o, some: { ...o.some, [i.chave]: true } }), o => ({ ...o, some: sem(o.some, i.chave) }), () => apagarEvento(e.agenda_id, e.google_id, false), 'Evento apagado (também no Google)')
+  }
+  const duplicar = (i: Item) => {
+    setPop(null)
+    if (i.tarefa) return iniciar(async () => { const r = await salvarTarefa({ ...dadosDe(i.tarefa!), titulo: `${i.titulo} (cópia)` }); aviso(r.erro ?? 'Tarefa duplicada') })
+    const e = i.evento
+    if (!e) return
+    const span = e.dia_inicio && e.dia_fim ? diasEntre(e.dia_inicio, e.dia_fim) - 1 : 0
+    iniciar(async () => {
+      const r = await salvarEvento(principal?.google_id ?? e.agenda_id, {
+        titulo: `${e.titulo} (cópia)`, data: e.dia_inicio ?? i.data, hora: i.ini, duracaoMin: i.ini == null ? 0 : (i.fim ?? i.ini + 60) - i.ini,
+        diaFim: span > 0 ? somarDias(e.dia_inicio!, span) : undefined, local: e.local, descricao: e.descricao })
+      aviso(r.erro ?? 'Evento duplicado')
+    })
+  }
+  const responder = (i: Item, r: 'accepted' | 'tentative' | 'declined') => {
+    const e = i.evento!
+    setPop(null)
+    iniciar(async () => { const x = await responderConvite(e.agenda_id, e.google_id, r); aviso(x.erro ?? 'Resposta enviada a quem organizou') })
+  }
+
+  const tarefaNova = (titulo: string, data: string | null, ini: number | null, lista: string | null): Tarefa => ({
+    id: `novo:${Date.now()}`, titulo, data, hora: data && ini != null ? hm(ini) : null, prazo: null, importante: false, repeticao: null, lembrete_min: null,
+    notas: null, anexo_url: null, vinculo: null, lista_id: lista, concluida_em: null, no_google: false })
+  const criar = (nv: Novo, d: { titulo: string; local: string; convidados: string[]; lista: string }) => {
+    const titulo = d.titulo.trim() || '(Sem título)'
+    setPop(null)
+    if (nv.quer === 'tarefa') {
+      const t = tarefaNova(titulo, nv.data, nv.ini, d.lista || null), item = { ...itemDeTarefa(t, listas), chave: t.id }
+      return executar(o => ({ ...o, novos: [...o.novos, item] }), o => ({ ...o, novos: o.novos.filter(x => x !== item) }), () => salvarTarefa(dadosDe(t)), `Tarefa criada: ${titulo}`)
+    }
+    if (!principal) return aviso('Conecte o Google Agenda para criar eventos')
+    const fim = nv.ini == null ? null : nv.fim ?? nv.ini + 60
+    const item: Item = { chave: `novo:${Date.now()}`, tipo: 'evento', titulo, data: nv.data, ini: nv.ini, fim, cor: principal.cor }
+    executar(o => ({ ...o, novos: [...o.novos, item] }), o => ({ ...o, novos: o.novos.filter(x => x !== item) }),
+      () => salvarEvento(principal.google_id, { titulo, data: nv.data, hora: nv.ini, duracaoMin: nv.ini == null || fim == null ? 0 : fim - nv.ini, local: d.local || null, convidados: d.convidados }),
+      `Evento criado: ${titulo}`)
+  }
+  const novaTarefa = (titulo: string) => {
+    const t = tarefaNova(titulo, null, null, listaSel || null), item = { ...itemDeTarefa(t, listas), chave: t.id }
+    executar(o => ({ ...o, novos: [item, ...o.novos] }), o => ({ ...o, novos: o.novos.filter(x => x !== item) }), () => salvarTarefa(dadosDe(t)))
+  }
+
+  const ligar = (k: string, v: boolean) => {
+    setForcadas(f => ({ ...f, [k]: v }))
+    iniciar(async () => {
+      const r = k.startsWith('g:') ? await ligarAgenda(k.slice(2), v) : await salvarPreferencia('camadas', { ...p.camadas, [k]: v })
+      if (r.erro) { aviso(r.erro); setForcadas(f => sem(f, k)) }
+    })
+  }
+
+  // ---------- pesquisa: o que está carregado + eventos e tarefas de qualquer data ----------
+  useEffect(() => {
+    const q = (busca ?? '').trim()
+    if (q.length < 2) { setAchados([]); return }
+    let vale = true
+    const t = setTimeout(() => buscarRegistros(q).then(r => {
+      if (vale) setAchados(r.flatMap((x, k): Item[] => x.tipo === 'tarefa' && x.tarefa.data ? [itemDeTarefa(x.tarefa, listas)]
+        : x.tipo === 'evento' ? [{ chave: `busca:${k}`, tipo: 'evento', titulo: x.titulo, data: x.data, ini: null, fim: null, cor: '#039be5' }] : []))
+    }).catch(() => null), 250)
+    return () => { vale = false; clearTimeout(t) }
+  }, [busca, listas])
+  const resultados = useMemo(() => {
+    const q = (busca ?? '').trim().toLowerCase()
+    if (q.length < 2) return []
+    const locais = todos.filter(i => i.titulo.toLowerCase().includes(q))
+    const vistos = new Set(locais.map(i => `${i.titulo}|${i.data}`))
+    return [...locais, ...achados.filter(i => !vistos.has(`${i.titulo}|${i.data}`) && !locais.some(l => l.chave === i.chave))]
+  }, [busca, todos, achados])
+
+  // ---------- abrir e criar ----------
+  const abrirItem = (i: Item, el: Element) => {
+    if (i.chave.startsWith('busca:')) { setBusca(null); return ir(i.data, 'dia') }
+    if (provisorio(i)) return
+    setMenu(null)
+    setPop({ tipo: 'det', i, ancora: ret(el) })
+  }
+  const novoEm = (data: string, ini: number | null, fim: number | null, ancora: Ret) => {
+    setMenu(null)
+    setPop({ tipo: 'novo', data, ini, fim, quer: 'evento', ancora })
+  }
+  const criarCompleto = (tipo: 'evento' | 'tarefa') => {
+    setMenu(null); setPop(null)
+    if (celular) setEsq(false)
+    const d = dias.includes(p.hoje) || visao === 'mes' && foco.slice(0, 7) === p.hoje.slice(0, 7) ? p.hoje : foco
+    abrir(tipo === 'evento' ? { tipo, data: d, hora: 10 * 60 } : { tipo, data: d, lista: listaSel || undefined })
+  }
+  const comum: Comum = {
+    hoje: p.hoje, agora, sel: pop?.tipo === 'det' ? pop.i.chave : null, podeMover: editavel, aoAbrir: abrirItem, aoDia: d => ir(d, 'dia'),
+    aoSoltar: soltar, aoConcluir: concluir, aoNovoDiaTodo: (d, el) => novoEm(d, null, null, ret(el)),
+  }
+
+  // ---------- atalhos do teclado (como no Google) ----------
+  const teclas = useRef<(e: KeyboardEvent) => void>(() => {})
+  teclas.current = e => {
+    const alvo = e.target as HTMLElement
+    if (e.key === 'Escape') { setPop(null); setMenu(null); setDlg(null); if (busca !== null) setBusca(null); return }
+    if (/INPUT|TEXTAREA|SELECT/.test(alvo.tagName) || alvo.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return
+    const k = e.key.toLowerCase()
+    const v = VISOES.find(x => TECLA_VISAO[x].toLowerCase() === k)
+    if (v) return ir(foco, v)
+    if (k === 't') return ir(p.hoje)
+    if (k === 'j' || k === 'n') return ir(passo(visao, foco, 1, celular))
+    if (k === 'k' || k === 'p') return ir(passo(visao, foco, -1, celular))
+    if (k === 'c') { e.preventDefault(); return criarCompleto('evento') }
+    if (k === '/') { e.preventDefault(); return setBusca('') }
+    if (k === '?') return setDlg('atalhos')
+    if (pop?.tipo === 'det' && editavel(pop.i)) {
+      if (k === 'e') { setPop(null); return abrir({ item: pop.i }) }
+      if (e.key === 'Delete' || e.key === 'Backspace') return apagar(pop.i)
+    }
+  }
+  useEffect(() => { const f = (e: KeyboardEvent) => teclas.current(e); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
+
+  // ---------- textos ----------
+  const anoDif = foco.slice(0, 4) !== p.hoje.slice(0, 4)
   const titulo = (() => {
-    const [a, m] = p.foco.split('-').map(Number)
-    if (visao === 'mes' || visao === 'lista') return `${MESES[m - 1]}${a !== Number(p.hoje.slice(0, 4)) ? ` ${a}` : ''}`
-    if (visao === 'dia') return p.foco === p.hoje ? 'Hoje' : p.foco === somarDias(p.hoje, 1) ? 'Amanhã' : diaCurto(p.foco)
-    const s = segunda(p.foco), f = somarDias(s, 6)
-    const mes = (d: string) => MESES[Number(d.slice(5, 7)) - 1].slice(0, 3)
-    return s.slice(5, 7) === f.slice(5, 7) ? `${dataNum(s)}–${dataNum(f)} ${mes(s)}` : `${dataNum(s)} ${mes(s)} – ${dataNum(f)} ${mes(f)}`
+    const m = Number(foco.slice(5, 7))
+    if (celular) return cap(MES[m - 1]) + (anoDif ? ` ${foco.slice(0, 4)}` : '')
+    if (visao === 'mes' || visao === 'prog') return `${cap(MES[m - 1])} de ${foco.slice(0, 4)}`
+    if (visao === 'dia') return longo(foco) + (anoDif ? ` de ${foco.slice(0, 4)}` : '')
+    const f = dias.at(-1)!, mi = Number(inicio.slice(5, 7)), mf = Number(f.slice(5, 7))
+    return mi === mf ? `${cap(MES[mi - 1])} de ${foco.slice(0, 4)}` : `${cap(MES[mi - 1].slice(0, 3))} – ${MES[mf - 1].slice(0, 3)} de ${f.slice(0, 4)}`
   })()
+  const tempo = (d: string) => {
+    const c = d === p.hoje && p.clima ? p.clima : p.previsao[d]
+    if (!c) return ''
+    return `${c.max}°${c.chuva >= 50 ? ` · chuva${d === p.hoje && p.clima?.chuvaHora ? ` ${p.clima.chuvaHora}` : ''}` : ''}`
+  }
+  const nomeVisao = (v: Visao) => v === '4dias' && celular ? '3 dias' : NOMES_VISAO[v]
+  const lembrar = (k: string, v: boolean) => { if (!celular) localStorage.setItem(k, v ? '1' : '0') }
+  const nomeLista = (id: string | null) => listas.find(l => l.id === id)?.nome
 
-  const mover = (id: string, data: string | null, hora: number | null) => iniciar(async () => {
-    const r = await moverTarefa(id, data, hora == null ? null : hhmm(hora))
-    avisar(r.erro ?? (data ? `Marcada: ${diaCurto(data)}${hora != null ? ` às ${hhmm(hora)}` : ''}` : 'Tarefa sem data'))
-  })
-  const props = { ...p, agora, abrir, mover }
+  // ---------- mini calendário ----------
+  const miniIni = domingo(`${mini}-01`)
+  const [faixaDe, faixaAte] = visao === 'semana' || visao === '4dias' ? [inicio, dias.at(-1)!] : ['', '']
+  const outroMini = (k: number) => { const t = Number(mini.slice(0, 4)) * 12 + Number(mini.slice(5, 7)) - 1 + k; setMini(`${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`) }
+
+  const temp = pop?.tipo === 'novo' && pop.ini != null ? { data: pop.data, ini: pop.ini, fim: pop.quer === 'tarefa' ? pop.ini + 30 : pop.fim ?? pop.ini + 60 } : null
+  const vista = busca !== null
+    ? busca.trim().length < 2 ? <div className="g-vazio">Escreva pelo menos 2 letras. A pesquisa olha eventos e tarefas de qualquer data.</div>
+      : <Prog itens={resultados} vazio={`Nada encontrado para “${busca.trim()}”.`} c={comum} />
+    : visao === 'mes' ? <Mes foco={foco} itens={visiveis} celular={celular} c={comum} />
+    : visao === 'prog' ? <Prog itens={visiveis.filter(i => i.data >= foco && i.data <= somarDias(foco, DIAS_PROG))} vazio="Nada marcado nos próximos 45 dias." c={comum} />
+    : <Grade key={`${visao}-${n}`} {...comum} dias={dias} itens={visiveis} temp={temp} tempo={tempo} popAberto={pop !== null} rolagem={rolagem}
+        aoFecharPop={fecharPop} aoCriar={novoEm} aoMover={(i, d, ini, fim) => mover(i, d, ini, fim)} />
+
+  const linhaTarefa = (i: Item, extra?: React.ReactNode) => {
+    const t = i.tarefa!
+    return (
+      <div key={i.chave} className={`g-tr${t.concluida_em ? ' feita' : ''}`} draggable={!provisorio(i)}
+        onDragStart={e => { e.dataTransfer.setData('text/nucleus', i.chave); e.dataTransfer.effectAllowed = 'move' }}>
+        <button type="button" className="g-chk" aria-label={t.concluida_em ? 'Reabrir' : 'Concluir'} onClick={() => !provisorio(i) && concluir(t)}><Check size={12} strokeWidth={3.5} /></button>
+        <div role="button" tabIndex={0} onClick={e => abrirItem(i, e.currentTarget)} onKeyDown={e => e.key === 'Enter' && abrirItem(i, e.currentTarget)}>
+          {t.titulo}{extra ?? (!listaSel && nomeLista(t.lista_id) && <small>{nomeLista(t.lista_id)}</small>)}</div>
+        <button type="button" aria-label={t.importante ? 'Tirar de importante' : 'Marcar como importante'} onClick={() => !provisorio(i) && estrela(t)}>
+          <Star size={18} className={`est${t.importante ? ' on' : ''}`} /></button>
+      </div>)
+  }
+  const mostrarTarefas = (v: boolean) => { setTarefasAbertas(v); lembrar('agenda-tarefas', v); if (celular) setPop(null) }
 
   return (
-    <main className="agenda" data-faixa="hoje">
-      <header className="cab-agenda">
-        <div className="cab-linha">
-          <h1 className="pagina titulo">{titulo}</h1>
-          <div className="cab-acoes">
-            {/* Links pré-carregados: o período vizinho já está no aparelho. */}
-            <Link className="btn-ic" prefetch href={urlPasso(-1)} aria-label="Anterior"><ChevronLeft size={20} /></Link>
-            <Link className="btn-hoje" prefetch href={urlPasso(0)}>Hoje</Link>
-            <Link className="btn-ic" prefetch href={urlPasso(1)} aria-label="Próximo"><ChevronRight size={20} /></Link>
-            <button className="btn-ic" onClick={() => painel.current?.showModal()} aria-label="Agendas e camadas"><Layers size={20} /></button>
-          </div>
+    <main className={`ag${esq ? '' : ' esq-fechada'}${tarefasAbertas ? '' : ' sem-tarefas'}${busca !== null ? ' buscando' : ''}`}>
+      {carregando && <div className="g-carregando" />}
+      <header className="g-topo">
+        <button className="g-ic" onClick={() => { setEsq(!esq); lembrar('agenda-esq', !esq) }} aria-label="Menu principal" aria-expanded={esq}><Menu size={22} /></button>
+        <span className="g-logo"><i>{dn(p.hoje)}</i><span>Agenda</span></span>
+        <button className="g-hoje" onClick={() => ir(p.hoje)} title={longo(p.hoje)}>Hoje</button>
+        <button className="g-ic g-pc" onClick={() => ir(passo(visao, foco, -1, celular))} aria-label="Anterior" title="Anterior (K)"><ChevronLeft size={22} /></button>
+        <button className="g-ic g-pc" onClick={() => ir(passo(visao, foco, 1, celular))} aria-label="Próximo" title="Próximo (J)"><ChevronRight size={22} /></button>
+        <h1 className="g-tit">{titulo}</h1>
+        <label className="g-busca"><Search size={20} />
+          <input ref={campoBusca} value={busca ?? ''} onChange={e => setBusca(e.target.value)} placeholder="Pesquisar na agenda e nas tarefas" />
+          <button type="button" className="g-ic" onClick={() => setBusca(null)} aria-label="Fechar pesquisa"><X size={20} /></button></label>
+        {busca === null && <button className="g-ic" onClick={() => setBusca('')} aria-label="Pesquisar" title="Pesquisar (/)"><Search size={20} /></button>}
+        <button className="g-hojem" onClick={() => ir(p.hoje)} aria-label="Hoje">{dn(p.hoje)}</button>
+        <button className="g-ic g-pc" onClick={() => setDlg('atalhos')} aria-label="Atalhos do teclado" title="Atalhos (?)"><Keyboard size={20} /></button>
+        <button className="g-ic" onClick={() => setDlg('ajustes')} aria-label="Ajustes da agenda" title="Ajustes"><Settings size={20} /></button>
+        <div className="g-vis">
+          <button onClick={() => setMenu(menu === 'vis' ? null : 'vis')} aria-expanded={menu === 'vis'}>{nomeVisao(visao)}<ChevronDown size={18} /></button>
+          {menu === 'vis' && <div className="g-menu">{VISOES.map(v => <button key={v} onClick={() => ir(foco, v)}><span>{nomeVisao(v)}</span><kbd>{TECLA_VISAO[v]}</kbd></button>)}</div>}
         </div>
-        <div className="cab-linha">
-          <div className="segmentos">
-            {(['dia', 'semana', 'mes', 'lista'] as const).filter(v => !(celular && v === 'semana')).map(v => (
-              <button key={v} aria-pressed={visao === v} onClick={() => ir(p.foco, v)}>{{ dia: 'Dia', semana: 'Semana', mes: 'Mês', lista: 'Lista' }[v]}</button>))}
-          </div>
-          <label className="nl-rapido"><Sparkle size={18} />
-            <input placeholder='Criar: "dentista sexta 15h"' onKeyDown={e => {
-              const alvo = e.currentTarget
-              if (e.key === 'Enter' && alvo.value.trim()) { abrir({ texto: alvo.value }); alvo.value = '' }
-            }} />
-          </label>
-        </div>
+        {celular && <button className={`g-ic${tarefasAbertas ? ' on' : ''}`} onClick={() => mostrarTarefas(!tarefasAbertas)} aria-label="Tarefas"><ListTodo size={22} /></button>}
       </header>
+      <div className="g-mvis">{VISOES.map(v => <button key={v} aria-pressed={visao === v} onClick={() => ir(foco, v)}>{nomeVisao(v)}</button>)}</div>
 
-      {!p.google.conectado && (
-        <div className="faixa-aviso">Conecte o Google Agenda para ver e criar eventos. As tarefas já funcionam.
-          <a className="botao" href="/api/drive/conectar?para=agenda">Conectar Google Agenda</a></div>)}
-      {p.google.conectado && p.google.erro && (
-        <div className="faixa-aviso">O Google respondeu com erro: {p.google.erro}
-          <button className="botao secundario" onClick={() => iniciar(async () => { const r = await sincronizar(true); avisar(r.erro ?? 'Sincronizado') })}><RefreshCw size={16} />Tentar de novo</button>
-          <a className="botao secundario" href="/api/drive/conectar?para=agenda">Reconectar</a></div>)}
+      <div className="g-corpo">
+        <aside className="g-esq" aria-label="Calendário e agendas">
+          <div className="g-criar">
+            <button onClick={() => setMenu(menu === 'criar' ? null : 'criar')} aria-expanded={menu === 'criar'}><Plus size={24} />Criar<ChevronDown size={16} style={{ color: 'var(--mu)' }} /></button>
+            {menu === 'criar' && <div className="g-menu">
+              <button onClick={() => criarCompleto('evento')}><Calendar size={20} />Evento</button>
+              <button onClick={() => criarCompleto('tarefa')}><CircleCheck size={20} />Tarefa</button></div>}
+          </div>
 
-      {visao === 'semana' && <div className="agenda-corpo"><Grade dias={[0, 1, 2, 3, 4, 5, 6].map(n => somarDias(p.de, n))} {...props} /><Lado {...props} ir={ir} /></div>}
-      {visao === 'dia' && <div className="agenda-corpo"><Grade dias={[p.foco]} {...props} /><Lado {...props} ir={ir} /></div>}
-      {visao === 'mes' && <Mes {...props} ir={ir} />}
-      {visao === 'lista' && <ListaDias {...props} />}
+          <div className="g-mini">
+            <h4><span>{cap(MES[Number(mini.slice(5, 7)) - 1])} de {mini.slice(0, 4)}</span>
+              <button className="g-ic" onClick={() => outroMini(-1)} aria-label="Mês anterior"><ChevronLeft size={16} /></button>
+              <button className="g-ic" onClick={() => outroMini(1)} aria-label="Próximo mês"><ChevronRight size={16} /></button></h4>
+            <div className="g-mg">
+              {['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map((x, k) => <span key={k}>{x}</span>)}
+              {Array.from({ length: 42 }, (_, k) => somarDias(miniIni, k)).map(d => (
+                <button key={d} onClick={() => ir(d)} aria-label={longo(d)}
+                  className={[d === p.hoje ? 'hj' : d === foco ? 'sel' : d >= faixaDe && d <= faixaAte ? 'faixa' : '', d.slice(0, 7) !== mini ? 'fora' : ''].join(' ')}>{dn(d)}</button>))}
+            </div>
+          </div>
 
-      <dialog className="criar painel-agendas" ref={painel} onClick={e => e.target === painel.current && painel.current?.close()}>
-        <PainelAgendas {...p} fechar={() => painel.current?.close()} />
-      </dialog>
+          {(p.clima || p.look?.nomes.length) && (
+            <div className="g-diac">
+              <h5>Hoje, {SEML[diaDaSemana(p.hoje)]}</h5>
+              {p.clima && <div className="g-clima"><IconeTempo codigo={p.clima.codigo} /><div><b>{p.clima.max}°</b>
+                <small>mín. {p.clima.min}° · {p.clima.chuva >= 50 ? `chuva${p.clima.chuvaHora ? ` às ${p.clima.chuvaHora}` : ` ${p.clima.chuva}%`}` : tempoTexto(p.clima.codigo).toLowerCase()}</small></div></div>}
+              {p.look && p.look.nomes.length > 0 && <Link className="g-look" href="/guarda-roupa"><Shirt size={18} /><span>{p.look.usado ? 'Look de hoje' : 'Look'}: {p.look.nomes.join(', ').toLowerCase()}.</span></Link>}
+            </div>)}
+
+          <div className="g-cals">
+            <h5>Minhas agendas{!p.google.conectado && <a href="/api/drive/conectar?para=agenda">Conectar Google</a>}</h5>
+            {p.agendas.map(a => (
+              <label key={a.google_id} style={{ '--c': a.cor } as React.CSSProperties} title={a.nome}>
+                <input type="checkbox" checked={ligada(`g:${a.google_id}`)} onChange={e => ligar(`g:${a.google_id}`, e.target.checked)} /><span>{a.nome}</span>
+                {!a.pode_editar && <small>só leitura</small>}</label>))}
+            <h5>Do Nucleus</h5>
+            {CAMADAS.map(k => (
+              <label key={k} style={{ '--c': CORES_CAMADA[k] } as React.CSSProperties}>
+                <input type="checkbox" checked={ligada(k)} onChange={e => ligar(k, e.target.checked)} /><span>{NOME_CAMADA[k]}</span></label>))}
+          </div>
+        </aside>
+        <div className="g-veu" onClick={() => setEsq(false)} />
+
+        <section className="g-vista" aria-label="Calendário"
+          onTouchStart={e => { const t = e.touches[0]; toque.current = { x: t.clientX, y: t.clientY } }}
+          onTouchEnd={e => {
+            // No iPhone, deslizar para os lados troca de período (as setas ficam só no PC).
+            const t = e.changedTouches[0], o = toque.current
+            toque.current = null
+            if (!o || busca !== null || pop) return
+            const dx = t.clientX - o.x, dy = t.clientY - o.y
+            if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 2) ir(passo(visao, foco, dx < 0 ? 1 : -1, celular))
+          }}>
+          {!p.google.conectado && <div className="g-faixa"><span>Conecte o Google Agenda para ver e criar eventos. As tarefas já funcionam.</span><a href="/api/drive/conectar?para=agenda">Conectar</a></div>}
+          {p.google.conectado && p.google.erro && <div className="g-faixa"><span>O Google respondeu com erro: {p.google.erro}</span>
+            <button onClick={() => iniciar(async () => { const r = await sincronizar(true); aviso(r.erro ?? 'Sincronizado') })}>Tentar de novo</button><a href="/api/drive/conectar?para=agenda">Reconectar</a></div>}
+          {vista}
+        </section>
+
+        <aside className="g-dir" aria-label="Tarefas">
+          <header><h2>Tarefas</h2>
+            {listaSel && <button className="g-ic" aria-label="Apagar esta lista" title="Apagar esta lista (as tarefas ficam, sem lista)" onClick={() => {
+              const l = listas.find(x => x.id === listaSel)
+              if (!l || !confirm(`Apagar a lista ${l.nome}? As tarefas ficam, sem lista.`)) return
+              setListaSel(''); iniciar(async () => { const r = await apagarLista(l.id); aviso(r.erro ?? 'Lista apagada') })
+            }}><Trash2 size={18} /></button>}
+            <button className="g-ic" onClick={() => mostrarTarefas(false)} aria-label="Fechar tarefas"><X size={20} /></button></header>
+          <div className="g-listas">
+            <button aria-pressed={!listaSel} onClick={() => setListaSel('')}>Todas</button>
+            {listas.map(l => <button key={l.id} aria-pressed={listaSel === l.id} style={{ '--c': l.cor } as React.CSSProperties} onClick={() => setListaSel(l.id)}><i />{l.nome}</button>)}
+            {novaLista === null
+              ? <button onClick={() => setNovaLista('')}>+ Lista</button>
+              : <form onSubmit={e => {
+                  e.preventDefault(); const nome = novaLista.trim(); setNovaLista(null)
+                  if (nome) iniciar(async () => { const r = await salvarLista(nome, CORES_LISTA[listas.length % CORES_LISTA.length]); aviso(r.erro ?? `Lista criada: ${nome}`) })
+                }}><input autoFocus value={novaLista} onChange={e => setNovaLista(e.target.value)} onBlur={() => !novaLista.trim() && setNovaLista(null)} placeholder="Nome da lista" aria-label="Nome da nova lista" /></form>}
+          </div>
+          <label className="g-add"><CirclePlus size={22} />
+            <input placeholder="Adicionar uma tarefa" onKeyDown={e => { const v = e.currentTarget.value.trim(); if (e.key === 'Enter' && v) { novaTarefa(v); e.currentTarget.value = '' } }} /></label>
+          <div className="g-tl"
+            onDragOver={e => { if (e.dataTransfer.types.includes('text/nucleus')) { e.preventDefault(); e.currentTarget.classList.add('sobre') } }}
+            onDragLeave={e => { if (!e.currentTarget.contains(e.relatedTarget as Node)) e.currentTarget.classList.remove('sobre') }}
+            onDrop={e => {
+              e.preventDefault(); e.currentTarget.classList.remove('sobre')
+              const i = todos.find(x => x.chave === e.dataTransfer.getData('text/nucleus'))
+              if (i?.tarefa && i.data && !provisorio(i)) moverT(i.tarefa, null, null)
+            }}>
+            {atrasadas.length > 0 && <><h3 className="atr"><span>Atrasadas</span><span>{atrasadas.length}</span></h3>
+              {atrasadas.map(i => { const d = i.tarefa!.data!; return linhaTarefa(i, <small className="atr">{SEML[diaDaSemana(d)]}, {dn(d)}/{d.slice(5, 7)}{!listaSel && nomeLista(i.tarefa!.lista_id) ? ` · ${nomeLista(i.tarefa!.lista_id)}` : ''}</small>) })}</>}
+            <h3><span>Sem data</span><span>{semData.length}</span></h3>
+            {semData.map(i => linhaTarefa(i))}
+            <p className="g-dica">{semData.length ? 'Arraste uma tarefa para um dia ou horário da agenda.' : 'Nada sem data. Tarefas com dia ficam na agenda.'}</p>
+            {feitas.length > 0 && <><h3><span>Concluídas</span><span>{feitas.length}</span></h3>
+              {feitas.map(i => linhaTarefa(i, <small>{i.tarefa!.data ? `${dn(i.tarefa!.data)}/${i.tarefa!.data.slice(5, 7)}` : 'sem data'}</small>))}</>}
+          </div>
+        </aside>
+        <div className="g-trilho"><button className={`g-ic${tarefasAbertas ? ' on' : ''}`} onClick={() => mostrarTarefas(!tarefasAbertas)} aria-label={tarefasAbertas ? 'Esconder tarefas' : 'Mostrar tarefas'} title="Tarefas"><ListTodo size={20} /></button></div>
+      </div>
+
+      {pop && (
+        <Pop ancora={pop.ancora} fechar={fecharPop}>
+          {pop.tipo === 'det'
+            ? <Detalhe i={pop.i} agenda={agendaDe(pop.i)} lista={listas.find(l => l.id === pop.i.tarefa?.lista_id)} editavel={editavel(pop.i)}
+                fechar={fecharPop} editar={() => { setPop(null); abrir({ item: pop.i }) }} apagar={() => apagar(pop.i)} duplicar={() => duplicar(pop.i)}
+                concluir={() => concluir(pop.i.tarefa!)} responder={r => responder(pop.i, r)} />
+            : <Rapido key={`${pop.data}${pop.ini}`} novo={pop} listas={listas} listaPadrao={listaSel} podeEvento={Boolean(principal)}
+                mudarTipo={t => setPop({ ...pop, quer: t })} fechar={fecharPop} salvar={d => criar(pop, d)}
+                mais={d => { setPop(null); abrir({ tipo: pop.quer, data: pop.data, hora: pop.ini, horaFim: pop.fim, titulo: d.titulo || undefined, lista: d.lista || undefined }) }} />}
+        </Pop>)}
+
+      {dlg === 'atalhos' && (
+        <div className="g-dlg" onClick={e => e.target === e.currentTarget && setDlg(null)}><div role="dialog" aria-label="Atalhos do teclado">
+          <h2>Atalhos do teclado</h2>
+          <div className="g-atalhos">{ATALHOS.map(([k, d]) => <Fragment key={k}><kbd>{k}</kbd><span>{d}</span></Fragment>)}</div>
+          <div className="g-rod"><button className="g-bt p" onClick={() => setDlg(null)}>Fechar</button></div></div></div>)}
+      {dlg === 'ajustes' && (
+        <div className="g-dlg" onClick={e => e.target === e.currentTarget && setDlg(null)}><div role="dialog" aria-label="Ajustes da agenda">
+          <Ajustes avisos={p.avisos} pessoas={p.pessoas} google={p.google} fechar={() => setDlg(null)} /></div></div>)}
+
+      {toast && <div className="g-toast" role="status" key={toast.n}><span>{toast.texto}</span>
+        {toast.desfazer && <button onClick={() => { const f = toast.desfazer!; setToast(null); f() }}>Desfazer</button>}</div>}
     </main>
-  )
-}
-
-function mesSeguinte(d: string, n: number) {
-  const t = Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7)) - 1 + n
-  return `${Math.floor(t / 12)}-${String(t % 12 + 1).padStart(2, '0')}`
-}
-
-type Comum = Props & { agora: { data: string; minuto: number } | null; abrir: ReturnType<typeof useItens>['abrir']; mover: (id: string, d: string | null, h: number | null) => void }
-
-const ordem = (a: Item, b: Item) => (a.ini ?? -1) - (b.ini ?? -1) || a.titulo.localeCompare(b.titulo)
-const doDia = (itens: Item[], d: string) => itens.filter(i => i.data === d).sort(ordem)
-
-/** Eventos que se cruzam dividem a largura, como no Google. */
-function colunas(itens: Item[]) {
-  const pos = new Map<Item, { c: number; n: number }>()
-  let grupo: Item[] = [], fimGrupo = -1
-  const fim = (i: Item) => Math.max(i.fim ?? 0, (i.ini ?? 0) + 30)
-  const fechar = () => { const n = Math.max(...grupo.map(i => pos.get(i)!.c)) + 1; grupo.forEach(i => pos.get(i)!.n = n); grupo = [] }
-  for (const i of itens) {
-    if (grupo.length && i.ini! >= fimGrupo) fechar()
-    const usados = grupo.filter(g => fim(g) > i.ini!).map(g => pos.get(g)!.c)
-    let c = 0; while (usados.includes(c)) c++
-    pos.set(i, { c, n: 1 }); grupo.push(i); fimGrupo = Math.max(fimGrupo, fim(i))
-  }
-  if (grupo.length) fechar()
-  return pos
-}
-
-// Arrastar: tarefas sem data (e tarefas já na grade) para um dia ou horário.
-const arrastar = (t: Tarefa) => ({ draggable: true, onDragStart: (e: React.DragEvent) => e.dataTransfer.setData('text/tarefa', t.id) })
-function soltar(mover: Comum['mover'], data: string, comHora: boolean) {
-  return {
-    onDragOver: (e: React.DragEvent) => { if (e.dataTransfer.types.includes('text/tarefa')) { e.preventDefault(); e.currentTarget.classList.add('sobre') } },
-    onDragLeave: (e: React.DragEvent) => e.currentTarget.classList.remove('sobre'),
-    onDrop: (e: React.DragEvent) => {
-      e.preventDefault(); e.currentTarget.classList.remove('sobre')
-      const id = e.dataTransfer.getData('text/tarefa')
-      const y = e.clientY - e.currentTarget.getBoundingClientRect().top
-      if (id) mover(id, data, comHora ? Math.min(23.5 * 60, Math.round(y / PXH * 2) * 30) : null)
-    },
-  }
-}
-
-function ChipTopo({ i, abrir }: { i: Item; abrir: Comum['abrir'] }) {
-  if (i.tarefa) return (
-    <div className={`faixa-topo tf${i.tarefa.concluida_em ? ' feita' : ''}`} style={estilo({ '--cor': i.cor })} {...arrastar(i.tarefa)} onClick={() => abrir({ item: i })}>
-      <Caixinha tarefa={i.tarefa} /><span>{i.titulo}</span></div>)
-  if (i.href) return <Link className="faixa-topo" style={estilo({ '--cor': i.cor })} href={i.href}>{i.titulo}</Link>
-  return <button className="faixa-topo" style={estilo({ '--cor': i.cor })} onClick={() => i.evento && abrir({ item: i })}>{i.tipo === 'aniversario' && <Cake size={13} />}{i.titulo}</button>
-}
-
-function Grade({ dias, itens, hoje, agora, abrir, mover }: Comum & { dias: string[] }) {
-  const rolagem = useRef<HTMLDivElement>(null)
-  useEffect(() => { if (rolagem.current) rolagem.current.scrollTop = 7 * PXH }, [])
-  return (
-    <div className="grade" style={estilo({ '--n': dias.length })}>
-      <div className="rolagem" ref={rolagem}>
-        <div className="grade-fixo">
-          <div className="grade-cab"><div />{dias.map(d => (
-            <Link key={d} href={`/agenda?d=${d}&v=dia`} className={d === hoje ? 'hoje' : d < hoje ? 'passou' : ''}>
-              <small>{SEMANA[diaDaSemana(d)].slice(0, 3)}</small><b className="titulo">{dataNum(d)}</b></Link>))}</div>
-          <div className="grade-topo"><div className="rot-dia-todo">DIA TODO</div>{dias.map(d => (
-            <div key={d} {...soltar(mover, d, false)}>{doDia(itens, d).filter(i => i.ini == null).map(i => <ChipTopo key={i.chave} i={i} abrir={abrir} />)}</div>))}</div>
-        </div>
-        <div className="grade-corpo">
-          <div className="horas">{Array.from({ length: 24 }, (_, h) => <span key={h}>{h ? `${h}h` : ''}</span>)}</div>
-          {dias.map(d => {
-            const comHora = doDia(itens, d).filter(i => i.ini != null)
-            const pos = colunas(comHora)
-            return (
-              <div key={d} className={`coluna${d < hoje ? ' passou' : ''}`} style={{ height: 24 * PXH }} {...soltar(mover, d, true)}
-                onDoubleClick={e => { const y = e.clientY - e.currentTarget.getBoundingClientRect().top; abrir({ tipo: 'evento', data: d, hora: Math.floor(y / PXH * 2) * 30 }) }}>
-                {comHora.map(i => <Bloco key={i.chave} i={i} lugar={pos.get(i)!} passou={d < hoje || (d === agora?.data && (i.fim ?? 0) <= agora.minuto)} abrir={abrir} />)}
-                {agora?.data === d && <div className="agora-linha" style={{ top: agora.minuto / 60 * PXH }} />}
-              </div>)
-          })}
-        </div>
-      </div>
-    </div>
-  )
-}
-
-function Bloco({ i, lugar, passou, abrir }: { i: Item; lugar: { c: number; n: number }; passou: boolean; abrir: Comum['abrir'] }) {
-  const dur = (i.fim ?? i.ini! + 30) - i.ini!
-  const s = estilo({ '--cor': i.cor, top: i.ini! / 60 * PXH, minHeight: Math.max(28, dur / 60 * PXH - 2), left: `calc(${lugar.c / lugar.n * 100}% + 2px)`, width: `calc(${100 / lugar.n}% - 4px)` })
-  if (i.tarefa) return (
-    <div className={`bloco tf${i.tarefa.concluida_em ? ' feita' : ''}`} style={s} {...arrastar(i.tarefa)} onClick={() => abrir({ item: i })}>
-      <Caixinha tarefa={i.tarefa} /><b>{i.titulo}</b></div>)
-  if (!i.evento) return <Link className={`bloco${dur <= 60 ? ' curto' : ''}${passou ? ' passou' : ''}`} style={s} href={i.href ?? '/agenda'}><span className="hb">{hhmm(i.ini)}</span><b>{i.titulo}</b></Link>
-  const e = i.evento
-  const pendente = e.minha_resposta === 'needsAction'
-  return (
-    <button className={`bloco${dur <= 60 ? ' curto' : ''}${passou ? ' passou' : ''}${pendente ? ' pendente' : ''}${e.minha_resposta === 'declined' ? ' recusado' : ''}`} style={s} onClick={() => abrir({ item: i })}>
-      <span className="hb">{hhmm(i.ini)}</span><b>{i.titulo}</b>
-      {dur > 60 && e.local && <span>{e.local}</span>}
-      {e.meet_url && <span><Video size={13} /> Meet</span>}
-      {pendente && <span>Convite: responder</span>}
-    </button>)
-}
-
-function Lado({ foco, hoje, semData, mover, abrir, ir }: Comum & { ir: (d: string, v?: Visao) => void }) {
-  const ini = segunda(`${foco.slice(0, 7)}-01`), sem = segunda(foco)
-  return (
-    <aside className="lado">
-      <div className="mini">
-        <h4>{MESES[Number(foco.slice(5, 7)) - 1]}</h4>
-        <div className="mini-grade">
-          {['S', 'T', 'Q', 'Q', 'S', 'S', 'D'].map((x, n) => <span key={n} className="h">{x}</span>)}
-          {Array.from({ length: 42 }, (_, n) => somarDias(ini, n)).map(d => (
-            <button key={d} onClick={() => ir(d)} className={`${d === hoje ? 'hoje' : d >= sem && d < somarDias(sem, 7) ? 'sem' : ''}${d.slice(5, 7) !== foco.slice(5, 7) ? ' fora' : ''}`}>{dataNum(d)}</button>))}
-        </div>
-      </div>
-      <div className="gaveta" {...soltar(mover, '', false)} onDrop={e => { e.preventDefault(); e.currentTarget.classList.remove('sobre'); const id = e.dataTransfer.getData('text/tarefa'); if (id) mover(id, null, null) }}>
-        <h3 className="titulo">Sem data <small>{semData.length}</small></h3>
-        <p className="dica">Arraste para um dia ou horário.</p>
-        {semData.map(t => (
-          <div key={t.id} className="tarefa-arrastavel" {...arrastar(t)} onClick={() => abrir({ item: { chave: `t:${t.id}`, tipo: 'tarefa', titulo: t.titulo, data: '', ini: null, fim: null, cor: 'var(--hoje)', tarefa: t } })}>
-            <GripVertical size={16} /><span>{t.titulo}</span></div>))}
-      </div>
-    </aside>
-  )
-}
-
-function Mes({ itens, foco, hoje, abrir, ir }: Comum & { ir: (d: string, v?: Visao) => void }) {
-  const ini = segunda(`${foco.slice(0, 7)}-01`)
-  const router = useRouter()
-  return (
-    <div className="mes">
-      <div className="mes-sem">{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(s => <span key={s}>{s}</span>)}</div>
-      <div className="mes-grade">
-        {Array.from({ length: 42 }, (_, n) => somarDias(ini, n)).map(d => {
-          const lista = doDia(itens, d).filter(i => !i.tarefa?.concluida_em)
-          return (
-            <div key={d} className={`mes-dia${d.slice(5, 7) !== foco.slice(5, 7) ? ' fora' : ''}${d === hoje ? ' hoje' : ''}`}>
-              <button className="mes-num" onClick={() => ir(d, 'dia')}>{dataNum(d)}</button>
-              {lista.slice(0, 3).map(i => (
-                <button key={i.chave} className={`chip-mes${i.ini == null && !i.tarefa ? ' cheio' : ''}`} style={estilo({ '--cor': i.cor })} onClick={() => i.href ? router.push(i.href) : (i.tarefa || i.evento) && abrir({ item: i })}>
-                  {(i.ini != null || i.tarefa) && <span className="pt" />}{i.ini != null && <span className="hm">{hhmm(i.ini).replace(':00', 'h')}</span>}{i.titulo}</button>))}
-              {lista.length > 3 && <button className="mais-itens" onClick={() => ir(d, 'dia')}>+{lista.length - 3}</button>}
-            </div>)
-        })}
-      </div>
-    </div>
-  )
-}
-
-function ListaDias({ itens, de, hoje, abrir }: Comum) {
-  const dias = [...new Set(itens.map(i => i.data))].sort().filter(d => d >= de)
-  const router = useRouter()
-  if (!dias.length) return <p className="livre">Nada marcado nos próximos 30 dias.</p>
-  return (
-    <div className="lista">
-      {dias.map(d => (
-        <section key={d} className={`lista-dia${d === hoje ? ' hoje' : ''}`}>
-          <h3><b className="titulo">{dataNum(d)}</b><span>{d === hoje ? 'Hoje' : diaCurto(d)}</span></h3>
-          <div>{doDia(itens, d).filter(i => !i.tarefa?.concluida_em).map(i => (
-            <button key={i.chave} className="linha-lista" style={estilo({ '--cor': i.cor })} onClick={() => i.href ? router.push(i.href) : (i.tarefa || i.evento) && abrir({ item: i })}>
-              <span className="hm">{i.ini != null ? hhmm(i.ini) : 'Dia todo'}</span><span className="pt" />
-              <span><b>{i.titulo}</b><br /><small>{i.evento?.local ?? (i.tarefa ? 'Tarefa' : i.tipo === 'aniversario' ? 'Aniversário' : i.tipo === 'conta' ? 'Finanças' : i.tipo === 'casa' ? 'Casa' : i.tipo === 'refeicao' ? 'Refeição' : i.tipo === 'treino' ? 'Treino' : i.tipo === 'documento' ? 'Documento' : '')}</small></span>
-              {i.evento?.meet_url && <Video size={18} />}
-            </button>))}</div>
-        </section>))}
-    </div>
-  )
-}
-
-function PainelAgendas({ agendas, camadas, avisos, pessoas, google, fechar }: Props & { fechar: () => void }) {
-  const { avisar } = useItens()
-  const [ocupado, iniciar] = useTransition()
-  const [nome, setNome] = useState(''), [data, setData] = useState('')
-  const rodar = (f: () => Promise<{ erro?: string }>, ok?: string) => iniciar(async () => { const r = await f(); if (r.erro) avisar(r.erro); else if (ok) avisar(ok) })
-  return (
-    <div className="painel">
-      <div className="dlg-topo"><h2 className="titulo">Agendas e camadas</h2><button className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <h3>Google Agenda</h3>
-      {!google.conectado && <a className="botao" href="/api/drive/conectar?para=agenda">Conectar Google Agenda</a>}
-      {agendas.map(a => (
-        <label key={a.google_id} className="ag-linha">
-          <input type="checkbox" checked={a.ligada} disabled={ocupado} onChange={e => rodar(() => ligarAgenda(a.google_id, e.target.checked))} />
-          <span className="bolinha" style={estilo({ '--cor': a.cor })} /><span>{a.nome}</span>{!a.pode_editar && <small>só leitura</small>}
-        </label>))}
-      {google.conectado && <button className="botao secundario" disabled={ocupado} onClick={() => rodar(() => sincronizar(true), 'Sincronizado')}><RefreshCw size={16} />Sincronizar agora</button>}
-
-      <h3>Camadas do Nucleus</h3>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.aniversarios !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, aniversarios: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#2dd2bf' })} /><span>Aniversários</span></label>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.contas !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, contas: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#34d27f' })} /><span>Contas (faturas, fixas e salário)</span></label>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.casa !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, casa: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Casa (rotinas e pendências com prazo)</span></label>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.refeicoes !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, refeicoes: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Refeições (cardápio da semana)</span></label>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.treino !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, treino: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#ff6d4d' })} /><span>Treino (do Hevy)</span></label>
-      <label className="ag-linha">
-        <input type="checkbox" checked={camadas.documentos !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('camadas', { ...camadas, documentos: e.target.checked }))} />
-        <span className="bolinha" style={estilo({ '--cor': '#ffb51f' })} /><span>Vencimento de documentos</span></label>
-
-      <h3>Aniversários</h3>
-      {pessoas.map(x => (
-        <div key={x.id} className="ag-linha"><span>{x.nome}</span><small>{x.aniversario.slice(8, 10)}/{x.aniversario.slice(5, 7)}{x.aniversario.startsWith('1900') ? '' : `/${x.aniversario.slice(0, 4)}`}</small>
-          <button className="btn-icone" aria-label={`Tirar o aniversário de ${x.nome}`} onClick={() => rodar(() => apagarAniversario(x.id))}><X size={16} /></button></div>))}
-      <form className="add-aniversario" onSubmit={e => { e.preventDefault(); rodar(() => salvarAniversario(nome, data), 'Aniversário salvo'); setNome(''); setData('') }}>
-        <input placeholder="Nome" value={nome} onChange={e => setNome(e.target.value)} />
-        <input type="date" value={data} onChange={e => setData(e.target.value)} aria-label="Data de nascimento" />
-        <button className="botao secundario" disabled={ocupado}>Adicionar</button>
-      </form>
-      <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
-
-      <h3>Notificações</h3>
-      {([['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'], ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'], ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)'], ['episodios', 'Séries: episódio novo (9h)'], ['documentos', 'Documentos: vencimentos 60/30/7 dias (9h)']] as const).map(([k, n]) => (
-        <label key={k} className="ag-linha">
-          <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
-      <Notificacoes />
-    </div>
   )
 }

@@ -24,3 +24,20 @@ export async function climaDeHoje(): Promise<Clima | null> {
 export function tempoTexto(c: number) {
   return c === 0 ? 'Céu limpo' : c <= 2 ? 'Sol entre nuvens' : c === 3 ? 'Nublado' : c <= 48 ? 'Neblina' : c <= 57 ? 'Garoa' : c <= 67 ? 'Chuva' : c <= 77 ? 'Frio intenso' : c <= 82 ? 'Pancadas de chuva' : 'Tempestade'
 }
+
+export type DiaPrevisao = { min: number; max: number; chuva: number; codigo: number }
+const URL_SEMANA = 'https://api.open-meteo.com/v1/forecast?latitude=-23.57&longitude=-46.60&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code'
+  + '&timezone=America%2FSao_Paulo&forecast_days=7'
+
+/** Previsão dos próximos 7 dias, por data (cabeçalho da Agenda). Erro: vazio. */
+export async function previsaoSemana(): Promise<Record<string, DiaPrevisao>> {
+  try {
+    const r = await fetch(URL_SEMANA, { next: { revalidate: 3600 }, signal: AbortSignal.timeout(4000) })
+    if (!r.ok) return {}
+    const j = await r.json() as { daily: { time: string[] } & Record<string, number[]> }
+    return Object.fromEntries(j.daily.time.map((d, i) => [d, {
+      min: Math.round(j.daily.temperature_2m_min[i]), max: Math.round(j.daily.temperature_2m_max[i]),
+      chuva: j.daily.precipitation_probability_max[i] ?? 0, codigo: j.daily.weather_code[i] ?? 0,
+    }]))
+  } catch { return {} }
+}

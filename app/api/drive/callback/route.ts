@@ -8,7 +8,7 @@ import { sincronizarAgenda } from '@/lib/agenda-google'
 export async function GET(req: NextRequest) {
   const [state, para] = (req.cookies.get('drive_state')?.value ?? '').split(':')
   const volta = (r: string) => {
-    const res = NextResponse.redirect(new URL(para === 'agenda' ? `/agenda?google=${r}` : `/ajustes?drive=${r}`, req.url))
+    const res = NextResponse.redirect(new URL(para === 'agenda' ? `/?google=${r}` : `/ajustes?drive=${r}`, req.url))
     res.cookies.delete('drive_state')
     return res
   }

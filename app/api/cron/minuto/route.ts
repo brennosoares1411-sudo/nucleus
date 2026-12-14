@@ -35,7 +35,7 @@ export async function POST(req: Request) {
         const inicio = new Date(e.inicio).getTime()
         const antes = e.lembrete_min ?? 10
         pendentes.push({ chave: `e:${e.agenda_id}:${e.google_id}:${e.inicio}:${antes}`, quando: inicio - antes * 60_000, titulo: e.titulo,
-          corpo: `${antes ? `Em ${antes >= 60 ? `${antes / 60} h` : `${antes} min`}` : 'Agora'} · ${horaSP(inicio)}${e.local ? ` · ${e.local}` : ''}`, url: `/agenda?d=${hojeSP(new Date(e.inicio)).data}&v=dia` })
+          corpo: `${antes ? `Em ${antes >= 60 ? `${antes / 60} h` : `${antes} min`}` : 'Agora'} · ${horaSP(inicio)}${e.local ? ` · ${e.local}` : ''}`, url: `/?d=${hojeSP(new Date(e.inicio)).data}&v=dia` })
       }
     }
     if (avisos.tarefas !== false) {
@@ -46,7 +46,7 @@ export async function POST(req: Request) {
         const inicio = new Date(`${t.data}T${t.hora}${OFFSET}`).getTime()
         const antes = t.lembrete_min ?? 0
         pendentes.push({ chave: `t:${t.id}:${t.data}:${t.hora}:${antes}`, quando: inicio - antes * 60_000, titulo: t.titulo,
-          corpo: `Tarefa · ${horaSP(inicio)}`, url: '/tarefas' })
+          corpo: `Tarefa · ${horaSP(inicio)}`, url: '/' })
       }
     }
 

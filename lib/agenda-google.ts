@@ -66,7 +66,7 @@ function paraLinha(userId: string, agendaId: string, e: Gevento, lembretePadrao:
     dia_inicio: e.start?.date ?? null, dia_fim: e.end?.date ?? null,
     local: e.location ?? null, descricao: e.description ?? null,
     meet_url: e.hangoutLink ?? e.conferenceData?.entryPoints?.find(p => p.entryPointType === 'video')?.uri ?? null,
-    cor: e.colorId ? clarear(CORES_EVENTO[e.colorId] ?? '#039be5') : null,
+    cor: e.colorId ? CORES_EVENTO[e.colorId] ?? '#039be5' : null, // cor de verdade: a Agenda usa o visual do Google (texto branco)
     organizador: e.organizer?.self ? null : (e.organizer?.displayName ?? e.organizer?.email ?? null),
     minha_resposta: eu && !e.organizer?.self ? eu.responseStatus ?? null : null,
     convidados: e.attendees?.map(a => ({ email: a.email, nome: a.displayName ?? null, resposta: a.responseStatus, eu: Boolean(a.self) })) ?? null,
@@ -107,7 +107,7 @@ export async function sincronizarAgenda(userId: string) {
     const ligadaAntes = new Map((atuais ?? []).map(a => [a.google_id, a.ligada]))
     const itens = (lista?.items ?? []) as { id: string; summary: string; summaryOverride?: string; backgroundColor?: string; primary?: boolean; accessRole: string; defaultReminders?: { method: string; minutes: number }[] }[]
     const agendas = itens.map(a => ({
-      user_id: userId, google_id: a.id, nome: a.summaryOverride ?? a.summary, cor: clarear(a.backgroundColor ?? '#039be5'),
+      user_id: userId, google_id: a.id, nome: a.summaryOverride ?? a.summary, cor: a.backgroundColor ?? '#039be5',
       principal: Boolean(a.primary), pode_editar: a.accessRole === 'owner' || a.accessRole === 'writer',
       ligada: ligadaAntes.get(a.id) ?? a.id !== AGENDA_ANIVERSARIOS, // aniversários do Google ficam desligados: o Nucleus tem os seus
     }))
@@ -194,6 +194,14 @@ export async function alterarEvento(userId: string, agendaId: string, googleId: 
     c.attendees = [...(atual.attendees ?? []).filter(a => a.self), ...d.convidados.map(email => antes.get(email.toLowerCase()) ?? { email })]
   }
   await ctx.g(`/calendars/${enc(agendaId)}/events/${enc(alvo)}?conferenceDataVersion=1&sendUpdates=all`, { method: 'PATCH', body: JSON.stringify(c) })
+  await ressincronizar(userId, agendaId)
+}
+
+/** Arrastar na grade: muda só o horário (ou o dia), sem tocar no resto do evento. */
+export async function moverEvento(userId: string, agendaId: string, googleId: string, data: string, hora: number | null, duracaoMin: number, diaFim?: string) {
+  const ctx = await contexto(userId)
+  const c = quando({ titulo: '', data, hora, duracaoMin, diaFim })
+  await ctx.g(`/calendars/${enc(agendaId)}/events/${enc(googleId)}?sendUpdates=all`, { method: 'PATCH', body: JSON.stringify(c) })
   await ressincronizar(userId, agendaId)
 }
 

@@ -88,8 +88,8 @@ export async function linhaDoTempo(id: string) {
       ...(vis.data ?? []).map(v => { const l = v.lugares as unknown as { id: string; nome: string }
         return { data: v.data, tipo: 'visita' as const, titulo: l.nome, detalhe: v.comida ?? 'Lugares', href: `/lugares?l=${l.id}` } }),
       ...[...eventos.values()].map(e => { const data = e.inicio ? hojeSP(new Date(e.inicio)).data : e.dia_inicio!
-        return { data, tipo: 'evento' as const, titulo: e.titulo, detalhe: 'Agenda', href: `/agenda?d=${data}&v=dia` } }),
-      ...(tar.data ?? []).map(t => ({ data: t.data ?? t.concluida_em?.slice(0, 10) ?? '', tipo: 'tarefa' as const, titulo: t.titulo, detalhe: t.concluida_em ? 'Tarefa feita' : 'Tarefa', href: '/tarefas' })),
+        return { data, tipo: 'evento' as const, titulo: e.titulo, detalhe: 'Agenda', href: `/?d=${data}&v=dia` } }),
+      ...(tar.data ?? []).map(t => ({ data: t.data ?? t.concluida_em?.slice(0, 10) ?? '', tipo: 'tarefa' as const, titulo: t.titulo, detalhe: t.concluida_em ? 'Tarefa feita' : 'Tarefa', href: '/' })),
       ...(ace.data ?? []).map(a => ({ data: a.data, tipo: 'acerto' as const, titulo: a.descricao || 'Acerto',
         detalhe: `${a.quitado_em ? 'quitado' : Number(a.valor) > 0 ? 'me deve' : 'devo'} ${dinheiro(Number(a.valor))}`, href: '/financas?aba=pessoas' })),
       ...(ind.data ?? []).map(l => ({ data: l.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: l.nome, detalhe: 'Indicou este lugar', href: `/lugares?l=${l.id}` })),

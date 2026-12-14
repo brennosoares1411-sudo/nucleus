@@ -6,7 +6,7 @@ import { supabaseAdmin, supabaseServidor } from '@/lib/supabase/server'
 import { proximaData } from '@/lib/linguagem'
 import type { Tarefa } from '@/lib/agenda'
 import {
-  alterarEvento, apagarEvento as apagarNoGoogle, criarEvento, espelharTarefa, responderConvite as responderNoGoogle,
+  alterarEvento, apagarEvento as apagarNoGoogle, criarEvento, espelharTarefa, moverEvento as moverNoGoogle, responderConvite as responderNoGoogle,
   sincronizarAgenda, type DadosEvento,
 } from '@/lib/agenda-google'
 
@@ -129,6 +129,10 @@ export async function salvarEvento(agendaId: string, d: DadosEvento, googleId?: 
     if (googleId) await alterarEvento(userId, agendaId, googleId, d, serie)
     else await criarEvento(userId, agendaId, d)
   })
+}
+
+export async function moverEvento(agendaId: string, googleId: string, data: string, hora: number | null, duracaoMin: number, diaFim?: string) {
+  return tentar(async () => { const { userId } = await usuario(); await moverNoGoogle(userId, agendaId, googleId, data, hora, duracaoMin, diaFim) })
 }
 
 export async function apagarEvento(agendaId: string, googleId: string, serie: boolean) {
