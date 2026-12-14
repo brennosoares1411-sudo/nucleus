@@ -76,11 +76,14 @@ function modelo(m: Movel): THREE.Group {
     case 'geladeira':
       add(caixa(w, h, d, cor, 0, 0, 0, .05), caixa(w - .02, .01, .01, '#c9c9c9', 0, h * .66, d / 2), caixa(.03, .3, .03, '#bdbdbd', w * .35, h * .72, d / 2 + .01), caixa(.03, .4, .03, '#bdbdbd', w * .35, h * .2, d / 2 + .01))
       break
-    case 'fogao':
-      add(caixa(w, h, d, cor, 0, 0, 0, .02))
-      for (const x of [-.12, .12]) for (const z of [-.12, .12]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .015, 20), mat('#111')); q.position.set(x, h + .008, z); add(q) }
-      add(caixa(w * .8, .3, .01, '#555', 0, h * .25, d / 2 + .005, .005))
+    case 'fogao': {
+      // Com altura do chão (z), é cooktop: placa de vidro em cima da bancada, sem forno.
+      const z0 = m.z ?? 0, cook = z0 > 0
+      add(caixa(w, h, d, cook ? '#151517' : cor, 0, z0, 0, cook ? .01 : .02))
+      for (const x of [-.12, .12]) for (const z of [-.12, .12]) { const q = new THREE.Mesh(new THREE.CylinderGeometry(.06, .06, .006, 20), mat(cook ? '#3a3a3e' : '#111')); q.position.set(x, z0 + h + .004, z); add(q) }
+      if (!cook) add(caixa(w * .8, .3, .01, '#555', 0, h * .25, d / 2 + .005, .005))
       break
+    }
     case 'bancada':
       add(caixa(w, h - .04, d, cor, 0, 0, 0, .015), caixa(w + .02, .04, d + .02, '#f4f1ea', 0, h - .04, 0, .01), caixa(.45, .02, .35, '#b8bcc2', -w * .2, h - .01, 0, .03))
       for (let k = 0; k < Math.round(w / .4); k++) add(caixa(.01, h * .7, .005, escurecer(cor), -w / 2 + (k + 1) * w / Math.round(w / .4), .08, d / 2 + .003, 0))

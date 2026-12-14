@@ -27,7 +27,7 @@ export const CATALOGO: Record<string, { nome: string; w: number; d: number; h: n
   planta: { nome: 'Vaso com planta', w: .4, d: .4, h: .9, cor: '#5c8a4f' },
   estante: { nome: 'Estante', w: 1.0, d: .35, h: 1.8, cor: '#d9c3a3', abre: 'livros' },
   geladeira: { nome: 'Geladeira', w: .7, d: .7, h: 1.8, cor: '#f5f5f3', abre: 'estoque' },
-  fogao: { nome: 'Fogão', w: .55, d: .6, h: .85, cor: '#2f2f31' },
+  fogao: { nome: 'Fogão', w: .55, d: .6, h: .85, cor: '#2f2f31' }, // com z > 0 vira cooktop sobre a bancada
   bancada: { nome: 'Pia e bancada', w: 1.6, d: .6, h: .9, cor: '#f2c230' },
   'armario-alto': { nome: 'Armário suspenso', w: 2.0, d: .35, h: .7, z: 1.5, cor: '#f2c230' },
   maquina: { nome: 'Máquina de lavar', w: .6, d: .6, h: .9, cor: '#f5f5f3' },
@@ -68,36 +68,59 @@ export function novoMovel(tipo: string, x: number, y: number, extra: Partial<Mov
 
 // Cores reais (14/12): quarto azul, escritório terracota, sala verde-escura, cozinha/lavanderia verde-sálvia.
 const SALAS: Omit<Sala, 'id'>[] = [
-  { chave: 'sala', nome: 'Sala', x: 0, y: 1, w: 3, h: 3.6, parede: '#2f4a3a', piso: '#d9c7a8' },
-  { chave: 'cozinha', nome: 'Cozinha e lavanderia', x: 3, y: 0, w: 3.4, h: 2.6, parede: '#a9b89a', piso: '#e7e3dc' },
-  { chave: 'varanda', nome: 'Varanda', x: 3, y: 2.6, w: 3.4, h: 2, parede: '#d8d2c6', piso: '#b9b3a8', externo: true },
-  { chave: 'banh', nome: 'Banheiro', x: 0, y: 4.6, w: 1.9, h: 3, parede: '#eef0ee', piso: '#e7e3dc' },
-  { chave: 'corred', nome: 'Corredor', x: 1.9, y: 4.6, w: 1.1, h: 3, parede: '#f0ede6', piso: '#d9c7a8' },
-  { chave: 'escrit', nome: 'Escritório', x: 3, y: 4.6, w: 3.4, h: 2.4, parede: '#b5563a', piso: '#d9c7a8' },
-  { chave: 'quarto', nome: 'Quarto', x: 3, y: 7, w: 3.4, h: 3, parede: '#3d5f8f', piso: '#d9c7a8' },
-  { chave: 'quintal', nome: 'Quintal', x: 3, y: 10, w: 3.4, h: 2, parede: '#d8d2c6', piso: '#b9b3a8', externo: true },
+  { chave: 'sala', nome: 'Sala', x: 0, y: 2.3, w: 3, h: 3.15, parede: '#2f4a3a', piso: '#d9c7a8' },
+  { chave: 'cozinha', nome: 'Cozinha e lavanderia', x: 3, y: 0, w: 3.45, h: 3.55, parede: '#a9b89a', piso: '#e7e3dc' },
+  { chave: 'varanda', nome: 'Varanda', x: 3, y: 3.55, w: 3.45, h: 1.9, parede: '#d8d2c6', piso: '#b9b3a8', externo: true },
+  { chave: 'banh', nome: 'Banheiro', x: 0, y: 9.45, w: 1.05, h: 3, parede: '#eef0ee', piso: '#e7e3dc' },
+  { chave: 'corred', nome: 'Corredor', x: 0, y: 5.45, w: 1.05, h: 4, parede: '#f0ede6', piso: '#d9c7a8' },
+  { chave: 'escrit', nome: 'Escritório', x: 1.05, y: 5.45, w: 3.4, h: 2.5, parede: '#b5563a', piso: '#d9c7a8' },
+  { chave: 'quarto', nome: 'Quarto', x: 1.05, y: 7.95, w: 3.4, h: 3, parede: '#3d5f8f', piso: '#d9c7a8' },
+  { chave: 'quintal', nome: 'Quintal', x: 1.05, y: 10.95, w: 3.4, h: 2, parede: '#d8d2c6', piso: '#b9b3a8', externo: true },
 ]
 type M = [tipo: string, x: number, y: number, rot: number, extra?: Partial<Movel>]
 const MOVEIS: M[] = [
-  ['sofa', .5, 3.1, 270], ['tapete', 1.5, 3.1, 90], ['rack', 2.75, 2.2, 90], ['aparador', 1.55, 1.25, 0], ['bar', 2.4, 1.25, 0], ['luminaria', .35, 1.4, 0], ['planta', .35, 4.25, 0],
-  ['bancada', 4.15, .3, 0], ['fogao', 5.3, .3, 0], ['geladeira', 6.0, .4, 0], ['armario-alto', 4.4, .18, 0], ['maquina', 6.05, 1.55, 90], ['armario-limpeza', 6.12, 2.2, 90],
-  ['planta', 6.1, 4.3, 0, { nome: 'Plantas' }],
-  ['pia-banheiro', .3, 5.4, 270], ['vaso', .35, 6.45, 270], ['box', 1.4, 7.1, 0],
-  ['escrivaninha', 5.6, 4.92, 0], ['cadeira-escritorio', 5.6, 5.5, 180], ['luminaria', 3.3, 4.95, 0, { nome: 'Luminária tripé' }],
-  ['guarda-roupa', 4.0, 6.7, 180], ['arara', 5.5, 6.75, 180], ['sapateira', 6.22, 5.9, 90],
-  ['cama', 5.4, 8.5, 90], ['criado', 6.15, 7.5, 90], ['criado', 6.15, 9.5, 90],
-  ['planta', 6.1, 11.7, 0],
+  ['sofa', 2.4, 4.15, 270],
+  ['tapete', 1.2, 4.05, 90],
+  ['rack', 0.2, 4.05, 90],
+  ['aparador', 1.4, 2.55, 0],
+  ['bar', 2.4, 2.55, 0],
+  ['luminaria', 0.25, 2.95, 0],
+  ['planta', 0.85, 5.15, 0],
+  ['bancada', 6.05, 2.7, 270],
+  ['fogao', 6.05, 2.15, 270, { nome: 'Cooktop', z: .9, h: .04, w: .55, d: .5 }],
+  ['geladeira', 6.05, 1.25, 0],
+  ['armario-alto', 6.15, 2.55, 90],
+  ['maquina', 6.1, 0.6, 90],
+  ['armario-limpeza', 3.7, 0.75, 90],
+  ['planta', 6.1, 5.25, 0, { nome: 'Plantas' }],
+  ['pia-banheiro', 0.8, 10.25, 270],
+  ['vaso', 0.7, 11.2, 270],
+  ['box', 0.52, 11.95, 0],
+  ['escrivaninha', 3.65, 5.87, 0],
+  ['cadeira-escritorio', 3.65, 6.45, 180],
+  ['luminaria', 1.35, 5.9, 0, { nome: 'Luminária tripé' }],
+  ['guarda-roupa', 2.05, 7.65, 180],
+  ['arara', 3.55, 7.7, 180],
+  ['sapateira', 4.27, 6.85, 90],
+  ['cama', 3.45, 9.45, 90],
+  ['criado', 4.2, 8.45, 90],
+  ['criado', 4.2, 10.45, 90],
+  ['planta', 4.15, 12.65, 0],
 ]
 const ABERTURAS: Omit<Abertura, 'id'>[] = [
-  { tipo: 'porta', x: .8, y: 1, w: .9, rot: 0 }, // entrada (o aparador fica ao lado)
-  { tipo: 'cortina', x: 3, y: 3.6, w: 1.6, rot: 90 }, // sala → varanda, atrás da cortina
-  { tipo: 'janela', x: 4.7, y: 2.6, w: 1.0, rot: 0 }, // cozinha vê a varanda
-  { tipo: 'porta', x: 2.45, y: 4.6, w: .8, rot: 0 }, { tipo: 'porta', x: 1.9, y: 6.4, w: .7, rot: 90 },
-  { tipo: 'porta', x: 3, y: 5.3, w: .8, rot: 90 }, { tipo: 'porta', x: 3, y: 7.35, w: .8, rot: 90 },
-  { tipo: 'janela', x: 6.4, y: 5.6, w: 1.0, rot: 90 }, { tipo: 'janela', x: 6.4, y: 8.4, w: 1.2, rot: 90 }, { tipo: 'porta', x: 4.7, y: 10, w: .8, rot: 0 },
+  { tipo: 'porta', x: 0, y: 2.8, w: 0.9, rot: 90 }, // entrada (o aparador fica ao lado)
+  { tipo: 'cortina', x: 3, y: 4.55, w: 1.6, rot: 90 }, // sala → varanda, atrás da cortina
+  { tipo: 'janela', x: 4.7, y: 3.55, w: 1, rot: 0 }, // cozinha vê a varanda
+  { tipo: 'porta', x: 0.52, y: 5.45, w: 0.9, rot: 0 }, // sala → corredor
+  { tipo: 'porta', x: 1.05, y: 6.55, w: 0.8, rot: 90 }, // corredor → escritório
+  { tipo: 'porta', x: 1.05, y: 8.7, w: 0.8, rot: 90 }, // corredor → quarto
+  { tipo: 'porta', x: 0.52, y: 9.45, w: 0.7, rot: 0 }, // corredor → banheiro
+  { tipo: 'janela', x: 4.45, y: 6.7, w: 1, rot: 90 },
+  { tipo: 'janela', x: 4.45, y: 9.45, w: 1.2, rot: 90 },
+  { tipo: 'porta', x: 2.75, y: 10.95, w: 0.8, rot: 0 }, // quarto → quintal
 ]
 
-/** Planta inicial (vídeos de 14/12 + respostas). Cômodos ligam ao cadastro (tabela comodos) pelo começo do nome. */
+/** Planta inicial (desenhada pelo usuário no editor avulso em 14/12; escritório, quarto e quintal encostam no corredor). Cômodos ligam ao cadastro (tabela comodos) pelo começo do nome. */
 export function plantaPadrao(cadastro: { id: string; nome: string }[] = []): Planta {
   const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '')
   return {
