@@ -92,3 +92,11 @@ Bloco 3 (estoque e receitas), decidido:
 - Adaptar receita: trocar ingredientes (Gemini), ajustar a partir de um ingrediente (proporção) e salvar versão própria sem perder a original.
 - Foto da receita: capa do reel/post do Instagram guardada automaticamente; se bloquear, botão para colar print.
 - Regra alterada: o Gemini passa a receber nomes de itens da nota (sem preço) e fotos de prateleiras.
+
+Bloco 4 (Pendências com o Alcove), decidido:
+- Apartamento em 3D no estilo Alcove, com os móveis reais, montado a partir da planta atual; editável depois (arrastar móveis, mudar paredes). Revoga o "fixo no código, sem editor" de 05/12.
+- Pendência ligada a cômodo ou a móvel, com alfinete flutuante; rotinas pintam o chão do cômodo (verde, amarelo, vermelho).
+- Móveis abrem módulos: geladeira → estoque de comida; armário da área de serviço → estoque de limpeza; guarda-roupa → Guarda-roupa.
+- Móvel da Wishlist pode ser posto na planta para ver se cabe, com medidas.
+- 3D no PC; no iPhone, planta 2D do mesmo desenho com botão para ver em 3D.
+- Material: vídeo do apartamento enviado pelo usuário (frames extraídos com ffmpeg).
