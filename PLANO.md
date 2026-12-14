@@ -140,4 +140,4 @@ Casa, detalhes (14/12):
 
 Finanças, detalhes: VR é Ticket (fora do Open Finance: Atalho ou manual). Automação da Carteira abandonada; fica o Atalho "Gasto".
 
-Assumido sem resposta (corrigir se preciso): ABC girando nos 4 dias (A B C A, B C A B, ...), A = peito/ombro/tríceps, B = costas/bíceps/ombro posterior, C = perna completa e abdômen. LoL entra só como jogo da lista (sem API da Riot).
+Assumido sem resposta (corrigir se preciso): ABC girando nos 4 dias (A B C A, B C A B, ...), A = peito/ombro/tríceps, B = costas/bíceps/ombro posterior, C = perna completa e abdômen. LoL com estatísticas pela API oficial da Riot (chave pessoal "Personal API Key", aprovada pela Riot): elo, partidas recentes (campeão, KDA, vitória), campeões mais jogados e taxa de vitória. Riot ID e região BR na etapa 6.

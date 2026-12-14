@@ -202,5 +202,5 @@ Uma etapa por vez, cada uma publicada e testada antes da próxima.
 Pendências do usuário (no momento de cada etapa):
 - Etapa 4: vídeo ou descrição dos quintais; posição da porta de entrada e janelas (ou corrigir no editor).
 - Etapa 5: vídeo dos aparelhos da Panobianco Vila Prudente.
-- Etapa 6: conta de desenvolvedor na Twitch (IGDB); chave da Steam (opcional); reconectar o Spotify (permissão de tocar).
+- Etapa 6: conta de desenvolvedor na Twitch (IGDB); chave da Steam (opcional); reconectar o Spotify (permissão de tocar); pedir a chave pessoal da Riot (developer.riotgames.com) e informar o Riot ID.
 - Etapa 7: conta no Meu Pluggy com os 3 bancos e conta de desenvolvedor Pluggy (conector MeuPluggy).
