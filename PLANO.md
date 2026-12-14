@@ -63,3 +63,15 @@ Nenhum registro é duplicado entre módulos.
 - Meu Pluggy: opcional, usuário desconfia da segurança. Finanças deve funcionar só com OFX/CSV e manual. Exportação da fatura de cartão em arquivo não confirmada nos 3 bancos.
 - Instagram: extração automática provavelmente bloqueada; não confirmado. Há plano B.
 - Stremio: integração não verificada.
+
+## Revisão de 14/12/2026 (grilling, em andamento)
+Lista do usuário: 11 mudanças grandes, feitas aos poucos. Ordem: (1) Agenda, Tarefas, fim do Início e agenda do trabalho; (2) revisão de Pessoas; (3) estoque e receitas; (4) Pendências com o Alcove; (5) Treino com Hevy; (6) Cultura; (7) Finanças com Pluggy.
+Referências (artifacts do usuário, cópias): Alcove Apartment Planner (planta 3D), My Bookshelf (estante 3D), Office Designer & Seating Planner (base para a "academia").
+
+Bloco 1, decidido:
+- Início sai. A Agenda vira a página `/`. Contas, casa, treinos e aniversários seguem como camadas; look e clima vão para o cabeçalho do dia; o resto sai.
+- iPhone: a barra fica Lista de compras, Agenda, +, Finanças, Tudo (Lista de compras no lugar do Início).
+- Tarefas dentro da Agenda, como no Google: com data na grade (com caixinha), painel lateral recolhível com sem data, atrasadas e listas; "Criar" pergunta Evento ou Tarefa. `/tarefas` deixa de existir.
+- Visual do Google só na Agenda (opção a); o resto do Nucleus segue a identidade atual.
+- Funções do Google: todas (arrastar para criar, mover e esticar; criação rápida em janela; mini calendário; 3/4 dias; programação; atalhos C T D W M; mostrar/esconder agendas; duplicar; convidados e presença; busca).
+- Agenda do trabalho: Google Workspace; só entra se o TI permitir, com cor própria. Em aberto: ver abaixo.
