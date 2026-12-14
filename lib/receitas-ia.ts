@@ -8,7 +8,7 @@ export type Rascunho = {
   nome: string; tempo: number | null; porcoes: number | null; dificuldade: 'Fácil' | 'Média' | 'Difícil' | null
   ingredientes: Ing[]; passos: Passo[]; duvidas: string[]; fonte_url: string | null; origem: Origem; foto: string | null
 }
-export type Leitura = { rascunho: Rascunho } | { planoB: true; fonte_url: string } | { erro: string }
+export type Leitura = { rascunho: Rascunho } | { planoB: true; fonte_url: string; capa: string | null } | { erro: string }
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; Nucleus/1.0)', 'Accept-Language': 'pt-BR,pt;q=0.9' }
 const entidades = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x27;/g, "'").replace(/&nbsp;/g, ' ')
@@ -54,9 +54,11 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
 
     if (/(^|\.)instagram\.com$/.test(u.hostname)) {
       const limpo = `https://www.instagram.com${u.pathname}`
-      const legenda = await legendaDoInstagram(limpo)
-      if (!legenda) return { planoB: true, fonte_url: limpo }
-      return montar(await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 30000), limpo, 'instagram')
+      const { legenda, capa: link } = await lerInstagram(limpo)
+      // A capa do post vira a foto da receita. O link do Instagram expira: a imagem é baixada e guardada.
+      const capa = link ? await baixarImagem(link) : null
+      if (!legenda) return { planoB: true, fonte_url: limpo, capa }
+      return montar(await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 30000), limpo, 'instagram', capa)
     }
 
     const html = await (await fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) })).text()
@@ -70,18 +72,58 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
   }
 }
 
-/** Legenda de post público: oEmbed da Meta (sem chave desde 2026) e, se falhar, a descrição da página. Pode não vir: aí é o plano B. */
-async function legendaDoInstagram(url: string): Promise<string | null> {
+/** Legenda e capa de post público: oEmbed da Meta (sem chave desde 2026) e, se faltar algo, as metatags da página. Pode não vir: aí é o plano B. */
+async function lerInstagram(url: string): Promise<{ legenda: string | null; capa: string | null }> {
+  let legenda: string | null = null, capa: string | null = null
   try {
     const r = await fetch(`https://graph.facebook.com/instagram_oembed?url=${encodeURIComponent(url)}`, { headers: UA, signal: AbortSignal.timeout(6000) })
-    if (r.ok) { const j = await r.json() as { title?: string }; if (j.title && j.title.length > 40) return j.title }
+    if (r.ok) { const j = await r.json() as { title?: string; thumbnail_url?: string }; if (j.title && j.title.length > 40) legenda = j.title; capa = j.thumbnail_url ?? null }
   } catch {}
+  if (legenda && capa) return { legenda, capa }
   try {
     const html = await (await fetch(url, { headers: UA, signal: AbortSignal.timeout(6000) })).text()
-    const d = html.match(/<meta[^>]+(?:property|name)=["'](?:og:description|description)["'][^>]+content=["']([^"']+)/i)?.[1]
-    const legenda = d ? entidades(d).replace(/^[^:]*?:\s*["“]?/, '').replace(/["”]\.?\s*$/, '') : ''
-    return legenda.length > 60 ? legenda : null
+    const meta = (nome: string) => html.match(new RegExp(`<meta[^>]+(?:property|name)=["']${nome}["'][^>]+content=["']([^"']+)`, 'i'))?.[1]
+    const d = meta('og:description') ?? meta('description')
+    const l = d ? entidades(d).replace(/^[^:]*?:\s*["“]?/, '').replace(/["”]\.?\s*$/, '') : ''
+    legenda ??= l.length > 60 ? l : null
+    const img = meta('og:image')
+    capa ??= img ? entidades(img) : null
+  } catch {}
+  return { legenda, capa }
+}
+
+/** Baixa uma imagem (até 3 MB) e devolve como data URL, para guardar junto da receita. */
+export async function baixarImagem(url: string): Promise<string | null> {
+  try {
+    if (!/^https:\/\//i.test(url)) return null
+    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(8000) })
+    const tipo = r.headers.get('content-type')?.split(';')[0] ?? ''
+    if (!r.ok || !/^image\/(jpeg|png|webp)$/.test(tipo)) return null
+    const b = Buffer.from(await r.arrayBuffer())
+    return b.length && b.length <= 3_000_000 ? `data:${tipo};base64,${b.toString('base64')}` : null
   } catch { return null }
+}
+
+// ---------- Adaptar ----------
+export type Adaptacao = { ingredientes: Ing[]; passos: Passo[]; mudancas: string[] }
+/** Troca ingredientes (ou atende um pedido como "sem lactose") mantendo o resto da receita. Só recebe a receita. */
+export async function adaptarComIA(r: { nome: string; porcoes: number; ingredientes: string[]; passos: string[] }, trocar: string[], pedido: string): Promise<Adaptacao> {
+  const texto = `Adapte esta receita, em português do Brasil.
+${trocar.length ? `Troque estes ingredientes (a pessoa não tem ou não quer): ${trocar.join(', ')}.` : ''}
+${pedido.trim() ? `Pedido: ${pedido.trim().slice(0, 300)}` : ''}
+Mude só o necessário: mantenha as porções (${r.porcoes}), o estilo e os outros ingredientes. Ajuste quantidades e passos que dependem da troca.
+Use substitutos comuns no Brasil. Responda só JSON:
+{"ingredientes": ["uma linha por ingrediente, com quantidade e unidade"], "passos": ["um passo por item"], "mudancas": ["o que mudou e por quê, curto"]}
+
+Receita: ${r.nome}
+Ingredientes:
+${r.ingredientes.map(i => `- ${i}`).join('\n')}
+Modo de preparo:
+${r.passos.map((t, k) => `${k + 1}. ${t}`).join('\n')}`
+  const x = await geminiJSON<{ ingredientes?: string[]; passos?: string[]; mudancas?: string[] }>([{ text: texto }], 40000, .3)
+  const ingredientes = (x.ingredientes ?? []).filter(Boolean).slice(0, 60).map(l => lerIngrediente(String(l)))
+  if (!ingredientes.length) throw new Error('O Gemini não devolveu a receita adaptada. Tente de novo.')
+  return { ingredientes, passos: (x.passos ?? []).filter(Boolean).slice(0, 40).map(t => ({ t: String(t).trim(), timer: timerDoTexto(String(t)) })), mudancas: (x.mudancas ?? []).filter(Boolean).slice(0, 10).map(String) }
 }
 
 // ---------- Site com dados estruturados (schema.org/Recipe): lido sem IA ----------

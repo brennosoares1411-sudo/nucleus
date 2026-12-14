@@ -1,0 +1,43 @@
+/* Entrada no estoque: nota fiscal, prateleira, inventário e revisão. */
+.en .segmentos.casa-seg { flex-wrap: wrap; }
+.en .segmentos.casa-seg button { display: inline-flex; gap: 6px; align-items: center; }
+.en .badge { margin-left: 4px; }
+.mu-volta { font-weight: 800; font-size: 14px; color: inherit; background: none; padding: 4px 0; }
+.en-lendo { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 34px 0; font-weight: 700; color: var(--suave); }
+.en-lendo svg { animation: en-pulso 1.2s ease-in-out infinite; }
+@keyframes en-pulso { 50% { opacity: .3; } }
+.en-arquivo { position: relative; overflow: hidden; display: inline-flex; gap: 8px; align-items: center; justify-content: center; align-self: flex-start; cursor: pointer; }
+.en-arquivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.en-texto { width: 100%; padding: 10px 12px; border-radius: 12px; border: 0; background: var(--fundo); color: inherit; font: 14px/1.4 ui-monospace, monospace; resize: vertical; }
+.en-camera { position: relative; border-radius: 16px; overflow: hidden; background: #000; aspect-ratio: 4 / 3; margin-top: 12px; }
+.en-camera video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.en-camera p { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 700; margin: 0; }
+.en-mira { position: absolute; inset: 18% 24%; border: 3px solid var(--casa); border-radius: 14px; box-shadow: 0 0 0 999px rgb(0 0 0 / .35); }
+.en-item { grid-template-columns: 1fr auto; }
+.en-nome { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.en-nome input { padding: 7px 9px; border-radius: 8px; background: var(--superficie); border: 0; font: inherit; font-weight: 800; color: inherit; width: 100%; min-width: 0; }
+.en-nome small { font-size: 11.5px; color: var(--suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.en-item .g-qtd { align-items: center; }
+.en-item .g-qtd input:first-child { width: 64px; } .en-item .g-qtd input + input { width: 54px; }
+.en-val { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.en-mais { padding: 6px 10px; border-radius: 8px; background: var(--superficie); font-weight: 700; font-size: 13px; }
+.en-mais:hover { background: var(--casa); color: #000; }
+.en-rodape { flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center; }
+.en-tirar { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; color: var(--suave); }
+.en-comuns { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.en-comuns .pote { padding: 8px 11px; font-size: 14px; }
+.en-comuns .pote[aria-pressed="true"] { background: var(--casa); color: #000; }
+.en-comuns .pote:disabled { opacity: .5; }
+.en-outro { display: flex; gap: 8px; margin-top: 12px; }
+.en-outro input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--fundo); font: inherit; font-weight: 600; color: inherit; }
+/* Estoque: abas Comida / Limpeza e casa e a barra de entrada. */
+.es-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
+.es-barra .segmentos { margin: 0; }
+.es-barra .es-entrada { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+.es-barra .es-entrada button { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 13px; }
+.es-barra .es-entrada button:hover { background: var(--casa); color: #000; }
+.estoque-a.casa-tipos { grid-template-columns: 1fr 300px; }
+.casa-tipos .movel .prat { min-height: 48px; }
+@media (max-width: 700px) { .es-barra .es-entrada { margin-left: 0; } .estoque-a.casa-tipos { grid-template-columns: 1fr; } }
+.en-segs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.en-segs .segmentos { grid-column: auto; }

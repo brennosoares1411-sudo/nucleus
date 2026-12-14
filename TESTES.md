@@ -305,3 +305,20 @@ Antes de testar: nada a rodar (sem migração). Basta publicar.
 6. [ ] **Salvar e seguir:** com algo editado, o botão vira "Salvar e seguir →" (arrastar para a direita e → também salvam); sem edição continua "Manter →". Abrir a ficha da pessoa depois mostra tudo gravado (inclusive ligações e foto) e a Árvore usa o pai/mãe novos.
 7. [ ] **Arrastar:** arrastar pela foto ou pelo fundo do cartão continua funcionando; arrastar dentro de um campo não move o cartão. Apagar e "Desfazer" seguem como antes.
 8. [ ] **Erro:** sem internet, salvar mostra "não foi salvo" e o cartão volta para o começo da fila.
+
+## Fase 12: Revisão de 14/12 · Etapa 3: Estoque e receitas
+Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0013_estoque_receitas.sql` e rodar **antes** de publicar (sem ele o Estoque e as Receitas dão erro).
+1. [ ] **Nota por QR:** Casa > Estoque > "Nota fiscal" > QR code: a câmera abre (no iPhone, permitir); apontar para o QR de um cupom de São Paulo traz a lista de itens. Se a Fazenda não responder, aparece o aviso para usar "Colar texto" ou "Foto da nota". "Foto do QR code" também funciona sem câmera ao vivo.
+2. [ ] **Nota por texto:** abrir o QR no Safari, "Selecionar tudo", copiar, colar em "Colar texto" > "Ler itens".
+3. [ ] **Nota por foto:** "Foto da nota" com 1 a 4 fotos do cupom: vêm só produtos e quantidades (nada de preço).
+4. [ ] **Nomes limpos:** os nomes da nota viram nomes de despensa ("LT UHT ITAMBE INT 1L" → "Leite integral"), com "na nota: …" embaixo. Corrigir um nome e guardar; na próxima nota com o mesmo item, ele vem como "lembrado" com o seu nome.
+5. [ ] **Revisão:** cada item com quantidade, tipo (Comida/Limpeza/Higiene/Casa), lugar (comida) e validade presumida com +3d, +1 sem, +1 mês; lixeira tira o item. "Tirar da lista do mercado o que bater" apaga da lista o que você comprou.
+6. [ ] **Segundo estoque:** Estoque > "Limpeza e casa" mostra o armário de limpeza, higiene e casa (sem validade). Detergente, sabão, papel higiênico etc. caem lá sozinhos. No Mercado, "Guardar no estoque" também manda limpeza e higiene para lá.
+7. [ ] **Validade rápida:** tocar num item de comida no estoque mostra "Validade +3d / +1 sem / +1 mês".
+8. [ ] **Inventário:** "Inventário" > abas Geladeira, Congelador, Armário, Limpeza, Higiene; tocar no que tem (o que já está no estoque aparece "já tem"), "Outro item aqui" para o que faltar; "Conferir" leva à mesma revisão.
+9. [ ] **Foto da prateleira:** escolher o lugar, fotografar; vem a lista do que o Gemini reconheceu para conferir e guardar.
+10. [ ] **Mercado:** botão "Ler nota fiscal" ao lado de "Corredores".
+11. [ ] **Adaptar pela quantidade:** numa receita, "Adaptar" > "Pela quantidade": "Tenho 300 g de frango" mostra as porções (ex.: 2,4) e tudo recalculado; "Usar agora" ajusta a página (com "×0,6" para voltar); "Salvar como minha versão" cria a receita nova com as quantidades.
+12. [ ] **Trocar ingrediente:** tocar em um ou mais ingredientes (e/ou escrever um pedido, como "sem lactose") > "Adaptar": mostra o que mudou, a lista nova (itens novos marcados) e os passos; "Salvar como minha versão" abre a revisão.
+13. [ ] **Minha versão:** a versão salva aparece no caderno, com "versão de …" no topo; a original mostra o link para a versão e não mudou. A foto da original vem junto se você não escolher outra.
+14. [ ] **Capa do Instagram:** importar um reel/post de receita: a capa vira a foto. Se o Instagram bloquear (plano B), "Colar print" na revisão põe a foto copiada.

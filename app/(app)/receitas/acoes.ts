@@ -5,7 +5,7 @@ import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { diasEntre, maisDias, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
 import { lerIngrediente, timerDoTexto } from '@/lib/receitas'
-import { lerReceita, sugerirSemana, type Leitura, type Proposta } from '@/lib/receitas-ia'
+import { adaptarComIA, lerReceita, sugerirSemana, type Adaptacao, type Leitura, type Proposta } from '@/lib/receitas-ia'
 import { adicionarAoMercado, estadoEstoque } from '../casa/acoes'
 
 type Resultado = { erro?: string }
@@ -36,6 +36,7 @@ export type DadosReceita = {
   id?: string; nome: string; foto?: string | null; // undefined = manter a atual
   tempo: number | null; porcoes: number; dificuldade: string | null; colecao: string | null
   ingredientes: string; passos: string; fonte_url: string | null; origem: string; observacoes: string | null
+  original_id?: string | null // versão própria: de qual receita veio (só ao criar)
 }
 /** Salva o que o usuário revisou: ingredientes e passos vêm como texto, uma linha cada. */
 export async function salvarReceita(r: DadosReceita): Promise<Resultado & { id?: string }> {
@@ -52,7 +53,12 @@ export async function salvarReceita(r: DadosReceita): Promise<Resultado & { id?:
       fonte_url: r.fonte_url?.trim() || null, origem: r.origem, observacoes: r.observacoes?.trim() || null, rascunho: false, atualizado_em: new Date().toISOString(),
     }
     if (id) ok(await supabase.from('receitas').update(linha).eq('id', id))
-    else id = ok<{ id: string }>(await supabase.from('receitas').insert(linha).select('id').single()).id
+    else {
+      // Versão própria: guarda de onde veio e, sem foto nova, leva a foto da original. A original não muda.
+      const original_id = r.original_id && /^[0-9a-f-]{36}$/i.test(r.original_id) ? r.original_id : null
+      const fotoOriginal = original_id && r.foto === undefined ? ok<{ foto: string | null }>(await supabase.from('receitas').select('foto').eq('id', original_id).single()).foto : undefined
+      id = ok<{ id: string }>(await supabase.from('receitas').insert({ ...linha, original_id, ...(fotoOriginal ? { foto: fotoOriginal } : {}) }).select('id').single()).id
+    }
   })
   return { ...res, id }
 }
@@ -77,6 +83,22 @@ export async function importarReceita(f: { url?: string; texto?: string; imagens
   await usuario()
   if (!process.env.GEMINI_API_KEY && !f.url) return { erro: 'A leitura por IA precisa da chave do Gemini.' }
   return lerReceita(f)
+}
+
+/** Adaptar com o Gemini: devolve a receita trocada para revisar; nada é salvo aqui (salvar = versão própria). */
+export async function adaptarReceita(id: string, trocar: string[], pedido: string): Promise<{ erro?: string; adaptacao?: Adaptacao }> {
+  try {
+    const { supabase } = await usuario()
+    if (!process.env.GEMINI_API_KEY) return { erro: 'Adaptar com IA precisa da chave do Gemini.' }
+    if (!trocar.length && !pedido.trim()) return { erro: 'Escolha o que trocar ou escreva o pedido.' }
+    const r = ok<{ nome: string; porcoes: number; ingredientes: { nome: string; q: number | null; un: string }[]; passos: { t: string }[] }>(
+      await supabase.from('receitas').select('nome, porcoes, ingredientes, passos').eq('id', id).single())
+    const linha = (i: { nome: string; q: number | null; un: string }) => i.q == null ? i.nome : `${String(Math.round(i.q * 100) / 100).replace('.', ',')}${i.un && i.un !== 'un' ? ` ${i.un}` : ''} ${i.nome}`
+    return { adaptacao: await adaptarComIA({ nome: r.nome, porcoes: r.porcoes, ingredientes: r.ingredientes.map(linha), passos: r.passos.map(p => p.t) }, trocar.slice(0, 10), pedido) }
+  } catch (e) {
+    const m = (e as Error).message
+    return { erro: /timeout|aborted/i.test(m) ? 'O Gemini demorou demais. Tente de novo.' : m }
+  }
 }
 
 // ---------- Cozinhei ----------

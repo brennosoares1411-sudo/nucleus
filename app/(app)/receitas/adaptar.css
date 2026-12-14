@@ -1,0 +1,22 @@
+/* Adaptar receita e versões. */
+.adaptar .segmentos.casa-seg { flex-wrap: wrap; }
+.adaptar .segmentos.casa-seg button { display: inline-flex; gap: 6px; align-items: center; }
+.ad-tenho { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: end; margin-top: 12px; }
+.ad-tenho label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--suave); min-width: 0; }
+.ad-tenho .g-qtd input:first-child { width: 90px; } .ad-tenho .g-qtd input + input { width: 70px; }
+.ad-tenho select { padding: 7px 9px; border-radius: 8px; background: var(--fundo); border: 0; font: inherit; font-weight: 600; color: var(--tinta); max-width: 100%; }
+.ad-res { margin-top: 14px; font-size: 18px; }
+.ad-lista { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; }
+.ad-lista > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 10px; border-radius: 8px; background: var(--fundo); font-weight: 600; }
+.ad-lista > div.base { outline: 2px solid var(--casa); }
+.ad-lista > div.novo { background: color-mix(in srgb, var(--casa) 30%, var(--fundo)); }
+.ad-lista > div.novo span::after { content: ' · novo'; font-size: 11px; font-weight: 800; color: var(--suave); }
+.ad-passos { margin: 12px 0 0 18px; display: flex; flex-direction: column; gap: 6px; line-height: 1.4; }
+.ad-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.ad-chips .pote { padding: 8px 11px; font-size: 14px; }
+.ad-chips .pote[aria-pressed="true"] { background: var(--casa); color: #000; text-decoration: line-through; }
+.ad-pedido { margin-top: 12px; font-size: 16px !important; }
+.meta-link { font: inherit; color: inherit; background: none; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.porc-b .porc-volta { width: auto; padding: 0 10px; font-weight: 800; font-size: 13px; background: var(--casa); color: #000; }
+.banda .meta-link { color: #fff; }
+.ad-tenho input { color: var(--tinta); }

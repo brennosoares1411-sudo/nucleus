@@ -96,3 +96,13 @@ export function timerDoTexto(t: string): number | null {
   const h = s.match(/(\d+(?:[.,]\d+)?)\s*(?:h\b|horas?)/); if (h) return Math.round(Number(h[1].replace(',', '.')) * 60)
   const m = s.match(/(\d+)\s*(?:a\s*\d+\s*)?min/); return m ? Number(m[1]) : null
 }
+
+// ---------- Adaptar ----------
+/** "Tenho 300 g de frango" numa receita que pede 500 g: fator 0,6 para tudo. null quando a unidade não converte. */
+export function fatorPorIngrediente(ing: Ing, tenho: number, un: string): number | null {
+  if (!ing.q || !(tenho > 0)) return null
+  const q = converter(tenho, un || ing.un, ing.un)
+  return q == null ? null : q / ing.q
+}
+/** Porções com uma casa quando não é inteiro (2,5 porções). */
+export const fmtPorcoes = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')

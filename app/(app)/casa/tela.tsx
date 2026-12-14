@@ -5,12 +5,13 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
-  Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, type LucideIcon,
+  Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
 } from 'lucide-react'
-import { diasEntre, frescor, lugarSugerido, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
+import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
 import { useItens } from '../itens'
 import { DialogoMercado, DialogoPendencia, STATUS, type Comodo, type Pendencia } from './dialogos'
+import { DialogoInventario, DialogoNota, DialogoPrateleira } from './entrada'
 import {
   apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
   salvarEstoque, salvarRotina, statusPendencia, type Guardar,
@@ -18,7 +19,7 @@ import {
 
 export type Rotina = { id: string; nome: string; comodo_id: string | null; cada: number; ultima: string | null }
 export type ItemMercado = { id: string; nome: string; quantidade: string | null; corredor: string; feito: boolean; estoque_id: string | null; origem: string | null }
-export type ItemEstoque = { id: string; nome: string; quantidade: number; unidade: string; lugar: Lugar; validade: string | null; estado: 'ok' | 'acabando' | 'acabou'; lote: boolean }
+export type ItemEstoque = { id: string; nome: string; quantidade: number; unidade: string; lugar: Lugar; validade: string | null; estado: 'ok' | 'acabando' | 'acabou'; lote: boolean; tipo: TipoEstoque }
 type Aba = 'casa' | 'mercado' | 'estoque'
 export type Dados = {
   hoje: string; gerado: number; abaInicial: Aba; pendenciaAberta: string | null
@@ -258,6 +259,7 @@ function Mercado(p: Ctx) {
       <div className={`offline-bar${online ? '' : ' off'}`}>
         {online ? <CloudCheck size={18} /> : <WifiOff size={18} />}
         <span>{online ? (fila ? `Enviando ${fila} marcações…` : 'Guardada no aparelho: abre e marca sem internet') : `Sem internet · funciona igual${fila ? ` · ${fila} marcações esperando` : ''}`}</span>
+        <button disabled={!online} onClick={() => p.abrir(<DialogoNota hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>Ler nota fiscal</button>
         <button onClick={() => p.abrir(<DialogoCorredores corredores={p.corredores} avisar={p.avisar} fechar={p.fechar} />)}>Corredores</button>
       </div>
       {itens.length === 0 && <p className="livre">Lista vazia. Toque em Adicionar, ou marque algo como &quot;acabando&quot; no Estoque.</p>}
@@ -320,13 +322,14 @@ function lerQtd(t: string | null): [number, string] {
 
 function DialogoGuardar({ itens, hoje, avisar, fechar }: { itens: ItemMercado[]; hoje: string; avisar: (t: string) => void; fechar: () => void }) {
   const [linhas, setLinhas] = useState<Guardar[]>(() => itens.map(i => {
-    const [quantidade, unidade] = lerQtd(i.quantidade), fora = i.corredor === 'Limpeza' || i.corredor === 'Higiene'
-    const lugar: Lugar | 'fora' = fora ? 'fora' : lugarSugerido(i.nome)
-    return { id: i.id, nome: i.nome, quantidade, unidade, lugar, validade: lugar === 'fora' ? null : validadeSugerida(i.nome, lugar, hoje) }
+    const [quantidade, unidade] = lerQtd(i.quantidade)
+    const tipo: TipoEstoque = i.corredor === 'Limpeza' ? 'limpeza' : i.corredor === 'Higiene' ? 'higiene' : tipoSugerido(i.nome)
+    const lugar: Lugar = tipo === 'comida' ? lugarSugerido(i.nome) : 'armario'
+    return { id: i.id, nome: i.nome, quantidade, unidade, lugar, tipo, validade: tipo === 'comida' ? validadeSugerida(i.nome, lugar, hoje) : null }
   }))
   const [ocupado, iniciar] = useTransition()
   const mudar = (k: number, m: Partial<Guardar>) => setLinhas(l => l.map((x, i) => i !== k ? x : { ...x, ...m,
-    ...(m.lugar ? { validade: m.lugar === 'fora' ? null : validadeSugerida(x.nome, m.lugar, hoje) } : {}) }))
+    ...(m.lugar || m.tipo ? { validade: (m.lugar ?? x.lugar) === 'fora' || (m.tipo ?? x.tipo) !== 'comida' ? null : validadeSugerida(x.nome, (m.lugar ?? x.lugar) as Lugar, hoje) } : {}) }))
   return (
     <form className="item-form" onSubmit={e => { e.preventDefault(); iniciar(async () => { const r = await guardarCompras(linhas); if (r.erro) return avisar(r.erro); avisar(`${linhas.filter(l => l.lugar !== 'fora').length} itens no estoque`); fechar() }) }}>
       <div className="dlg-topo"><span className="tipo-rotulo">Guardar as compras</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
@@ -336,9 +339,12 @@ function DialogoGuardar({ itens, hoje, avisar, fechar }: { itens: ItemMercado[];
           <b>{l.nome}</b>
           <span className="g-qtd"><input type="number" min={0} step="any" value={l.quantidade} onChange={e => mudar(k, { quantidade: Number(e.target.value) })} aria-label="Quantidade" />
             <input value={l.unidade} onChange={e => mudar(k, { unidade: e.target.value })} aria-label="Unidade" /></span>
-          <span className="segmentos mini">{(['geladeira', 'congelador', 'armario', 'fora'] as const).map(g => (
-            <button type="button" key={g} aria-pressed={l.lugar === g} onClick={() => mudar(k, { lugar: g })}>{g === 'fora' ? 'Não guardar' : LUGARES[g]}</button>))}</span>
-          {l.lugar !== 'fora' && <label className="val-in">Vence<input type="date" value={l.validade ?? ''} onChange={e => mudar(k, { validade: e.target.value || null })} /></label>}
+          <span className="segmentos mini">{(['comida', 'limpeza', 'higiene', 'casa'] as const).map(t => (
+            <button type="button" key={t} aria-pressed={l.tipo === t} onClick={() => mudar(k, { tipo: t, ...(t !== 'comida' && l.lugar !== 'fora' ? { lugar: 'armario' } : {}) })}>{TIPOS_ESTOQUE[t]}</button>))}</span>
+          <span className="segmentos mini">{(l.tipo === 'comida' ? ['geladeira', 'congelador', 'armario', 'fora'] as const : ['armario', 'fora'] as const).map(g => (
+            <button type="button" key={g} aria-pressed={l.lugar === g} onClick={() => mudar(k, { lugar: g })}>{g === 'fora' ? 'Não guardar' : l.tipo === 'comida' ? LUGARES[g] : 'Guardar'}</button>))}</span>
+          {l.lugar !== 'fora' && l.tipo === 'comida' && <span className="en-val"><label className="val-in">Vence<input type="date" value={l.validade ?? ''} onChange={e => mudar(k, { validade: e.target.value || null })} /></label>
+            {VALIDADE_RAPIDA.map(([r, n]) => <button type="button" key={r} className="en-mais" onClick={() => mudar(k, { validade: somarValidade(l.validade, hoje, n) })}>{r}</button>)}</span>}
         </div>))}</div>
       <div className="dlg-rodape"><button type="button" className="botao secundario" onClick={fechar}>Depois</button><button className="botao" disabled={ocupado}>{ocupado ? 'Guardando…' : 'Guardar'}</button></div>
     </form>
@@ -347,12 +353,14 @@ function DialogoGuardar({ itens, hoje, avisar, fechar }: { itens: ItemMercado[];
 
 // ---------- Estoque: armário e geladeira abertos ----------
 function Estoque(p: Ctx) {
-  const { estoque, hoje, avisar, abrir, fechar } = p
+  const { hoje, avisar, abrir, fechar } = p
+  const [vista, setVista] = useState<'comida' | 'casa'>(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('tipo') === 'casa' ? 'casa' : 'comida')
+  const estoque = p.estoque.filter(e => (e.tipo ?? 'comida') === 'comida' ? vista === 'comida' : vista === 'casa')
   const [sel, setSel] = useState<string | null>(null)
   const [, iniciar] = useTransition()
-  const item = estoque.find(e => e.id === sel)
+  const item = p.estoque.find(e => e.id === sel)
   const dias = (e: ItemEstoque) => e.validade ? diasEntre(hoje, e.validade) : 999
-  const vencendo = estoque.filter(e => e.quantidade > 0 && dias(e) <= 3).sort((a, b) => dias(a) - dias(b))
+  const vencendo = p.estoque.filter(e => e.tipo === 'comida' && e.quantidade > 0 && dias(e) <= 3).sort((a, b) => dias(a) - dias(b))
   const pote = (e: ItemEstoque) => (
     <button key={e.id} className={`pote${e.quantidade > 0 && dias(e) <= 2 ? ' vence' : ''}${e.estado !== 'ok' ? ` ${e.estado}` : ''}${sel === e.id ? ' sel' : ''}`} onClick={() => setSel(sel === e.id ? null : e.id)}>
       {e.nome}<small>{fmtQtd(e.quantidade, e.unidade)}</small></button>)
@@ -361,18 +369,33 @@ function Estoque(p: Ctx) {
   const rodar = (f: () => Promise<{ erro?: string }>, msg?: string) => iniciar(async () => { const r = await f(); if (r.erro) avisar(r.erro); else if (msg) avisar(msg) })
   const passo = (e: ItemEstoque) => /^(g|ml)$/.test(e.unidade) ? 100 : 1
   const mudarQtd = (e: ItemEstoque, d: number) => rodar(() => salvarEstoque({ ...e, quantidade: Math.max(0, e.quantidade + d) }))
-  const novo = () => abrir(<DialogoEstoque hoje={hoje} avisar={avisar} fechar={fechar} />)
+  const novo = () => abrir(<DialogoEstoque hoje={hoje} tipo={vista === 'casa' ? 'limpeza' : 'comida'} avisar={avisar} fechar={fechar} />)
+  const trocarVista = (v: 'comida' | 'casa') => { setVista(v); setSel(null); history.replaceState(null, '', v === 'casa' ? '/casa?aba=estoque&tipo=casa' : '/casa?aba=estoque') }
+  const comum = { hoje, avisar, fechar }
 
-  return (
-    <div className="estoque-a">
+  return (<>
+    <div className="es-barra">
+      <div className="segmentos casa-seg"><button aria-pressed={vista === 'comida'} onClick={() => trocarVista('comida')}>Comida</button>
+        <button aria-pressed={vista === 'casa'} onClick={() => trocarVista('casa')}>Limpeza e casa</button></div>
+      <div className="es-entrada">
+        <button onClick={() => abrir(<DialogoNota {...comum} />)}><ReceiptText size={15} />Nota fiscal</button>
+        <button onClick={() => abrir(<DialogoPrateleira {...comum} />)}><Camera size={15} />Foto da prateleira</button>
+        <button onClick={() => abrir(<DialogoInventario {...comum} jaTem={p.estoque.map(e => e.nome)} />)}><ListChecks size={15} />Inventário</button>
+      </div>
+    </div>
+    <div className={`estoque-a${vista === 'casa' ? ' casa-tipos' : ''}`}>
+      {vista === 'comida' ? <>
       <section className="movel"><h3><Refrigerator size={18} />Geladeira</h3><div className="caixa-m">
         <div className="prat cong"><span className="cap">Congelador</span>{de('congelador').map(pote)}</div>
         {prateleiras(de('geladeira'), 2).map((l, k) => <div key={k} className="prat">{l.map(pote)}</div>)}</div></section>
       <section className="movel"><h3><Archive size={18} />Armário</h3><div className="caixa-m armario"><span className="porta e" /><span className="porta d" />
         {prateleiras(de('armario'), 3).map((l, k) => <div key={k} className="prat">{l.map(pote)}</div>)}</div></section>
+      </> : <section className="movel"><h3><SprayCan size={18} />Área de serviço e banheiro</h3><div className="caixa-m armario"><span className="porta e" /><span className="porta d" />
+        {(['limpeza', 'higiene', 'casa'] as const).map(t => <div key={t} className="prat"><span className="cap">{TIPOS_ESTOQUE[t]}</span>{estoque.filter(e => e.tipo === t).map(pote)}</div>)}</div>
+        {!estoque.length && <p className="dica" style={{ marginTop: 10 }}>Vazio. Use &quot;Inventário&quot; para marcar o que já tem, ou leia a nota da próxima compra.</p>}</section>}
       <aside className="detalhe-a">
         {item ? <div className="caixa-c">
-          <div className="rot-c"><span>{LUGARES[item.lugar]}</span><span>{item.validade ? `vence ${dm(item.validade)} (${quando(dias(item))})` : 'sem validade'}</span></div>
+          <div className="rot-c"><span>{item.tipo === 'comida' ? LUGARES[item.lugar] : TIPOS_ESTOQUE[item.tipo]}</span><span>{item.tipo !== 'comida' ? '' : item.validade ? `vence ${dm(item.validade)} (${quando(dias(item))})` : 'sem validade'}</span></div>
           <b className="nome-e">{item.nome}</b>
           <div className="qtd"><button onClick={() => mudarQtd(item, -passo(item))} aria-label="Menos"><Minus size={18} /></button><b>{fmtQtd(item.quantidade)}</b><span className="dica">{item.unidade}</span>
             <button onClick={() => mudarQtd(item, passo(item))} aria-label="Mais"><Plus size={18} /></button></div>
@@ -382,6 +405,8 @@ function Estoque(p: Ctx) {
             {item.estado !== 'ok' && <button onClick={() => rodar(() => estadoEstoque(item.id, 'ok'))}>Tem</button>}
             <button onClick={() => abrir(<DialogoEstoque item={item} hoje={hoje} avisar={avisar} fechar={fechar} />)}><Pencil size={14} />Editar</button>
           </div>
+          {item.tipo === 'comida' && <div className="acoes-e" aria-label="Validade">{VALIDADE_RAPIDA.map(([r, n]) =>
+            <button key={r} onClick={() => rodar(() => salvarEstoque({ ...item, validade: somarValidade(item.validade, hoje, n) }), `${item.nome}: vence ${dm(somarValidade(item.validade, hoje, n))}`)}>Validade {r}</button>)}</div>}
           <p className="dica">Acabando ou acabou manda para a lista do mercado.</p>
         </div> : <div className="caixa-c"><p className="dica">Toque num item para mudar a quantidade ou avisar que está acabando.</p>
           <button className="botao" onClick={novo}><Plus size={17} />Item no estoque</button></div>}
@@ -391,26 +416,28 @@ function Estoque(p: Ctx) {
           {vencendo.length > 0 && <Link className="botao secundario" href="/receitas?dapra=1">O que fazer com eles</Link>}</div>
       </aside>
     </div>
-  )
+  </>)
 }
 
-function DialogoEstoque({ item, hoje, avisar, fechar }: { item?: ItemEstoque; hoje: string; avisar: (t: string) => void; fechar: () => void }) {
-  const [f, setF] = useState({ nome: item?.nome ?? '', quantidade: String(item?.quantidade ?? 1), unidade: item?.unidade ?? 'un', lugar: item?.lugar ?? 'armario' as Lugar, validade: item?.validade ?? '' })
+function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comida' }: { item?: ItemEstoque; hoje: string; avisar: (t: string) => void; fechar: () => void; tipo?: TipoEstoque }) {
+  const [f, setF] = useState({ nome: item?.nome ?? '', quantidade: String(item?.quantidade ?? 1), unidade: item?.unidade ?? 'un', lugar: item?.lugar ?? 'armario' as Lugar, validade: item?.validade ?? '', tipo: item?.tipo ?? tipoInicial })
+  const [tocouTipo, setTocouTipo] = useState(Boolean(item))
   const [tocouValidade, setTocou] = useState(Boolean(item))
   const [ocupado, iniciar] = useTransition()
-  const sugerida = useMemo(() => f.nome.trim() ? validadeSugerida(f.nome, f.lugar, hoje) : null, [f.nome, f.lugar, hoje])
+  const sugerida = useMemo(() => f.nome.trim() && f.tipo === 'comida' ? validadeSugerida(f.nome, f.lugar, hoje) : null, [f.nome, f.lugar, f.tipo, hoje])
   const validade = tocouValidade ? f.validade : sugerida ?? ''
   const rodar = (acao: () => Promise<{ erro?: string }>, msg: string) => iniciar(async () => { const r = await acao(); if (r.erro) return avisar(r.erro); avisar(msg); fechar() })
   const linha = (rot: string, filho: React.ReactNode) => <label className="campo"><span className="rot">{rot}</span><span className="val">{filho}</span></label>
   return (
     <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}
-      onSubmit={e => { e.preventDefault(); rodar(() => salvarEstoque({ id: item?.id, nome: f.nome, quantidade: Number(f.quantidade.replace(',', '.')), unidade: f.unidade, lugar: f.lugar, validade: validade || null }), item ? 'Item salvo' : `${f.nome} no estoque`) }}>
+      onSubmit={e => { e.preventDefault(); rodar(() => salvarEstoque({ id: item?.id, nome: f.nome, quantidade: Number(f.quantidade.replace(',', '.')), unidade: f.unidade, lugar: f.tipo === 'comida' ? f.lugar : 'armario', tipo: f.tipo, validade: f.tipo === 'comida' ? validade || null : null }), item ? 'Item salvo' : `${f.nome} no estoque`) }}>
       <div className="dlg-topo"><span className="tipo-rotulo">{item ? 'Item do estoque' : 'Novo no estoque'}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <input className="nl-grande" autoFocus={!item} placeholder="Ex.: arroz" value={f.nome} onChange={e => setF({ ...f, nome: e.target.value, lugar: item ? f.lugar : lugarSugerido(e.target.value) })} aria-label="Nome" />
+      <input className="nl-grande" autoFocus={!item} placeholder="Ex.: arroz" value={f.nome} onChange={e => setF({ ...f, nome: e.target.value, lugar: item ? f.lugar : lugarSugerido(e.target.value), tipo: tocouTipo ? f.tipo : tipoSugerido(e.target.value) })} aria-label="Nome" />
       <div className="campos">
         {linha('Quantidade', <span className="g-qtd"><input inputMode="decimal" value={f.quantidade} onChange={e => setF({ ...f, quantidade: e.target.value })} /><input value={f.unidade} onChange={e => setF({ ...f, unidade: e.target.value })} aria-label="Unidade" placeholder="un, g, kg, L" /></span>)}
-        {linha('Lugar', <span className="segmentos mini">{(Object.keys(LUGARES) as Lugar[]).map(l => <button type="button" key={l} aria-pressed={f.lugar === l} onClick={() => setF({ ...f, lugar: l })}>{LUGARES[l]}</button>)}</span>)}
-        {linha('Validade', <span className="quando"><input type="date" value={validade} onChange={e => { setTocou(true); setF({ ...f, validade: e.target.value }) }} />{!tocouValidade && sugerida && <span className="dica">sugerida</span>}</span>)}
+        {linha('Tipo', <span className="segmentos mini">{(Object.keys(TIPOS_ESTOQUE) as TipoEstoque[]).map(t => <button type="button" key={t} aria-pressed={f.tipo === t} onClick={() => { setTocouTipo(true); setF({ ...f, tipo: t }) }}>{TIPOS_ESTOQUE[t]}</button>)}</span>)}
+        {f.tipo === 'comida' && linha('Lugar', <span className="segmentos mini">{(Object.keys(LUGARES) as Lugar[]).map(l => <button type="button" key={l} aria-pressed={f.lugar === l} onClick={() => setF({ ...f, lugar: l })}>{LUGARES[l]}</button>)}</span>)}
+        {f.tipo === 'comida' && linha('Validade', <span className="quando"><input type="date" value={validade} onChange={e => { setTocou(true); setF({ ...f, validade: e.target.value }) }} />{!tocouValidade && sugerida && <span className="dica">sugerida</span>}</span>)}
       </div>
       <div className="dlg-rodape">
         {item && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarEstoque(item.id), 'Item apagado')}><Trash2 size={17} />Apagar</button>}

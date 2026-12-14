@@ -24,7 +24,7 @@ export default async function Casa({ searchParams }: { searchParams: Promise<{ a
     supabase.from('rotina_feitas').select('rotina_id, feita_em').order('feita_em', { ascending: false }).limit(400),
     supabase.from('pendencias').select('id, nome, comodo_id, status, prazo, quem, obs, feito_em').or(`status.neq.feito,feito_em.gte.${somarDias(hoje, -30)}`).order('criado_em'),
     supabase.from('mercado').select('id, nome, quantidade, corredor, feito, estoque_id, origem').order('criado_em'),
-    supabase.from('estoque').select('id, nome, quantidade, unidade, lugar, validade, estado, lote').order('nome'),
+    supabase.from('estoque').select('id, nome, quantidade, unidade, lugar, validade, estado, lote, tipo').order('nome'),
   ])
   const dados: Dados = {
     hoje, gerado: Date.now(), abaInicial: (['casa', 'mercado', 'estoque'].includes(q.aba ?? '') ? q.aba : 'casa') as Dados['abaInicial'], pendenciaAberta: q.p ?? null,

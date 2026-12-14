@@ -93,3 +93,14 @@ assert.equal(timerDoTexto('Doure de 5 a 7 min'), 5)
 assert.equal(timerDoTexto('Misture bem'), null)
 
 console.log('casa.check: tudo certo')
+
+// Adaptar: proporção a partir de um ingrediente.
+{
+  const { fatorPorIngrediente, fmtPorcoes } = await import('./receitas.ts')
+  assert.equal(fatorPorIngrediente({ nome: 'frango', q: 500, un: 'g' }, 300, 'g'), .6)
+  assert.equal(fatorPorIngrediente({ nome: 'frango', q: 500, un: 'g' }, 1, 'kg'), 2)
+  assert.equal(fatorPorIngrediente({ nome: 'ovos', q: 3, un: 'un' }, 2, ''), 2 / 3)
+  assert.equal(fatorPorIngrediente({ nome: 'leite', q: 1, un: 'xícara' }, 300, 'g'), null)
+  assert.equal(fatorPorIngrediente({ nome: 'sal a gosto', q: null, un: '' }, 1, ''), null)
+  assert.equal(fmtPorcoes(2.5), '2,5'); assert.equal(fmtPorcoes(3), '3')
+}

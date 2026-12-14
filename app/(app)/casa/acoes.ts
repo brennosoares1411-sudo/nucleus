@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
-import { corredorSugerido, interpretarItens, normalizar, type Lugar, type PrefCasa } from '@/lib/casa'
+import { corredorSugerido, interpretarItens, normalizar, type Lugar, type PrefCasa, type TipoEstoque } from '@/lib/casa'
 
 type Resultado = { erro?: string }
 
@@ -108,22 +108,25 @@ export async function salvarCorredores(corredores: string[]) {
   })
 }
 
-export type Guardar = { id: string; nome: string; quantidade: number; unidade: string; lugar: Lugar | 'fora'; validade: string | null }
+const TIPOS: TipoEstoque[] = ['comida', 'limpeza', 'higiene', 'casa']
+const tipoOk = (t: unknown): TipoEstoque => TIPOS.includes(t as TipoEstoque) ? t as TipoEstoque : 'comida'
+export type Guardar = { id: string; nome: string; quantidade: number; unidade: string; lugar: Lugar | 'fora'; validade: string | null; tipo: TipoEstoque }
 /** Compras marcadas entram no estoque (somando ao item que já existe com o mesmo nome) e saem da lista. "fora" = não vai ao estoque. */
 export async function guardarCompras(itens: Guardar[]) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const estoque = ok<{ id: string; nome: string; quantidade: number; unidade: string }[]>(await supabase.from('estoque').select('id, nome, quantidade, unidade'))
+    const estoque = ok<{ id: string; nome: string; quantidade: number; unidade: string; tipo: TipoEstoque }[]>(await supabase.from('estoque').select('id, nome, quantidade, unidade, tipo'))
     const lista = ok<{ id: string; estoque_id: string | null }[]>(await supabase.from('mercado').select('id, estoque_id').in('id', itens.map(i => i.id)))
     for (const i of itens) {
       if (i.lugar !== 'fora') {
         const ligado = lista.find(l => l.id === i.id)?.estoque_id
-        const existe = estoque.find(e => e.id === ligado) ?? estoque.find(e => normalizar(e.nome) === normalizar(i.nome))
+        const tipo = tipoOk(i.tipo)
+        const existe = estoque.find(e => e.id === ligado) ?? estoque.find(e => normalizar(e.nome) === normalizar(i.nome) && (e.tipo ?? 'comida') === tipo)
         const q = Number(i.quantidade) > 0 ? Number(i.quantidade) : 1
         const agora = new Date().toISOString()
         ok(existe
-          ? await supabase.from('estoque').update({ quantidade: (existe.unidade === i.unidade ? Number(existe.quantidade) : 0) + q, unidade: i.unidade, lugar: i.lugar, validade: dataOuNull(i.validade), estado: 'ok', atualizado_em: agora }).eq('id', existe.id)
-          : await supabase.from('estoque').insert({ nome: i.nome.trim(), quantidade: q, unidade: i.unidade || 'un', lugar: i.lugar, validade: dataOuNull(i.validade) }))
+          ? await supabase.from('estoque').update({ quantidade: (existe.unidade === i.unidade ? Number(existe.quantidade) : 0) + q, unidade: i.unidade, lugar: i.lugar, tipo, validade: tipo === 'comida' ? dataOuNull(i.validade) : null, estado: 'ok', atualizado_em: agora }).eq('id', existe.id)
+          : await supabase.from('estoque').insert({ nome: i.nome.trim(), quantidade: q, unidade: i.unidade || 'un', lugar: i.lugar, tipo, validade: tipo === 'comida' ? dataOuNull(i.validade) : null }))
       }
       ok(await supabase.from('mercado').delete().eq('id', i.id))
     }
@@ -131,12 +134,12 @@ export async function guardarCompras(itens: Guardar[]) {
 }
 
 // ---------- Estoque ----------
-export type DadosEstoque = { id?: string; nome: string; quantidade: number; unidade: string; lugar: Lugar; validade: string | null }
+export type DadosEstoque = { id?: string; nome: string; quantidade: number; unidade: string; lugar: Lugar; validade: string | null; tipo?: TipoEstoque }
 export async function salvarEstoque(e: DadosEstoque) {
   return tentar(async () => {
     const { supabase } = await usuario()
     if (!e.nome.trim()) throw new Error('Nome do item.')
-    const linha = { nome: e.nome.trim().slice(0, 120), quantidade: Math.max(0, Number(e.quantidade) || 0), unidade: e.unidade.trim() || 'un', lugar: e.lugar, validade: dataOuNull(e.validade), atualizado_em: new Date().toISOString(),
+    const linha = { nome: e.nome.trim().slice(0, 120), quantidade: Math.max(0, Number(e.quantidade) || 0), unidade: e.unidade.trim() || 'un', lugar: e.lugar, validade: dataOuNull(e.validade), atualizado_em: new Date().toISOString(), ...(e.tipo ? { tipo: tipoOk(e.tipo) } : {}),
       ...(Number(e.quantidade) > 0 ? { estado: 'ok' } : {}) }
     ok(e.id ? await supabase.from('estoque').update(linha).eq('id', e.id) : await supabase.from('estoque').insert(linha))
   })

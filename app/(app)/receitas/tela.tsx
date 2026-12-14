@@ -2,19 +2,20 @@
 // Receitas (direção B · Bloco): caderno em livro aberto, receita com banda colorida, modo cozinha âmbar; Semana em lousa (./semana).
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
-  ArrowLeft, BookOpen, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
+  ArrowLeft, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
   Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
 } from 'lucide-react'
 import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
-import { baixa, casar, daPraFazer, diasDoLote, escalar, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
+import { baixa, casar, daPraFazer, diasDoLote, escalar, fmtPorcoes, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
 import type { Rascunho } from '@/lib/receitas-ia'
 import { useItens } from '../itens'
 import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, marcarReceita, salvarReceita, type DadosReceita } from './acoes'
 import { DialogoRefeicao, Semana } from './semana'
+import { DialogoAdaptar, colarImagem } from './adaptar'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
-  favorita: boolean; testar: boolean; ingredientes: Ing[]; passos: Passo[]; fonte_url: string | null; origem: string; rascunho: boolean; cor: string | null; atualizado_em: string; tem_foto: boolean
+  favorita: boolean; testar: boolean; ingredientes: Ing[]; passos: Passo[]; fonte_url: string | null; origem: string; rascunho: boolean; cor: string | null; atualizado_em: string; tem_foto: boolean; original_id?: string | null
 }
 export type Refeicao = { id: string; data: string; tipo: string; nome_extra: string | null; hora_extra: string | null; espaco: string; receita_id: string | null; texto: string | null; comeu: boolean; preparo_id: string | null }
 export type Est = { id: string; nome: string; quantidade: number; unidade: string; validade: string | null; estado: string }
@@ -131,16 +132,19 @@ function Caderno(p: Ctx) {
 
 // ---------- Receita ----------
 function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
-  const [porcoes, setPorcoes] = useState(r.porcoes)
+  // Fator, não porções: "tenho 300 g de frango" dá 2,4 porções.
+  const [fator, setFator] = useState(1)
+  const porcoes = r.porcoes * fator
+  const mudarPorcoes = (d: number) => setFator(Math.max(1, Math.round(porcoes) + d) / r.porcoes)
   const [cozinhando, setCozinhando] = useState(false)
   const [obs, setObs] = useState(r.observacoes ?? '')
   const [, iniciar] = useTransition()
-  const fator = porcoes / r.porcoes
   const tem = temEstoque(p.estoque)
   const feitas = p.preparos.filter(x => x.receita_id === r.id)
   const marcar = (m: Parameters<typeof marcarReceita>[1]) => iniciar(async () => { const x = await marcarReceita(r.id, m); if (x.erro) p.avisar(x.erro) })
   const faltam = r.ingredientes.filter(i => !casar(i.nome, tem)).map(i => i.nome)
-  const cozinhei = () => { setCozinhando(false); p.abrirDlg(<DialogoCozinhei r={r} porcoes={porcoes} {...p} />) }
+  const original = p.receitas.find(x => x.id === r.original_id), versoes = p.receitas.filter(x => x.original_id === r.id)
+  const cozinhei = () => { setCozinhando(false); p.abrirDlg(<DialogoCozinhei r={r} porcoes={Math.max(1, Math.round(porcoes))} {...p} />) }
 
   return (
     <div style={{ '--rc': corDa(r) } as React.CSSProperties}>
@@ -150,12 +154,15 @@ function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
         <h1 className="titulo">{r.nome}</h1>
         <div className="meta">{r.tempo && <span><Clock size={16} />{r.tempo} min</span>}{r.dificuldade && <span>{r.dificuldade}</span>}{r.colecao && <span>{r.colecao}</span>}
           {feitas.length > 0 && <span>feita {feitas.length}× · última {dm(feitas[0].data)}</span>}
+          {original && <button className="meta-link" onClick={() => p.verReceita(original.id)}>versão de {original.nome}</button>}
+          {versoes.map(v => <button key={v.id} className="meta-link" onClick={() => p.verReceita(v.id)}>{v.nome}</button>)}
           {r.fonte_url && <a href={r.fonte_url} target="_blank" rel="noreferrer"><ExternalLink size={15} />{r.origem === 'youtube' ? 'vídeo' : r.origem === 'instagram' ? 'post' : 'fonte'}</a>}</div>
       </div>
       <div className="acoes-rb">
         <button className="botao" onClick={() => setCozinhando(true)} disabled={!r.passos.length}><ChefHat size={18} />Modo cozinha</button>
         <button className="botao secundario" onClick={cozinhei}><Check size={18} />Cozinhei</button>
         <button className="botao secundario" onClick={() => p.abrirDlg(<DialogoRefeicao {...p} data={p.hoje} tipo="jantar" receitaInicial={r.id} escolherDia />)}><CalendarPlus size={18} />Pôr na semana</button>
+        <button className="botao secundario" onClick={() => p.abrirDlg(<DialogoAdaptar {...p} r={r} usar={setFator} />)}><Shuffle size={17} />Adaptar</button>
         <button className="botao secundario" onClick={() => p.abrirDlg(<EditorReceita {...p} inicial={r} />)}><Pencil size={17} />Editar</button>
         <span className="marcas">
           <button aria-pressed={r.favorita} onClick={() => marcar({ favorita: !r.favorita })} aria-label="Favorita" title="Favorita"><Heart size={18} fill={r.favorita ? 'currentColor' : 'none'} /></button>
@@ -166,8 +173,9 @@ function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
       </div>
       <div className="receita-b">
         <aside>
-          <div className="porc-b"><button onClick={() => setPorcoes(Math.max(1, porcoes - 1))} aria-label="Menos porções"><Minus size={16} /></button>
-            <b>{porcoes}</b><span className="dica">porções</span><button onClick={() => setPorcoes(porcoes + 1)} aria-label="Mais porções"><Plus size={16} /></button></div>
+          <div className="porc-b"><button onClick={() => mudarPorcoes(-1)} aria-label="Menos porções"><Minus size={16} /></button>
+            <b>{fmtPorcoes(porcoes)}</b><span className="dica">porções</span><button onClick={() => mudarPorcoes(1)} aria-label="Mais porções"><Plus size={16} /></button>
+            {fator !== 1 && <button className="porc-volta" onClick={() => setFator(1)} title="Voltar à receita">×{fmtPorcoes(fator)}</button>}</div>
           <div className="ing-b">{r.ingredientes.map((i, k) => {
             const e = casar(i.nome, tem), vence = e?.validade && diasEntre(p.hoje, e.validade) <= 3
             return <div key={k} className={!e ? 'falta' : vence ? 'vence' : ''}><span>{i.nome}</span><b>{fmtQtd(escalar(i, fator).q, i.un === 'un' ? '' : i.un)}</b></div>
@@ -318,14 +326,15 @@ function DialogoImportar(p: Ctx) {
   const [url, setUrl] = useState(''), [texto, setTexto] = useState('')
   const [fotos, setFotos] = useState<string[]>([])
   const [planoB, setPlanoB] = useState<string | null>(null)
+  const [capa, setCapa] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [ocupado, iniciar] = useTransition()
   if (rascunho) return <EditorReceita {...p} rascunho={rascunho} />
   const ler = () => iniciar(async () => {
     const r = await importarReceita(modo === 'link' && !planoB ? { url } : { url: planoB ?? undefined, texto: modo === 'texto' || planoB ? texto : undefined, imagens: fotos.map(paraGemini) })
     if ('erro' in r) return p.avisar(r.erro)
-    if ('planoB' in r) { setPlanoB(r.fonte_url); setModo('texto'); return }
-    setRascunho(r.rascunho)
+    if ('planoB' in r) { setPlanoB(r.fonte_url); setCapa(r.capa); setModo('texto'); return }
+    setRascunho(r.rascunho.foto || !capa ? r.rascunho : { ...r.rascunho, foto: capa })
   })
   const escolher = async (lista: FileList | null) => setFotos([...fotos, ...await Promise.all([...lista ?? []].slice(0, 6 - fotos.length).map(f => comprimir(f, 1600, .8)))])
   const pode = planoB ? texto.trim() || fotos.length : modo === 'link' ? /^https?:\/\//.test(url.trim()) : modo === 'foto' ? fotos.length : texto.trim()
@@ -337,7 +346,7 @@ function DialogoImportar(p: Ctx) {
           <button type="button" key={m} aria-pressed={modo === m} onClick={() => setModo(m)}><I size={20} /><b>{n}</b><small>{d}</small></button>)}
         <button type="button" onClick={() => p.abrirDlg(<EditorReceita {...p} />)}><Pencil size={20} /><b>Escrever</b><small>do zero, sem IA</small></button>
       </div>}
-      {planoB && <p className="aviso-b">O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.</p>}
+      {planoB && <p className="aviso-b">O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.{capa ? ' A capa do post já veio e vira a foto.' : ' Na revisão, "Colar print" põe a foto do prato.'}</p>}
       {modo === 'link' && !planoB && <input className="nl-grande" autoFocus inputMode="url" placeholder="Cole o link" value={url} onChange={e => setUrl(e.target.value)} aria-label="Link da receita" />}
       {(modo === 'texto' || planoB) && <textarea className="area-texto" rows={8} autoFocus value={texto} onChange={e => setTexto(e.target.value)} placeholder={planoB ? 'Cole a legenda do post' : 'Cole a receita'} />}
       {(modo === 'foto' || planoB) && <div className="fotos-imp">
@@ -352,17 +361,18 @@ function DialogoImportar(p: Ctx) {
 }
 
 // ---------- Revisar / editar ----------
-function EditorReceita({ inicial, rascunho, receitas, avisar, fechar, verReceita }: Ctx & { inicial?: Receita; rascunho?: Rascunho }) {
-  const base = inicial ?? rascunho
+export type Copia = { de: Receita; ingredientes: Ing[]; passos: Passo[]; porcoes: number; nota?: string }
+export function EditorReceita({ inicial, rascunho, copia, receitas, avisar, fechar, verReceita }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia }) {
+  const base = inicial ?? rascunho ?? (copia && { ...copia.de, nome: `${copia.de.nome} (minha versão)`, ingredientes: copia.ingredientes, passos: copia.passos, porcoes: copia.porcoes })
   const [f, setF] = useState<DadosReceita>({
-    id: inicial?.id, nome: base?.nome ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? null,
+    id: inicial?.id, nome: base?.nome ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? copia?.de.colecao ?? null,
     ingredientes: (base?.ingredientes ?? []).map(linhaIng).join('\n'), passos: (base?.passos ?? []).map(s => s.t).join('\n'),
-    fonte_url: base?.fonte_url ?? null, origem: base?.origem ?? 'manual', observacoes: inicial?.observacoes ?? null, foto: rascunho?.foto ?? undefined,
+    fonte_url: base?.fonte_url ?? null, origem: base?.origem ?? 'manual', observacoes: inicial?.observacoes ?? copia?.nota ?? null, foto: rascunho?.foto ?? undefined, original_id: copia?.de.id ?? null,
   })
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof DadosReceita>(k: K, v: DadosReceita[K]) => setF(x => ({ ...x, [k]: v }))
   const colecoes = [...new Set(receitas.map(r => r.colecao).filter(Boolean))] as string[]
-  const fotoAtual = f.foto !== undefined ? f.foto : inicial?.tem_foto ? fotoDa(inicial) : null
+  const fotoAtual = f.foto !== undefined ? f.foto : inicial?.tem_foto ? fotoDa(inicial) : copia?.de.tem_foto ? fotoDa(copia.de) : null
   const salvar = () => iniciar(async () => {
     const r = await salvarReceita(f)
     if (r.erro) return avisar(r.erro)
@@ -372,8 +382,9 @@ function EditorReceita({ inicial, rascunho, receitas, avisar, fechar, verReceita
   const campo = (rot: string, filho: React.ReactNode) => <label className="ed-campo">{rot}{filho}</label>
   return (
     <form className="item-form editor-r" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); salvar() }}>
-      <div className="dlg-topo"><span className="tipo-rotulo">{inicial && !inicial.rascunho ? 'Editar receita' : 'Revisar antes de salvar'}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <div className="dlg-topo"><span className="tipo-rotulo">{copia ? 'Minha versão' : inicial && !inicial.rascunho ? 'Editar receita' : 'Revisar antes de salvar'}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
       {rascunho?.duvidas.length ? <div className="aviso-b"><b>Confira:</b><ul>{rascunho.duvidas.map((d, k) => <li key={k}>{d}</li>)}</ul></div> : null}
+      {copia && <p className="aviso-b">Salva como receita nova, ligada a &quot;{copia.de.nome}&quot;. A original continua igual.</p>}
       {inicial?.rascunho && <p className="aviso-b">Veio pelo Atalho. {inicial.ingredientes.length ? 'Confira e salve.' : 'O link não trouxe a receita: cole a legenda ou escreva abaixo.'}</p>}
       <input className="nl-grande" placeholder="Nome da receita" value={f.nome} onChange={e => set('nome', e.target.value)} aria-label="Nome" autoFocus={!base} />
       <div className="rev-linha">
@@ -387,6 +398,7 @@ function EditorReceita({ inicial, rascunho, receitas, avisar, fechar, verReceita
       <div className="foto-ed">
         {fotoAtual && <img src={fotoAtual} alt="" />}
         <label className="botao secundario"><Camera size={17} />{fotoAtual ? 'Trocar foto' : 'Foto do prato'}<input type="file" accept="image/*" hidden onChange={async e => { const a = e.target.files?.[0]; if (a) set('foto', await comprimir(a, 900, .72)) }} /></label>
+        <button type="button" className="botao secundario" onClick={async () => { const d = await colarImagem(); if (d) set('foto', d); else avisar('Nada para colar. Copie um print (ou a foto) e toque de novo.') }}><ClipboardPaste size={17} />Colar print</button>
         {fotoAtual && <button type="button" className="botao secundario" onClick={() => set('foto', null)}>Tirar</button>}
       </div>
       {campo('Fonte', <input inputMode="url" value={f.fonte_url ?? ''} onChange={e => set('fonte_url', e.target.value)} placeholder="Link (opcional)" />)}

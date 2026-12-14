@@ -79,3 +79,29 @@ export function lugarSugerido(nome: string): Lugar {
   if (/congelad|sorvete|polpa/.test(n)) return 'congelador'
   return /\b(leite|queijo|mucarela|mussarela|presunto|iogurte|manteiga|requeijao|ovo|carne|frango|peito|peixe|moida|alface|rucula|tomate|morango|cogumelo)/.test(n) ? 'geladeira' : 'armario'
 }
+
+// ---------- Segundo estoque: o que não é comida ----------
+export type TipoEstoque = 'comida' | 'limpeza' | 'higiene' | 'casa'
+export const TIPOS_ESTOQUE: Record<TipoEstoque, string> = { comida: 'Comida', limpeza: 'Limpeza', higiene: 'Higiene', casa: 'Casa' }
+const CASA_RE = /\b(lampada|pilha|vela|fosforo|isqueiro|filtro de cafe|papel aluminio|filme plastico|guardanapo|copo descartavel|prato descartavel|saco plastico|pregador|racao|carvao)/
+/** Pelo nome: limpeza, higiene, casa ou comida (o resto). A memória do usuário vence. */
+export function tipoSugerido(nome: string, memoria: Record<string, TipoEstoque> = {}): TipoEstoque {
+  const n = normalizar(nome)
+  if (memoria[n]) return memoria[n]
+  if (DICIONARIO[6][0].test(n)) return 'limpeza'
+  if (DICIONARIO[7][0].test(n)) return 'higiene'
+  return CASA_RE.test(n) ? 'casa' : 'comida'
+}
+
+/** Somar à validade (ou a hoje, se não tem): os toques +3d, +1 sem, +1 mês. */
+export const VALIDADE_RAPIDA: [string, number][] = [['+3d', 3], ['+1 sem', 7], ['+1 mês', 30]]
+export const somarValidade = (validade: string | null, hoje: string, n: number) => maisDias(validade && validade > hoje ? validade : hoje, n)
+
+/** Modo inventário: itens comuns de cada lugar, para marcar o que tem. */
+export const COMUNS: Record<Lugar | 'limpeza' | 'higiene', string[]> = {
+  geladeira: ['Leite', 'Ovos', 'Manteiga', 'Queijo muçarela', 'Presunto', 'Iogurte', 'Requeijão', 'Creme de leite', 'Tomate', 'Alface', 'Cebolinha', 'Limão', 'Frango', 'Carne moída', 'Ketchup', 'Mostarda', 'Maionese', 'Água'],
+  congelador: ['Frango congelado', 'Carne', 'Peixe', 'Hambúrguer', 'Pão de queijo', 'Polpa de fruta', 'Sorvete', 'Gelo', 'Legumes congelados', 'Pizza'],
+  armario: ['Arroz', 'Feijão', 'Macarrão', 'Açúcar', 'Sal', 'Café', 'Óleo', 'Azeite', 'Farinha de trigo', 'Farofa', 'Molho de tomate', 'Extrato de tomate', 'Milho em lata', 'Atum', 'Aveia', 'Bolacha', 'Achocolatado', 'Vinagre', 'Alho', 'Cebola', 'Batata', 'Pão', 'Tempero pronto', 'Pimenta-do-reino'],
+  limpeza: ['Detergente', 'Sabão em pó', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Multiuso', 'Esponja', 'Saco de lixo', 'Papel toalha', 'Limpa-vidros', 'Álcool'],
+  higiene: ['Papel higiênico', 'Sabonete', 'Shampoo', 'Condicionador', 'Pasta de dente', 'Escova de dente', 'Fio dental', 'Desodorante', 'Lâmina de barbear', 'Algodão', 'Cotonete'],
+}
