@@ -335,3 +335,17 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 8. [ ] **Planta certa:** a casa nasce do desenho que você fez no editor avulso (escritório, quarto e quintal colados no corredor; banheiro no fim do corredor; cooktop sobre a bancada). Ajustar o que faltar no "Editar planta" e "Salvar"; ao recarregar, continua igual.
 9. [ ] **Cômodo novo/apagado:** "+ Cômodo" cria um retângulo; salvar faz ele aparecer no campo "Cômodo" das rotinas e pendências. Apagar um cômodo leva as rotinas e pendências dele para "Casa toda".
 10. [ ] **Wishlist na planta:** "Da Wishlist" > escolher o item > medidas em cm > "Pôr na planta": aparece roxo e translúcido; arrastar para ver se cabe. Fora do editor, tocar nele mostra "Ver na Wishlist".
+
+## Fase 14: Revisão de 14/12 · Etapa 5: Treino
+Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0015_treino_rotinas_peso.sql` e rodar **antes** de publicar. Depois, "Sincronizar" uma vez para trazer as rotinas do Hevy.
+1. [ ] **Rotinas do Hevy:** a aba "Rotinas" mostra as rotinas do Hevy agrupadas por pasta, com a letra A, B ou C ao lado.
+2. [ ] **Plano ABC:** em "Rotinas", o cartão "Plano ABC" tem os dias (seg, ter, qui, sex), qual rotina é A, B e C e o horário na Agenda. "Salvar plano" guarda; se as letras foram adivinhadas pelo título, a aba Hoje avisa.
+3. [ ] **Treino de hoje:** a aba "Hoje" abre com o treino do dia em destaque, a faixa dos próximos 7 dias (A, B, C girando, pulando os dias já feitos) e a lista de exercícios com a última vez.
+4. [ ] **Progressão:** cada exercício mostra a carga sugerida (subir 2,5 kg, ou 2 kg em halter, quando bateu as repetições em todas as séries; senão manter).
+5. [ ] **Trocar só hoje:** o botão de troca lista substitutos do mesmo músculo, só com os aparelhos marcados, os já feitos primeiro; "Sugira outros (IA)" traz mais; a busca procura no catálogo. Trocado, aparece "no lugar de X · só hoje"; desfazer volta. No dia seguinte, some.
+6. [ ] **Academia 3D:** os aparelhos aparecem em 3D; os do treino de hoje acendem em laranja com o número de exercícios; tocar num aparelho mostra histórico, recorde e evolução dos exercícios dele.
+7. [ ] **Aparelhos:** em "Rotinas", desmarcar um aparelho e "Salvar aparelhos": some da academia 3D e dos substitutos.
+8. [ ] **Editar rotina:** abrir uma rotina, mudar nome, ordem, séries (tipo, kg, reps ou faixa "8-10"), descanso, trocar/tirar/adicionar exercício e "Salvar no Hevy": no app do Hevy a rotina aparece igual.
+9. [ ] **Metas por músculo:** na aba "Semana", "Meta de séries por músculo" mostra feito/meta e avisa o que falta; "editar" muda as metas.
+10. [ ] **Peso:** na aba "Semana", anotar o peso (kg e data); aparece o número grande, a diferença e o gráfico; "Registros" permite apagar.
+11. [ ] **Na Agenda:** os próximos treinos planejados aparecem na Agenda no horário do plano (ou dia todo), e tocar abre o Treino.

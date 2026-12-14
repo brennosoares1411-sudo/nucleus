@@ -1,15 +1,16 @@
 'use server'
-// Treino: lê do Hevy (a chave fica no servidor). Só o Treino com IA escreve: uma pasta de rotinas nova.
-import { criarRotinasHevy, sincronizarHevy, temHevy } from '@/lib/hevy'
-import { tentar, ok, usuario } from '@/lib/mundo-banco'
+// Treino: lê do Hevy (a chave fica no servidor). Escreve no Hevy: rotinas editadas aqui e a pasta do Treino com IA.
+import { criarRotinasHevy, gravarRotinaHevy, sincronizarHevy, temHevy } from '@/lib/hevy'
+import { tentar, ok, usuario, dataOuNull } from '@/lib/mundo-banco'
 import { geminiJSON } from '@/lib/gemini'
 import { hojeSP } from '@/lib/linguagem'
 import { carregarTreino } from '@/lib/treino-dados'
-import { NOME_ZONA, ZONAS } from '@/lib/treino'
+import { NOME_ZONA, ZONAS, zonaDe, type Zona } from '@/lib/treino'
+import { APARELHOS, LETRAS, disponivel, inventarioDe, validarRotina, type PlanoTreino, type PrefTreinoPlano, type Troca } from '@/lib/treino-plano'
 import { lerPlano, montarPrompt, rotinaHevy, type Modelo, type Plano, type PrefTreino } from '@/lib/treino-ia'
 
 export async function sincronizar() {
-  return tentar<{ treinos: number; apagados: number }>(async () => {
+  return tentar<{ treinos: number; apagados: number; rotinas: number }>(async () => {
     const { supabase, userId } = await usuario()
     if (!temHevy()) throw new Error('Falta a chave do Hevy no servidor (HEVY_API_KEY). Veja TESTES.md, "Antes de testar".')
     return sincronizarHevy(supabase, userId)
@@ -42,7 +43,7 @@ async function catalogo() {
 export async function montarPedido(pref: PrefTreino): Promise<{ erro?: string; prompt?: string }> {
   try {
     const { supabase, userId, cat } = await catalogo()
-    await supabase.from('preferencias').upsert({ user_id: userId, treino: pref })
+    await mudarPref(supabase, userId, pref)
     const dados = await carregarTreino(supabase, hojeSP().data, 4)
     const series = Object.fromEntries(ZONAS.map(z => [NOME_ZONA[z], dados.semanas.reduce((t, s) => t + s.zonas[z], 0)]))
     const hist = dados.exercicios.map(e => ({ exercicio: e.nome, vezes: e.vezes, peso_kg: e.recorde.peso_kg, reps: e.recorde.reps }))
@@ -70,5 +71,83 @@ export async function mandarProHevy(plano: Plano): Promise<{ erro?: string; n?: 
     const h = hojeSP().data
     const pasta = `Nucleus · ${MESES[Number(h.slice(5, 7)) - 1]} ${h.slice(0, 4)}`
     return { n: await criarRotinasHevy(pasta, limpo.rotinas.map(r => rotinaHevy(r, tipos, null))), pasta }
+  } catch (e) { return erro(e) }
+}
+
+// ---------- Etapa 5: plano, rotinas, peso, metas, aparelhos e troca do dia ----------
+type Banco = Awaited<ReturnType<typeof usuario>>['supabase']
+/** preferencias.treino guarda as respostas do Treino com IA e, desde a etapa 5, plano, metas, aparelhos e trocas: sempre mesclar. */
+async function mudarPref(supabase: Banco, userId: string, mudar: object) {
+  const { data } = await supabase.from('preferencias').select('treino').maybeSingle()
+  ok(await supabase.from('preferencias').upsert({ user_id: userId, treino: { ...((data?.treino as object | null) ?? {}), ...mudar } }))
+}
+const lerPref = async (supabase: Banco) => ((await supabase.from('preferencias').select('treino').maybeSingle()).data?.treino ?? {}) as PrefTreinoPlano
+
+export async function salvarPlano(p: PlanoTreino) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const dias = [...new Set((p.dias ?? []).map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort()
+    const letras = Object.fromEntries(LETRAS.filter(l => typeof p.letras?.[l] === 'string' && p.letras[l]).map(l => [l, String(p.letras[l]).slice(0, 60)]))
+    const hora = p.hora == null || !(p.hora >= 0 && p.hora < 1440) ? null : Math.round(p.hora)
+    await mudarPref(supabase, userId, { plano: { dias, letras, hora } })
+  })
+}
+export async function salvarMetas(metas: Partial<Record<Zona, number>>) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    await mudarPref(supabase, userId, { metas: Object.fromEntries(ZONAS.map(z => [z, Math.max(0, Math.min(40, Math.round(Number(metas[z]) || 0)))])) })
+  })
+}
+export async function salvarAparelhos(lista: string[]) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const validos = new Set(APARELHOS.map(a => a.key))
+    await mudarPref(supabase, userId, { aparelhos: [...new Set(lista)].filter(k => validos.has(k)) })
+  })
+}
+/** Troca um exercício só no treino de hoje (a rotina do Hevy não muda). Sem `para`, desfaz. */
+export async function trocarHoje(de: string, para: { template_id: string; nome: string } | null) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const hoje = hojeSP().data, atual = (await lerPref(supabase)).trocas ?? []
+    const trocas: Troca[] = atual.filter(t => t.data === hoje && t.de !== de)
+    if (para) trocas.push({ data: hoje, de: String(de).slice(0, 60), para: { template_id: String(para.template_id).slice(0, 60), nome: String(para.nome).slice(0, 120) } })
+    await mudarPref(supabase, userId, { trocas })
+  })
+}
+/** Grava a rotina editada no Hevy. */
+export async function salvarRotina(hevyId: string, rotina: unknown) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const r = validarRotina(rotina)
+    if (!r.exercicios.length) throw new Error('A rotina precisa de pelo menos um exercício com uma série.')
+    await gravarRotinaHevy(supabase, userId, String(hevyId).slice(0, 60), r)
+  })
+}
+export async function registrarPeso(data: string, kg: number) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const d = dataOuNull(data), k = Number(String(kg).replace(',', '.'))
+    if (!d) throw new Error('Data inválida.')
+    if (!(k >= 20 && k <= 400)) throw new Error('Peso entre 20 e 400 kg.')
+    ok(await supabase.from('peso_corporal').upsert({ user_id: userId, data: d, kg: Math.round(k * 10) / 10 }, { onConflict: 'user_id,data' }))
+  })
+}
+export async function apagarPeso(id: string) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('peso_corporal').delete().eq('id', id)) })
+}
+/** "Sugira outros": o Gemini escolhe no catálogo (só nomes de exercícios vão para ele), entre os que dá para fazer na academia. */
+export async function sugerirOutros(templateId: string): Promise<{ erro?: string; ids?: string[] }> {
+  try {
+    const { supabase } = await catalogo() // confere se já sincronizou
+    const comEquip = ok<{ template_id: string; nome: string; musculo: string | null; equipamento: string | null }[]>(await supabase.from('hevy_exercicios').select('template_id, nome, musculo, equipamento'))
+    const alvo = comEquip.find(m => m.template_id === templateId)
+    if (!alvo) throw new Error('Exercício não encontrado no catálogo.')
+    const inv = inventarioDe(await lerPref(supabase)), zona = zonaDe(alvo.musculo)
+    const opcoes = comEquip.filter(m => m.template_id !== templateId && disponivel(m, inv) && (!zona || zonaDe(m.musculo) === zona)).slice(0, 150)
+    if (!opcoes.length) throw new Error('Nenhuma opção para esse músculo com os aparelhos marcados.')
+    const j = await geminiJSON<{ ids?: string[] }>([{ text: `Você é treinador de musculação. Preciso trocar o exercício "${alvo.nome}" (músculo: ${alvo.musculo ?? '?'}) por outros que trabalhem o mesmo músculo de forma parecida. Escolha até 5 desta lista, do melhor para o pior, e responda só JSON {"ids": ["template_id", ...]}.\n${opcoes.map(m => `${m.template_id} | ${m.nome}`).join('\n')}` }], 30_000, 0.3)
+    const validos = new Set(opcoes.map(m => m.template_id))
+    return { ids: (j.ids ?? []).filter(id => validos.has(id)).slice(0, 5) }
   } catch (e) { return erro(e) }
 }

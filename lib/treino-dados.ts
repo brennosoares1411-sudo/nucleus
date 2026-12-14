@@ -5,7 +5,7 @@ import { hojeSP } from '@/lib/linguagem'
 
 export type TreinoResumo = { id: string; titulo: string; dia: string; hora: number; min: number | null; series: number; volume: number; exercicios: string[] }
 export type Semana = { inicio: string; zonas: Record<Zona, number>; series: number; volume: number; treinos: number }
-export type ExInfo = { nome: string; musculo: string | null; recorde: Recorde; evolucao: { semana: string; peso_kg: number }[]; ultimas: { data: string; peso_kg: number; reps: number }[]; vezes: number }
+export type ExInfo = { nome: string; musculo: string | null; recorde: Recorde; evolucao: { semana: string; peso_kg: number }[]; ultimas: { data: string; peso_kg: number; reps: number }[]; vezes: number; sessao: { data: string; series: { peso_kg: number | null; reps: number | null }[] } | null }
 export type DadosTreino = { semanas: Semana[]; treinos: TreinoResumo[]; exercicios: ExInfo[]; ultimaSync: string | null; tem: boolean }
 
 type LinhaSerie = { treino_id: string; template_id: string | null; exercicio: string; ordem: number; tipo: string; peso_kg: number | null; reps: number | null }
@@ -55,8 +55,10 @@ export async function carregarTreino(supabase: SupabaseClient, hoje: string, sem
     const melhorDoDia = new Map<string, { peso_kg: number; reps: number }>()
     for (const s of dele) { const a = melhorDoDia.get(s.data); if (!a || s.peso_kg! > a.peso_kg) melhorDoDia.set(s.data, { peso_kg: s.peso_kg!, reps: s.reps! }) }
     const tid = ss.find(s => s.exercicio === r.exercicio)?.template_id
+    const ultDia = dele.reduce((m, s) => s.data > m ? s.data : m, '')
+    const sessao = ultDia ? { data: ultDia, series: dele.filter(s => s.data === ultDia).map(s => ({ peso_kg: s.peso_kg, reps: s.reps })) } : null
     return { nome: r.exercicio, musculo: tid ? mod.get(tid)?.musculo ?? null : null, recorde: r, evolucao: evolucao(lista, r.exercicio).slice(-24),
-      ultimas: [...melhorDoDia].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5).map(([data, v]) => ({ data, ...v })), vezes: new Set(dele.map(s => s.data)).size }
+      ultimas: [...melhorDoDia].sort((a, b) => b[0].localeCompare(a[0])).slice(0, 5).map(([data, v]) => ({ data, ...v })), vezes: new Set(dele.map(s => s.data)).size, sessao }
   }).sort((a, b) => b.vezes - a.vezes)
   return { semanas, treinos, exercicios, ultimaSync: (pref.data?.hevy_sync as string | null) ?? null, tem: true }
 }

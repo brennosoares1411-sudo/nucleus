@@ -284,7 +284,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .dlg-topo .segmentos button[aria-pressed="true"] { background: var(--cor, var(--tinta)); color: #000; }
 .tipo-rotulo { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--suave); }
 .tipo-rotulo::before { content: ''; width: 18px; height: 6px; background: var(--cor); transform: skewX(-20deg); }
-.nl-grande { width: 100%; border: 0; border-bottom: 3px solid var(--tinta); background: none; color: var(--tinta); outline: 0; padding: 6px 0 10px; font-size: 34px; font-weight: 900; font-style: italic; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.nl-grande { width: 100%; font-family: inherit; border: 0; border-bottom: 3px solid var(--tinta); background: none; color: var(--tinta); outline: 0; padding: 6px 0 10px; font-size: 34px; font-weight: 900; font-style: italic; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
 .nl-grande::placeholder { color: var(--linha); }
 .nl-previa { display: flex; flex-wrap: wrap; gap: 6px; padding: 12px 0 6px; min-height: 46px; align-items: center; }
 .chip { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 8px; background: var(--fundo); font-weight: 700; font-size: 14px; }

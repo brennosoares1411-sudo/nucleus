@@ -1,5 +1,6 @@
 'use client'
-// Treino (espelho do Hevy, só leitura). Semana: números grandes + mapa do corpo + dias; Histórico: calendário, volume e lista; Exercício: carga e recorde.
+// Treino (espelho do Hevy). Hoje: treino do dia + academia 3D; Semana: números, mapa do corpo, metas e peso; Rotinas: plano ABC e edição (grava no Hevy);
+// Histórico: calendário, volume e lista; Exercício: carga e recorde.
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
@@ -8,6 +9,10 @@ import type { DadosTreino, ExInfo, TreinoResumo } from '@/lib/treino-dados'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import type { PrefTreino } from '@/lib/treino-ia'
 import { NovoTreino } from './novo-treino'
+import type { ModeloEx, PrefTreinoPlano, Rotina } from '@/lib/treino-plano'
+import { Hoje } from './hoje'
+import { Rotinas } from './rotinas'
+import { Metas, Peso } from './corpo'
 import { detalheDoTreino, sincronizar, type SerieDoTreino } from './acoes'
 import '../cultura.css'
 import './treino.css'
@@ -52,10 +57,14 @@ function Grafico({ pontos }: { pontos: { semana: string; peso_kg: number }[] }) 
   )
 }
 
-export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref }: { hoje: string; dados: DadosTreino | null; hevy: boolean; abrir: string | null; exercicio: string | null; pref: Partial<PrefTreino> }) {
+type Aba = 'hoje' | 'semana' | 'rotinas' | 'hist' | 'ex' | 'novo'
+export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas, peso, catalogo, abaInicial }: {
+  hoje: string; dados: DadosTreino | null; hevy: boolean; abrir: string | null; exercicio: string | null; pref: Partial<PrefTreino> & PrefTreinoPlano
+  rotinas: Rotina[]; peso: { id: string; data: string; kg: number }[]; catalogo: ModeloEx[]; abaInicial: string | null
+}) {
   const router = useRouter()
   const { rodar, ocupado } = useRodar()
-  const [aba, setAba] = useState<'semana' | 'hist' | 'ex' | 'novo'>(exercicio ? 'ex' : 'semana')
+  const [aba, setAba] = useState<Aba>(exercicio ? 'ex' : (['hoje', 'semana', 'rotinas', 'hist', 'ex', 'novo'].includes(abaInicial ?? '') ? abaInicial as Aba : 'hoje'))
   const [i, setI] = useState((dados?.semanas.length ?? 1) - 1)
   const [mes, setMes] = useState(hoje.slice(0, 7))
   const [ex, setEx] = useState(exercicio ?? dados?.exercicios[0]?.nome ?? '')
@@ -78,13 +87,17 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref }: { hoje
     <main style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
       <div className="mu-cab">
         <h1 className="pagina titulo">Treino<span>.</span></h1>
-        <div className="segmentos">{([['semana', 'Semana'], ['hist', 'Histórico'], ['ex', 'Exercício'], ['novo', 'Novo treino']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
+        <div className="segmentos">{([['hoje', 'Hoje'], ['semana', 'Semana'], ['rotinas', 'Rotinas'], ['hist', 'Histórico'], ['ex', 'Exercício'], ['novo', 'Novo treino']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
         {hevy && <button className="btn-hoje" disabled={ocupado} onClick={() => sync()}><RefreshCw size={15} /> {ocupado ? 'Buscando…' : 'Sincronizar'}</button>}
       </div>
 
       {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">Hevy ainda não está ligado</div><p className="mu-suave">Quando a chave do Hevy estiver no servidor, o app espelha seus treinos aqui (só lê; a única escrita é o "Novo treino", que cria uma pasta de rotinas). Passo a passo em TESTES.md, "Antes de testar".</p></div>}
       {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em "Sincronizar" para buscar o histórico do Hevy.</p>}
       {dados?.ultimaSync && <p className="tr-sync" style={{ marginBottom: 14 }}>Última sincronização: {new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}</p>}
+
+      {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} />}
+      {aba === 'rotinas' && <Rotinas rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} />}
+      {aba === 'semana' && !dados?.tem && <div className="mu-pilha"><Peso pesos={peso} hoje={hoje} /></div>}
 
       {dados?.tem && s && aba === 'semana' && <>
         <div className="tr-sem-nav"><button aria-label="Semana anterior" disabled={i === 0} onClick={() => setI(i - 1)}><ChevronLeft size={18} /></button>
@@ -98,6 +111,7 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref }: { hoje
         <div className="mu-bloco"><div className="mu-rot">Dias<small>{dm(s.inicio)} a {dm(somar(s.inicio, 6))}</small></div>
           <div className="tr-dias">{DIAS.map((n, k) => { const d = somar(s.inicio, k), t = treinos.filter(x => x.dia === d); return (
             <button key={d} className={`${t.length ? 'tem' : ''}${d === hoje ? ' hoje' : ''}`} onClick={() => t[0] && setAberto(t[0].id)} style={{ textAlign: 'left' }}>{n} {Number(d.slice(8))}<b>{t[0]?.titulo ?? '—'}</b>{t[0] && <small>{t[0].series} séries</small>}</button>) })}</div></div>
+        <div className="mu-duas" style={{ marginTop: 14 }}><Metas zonas={s.zonas} metas={pref.metas ?? {}} atual={i === dados.semanas.length - 1} /><Peso pesos={peso} hoje={hoje} /></div>
       </>}
 
       {dados?.tem && aba === 'hist' && <Historico treinos={treinos} semanas={dados.semanas} mes={mes} setMes={setMes} hoje={hoje} abrir={setAberto} />}

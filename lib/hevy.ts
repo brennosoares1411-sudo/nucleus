@@ -1,6 +1,7 @@
-// Hevy: lê o histórico e, no Treino com IA, cria uma pasta de rotinas. A chave (HEVY_API_KEY) fica só no servidor.
+// Hevy: lê o histórico e as rotinas; grava rotinas editadas no Nucleus e, no Treino com IA, cria uma pasta. A chave (HEVY_API_KEY) fica só no servidor.
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { lerEventosHevy, lerTreinoHevy, type HevyTreino } from '@/lib/treino'
+import { lerRotinaHevy, rotinaParaHevy, type ExRot, type HevyRotina } from '@/lib/treino-plano'
 
 const BASE = 'https://api.hevyapp.com/v1'
 export const temHevy = () => Boolean(process.env.HEVY_API_KEY)
@@ -15,7 +16,7 @@ async function pegar<T>(caminho: string, params: Record<string, string> = {}): P
 }
 const ok = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 
-type Modelo = { id: string; title: string; type?: string; primary_muscle_group?: string; secondary_muscle_groups?: string[] }
+type Modelo = { id: string; title: string; type?: string; primary_muscle_group?: string; secondary_muscle_groups?: string[]; equipment?: string | null }
 const PAGINAS_MAX = 100 // 1000 treinos por rodada; o resto vem na seguinte
 
 /** Espelha o Hevy no banco (exercícios, treinos e séries). Primeira vez: tudo; depois: só o que mudou (eventos). Idempotente. */
@@ -32,7 +33,7 @@ export async function sincronizarHevy(supabase: SupabaseClient, userId: string) 
     if (p >= (j.page_count ?? 1)) break
   }
   for (let i = 0; i < modelos.length; i += 200) {
-    ok(await supabase.from('hevy_exercicios').upsert(modelos.slice(i, i + 200).map(m => ({ user_id: userId, template_id: m.id, nome: m.title, tipo: m.type ?? null, musculo: m.primary_muscle_group ?? null, secundarios: m.secondary_muscle_groups ?? [] })), { onConflict: 'user_id,template_id' }))
+    ok(await supabase.from('hevy_exercicios').upsert(modelos.slice(i, i + 200).map(m => ({ user_id: userId, template_id: m.id, nome: m.title, tipo: m.type ?? null, musculo: m.primary_muscle_group ?? null, secundarios: m.secondary_muscle_groups ?? [], equipamento: m.equipment ?? null })), { onConflict: 'user_id,template_id' }))
   }
 
   // 2) treinos novos ou alterados, e os apagados
@@ -59,8 +60,11 @@ export async function sincronizarHevy(supabase: SupabaseClient, userId: string) 
     for (let i = 0; i < series.length; i += 500) ok(await supabase.from('series_treino').insert(series.slice(i, i + 500).map(s => ({ ...s, user_id: userId, treino_id: id }))))
   }
   if (apagar.length) ok(await supabase.from('treinos').delete().eq('user_id', userId).in('hevy_id', apagar))
+
+  // 3) rotinas (poucas: relê todas e apaga as que sumiram do Hevy)
+  const rotinas = await sincronizarRotinas(supabase, userId)
   await supabase.from('preferencias').update({ hevy_sync: inicio }).eq('user_id', userId)
-  return { treinos: atualizar.length, apagados: apagar.length }
+  return { treinos: atualizar.length, apagados: apagar.length, rotinas }
 }
 
 /** Cria a pasta e uma rotina por dia no Hevy. Devolve quantas rotinas criou. */
@@ -77,4 +81,42 @@ export async function criarRotinasHevy(pasta: string, rotinas: object[]) {
   const pastaId = Number((j.routine_folder as { id?: number } | undefined)?.id ?? j.id) || null
   for (const r of rotinas) await enviar('/routines', { routine: { ...(r as { routine: object }).routine, folder_id: pastaId } })
   return rotinas.length
+}
+
+/** Espelha as rotinas do Hevy (o Hevy é a fonte da verdade). */
+export async function sincronizarRotinas(supabase: SupabaseClient, userId: string) {
+  const pastas = new Map<number, string>()
+  for (let p = 1; p <= 10; p++) {
+    const j = await pegar<{ routine_folders?: { id: number; title: string }[]; page_count?: number }>('/routine_folders', { page: String(p), pageSize: '10' })
+    for (const f of j.routine_folders ?? []) pastas.set(f.id, f.title)
+    if (p >= (j.page_count ?? 1)) break
+  }
+  const todas: HevyRotina[] = []
+  for (let p = 1; p <= 30; p++) {
+    const j = await pegar<{ routines?: HevyRotina[]; page_count?: number }>('/routines', { page: String(p), pageSize: '10' })
+    todas.push(...(j.routines ?? []))
+    if (p >= (j.page_count ?? 1)) break
+  }
+  const linhas = todas.map(r => ({ ...lerRotinaHevy(r, pastas), user_id: userId }))
+  if (linhas.length) ok(await supabase.from('hevy_rotinas').upsert(linhas, { onConflict: 'user_id,hevy_id' }))
+  const ids = new Set(linhas.map(l => l.hevy_id))
+  const { data } = await supabase.from('hevy_rotinas').select('hevy_id').eq('user_id', userId)
+  const sumiram = (data ?? []).map(r => r.hevy_id as string).filter(id => !ids.has(id))
+  if (sumiram.length) ok(await supabase.from('hevy_rotinas').delete().eq('user_id', userId).in('hevy_id', sumiram))
+  return linhas.length
+}
+
+/** Grava a rotina editada no Hevy (PUT) e atualiza o espelho com o que o Hevy devolveu. */
+export async function gravarRotinaHevy(supabase: SupabaseClient, userId: string, hevyId: string, rotina: { titulo: string; exercicios: ExRot[] }) {
+  if (!process.env.HEVY_API_KEY) throw new Error('Falta a chave do Hevy no servidor (HEVY_API_KEY).')
+  const r = await fetch(`${BASE}/routines/${encodeURIComponent(hevyId)}`, { method: 'PUT', headers: { 'api-key': process.env.HEVY_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(rotinaParaHevy(rotina)), cache: 'no-store' })
+  if (r.status === 404) throw new Error('Essa rotina não existe mais no Hevy. Sincronize de novo.')
+  if (r.status === 401 || r.status === 403) throw new Error('O Hevy recusou a chave para editar rotinas (confira se a conta é Pro).')
+  if (r.status === 429) throw new Error('O Hevy pediu para esperar; tente de novo em instantes.')
+  if (!r.ok) throw new Error(`Hevy respondeu ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  const j = await r.json() as { routine?: HevyRotina | HevyRotina[] }
+  const volta = Array.isArray(j.routine) ? j.routine[0] : j.routine
+  const { data: atual } = await supabase.from('hevy_rotinas').select('pasta').eq('user_id', userId).eq('hevy_id', hevyId).maybeSingle()
+  const linha = volta?.id ? { ...lerRotinaHevy(volta), pasta: (atual?.pasta as string | null) ?? null } : { hevy_id: hevyId, titulo: rotina.titulo, exercicios: rotina.exercicios, atualizado_em: new Date().toISOString(), pasta: (atual?.pasta as string | null) ?? null }
+  ok(await supabase.from('hevy_rotinas').upsert({ ...linha, user_id: userId }, { onConflict: 'user_id,hevy_id' }))
 }

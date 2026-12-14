@@ -4,6 +4,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
 import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
+import { planoEfetivo, proximosTreinos, tituloPlanejado, type PrefTreinoPlano } from '@/lib/treino-plano'
 
 export const OFFSET = '-03:00'
 
@@ -180,15 +181,31 @@ async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: str
   } catch { return [] }
 }
 
-/** Camada "Treino": os treinos espelhados do Hevy, na hora em que começaram. */
+/** Camada "Treino": os treinos espelhados do Hevy, na hora em que começaram, e os planejados (A, B, C) nos próximos dias. */
 async function treinosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
   try {
     const { data } = await supabase.from('treinos').select('id, titulo, inicio, fim').gte('inicio', `${de}T00:00:00${OFFSET}`).lt('inicio', `${somarDias(ate, 1)}T00:00:00${OFFSET}`)
-    return (data ?? []).map(t => {
+    return [...await treinosPlanejados(supabase, de, ate), ...(data ?? []).map(t => {
       const i = hojeSP(new Date(t.inicio)), f = t.fim ? hojeSP(new Date(t.fim)) : null
       return { chave: `w:${t.id}`, tipo: 'treino' as const, titulo: t.titulo, data: i.data, ini: i.minuto, fim: f && f.data === i.data ? Math.max(f.minuto, i.minuto + 15) : i.minuto + 60, cor: CORES_CAMADA.treino, href: `/treino?t=${t.id}` }
-    })
+    })]
   } catch { return [] }
+}
+async function treinosPlanejados(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  const hoje = hojeSP().data
+  if (ate < hoje) return []
+  const [{ data: pref }, { data: rot }, { data: feitos }] = await Promise.all([
+    supabase.from('preferencias').select('treino').maybeSingle(),
+    supabase.from('hevy_rotinas').select('hevy_id, titulo'),
+    supabase.from('treinos').select('titulo, inicio').gte('inicio', `${somarDias(hoje, -45)}T00:00:00${OFFSET}`),
+  ])
+  const rotinas = (rot ?? []).map(r => ({ id: r.hevy_id as string, titulo: r.titulo as string }))
+  if (!rotinas.length) return []
+  const plano = planoEfetivo((pref?.treino ?? {}) as PrefTreinoPlano, rotinas)
+  const dias = Math.min(70, Math.round((Date.parse(`${ate}T12:00:00Z`) - Date.parse(`${hoje}T12:00:00Z`)) / 86400000) + 1)
+  return proximosTreinos(hoje, plano, rotinas, (feitos ?? []).map(t => ({ dia: hojeSP(new Date(t.inicio as string)).data, titulo: t.titulo as string })), dias)
+    .filter(p => !p.feito && p.data >= de && p.data <= ate)
+    .map(p => ({ chave: `wp:${p.data}`, tipo: 'treino' as const, titulo: tituloPlanejado(p.letra, rotinas.find(r => r.id === p.rotina)?.titulo), data: p.data, ini: plano.hora, fim: plano.hora == null ? null : plano.hora + 75, cor: CORES_CAMADA.treino, href: '/treino' }))
 }
 
 /** Camada "Documentos": o dia em que cada documento vence (só os que ainda valem; os vencidos aparecem hoje). */
