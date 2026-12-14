@@ -2,7 +2,7 @@
 // Música: Spotify (principal) e YouTube Music (pouco usado). Álbuns para ouvir, com nota; músicas avulsas; abrir no serviço. Sem podcasts.
 import { hojeSP } from '@/lib/linguagem'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { albunsSalvos, buscarMusica, temSpotify, type AlbumSp, type FaixaSp } from '@/lib/spotify'
+import { albunsSalvos, buscarMusica, podeTocar, renovarSpotify, temSpotify, type AlbumSp, type FaixaSp } from '@/lib/spotify'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const ESTADOS = ['ouvir', 'ouvindo', 'ouvi']
@@ -71,4 +71,21 @@ export async function importarBiblioteca(albuns: AlbumSp[], estado: string) {
     const r = ok<{ id: string }[]>(await supabase.from('albuns').upsert(linhas, { onConflict: 'user_id,spotify_id', ignoreDuplicates: true }).select('id'))
     return { novos: r.length }
   })
+}
+
+/**
+ * Acesso curto (1 h) para o player do Spotify no navegador (Web Playback SDK). Não revalida a página (é chamado a cada hora).
+ * Se a conexão antiga não tem permissão de tocar, pede para conectar de novo.
+ */
+export async function tokenDoPlayer(): Promise<{ erro?: string; reconectar?: boolean; acesso?: string; expira?: number }> {
+  try {
+    const { userId } = await usuario()
+    const admin = supabaseAdmin()
+    const { data: integ } = await admin.from('integracoes').select('spotify_refresh_token').eq('user_id', userId).maybeSingle()
+    if (!integ?.spotify_refresh_token) return { erro: 'Conecte o Spotify para tocar aqui.', reconectar: true }
+    const j = await renovarSpotify(integ.spotify_refresh_token)
+    if (j.refresh_token && j.refresh_token !== integ.spotify_refresh_token) await admin.from('integracoes').update({ spotify_refresh_token: j.refresh_token }).eq('user_id', userId)
+    if (!podeTocar(j.scope)) return { erro: 'A conexão com o Spotify é antiga (só lia a biblioteca). Conecte de novo para tocar aqui.', reconectar: true }
+    return { acesso: j.access_token, expira: Date.now() + ((j.expires_in ?? 3600) - 120) * 1000 }
+  } catch (e) { return { erro: (e as Error).message, reconectar: (e as { codigo?: string }).codigo === 'invalid_grant' } }
 }

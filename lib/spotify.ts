@@ -1,7 +1,9 @@
 // Spotify (Web API). Segredos só no servidor: SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET.
 // Modo de desenvolvimento (2026): o dono do app precisa de Premium; a busca devolve no máximo 10 resultados; o login vale 6 meses.
 const TOKEN = 'https://accounts.spotify.com/api/token'
-export const ESCOPO_SPOTIFY = 'user-library-read'
+// Ler a biblioteca e tocar no PC pelo Nucleus (Web Playback SDK: streaming + e-mail/perfil + controlar o player).
+export const ESCOPO_SPOTIFY = 'user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state'
+export const podeTocar = (escopo: string | undefined) => (escopo ?? '').split(' ').includes('streaming')
 export const temSpotify = () => Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET)
 const basico = () => `Basic ${Buffer.from(`${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`).toString('base64')}`
 
@@ -10,11 +12,13 @@ async function token(corpo: Record<string, string>) {
   const r = await fetch(TOKEN, { method: 'POST', headers: { Authorization: basico(), 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(corpo) })
   const j = await r.json()
   if (!r.ok) throw Object.assign(new Error(j.error === 'invalid_grant' ? 'O acesso ao Spotify venceu (vale 6 meses). Conecte de novo.' : `Spotify recusou o acesso (${j.error ?? r.status}).`), { codigo: j.error })
-  return j as { access_token: string; refresh_token?: string }
+  return j as { access_token: string; refresh_token?: string; scope?: string; expires_in?: number }
 }
 export const urlSpotify = (redirect: string, state: string) => `https://accounts.spotify.com/authorize?${new URLSearchParams({ client_id: process.env.SPOTIFY_CLIENT_ID!, response_type: 'code', redirect_uri: redirect, scope: ESCOPO_SPOTIFY, state, show_dialog: 'true' })}`
 export const trocarCodigoSpotify = (code: string, redirect: string) => token({ grant_type: 'authorization_code', code, redirect_uri: redirect })
 export const acessoDoUsuario = async (refresh: string) => (await token({ grant_type: 'refresh_token', refresh_token: refresh })).access_token
+/** Acesso completo (com escopo e o refresh novo, se o Spotify trocar) para o player do navegador. */
+export const renovarSpotify = (refresh: string) => token({ grant_type: 'refresh_token', refresh_token: refresh })
 const acessoDoApp = async () => (await token({ grant_type: 'client_credentials' })).access_token
 
 async function get<T>(acesso: string, caminho: string, params: Record<string, string> = {}): Promise<T> {

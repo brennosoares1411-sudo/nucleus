@@ -363,3 +363,14 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 8. [ ] **Bilheteria:** ao lado, a lista da aba (próximo episódio, ano ou temporada/episódio, FIL/SÉR). Tocar numa linha fecha a cortina, troca a imagem e abre de novo; o cartão mostra o título e "Abrir".
 9. [ ] **Fundos antigos:** títulos já cadastrados (e os do Letterboxd) ganham a imagem de fundo sozinhos ao abrir Filmes (20 por visita). Sem fundo no TMDB, a tela mostra o pôster sobre ele mesmo desfocado.
 10. [ ] **Cinema no iPhone:** a mesma sala em 2D (cortinas que fecham e abrem, letreiro, poltronas), com a bilheteria embaixo. A parede de pôsteres continua embaixo, como antes.
+
+## Fase 16: Revisão de 14/12 · Etapa 6b: Música
+Antes de testar: no painel do Spotify (developer.spotify.com > seu app > Settings), em "APIs used", marcar também **Web Playback SDK** e salvar. Depois, em Música, "Conectar de novo" (a permissão nova é a de tocar).
+1. [ ] **Vitrola 3D no PC:** Música > Prateleira mostra um aparador com toca-discos e caixa de som e, na parede, duas prateleiras com até 8 capas (primeiro as "Ouvindo", depois "Para ouvir", depois as melhores notas). O selo do disco é a capa do álbum escolhido.
+2. [ ] **Trocar o disco:** tocar numa capa da parede puxa ela para a frente e põe o disco na vitrola; o cartão ao lado mostra o álbum. A prateleira de capas embaixo continua escolhendo também.
+3. [ ] **Tocar aqui:** "Tocar aqui" (ou tocar na vitrola) toca o álbum pelo Spotify dentro do Nucleus: a agulha desce, o disco gira e aparece a música atual com tempo, voltar, pausar, próxima e volume. No app do Spotify, o aparelho aparece como "Nucleus".
+4. [ ] **Pausar e continuar:** tocar na vitrola de novo pausa (o disco para devagar e a agulha sobe); de novo, continua.
+5. [ ] **Ouvindo:** tocar um álbum "Para ouvir" passa ele para "Ouvindo".
+6. [ ] **Conexão antiga:** se o Spotify foi conectado antes desta etapa, ao tocar aparece "Conecte de novo para tocar aqui" com o link; depois de reconectar, toca.
+7. [ ] **Músicas avulsas no PC:** cada música do Spotify tem "Tocar"; a que estiver tocando aparece embaixo da lista com os controles.
+8. [ ] **iPhone:** continua o toca-discos 2D com "Abrir no Spotify" (o player do Spotify não funciona no navegador do iPhone).
