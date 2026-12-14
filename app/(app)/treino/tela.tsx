@@ -95,8 +95,8 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
       {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em "Sincronizar" para buscar o histórico do Hevy.</p>}
       {dados?.ultimaSync && <p className="tr-sync" style={{ marginBottom: 14 }}>Última sincronização: {new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}</p>}
 
-      {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} />}
-      {aba === 'rotinas' && <Rotinas rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} />}
+      {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} irNovo={() => setAba('novo')} />}
+      {aba === 'rotinas' && <Rotinas rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} irNovo={() => setAba('novo')} />}
       {aba === 'semana' && !dados?.tem && <div className="mu-pilha"><Peso pesos={peso} hoje={hoje} /></div>}
 
       {dados?.tem && s && aba === 'semana' && <>

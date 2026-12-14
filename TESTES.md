@@ -349,3 +349,4 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 9. [ ] **Metas por músculo:** na aba "Semana", "Meta de séries por músculo" mostra feito/meta e avisa o que falta; "editar" muda as metas.
 10. [ ] **Peso:** na aba "Semana", anotar o peso (kg e data); aparece o número grande, a diferença e o gráfico; "Registros" permite apagar.
 11. [ ] **Na Agenda:** os próximos treinos planejados aparecem na Agenda no horário do plano (ou dia todo), e tocar abre o Treino.
+12. [ ] **Montar o ABC:** sem rotinas A/B/C, a aba Hoje mostra "Monte seu ABC"; "Montar o ABC com IA" abre o Novo treino com a divisão ABC já escolhida. "Montar treino" traz 3 rotinas (Treino A, B e C) só com exercícios dos aparelhos marcados; "Mandar pro Hevy" cria a pasta e já liga A, B e C no plano (a aba Hoje passa a mostrar o treino do dia).

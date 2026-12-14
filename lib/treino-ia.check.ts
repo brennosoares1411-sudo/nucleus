@@ -28,4 +28,8 @@ assert.deepEqual([c.weight_kg, c.reps, c.duration_seconds], [null, null, 1200])
 // Prompt: campo vazio não aparece; catálogo vai com o id
 const t = montarPrompt({ ...PREF_VAZIA, nao_gosta: 'leg press' }, [], {}, cat)
 assert.ok(t.includes('NÃO gosto (nunca use): leg press')); assert.ok(!t.includes('Lesões')); assert.ok(t.includes('A1 | Supino reto'))
+// Divisão ABC: uma rotina por letra, aparelhos no pedido; sem divisão, uma por dia
+const abc = montarPrompt(PREF_VAZIA, [], {}, cat, ['Supino', 'Leg press'])
+assert.ok(abc.includes('Divisão: A: peito') && abc.includes('uma por dia') && abc.includes('Aparelhos que a academia tem: Supino, Leg press'))
+assert.ok(montarPrompt({ ...PREF_VAZIA, divisao: '' }, [], {}, cat).includes('Uma rotina por dia de treino'))
 console.log('treino-ia.check: ok')

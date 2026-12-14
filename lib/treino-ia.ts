@@ -3,9 +3,11 @@
 
 export type PrefTreino = {
   objetivo: string; dias: string; minutos: string; gosta: string; nao_gosta: string
-  cardio: string; prioridade: string; lesoes: string; local: string
+  cardio: string; prioridade: string; lesoes: string; local: string; divisao: string
 }
-export const PREF_VAZIA: PrefTreino = { objetivo: 'Hipertrofia', dias: '4', minutos: '60', gosta: '', nao_gosta: '', cardio: '', prioridade: '', lesoes: '', local: 'Academia completa' }
+/** Divisão padrão do Nucleus: 3 rotinas que giram nos dias de treino (A, B, C, A...). */
+export const DIVISAO_ABC = 'A: peito, ombro e tríceps · B: costas, bíceps e ombro posterior · C: perna completa e abdômen'
+export const PREF_VAZIA: PrefTreino = { objetivo: 'Hipertrofia', dias: '4', minutos: '60', gosta: '', nao_gosta: '', cardio: '', prioridade: '', lesoes: '', local: 'Academia completa', divisao: DIVISAO_ABC }
 
 export type Modelo = { template_id: string; nome: string; tipo: string | null; musculo: string | null }
 export type Historico = { exercicio: string; vezes: number; peso_kg: number; reps: number }[]
@@ -13,20 +15,23 @@ export type Historico = { exercicio: string; vezes: number; peso_kg: number; rep
 export type ExPlano = { template_id: string; nome: string; series: number; reps: number | null; peso_kg: number | null; minutos: number | null; descanso_s: number; nota: string }
 export type Plano = { resumo: string; rotinas: { titulo: string; exercicios: ExPlano[] }[] }
 
-export function montarPrompt(p: PrefTreino, hist: Historico, series4sem: Record<string, number>, catalogo: Modelo[]) {
+export function montarPrompt(p: PrefTreino, hist: Historico, series4sem: Record<string, number>, catalogo: Modelo[], aparelhos: string[] = []) {
+  const divisao = (p.divisao ?? '').trim()
   const linha = (rotulo: string, v: string) => v.trim() ? `- ${rotulo}: ${v.trim()}\n` : ''
   return `Você é um treinador de musculação. Monte um treino novo para mim, para usar no app Hevy.
 
 O que eu quero:
-${linha('Objetivo', p.objetivo)}${linha('Dias por semana', p.dias)}${linha('Minutos por treino', p.minutos)}${linha('Exercícios que eu gosto (use sempre que fizer sentido)', p.gosta)}${linha('Exercícios que eu NÃO gosto (nunca use)', p.nao_gosta)}${linha('Cardio', p.cardio)}${linha('Músculo para priorizar ou poupar', p.prioridade)}${linha('Lesões ou dores', p.lesoes)}${linha('Onde treino', p.local)}
+${linha('Objetivo', p.objetivo)}${linha('Dias por semana', p.dias)}${linha('Minutos por treino', p.minutos)}${linha('Exercícios que eu gosto (use sempre que fizer sentido)', p.gosta)}${linha('Exercícios que eu NÃO gosto (nunca use)', p.nao_gosta)}${linha('Cardio', p.cardio)}${linha('Músculo para priorizar ou poupar', p.prioridade)}${linha('Lesões ou dores', p.lesoes)}${linha('Onde treino', p.local)}${linha('Divisão', divisao)}${aparelhos.length ? `- Aparelhos que a academia tem: ${aparelhos.join(', ')}\n` : ''}
 Meu histórico (exercício · vezes que fiz · melhor série):
 ${hist.slice(0, 40).map(h => `- ${h.exercicio} · ${h.vezes}x · ${h.peso_kg} kg × ${h.reps}`).join('\n') || '- (sem histórico)'}
 
 Séries de trabalho por músculo nas últimas 4 semanas: ${Object.entries(series4sem).map(([z, n]) => `${z} ${n}`).join(', ') || 'sem dados'}
 
 Regras:
-- Uma rotina por dia de treino (ex.: "Treino A · Peito e tríceps"), cabendo nos minutos pedidos.
-- Use SOMENTE exercícios da lista abaixo, copiando o template_id exato.
+${divisao
+    ? `- Uma rotina por letra da divisão (A, B, C...), e não uma por dia: elas giram nos dias de treino (A, B, C, A, B...). Título exatamente "Treino A · <músculos>", "Treino B · <músculos>"... Cada rotina cabe nos minutos pedidos.`
+    : '- Uma rotina por dia de treino (ex.: "Treino A · Peito e tríceps"), cabendo nos minutos pedidos.'}
+- Use SOMENTE exercícios da lista abaixo (já filtrada pelos aparelhos da academia), copiando o template_id exato.
 - Carga sugerida (peso_kg) a partir do meu histórico: um pouco abaixo da melhor série para as repetições pedidas. Sem histórico do exercício, use null.
 - Cardio: "minutos" preenchido e reps/peso_kg null.
 - Responda SÓ com JSON, neste formato:

@@ -4,9 +4,10 @@
 import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Check, Repeat, TrendingUp, Undo2 } from 'lucide-react'
+import { Check, Repeat, Sparkles, TrendingUp, Undo2 } from 'lucide-react'
+import { DIVISAO_ABC } from '@/lib/treino-ia'
 import {
-  APARELHOS, DIAS_CURTOS, aparelhoDe, comTrocas, diaSemana, equipDe, inventarioDe, planoEfetivo, progressao, proximosTreinos,
+  APARELHOS, DIAS_CURTOS, LETRAS, aparelhoDe, comTrocas, diaSemana, equipDe, inventarioDe, planoEfetivo, progressao, proximosTreinos,
   type ExRot, type Feito, type Letra, type ModeloEx, type PrefTreinoPlano, type Rotina,
 } from '@/lib/treino-plano'
 import type { DadosTreino, ExInfo } from '@/lib/treino-dados'
@@ -27,9 +28,9 @@ export function resumoSeries(e: ExRot) {
   return `${tr.length || e.series.length} × ${reps}${pesos.length ? ` · ${pesos.map(fmt).join('/')} kg` : ''}`
 }
 
-type Props = { hoje: string; rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[]; abrirExercicio: (nome: string) => void; irRotinas: () => void }
+type Props = { hoje: string; rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[]; abrirExercicio: (nome: string) => void; irRotinas: () => void; irNovo: () => void }
 
-export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irRotinas }: Props) {
+export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irRotinas, irNovo }: Props) {
   const { rodar, ocupado } = useRodar()
   const plano = useMemo(() => planoEfetivo(pref, rotinas), [pref, rotinas])
   const proximos = useMemo(() => proximosTreinos(hoje, plano, rotinas, (dados?.treinos ?? []).map(t => ({ dia: t.dia, titulo: t.titulo }))), [hoje, plano, rotinas, dados])
@@ -49,7 +50,7 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
   const marcados = pref.aparelhos ?? APARELHOS.map(a => a.key)
   const doAparelho = (key: string) => (dados?.exercicios ?? []).filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === key)
 
-  if (!rotinas.length) return <div className="mu-bloco"><div className="mu-rot">Sem rotinas ainda</div><p className="mu-suave">Toque em "Sincronizar" para trazer as rotinas do Hevy. Depois, em Rotinas, escolha qual é o A, o B e o C e os dias da semana.</p></div>
+  if (!rotinas.length || !LETRAS.some(l => plano.letras[l])) return <CriarAbc irNovo={irNovo} irRotinas={irRotinas} temRotinas={rotinas.length > 0} />
   const feitoHoje = deHoje?.feito
   return (
     <div className="tr-hoje">
@@ -106,6 +107,22 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
 
       {trocando && <DialogoTrocar alvo={modelo(trocando.template_id, trocando.nome)} catalogo={catalogo} feitos={feitos} inventario={inventario}
         titulo="Trocar só hoje" fechar={() => setTrocando(null)} escolher={m => rodar(() => trocarHoje(trocando.original, { template_id: m.template_id, nome: m.nome }), `Hoje: ${m.nome}`)} />}
+    </div>
+  )
+}
+
+/** Ainda não há A, B e C: leva ao "Novo treino" (IA monta o ABC e manda pro Hevy) ou a Rotinas (ligar rotinas que já existem). */
+export function CriarAbc({ irNovo, irRotinas, temRotinas }: { irNovo: () => void; irRotinas: () => void; temRotinas: boolean }) {
+  return (
+    <div className="tr-criar">
+      <small>Primeiro passo</small>
+      <b>Monte seu ABC</b>
+      <p>A IA monta as 3 rotinas com os aparelhos da sua academia e o seu histórico, você revisa e elas vão direto para o Hevy, já ligadas ao plano de 4 dias.</p>
+      <div className="tr-criar-abc">{DIVISAO_ABC.split(' · ').map(l => <span key={l}><b>{l.slice(0, 1)}</b>{l.slice(3)}</span>)}</div>
+      <div className="mu-acoes">
+        <button className="botao" onClick={irNovo}><Sparkles size={16} /> Montar o ABC com IA</button>
+        {temRotinas && <button className="botao secundario" onClick={irRotinas}>Já tenho no Hevy: ligar A, B e C</button>}
+      </div>
     </div>
   )
 }

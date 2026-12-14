@@ -82,3 +82,17 @@
 .tr-pesos { margin-top: 10px; } .tr-pesos summary { cursor: pointer; font-weight: 700; color: var(--suave); font-size: 13px; }
 @media (max-width: 900px) { .tr-hoje-grade { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .tr-proximos { gap: 3px; } .tr-proximos b { font-size: 22px; } .tr-dia { padding: 14px 16px; } }
+
+/* Monte seu ABC (sem rotinas ainda) */
+.tr-criar { background: var(--slab); color: #fff; border-radius: 22px; padding: 22px; display: grid; gap: 10px; }
+.tr-criar > small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; color: var(--eu); }
+.tr-criar > b { font-size: clamp(30px, 6vw, 48px); font-weight: 900; font-style: italic; text-transform: uppercase; line-height: .95; font-variation-settings: 'wdth' 62; }
+.tr-criar > p { opacity: .8; max-width: 60ch; }
+.tr-criar-abc, .tr-divisao { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.tr-criar-abc span, .tr-divisao span { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 14px; background: rgb(255 255 255 / .08); font-weight: 700; font-size: 14px; }
+.tr-divisao span { background: var(--superficie); }
+.tr-criar-abc b, .tr-divisao b { font-size: 26px; font-weight: 900; font-style: italic; color: var(--eu); }
+.tr-criar .botao { display: inline-flex; gap: 8px; align-items: center; }
+.tr-criar .botao.secundario { background: transparent; color: #fff; box-shadow: inset 0 0 0 2px rgb(255 255 255 / .35); }
+.tr-criar { margin-top: 12px; }
+.tr-criar .botao:not(.secundario) { background: var(--eu); color: #000; }

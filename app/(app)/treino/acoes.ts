@@ -1,12 +1,13 @@
 'use server'
 // Treino: lê do Hevy (a chave fica no servidor). Escreve no Hevy: rotinas editadas aqui e a pasta do Treino com IA.
-import { criarRotinasHevy, gravarRotinaHevy, sincronizarHevy, temHevy } from '@/lib/hevy'
+import { revalidatePath } from 'next/cache'
+import { criarRotinasHevy, gravarRotinaHevy, sincronizarHevy, sincronizarRotinas, temHevy } from '@/lib/hevy'
 import { tentar, ok, usuario, dataOuNull } from '@/lib/mundo-banco'
 import { geminiJSON } from '@/lib/gemini'
 import { hojeSP } from '@/lib/linguagem'
 import { carregarTreino } from '@/lib/treino-dados'
 import { NOME_ZONA, ZONAS, zonaDe, type Zona } from '@/lib/treino'
-import { APARELHOS, LETRAS, disponivel, inventarioDe, validarRotina, type PlanoTreino, type PrefTreinoPlano, type Troca } from '@/lib/treino-plano'
+import { APARELHOS, LETRAS, PLANO_PADRAO, disponivel, inventarioDe, letraDoTitulo, validarRotina, type Letra, type PlanoTreino, type PrefTreinoPlano, type Troca } from '@/lib/treino-plano'
 import { lerPlano, montarPrompt, rotinaHevy, type Modelo, type Plano, type PrefTreino } from '@/lib/treino-ia'
 
 export async function sincronizar() {
@@ -44,10 +45,16 @@ export async function montarPedido(pref: PrefTreino): Promise<{ erro?: string; p
   try {
     const { supabase, userId, cat } = await catalogo()
     await mudarPref(supabase, userId, pref)
+    // Só exercícios que dá para fazer nos aparelhos marcados em Rotinas.
+    const inv = inventarioDe(await lerPref(supabase))
+    const { data: eqs } = await supabase.from('hevy_exercicios').select('template_id, equipamento')
+    const eq = new Map((eqs ?? []).map(e => [e.template_id as string, e.equipamento as string | null]))
+    const daqui = cat.filter(m => disponivel({ nome: m.nome, equipamento: eq.get(m.template_id) }, inv))
+    const nomes = APARELHOS.filter(a => inv.has(a.key)).map(a => a.nome)
     const dados = await carregarTreino(supabase, hojeSP().data, 4)
     const series = Object.fromEntries(ZONAS.map(z => [NOME_ZONA[z], dados.semanas.reduce((t, s) => t + s.zonas[z], 0)]))
     const hist = dados.exercicios.map(e => ({ exercicio: e.nome, vezes: e.vezes, peso_kg: e.recorde.peso_kg, reps: e.recorde.reps }))
-    return { prompt: montarPrompt(pref, hist, series, cat) }
+    return { prompt: montarPrompt(pref, hist, series, daqui.length ? daqui : cat, nomes) }
   } catch (e) { return erro(e) }
 }
 
@@ -63,14 +70,33 @@ export async function lerRespostaColada(texto: string): Promise<{ erro?: string;
   try { const { cat } = await catalogo(); return { plano: lerPlano(texto.slice(0, 200_000), cat) } } catch (e) { return erro(e) }
 }
 
-export async function mandarProHevy(plano: Plano): Promise<{ erro?: string; n?: number; pasta?: string }> {
+export async function mandarProHevy(plano: Plano): Promise<{ erro?: string; n?: number; pasta?: string; letras?: string }> {
   try {
-    const { cat } = await catalogo()
+    const { supabase, userId, cat } = await catalogo()
     const limpo = lerPlano(plano, cat) // não confia no que veio do aparelho
     const tipos = new Map(cat.map(m => [m.template_id, m.tipo]))
     const h = hojeSP().data
     const pasta = `Nucleus · ${MESES[Number(h.slice(5, 7)) - 1]} ${h.slice(0, 4)}`
-    return { n: await criarRotinasHevy(pasta, limpo.rotinas.map(r => rotinaHevy(r, tipos, null))), pasta }
+    const criadas = await criarRotinasHevy(pasta, limpo.rotinas.map(r => rotinaHevy(r, tipos, null)))
+    // Traz as rotinas novas e liga A, B e C no plano pelos títulos ("Treino A · ...").
+    let letras = ''
+    try {
+      await sincronizarRotinas(supabase, userId)
+      const { data: rots } = await supabase.from('hevy_rotinas').select('hevy_id, titulo, pasta').eq('user_id', userId)
+      const novas = new Map<Letra, string>()
+      for (const c of criadas) {
+        const l = letraDoTitulo(c.titulo)
+        const id = c.id ?? (rots ?? []).find(r => r.pasta === pasta && r.titulo === c.titulo)?.hevy_id as string | undefined
+        if (l && id && !novas.has(l)) novas.set(l, id)
+      }
+      if (novas.size) {
+        const atual = await lerPref(supabase)
+        await mudarPref(supabase, userId, { plano: { ...PLANO_PADRAO, ...(atual.plano ?? {}), letras: Object.fromEntries(novas) } })
+        letras = [...novas.keys()].sort().join(', ')
+      }
+    } catch { /* as rotinas já estão no Hevy; "Sincronizar" traz depois */ }
+    revalidatePath('/', 'layout')
+    return { n: criadas.length, pasta, letras }
   } catch (e) { return erro(e) }
 }
 

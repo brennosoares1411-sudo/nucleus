@@ -8,14 +8,14 @@ import type { DadosTreino } from '@/lib/treino-dados'
 import { Dialogo, useRodar } from '../mundo-comum'
 import { salvarAparelhos, salvarPlano, salvarRotina } from './acoes'
 import { DialogoTrocar } from './trocar'
-import { feitosDe, resumoSeries } from './hoje'
+import { CriarAbc, feitosDe, resumoSeries } from './hoje'
 
 const hhmm = (m: number | null) => m == null ? '' : `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 const TIPOS: Record<string, string> = { normal: 'Normal', warmup: 'Aquec.', dropset: 'Drop', failure: 'Falha' }
 
-type Props = { rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[] }
+type Props = { rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[]; irNovo: () => void }
 
-export function Rotinas({ rotinas, pref, dados, catalogo }: Props) {
+export function Rotinas({ rotinas, pref, dados, catalogo, irNovo }: Props) {
   const { rodar, ocupado } = useRodar()
   const efetivo = useMemo(() => planoEfetivo(pref, rotinas), [pref, rotinas])
   const [plano, setPlano] = useState<PlanoTreino>({ dias: efetivo.dias, letras: efetivo.letras, hora: efetivo.hora })
@@ -32,7 +32,7 @@ export function Rotinas({ rotinas, pref, dados, catalogo }: Props) {
             {letraDe(r.id) ? <span className="tr-letra">{letraDe(r.id)}</span> : <span className="tr-letra vazia">·</span>}
             <span className="meio"><b>{r.titulo}</b><small>{r.exercicios.length} exercícios · {r.exercicios.reduce((t, e) => t + e.series.filter(s => s.tipo !== 'warmup').length, 0)} séries · {r.exercicios.slice(0, 3).map(e => e.nome.replace(/\s*\(.*\)$/, '')).join(', ')}{r.exercicios.length > 3 ? '…' : ''}</small></span>
           </button>)}</div>)}
-        {!rotinas.length && <p className="livre">Nenhuma rotina. Crie no Hevy (ou em "Novo treino") e sincronize.</p>}
+        {!rotinas.length && <CriarAbc irNovo={irNovo} irRotinas={() => {}} temRotinas={false} />}
       </div>
 
       <div className="mu-pilha">
@@ -45,6 +45,7 @@ export function Rotinas({ rotinas, pref, dados, catalogo }: Props) {
           <label className="tr-campo"><span>Horário na Agenda</span><input type="time" value={hhmm(plano.hora)} onChange={e => { const [h, m] = e.target.value.split(':').map(Number); setPlano(p => ({ ...p, hora: e.target.value ? h * 60 + m : null })) }} /></label>
           <p className="mu-suave">Sem horário, o treino aparece na Agenda como dia todo.</p>
           <button className="botao" disabled={ocupado || !plano.dias.length} onClick={() => rodar(() => salvarPlano(plano), 'Plano salvo')}>Salvar plano</button>
+          <button className="botao secundario" onClick={irNovo}>Montar ABC novo com IA</button>
         </div>
         <div className="mu-bloco">
           <div className="mu-rot">Aparelhos da academia<small>{aparelhos.length} de {APARELHOS.length} · usados nos substitutos e no 3D</small></div>

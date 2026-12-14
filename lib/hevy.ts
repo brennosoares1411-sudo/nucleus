@@ -67,7 +67,7 @@ export async function sincronizarHevy(supabase: SupabaseClient, userId: string) 
   return { treinos: atualizar.length, apagados: apagar.length, rotinas }
 }
 
-/** Cria a pasta e uma rotina por dia no Hevy. Devolve quantas rotinas criou. */
+/** Cria a pasta e as rotinas no Hevy. Devolve o id e o título de cada rotina criada (na ordem). */
 export async function criarRotinasHevy(pasta: string, rotinas: object[]) {
   if (!process.env.HEVY_API_KEY) throw new Error('Falta a chave do Hevy no servidor (HEVY_API_KEY).')
   const enviar = async (caminho: string, corpo: object) => {
@@ -79,8 +79,14 @@ export async function criarRotinasHevy(pasta: string, rotinas: object[]) {
   }
   const j = await enviar('/routine_folders', { routine_folder: { title: pasta } })
   const pastaId = Number((j.routine_folder as { id?: number } | undefined)?.id ?? j.id) || null
-  for (const r of rotinas) await enviar('/routines', { routine: { ...(r as { routine: object }).routine, folder_id: pastaId } })
-  return rotinas.length
+  const criadas: { id: string | null; titulo: string }[] = []
+  for (const r of rotinas) {
+    const corpo = (r as { routine: { title: string } }).routine
+    const v = (await enviar('/routines', { routine: { ...corpo, folder_id: pastaId } })).routine as { id?: string } | { id?: string }[] | undefined
+    const id = (Array.isArray(v) ? v[0]?.id : v?.id) ?? null
+    criadas.push({ id: id ? String(id) : null, titulo: corpo.title })
+  }
+  return criadas
 }
 
 /** Espelha as rotinas do Hevy (o Hevy é a fonte da verdade). */
