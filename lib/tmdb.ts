@@ -14,11 +14,11 @@ async function pegar<T>(caminho: string, params: Record<string, string> = {}): P
   return r.json() as Promise<T>
 }
 
-export type Resultado = Candidato & { tipo: 'filme' | 'serie'; poster: string | null }
-type Bruto = { id: number; media_type?: string; title?: string; name?: string; original_title?: string; original_name?: string; release_date?: string; first_air_date?: string; poster_path?: string | null }
+export type Resultado = Candidato & { tipo: 'filme' | 'serie'; poster: string | null; fundo: string | null }
+type Bruto = { id: number; media_type?: string; title?: string; name?: string; original_title?: string; original_name?: string; release_date?: string; first_air_date?: string; poster_path?: string | null; backdrop_path?: string | null }
 const paraResultado = (r: Bruto, tipo: 'filme' | 'serie'): Resultado => ({
   id: r.id, tipo, titulo: (r.title ?? r.name) || '', original: r.original_title ?? r.original_name ?? null,
-  ano: Number((r.release_date ?? r.first_air_date ?? '').slice(0, 4)) || null, poster: r.poster_path ?? null,
+  ano: Number((r.release_date ?? r.first_air_date ?? '').slice(0, 4)) || null, poster: r.poster_path ?? null, fundo: r.backdrop_path ?? null,
 })
 
 export async function buscarTitulos(q: string): Promise<Resultado[]> {
@@ -46,3 +46,8 @@ export async function detalheDe(tipo: 'filme' | 'serie', id: number): Promise<De
 
 /** Próximo episódio de cada série (usado todo dia para as que estou vendo). */
 export async function proximoDaSerie(id: number) { return proximoEpisodio(await pegar<SerieTmdb>(`/tv/${id}`)) }
+
+/** Imagem de fundo (backdrop) de um título, para a tela do cinema. */
+export async function fundoDe(tipo: 'filme' | 'serie', id: number) {
+  return (await pegar<{ backdrop_path?: string | null }>(`/${tipo === 'filme' ? 'movie' : 'tv'}/${id}`)).backdrop_path ?? null
+}

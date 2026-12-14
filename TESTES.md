@@ -350,3 +350,16 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 10. [ ] **Peso:** na aba "Semana", anotar o peso (kg e data); aparece o número grande, a diferença e o gráfico; "Registros" permite apagar.
 11. [ ] **Na Agenda:** os próximos treinos planejados aparecem na Agenda no horário do plano (ou dia todo), e tocar abre o Treino.
 12. [ ] **Montar o ABC:** sem rotinas A/B/C, a aba Hoje mostra "Monte seu ABC"; "Montar o ABC com IA" abre o Novo treino com a divisão ABC já escolhida. "Montar treino" traz 3 rotinas (Treino A, B e C) só com exercícios dos aparelhos marcados; "Mandar pro Hevy" cria a pasta e já liga A, B e C no plano (a aba Hoje passa a mostrar o treino do dia).
+
+## Fase 15: Revisão de 14/12 · Etapa 6a: Livros e Filmes
+Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0016_estante_cinema.sql` e rodar **antes** de publicar.
+1. [ ] **Estante 3D no PC:** Livros > Estante > "Lombadas" mostra uma estante de madeira com uma prateleira por estado (Lendo, Quero ler, Lido, Abandonei, com plaquinha e total). Livros de lombada para fora, mais grossos quanto mais páginas; os "Lendo" têm uma fitinha laranja.
+2. [ ] **Cor da lombada:** a lombada pega a cor da capa real (pode levar um instante na primeira vez); o título vai deitado e o sobrenome do autor embaixo, em cor que se lê.
+3. [ ] **Puxar o livro:** tocar num livro puxa ele da estante e vira a capa para você; o cartão ao lado mostra capa, estado, progresso e "Abrir". Tocar de novo no livro (ou "Abrir") abre o livro. Arrastar gira um pouco a estante.
+4. [ ] **iPhone:** a mesma estante em 2D (lombadas coloridas em prateleiras de madeira); tocar levanta a lombada e mostra o cartão; tocar de novo abre.
+5. [ ] **Capas:** "Capas" volta para a vista de capas por estado. A busca filtra as duas vistas.
+6. [ ] **Capa desenhada:** livro sem capa mostra, ao abrir, "Capa desenhada" com 8 cores (e outra cor qualquer) e 3 estilos (Clássica, Faixa, Minimal); escolher muda a capa e a lombada na hora.
+7. [ ] **Cinema no PC:** Filmes e séries abre com a sala de cinema: letreiro com lâmpadas piscando com o nome da aba, cortinas vermelhas, poltronas e, na tela, a imagem de fundo do TMDB do primeiro da lista.
+8. [ ] **Bilheteria:** ao lado, a lista da aba (próximo episódio, ano ou temporada/episódio, FIL/SÉR). Tocar numa linha fecha a cortina, troca a imagem e abre de novo; o cartão mostra o título e "Abrir".
+9. [ ] **Fundos antigos:** títulos já cadastrados (e os do Letterboxd) ganham a imagem de fundo sozinhos ao abrir Filmes (20 por visita). Sem fundo no TMDB, a tela mostra o pôster sobre ele mesmo desfocado.
+10. [ ] **Cinema no iPhone:** a mesma sala em 2D (cortinas que fecham e abrem, letreiro, poltronas), com a bilheteria embaixo. A parede de pôsteres continua embaixo, como antes.

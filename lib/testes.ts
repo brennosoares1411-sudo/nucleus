@@ -64,4 +64,5 @@ export const TELAS_DA_FASE: Record<number, [string, string][]> = {
   12: [['Estoque', '/casa?aba=estoque'], ['Receitas', '/receitas']],
   13: [['Casa', '/casa']],
   14: [['Treino', '/treino'], ['Agenda', '/']],
+  15: [['Livros', '/livros'], ['Filmes e séries', '/filmes']],
 }

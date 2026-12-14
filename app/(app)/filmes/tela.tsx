@@ -1,5 +1,6 @@
 'use client'
-// Filmes e séries: saguão de cinema (parede de pôsteres). Em cartaz, Quero ver, Parede (os vistos), Abandonei.
+// Filmes e séries: sala de cinema no alto (tela com o fundo do TMDB, cortina, letreiro e bilheteria com a lista da aba)
+// e, embaixo, a parede de pôsteres. Abas: Em cartaz, Quero ver, Vi, Abandonei.
 import { useEffect, useState } from 'react'
 import { Search, Upload } from 'lucide-react'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
@@ -7,12 +8,13 @@ import { lerZip } from '@/lib/zip'
 import type { Detalhe, Resultado } from '@/lib/tmdb'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, imagemDe, imagemTmdb, nomeDe, type PessoaMin } from '../cultura-comum'
+import { Cinema } from './cinema'
 import { alterarTitulo, adicionarTitulo, apagarTitulo, buscarNoTmdb, casarLetterboxd, detalhesDoTmdb, importarLetterboxd } from './acoes'
 
 export type Titulo = {
   id: string; tmdb_id: number | null; tipo: 'filme' | 'serie'; titulo: string; ano: number | null; poster: string | null; foto: string | null
   estado: 'quero' | 'vendo' | 'vi' | 'aband'; nota: number | null; comentario: string | null; streaming: string | null; temporada: number | null; episodio: number | null
-  proximo_ep: string | null; proximo_ep_info: string | null; visto_em: string | null; indicou_id: string | null; indicado_para: string[]
+  proximo_ep: string | null; proximo_ep_info: string | null; visto_em: string | null; indicou_id: string | null; indicado_para: string[]; fundo?: string | null
 }
 type Aba = 'cartaz' | 'quero' | 'parede' | 'aband'
 const ESTADOS: [Titulo['estado'], string, string][] = [['quero', 'Quero ver', '#5b8cff'], ['vendo', 'Vendo', '#d38bff'], ['vi', 'Vi', '#34d27f'], ['aband', 'Abandonei', '#9a9aa2']]
@@ -60,6 +62,8 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
         {aba === 'parede' && <button className="botao secundario" onClick={() => setImportando(true)}><Upload size={16} /> Letterboxd</button>}
       </div>
+
+      <Cinema key={aba} lista={lista} todos={titulos} letreiro={nomes[aba]} hoje={hoje} abrir={setAberto} />
 
       <div className="cu-lobby">
         <div className="cu-lampadas">{Array.from({ length: 30 }, (_, i) => <i key={i} />)}</div>
@@ -132,7 +136,7 @@ function Adicionar({ tmdb, fechar, aoImportar }: { tmdb: boolean; fechar: () => 
   const [manual, setManual] = useState(!tmdb)
   const [tipoM, setTipoM] = useState<'filme' | 'serie'>('filme')
   const procurar = async () => { const r = await buscarNoTmdb(q); if (r.erro) { avisar(r.erro); setManual(true) } else setAchados(r.achados ?? []) }
-  const por = (r: Resultado, estado: string) => rodar(() => adicionarTitulo({ tmdb_id: r.id, tipo: r.tipo, titulo: r.titulo, ano: r.ano, poster: r.poster, estado }), `${r.titulo} entrou na lista.`)
+  const por = (r: Resultado, estado: string) => rodar(() => adicionarTitulo({ tmdb_id: r.id, tipo: r.tipo, titulo: r.titulo, ano: r.ano, poster: r.poster, fundo: r.fundo, estado }), `${r.titulo} entrou na lista.`)
   return (
     <Dialogo titulo="Adicionar filme ou série" fechar={fechar}>
       {!manual ? <>

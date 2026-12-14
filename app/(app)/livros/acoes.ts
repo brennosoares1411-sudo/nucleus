@@ -1,4 +1,5 @@
 'use server'
+import { validarDesenho } from '@/lib/estante'
 // Livros. Dados por título ou ISBN (Open Library e Google Books). Citações com foto; o Gemini só lê o texto da foto quando você pede, e você revisa.
 import { hojeSP } from '@/lib/linguagem'
 import { geminiJSON } from '@/lib/gemini'
@@ -24,7 +25,7 @@ export async function adicionarLivro(l: NovoLivro) {
   })
 }
 
-export type MudancaLivro = { estado?: string; nota?: number | null; pagina_atual?: number | null; paginas?: number | null; formato?: string; indicou_id?: string | null; indicado_para?: string[]; terminado_em?: string | null }
+export type MudancaLivro = { estado?: string; nota?: number | null; pagina_atual?: number | null; paginas?: number | null; formato?: string; indicou_id?: string | null; indicado_para?: string[]; terminado_em?: string | null; desenho?: unknown }
 export async function alterarLivro(id: string, m: MudancaLivro) {
   return tentar(async () => {
     const { supabase } = await usuario()
@@ -42,6 +43,7 @@ export async function alterarLivro(id: string, m: MudancaLivro) {
     if (m.formato !== undefined) linha.formato = m.formato === 'digital' ? 'digital' : 'fisico'
     if (m.indicou_id !== undefined) linha.indicou_id = uuidOuNull(m.indicou_id)
     if (m.indicado_para !== undefined) linha.indicado_para = m.indicado_para.filter(x => uuidOuNull(x))
+    if (m.desenho !== undefined) linha.desenho = validarDesenho(m.desenho)
     ok(await supabase.from('livros').update(linha).eq('id', id))
   })
 }

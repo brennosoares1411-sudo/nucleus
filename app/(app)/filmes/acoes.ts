@@ -2,7 +2,7 @@
 // Filmes e séries. Dados do TMDB (busca, pôster, elenco, onde assistir); o app só lê de lá.
 import { hojeSP } from '@/lib/linguagem'
 import { parTmdb } from '@/lib/cultura'
-import { buscarTitulos, candidatosDeFilme, detalheDe, temTmdb, type Detalhe, type Resultado } from '@/lib/tmdb'
+import { buscarTitulos, candidatosDeFilme, detalheDe, fundoDe, temTmdb, type Detalhe, type Resultado } from '@/lib/tmdb'
 import { dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const ESTADOS = ['quero', 'vendo', 'vi', 'aband']
@@ -15,14 +15,14 @@ export async function detalhesDoTmdb(tipo: 'filme' | 'serie', id: number) {
   return tentar<{ d: Detalhe }>(async () => { await usuario(); return { d: await detalheDe(tipo, id) } })
 }
 
-export type NovoTitulo = { tmdb_id: number | null; tipo: 'filme' | 'serie'; titulo: string; ano: number | null; poster: string | null; estado: string }
+export type NovoTitulo = { tmdb_id: number | null; tipo: 'filme' | 'serie'; titulo: string; ano: number | null; poster: string | null; fundo?: string | null; estado: string }
 export async function adicionarTitulo(t: NovoTitulo) {
   return tentar<{ id: string }>(async () => {
     const { supabase } = await usuario()
     const titulo = texto(t.titulo, 200)
     if (!titulo) throw new Error('Escreva o título.')
     const estado = ESTADOS.includes(t.estado) ? t.estado : 'quero'
-    const linha = { tmdb_id: t.tmdb_id, tipo: t.tipo === 'serie' ? 'serie' : 'filme', titulo, ano: t.ano, poster: t.poster, estado, visto_em: estado === 'vi' ? hojeSP().data : null, temporada: estado === 'vendo' && t.tipo === 'serie' ? 1 : null, episodio: estado === 'vendo' && t.tipo === 'serie' ? 0 : null }
+    const linha = { tmdb_id: t.tmdb_id, tipo: t.tipo === 'serie' ? 'serie' : 'filme', titulo, ano: t.ano, poster: t.poster, fundo: typeof t.fundo === 'string' && /^\/[\w.-]+$/.test(t.fundo) ? t.fundo : null, estado, visto_em: estado === 'vi' ? hojeSP().data : null, temporada: estado === 'vendo' && t.tipo === 'serie' ? 1 : null, episodio: estado === 'vendo' && t.tipo === 'serie' ? 0 : null }
     if (t.tmdb_id) {
       const { data: ja } = await supabase.from('titulos').select('id').eq('tmdb_id', t.tmdb_id).eq('tipo', linha.tipo).maybeSingle()
       if (ja) throw new Error('Já está na sua lista.')
@@ -74,5 +74,19 @@ export async function importarLetterboxd(itens: { tmdb_id: number; titulo: strin
     const linhas = itens.slice(0, 200).map(i => ({ tmdb_id: i.tmdb_id, tipo: 'filme', titulo: i.titulo.slice(0, 200), ano: i.ano, poster: i.poster, estado: i.estado, nota: nota(i.nota), visto_em: dataOuNull(i.visto_em), comentario: texto(i.comentario, 2000), streaming: 'Letterboxd' }))
     const r = ok<{ id: string }[]>(await supabase.from('titulos').upsert(linhas, { onConflict: 'user_id,tmdb_id,tipo', ignoreDuplicates: true }).select('id'))
     return { novos: r.length }
+  })
+}
+
+/** Busca no TMDB a imagem de fundo dos títulos que ainda não têm (até 20 por vez; os antigos e os do Letterboxd). */
+export async function completarFundos() {
+  return tentar<{ n: number }>(async () => {
+    const { supabase } = await usuario()
+    if (!temTmdb()) return { n: 0 }
+    const faltam = ok<{ id: string; tipo: 'filme' | 'serie'; tmdb_id: number }[]>(await supabase.from('titulos').select('id, tipo, tmdb_id').is('fundo', null).not('tmdb_id', 'is', null).limit(20))
+    let n = 0
+    for (const t of faltam) {
+      try { const f = await fundoDe(t.tipo, t.tmdb_id); ok(await supabase.from('titulos').update({ fundo: f ?? '' }).eq('id', t.id)); n++ } catch { break } // '' = o TMDB não tem
+    }
+    return { n }
   })
 }
