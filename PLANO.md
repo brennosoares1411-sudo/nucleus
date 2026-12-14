@@ -108,3 +108,11 @@ Bloco 5 (Treino), decidido:
 - Padrão: ABC (troca o AABB).
 - Extras: progressão de carga sugerida; peso corporal e medidas (revoga "Saúde fora" só para isso); meta de séries por músculo com aviso; troca de exercício só no treino do dia.
 - Fora: deload.
+
+Bloco 6 (Cultura), decidido:
+- Livros: estante 3D (inspiração: My Bookshelf). Capa real (Google Books/Open Library) na frente; cor e texto da lombada tirados da capa, sem IA; editor de capa desenhada só quando não houver capa real.
+- Nova aba Jogos: base IGDB (conta de desenvolvedor da Twitch, grátis). Joga no PC, a maioria na Epic Games, e LoL. Estados como os filmes (quero jogar, jogando, zerei, abandonei). Steam: importar biblioteca e horas (se houver conta). Epic não tem API pública.
+- Jogos: TV de tubo com estática ao trocar de "canal"; controle antigo clicável (setas trocam, A abre); teclado no PC.
+- Filmes e séries: sala de cinema, tela com a imagem de fundo do TMDB, cortina ao trocar, letreiro/bilheteria com a lista.
+- Música: vitrola com disco girando e prateleira ao lado; tocar no PC pelo Spotify (Web Playback, Premium); no iPhone abre o app.
+- 3D no PC, 2D leve no iPhone, nas quatro telas.
