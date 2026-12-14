@@ -75,3 +75,10 @@ Bloco 1, decidido:
 - Visual do Google só na Agenda (opção a); o resto do Nucleus segue a identidade atual.
 - Funções do Google: todas (arrastar para criar, mover e esticar; criação rápida em janela; mini calendário; 3/4 dias; programação; atalhos C T D W M; mostrar/esconder agendas; duplicar; convidados e presença; busca).
 - Agenda do trabalho: Google Workspace; só entra se o TI permitir, com cor própria. Em aberto: ver abaixo.
+
+Bloco 2 (revisão de Pessoas), decidido:
+- O cartão da revisão vira editável: tocar no nome edita; grupos existentes como botões de um toque; "mais campos" abre aniversário, cidade, Instagram, relação, notas e foto.
+- "Vínculo" = grupo, relação e ligações da árvore (pai, mãe, parceiro etc.), todos editáveis no cartão.
+- Editar conta como manter: salva e passa para a próxima.
+- Sem "pular" nem "juntar".
+- Rever quem já foi revisado: filtro por grupo e "sem grupo".
