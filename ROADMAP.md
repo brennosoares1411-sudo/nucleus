@@ -187,3 +187,20 @@ Pendências técnicas:
 - Fora desta leva: logotipo oficial do TMDB (precisa do arquivo oficial), Treino offline (exige fila e cache próprios), alvos de toque e contraste revisados tela a tela.
 
 O Início ganha cartões a cada fase. Ligações com módulos ainda não construídos entram quando o segundo módulo chegar.
+
+## Fase 9: Revisão de 14/12 (decisões em PLANO.md, "Revisão de 14/12/2026")
+Uma etapa por vez, cada uma publicada e testada antes da próxima.
+
+1. Agenda como página inicial: Início sai; tarefas dentro da agenda (painel lateral, "Criar" Evento/Tarefa); visual e funções do Google Agenda; barra do iPhone com Lista de compras.
+2. Revisão de Pessoas editável (nome, grupo, relação, árvore, mais campos); rever por grupo.
+3. Estoque e receitas: NFC-e por QR (foto como plano B), nomes limpos pelo Gemini com memória, estoque de limpeza, validade/lugar presumidos, modo inventário e fotos de prateleira; adaptar receita (trocar ingrediente, ajustar por ingrediente, versão própria); capa do Instagram.
+4. Pendências em 3D (Alcove): apartamento com móveis e cores reais, editor, alfinetes, rotinas no chão, móveis que abrem módulos, Wishlist na planta; 2D no iPhone.
+5. Treino: rotinas lidas e editadas (Hevy), ABC em 4 dias, substitutos, progressão, peso e medidas, meta por músculo, troca no dia, treinos na Agenda; academia 3D (Panobianco Vila Prudente).
+6. Cultura: Livros (estante 3D), Jogos (IGDB, TV de tubo), Filmes (cinema), Música (vitrola com Spotify tocando no PC).
+7. Finanças com Meu Pluggy: contas, saldos, transações e faturas; caixinhas do Nubank.
+
+Pendências do usuário (no momento de cada etapa):
+- Etapa 4: vídeo ou descrição dos quintais; posição da porta de entrada e janelas (ou corrigir no editor).
+- Etapa 5: vídeo dos aparelhos da Panobianco Vila Prudente.
+- Etapa 6: conta de desenvolvedor na Twitch (IGDB); chave da Steam (opcional); reconectar o Spotify (permissão de tocar).
+- Etapa 7: conta no Meu Pluggy com os 3 bancos e conta de desenvolvedor Pluggy (conector MeuPluggy).

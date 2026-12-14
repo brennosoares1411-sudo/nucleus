@@ -131,3 +131,13 @@ Pendências fechadas:
 - Treino: ABC em 4 dias por semana; foco no superior sem largar perna. Treinos planejados aparecem na Agenda.
 
 Casa: 4 vídeos do apartamento no Drive (pasta do usuário, 14/12); faltam banheiro e quintais.
+
+Casa, detalhes (14/12):
+- ~44 a 48 m². Guarda-roupa marrom, arara e sapateira ficam dentro do Escritório. Aparador branco com a vitrola e o bar ao lado da porta de entrada.
+- Espaços externos: só os dois da planta (Varanda e Quintal); um fica atrás da cortina da sala e é visto da janela da cozinha.
+- Banheiro: espelho e bancada de pia grandes, vaso, box com chuveiro. Sem vídeo do banheiro e dos quintais.
+- Cores reais das paredes no 3D: quarto azul, escritório terracota, sala verde-escura, lavanderia verde-sálvia, armários da cozinha amarelos.
+
+Finanças, detalhes: VR é Ticket (fora do Open Finance: Atalho ou manual). Automação da Carteira abandonada; fica o Atalho "Gasto".
+
+Assumido sem resposta (corrigir se preciso): ABC girando nos 4 dias (A B C A, B C A B, ...), A = peito/ombro/tríceps, B = costas/bíceps/ombro posterior, C = perna completa e abdômen. LoL entra só como jogo da lista (sem API da Riot).
