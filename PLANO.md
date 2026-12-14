@@ -116,3 +116,18 @@ Bloco 6 (Cultura), decidido:
 - Filmes e séries: sala de cinema, tela com a imagem de fundo do TMDB, cortina ao trocar, letreiro/bilheteria com a lista.
 - Música: vitrola com disco girando e prateleira ao lado; tocar no PC pelo Spotify (Web Playback, Premium); no iPhone abre o app.
 - 3D no PC, 2D leve no iPhone, nas quatro telas.
+
+Bloco 7 (Finanças com Meu Pluggy), decidido:
+- Meu Pluggy (grátis para uso pessoal, até 5 conexões, Open Finance só leitura) via conta de desenvolvedor Pluggy com o conector "MeuPluggy". Revoga o "não usar" de 05/12.
+- Bancos: Nubank, Bradesco e Santander (nenhum outro).
+- Ainda não há dados cadastrados: o Pluggy é a fonte principal de transações e saldos reais desde o início. OFX/CSV fica como plano B. A automação da Carteira ainda não funciona.
+- Categorias e regras do Nucleus mandam; a categoria do Pluggy é só sugestão.
+- Extra: faturas do cartão vindas do banco. Ver se as caixinhas do Nubank vêm (provavelmente como investimento).
+- Só dados; nada das funções de IA do Meu Pluggy.
+
+Pendências fechadas:
+- Agenda do trabalho: sai de vez (continua "nada de trabalho no sistema").
+- Academia: Panobianco Vila Prudente (Gympass).
+- Treino: ABC em 4 dias por semana; foco no superior sem largar perna. Treinos planejados aparecem na Agenda.
+
+Casa: 4 vídeos do apartamento no Drive (pasta do usuário, 14/12); faltam banheiro e quintais.
