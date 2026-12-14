@@ -294,3 +294,14 @@ Antes de testar: nada a rodar (sem migração nem chave nova). Basta publicar. A
 8. [ ] **Painel da esquerda:** Criar (Evento/Tarefa), mini calendário, cartão "Hoje" com clima (máxima, mínima, chuva) e o look do dia (abre o Guarda-roupa), "Minhas agendas" do Google e as camadas do Nucleus (Tarefas, Aniversários, Treino, Contas, Casa, Documentos, Refeições) ligando e desligando na hora.
 9. [ ] **Cabeçalho:** previsão do tempo nos dias da semana; pesquisa (lupa ou `/`) acha eventos e tarefas de qualquer data; engrenagem tem conectar/sincronizar Google, aniversários e notificações; teclado (C, T, D, X, W, M, A, J/K, /, E, Delete, Esc, ?) funciona no PC.
 10. [ ] **iPhone:** o menu (☰) abre o painel por cima; o botão de tarefas abre a gaveta de baixo; balões e avisos aparecem em baixo, acima da barra; nada cortado no claro e no escuro.
+
+## Fase 11: Revisão de 14/12 · Etapa 2: Revisar Pessoas editável
+Antes de testar: nada a rodar (sem migração). Basta publicar.
+1. [ ] **Filtros:** em Pessoas > Revisar, as fichas no topo: "Não revisadas" (padrão), cada grupo e "Sem grupo", com a contagem. Um grupo ou "Sem grupo" traz também quem já foi revisado (os não revisados vêm antes).
+2. [ ] **Nome:** tocar no nome vira campo; Enter confirma, Esc desfaz.
+3. [ ] **Grupo:** os grupos existentes são botões; um toque escolhe, outro toque tira. "+ grupo" cria um novo, que já aparece como botão nos próximos cartões.
+4. [ ] **Vínculos:** relação (sugere as que você já usa), pai e mãe (digitar o nome de quem já está no Nucleus) e ligações (tipo + com quem + "Ligar"; × desfaz). O botão mostra o resumo do que já tem.
+5. [ ] **Mais campos:** aniversário, cidade, Instagram, foto e notas.
+6. [ ] **Salvar e seguir:** com algo editado, o botão vira "Salvar e seguir →" (arrastar para a direita e → também salvam); sem edição continua "Manter →". Abrir a ficha da pessoa depois mostra tudo gravado (inclusive ligações e foto) e a Árvore usa o pai/mãe novos.
+7. [ ] **Arrastar:** arrastar pela foto ou pelo fundo do cartão continua funcionando; arrastar dentro de um campo não move o cartão. Apagar e "Desfazer" seguem como antes.
+8. [ ] **Erro:** sem internet, salvar mostra "não foi salvo" e o cartão volta para o começo da fila.

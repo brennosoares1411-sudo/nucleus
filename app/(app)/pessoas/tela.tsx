@@ -10,7 +10,7 @@ import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, li
 export type Pessoa = {
   id: string; nome: string; apelido: string | null; aniversario: string | null; foto: string | null; grupo: string | null; relacao: string | null
   telefone: string | null; email: string | null; instagram: string | null; cidade: string | null; gostos: string | null; notas: string | null
-  datas: { nome: string; data: string }[]; lembrar_dias: number | null; pai_id: string | null; mae_id: string | null; visto: string | null
+  datas: { nome: string; data: string }[]; lembrar_dias: number | null; pai_id: string | null; mae_id: string | null; visto: string | null; revisada?: boolean
 }
 export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: string | null }
 export type Ligacao = { id: string; a_id: string; b_id: string; tipo: string }
@@ -88,7 +88,7 @@ export function TelaPessoas(props: Props) {
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={setAberta} />}
       {aba === 'arvore' && <Arvore pessoas={pessoas} ligacoes={props.ligacoes} abrir={setAberta} />}
       {aba === 'importar' && <Importar pessoas={pessoas} />}
-      {aba === 'revisar' && <Revisar pessoas={pessoas} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
+      {aba === 'revisar' && <Revisar pessoas={pessoas} ligacoes={props.ligacoes} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
 
       {pessoa && !editando && <Ficha key={pessoa.id} p={pessoa} {...props} irPara={setAberta} fechar={() => setAberta(null)} editar={() => setEditando(pessoa)} />}
       {editando && <Editar p={editando === 'nova' ? null : editando} pessoas={pessoas} grupos={grupos} fechar={() => setEditando(null)} salvo={id => { setEditando(null); setAberta(id) }} apagado={() => { setEditando(null); setAberta(null) }} />}

@@ -2,6 +2,7 @@
 // Pessoas. Nada daqui vai para o Gemini nem para outro serviço externo.
 import { hojeSP } from '@/lib/linguagem'
 import { normal, reconhecer, type Contato } from '@/lib/mundo'
+import type { Ligacao } from './tela'
 import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 export type DadosPessoa = {
@@ -175,12 +176,33 @@ export async function ligarSoltos(lista: { origem: Solto['origem']; ids: string[
   })
 }
 
-/** Revisar (estilo Tinder): manter marca como revisada; não manter apaga. Sem revalidar: a fila fica no aparelho e não recarrega a lista de mil pessoas a cada deslize. */
-export async function revisarPessoa(id: string, manter: boolean): Promise<{ erro?: string }> {
+/** Revisar (estilo Tinder): manter marca como revisada (gravando o que foi editado no cartão); não manter apaga.
+ *  Sem revalidar: a fila fica no aparelho e não recarrega a lista de mil pessoas a cada deslize. */
+export type MudancaRevisao = Partial<Record<'nome' | 'grupo' | 'relacao' | 'aniversario' | 'cidade' | 'instagram' | 'notas' | 'pai_id' | 'mae_id', string>>
+  & { foto?: string; novas?: { b_id: string; tipo: string }[]; tiradas?: string[] }
+export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevisao): Promise<{ erro?: string; foto?: string | null; ligacoes?: Ligacao[] }> {
   try {
     const { supabase } = await usuario()
-    if (manter) ok(await supabase.from('pessoas').update({ revisada: true }).eq('id', id))
-    else await apagarCom('pessoas', id)
-    return {}
+    if (!manter) { await apagarCom('pessoas', id); return {} }
+    const linha: Record<string, unknown> = { revisada: true }
+    if (m) {
+      if ('nome' in m) { const n = texto(m.nome); if (!n) throw new Error('Escreva o nome.'); linha.nome = n }
+      if ('grupo' in m) linha.grupo = texto(m.grupo, 40)
+      if ('relacao' in m) linha.relacao = texto(m.relacao, 60)
+      if ('aniversario' in m) linha.aniversario = dataOuNull(m.aniversario)
+      if ('cidade' in m) linha.cidade = texto(m.cidade, 60)
+      if ('instagram' in m) linha.instagram = texto(m.instagram?.replace(/^@/, ''), 60)
+      if ('notas' in m) linha.notas = texto(m.notas, 4000)
+      for (const k of ['pai_id', 'mae_id'] as const) if (k in m) { const v = uuidOuNull(m[k]); linha[k] = v === id ? null : v }
+    }
+    ok(await supabase.from('pessoas').update(linha).eq('id', id))
+    const tiradas = (m?.tiradas ?? []).filter(x => uuidOuNull(x))
+    if (tiradas.length) ok(await supabase.from('ligacoes').delete().in('id', tiradas).or(`a_id.eq.${id},b_id.eq.${id}`))
+    let ligacoes: Ligacao[] | undefined
+    const novas = (m?.novas ?? []).filter(n => uuidOuNull(n.b_id) && n.b_id !== id).slice(0, 20).map(n => ({ a_id: id, b_id: n.b_id, tipo: texto(n.tipo, 40) ?? 'conhece' }))
+    if (novas.length) ligacoes = ok<Ligacao[]>(await supabase.from('ligacoes').insert(novas).select('id, a_id, b_id, tipo'))
+    let foto: string | null | undefined
+    if (m?.foto) { await trocarFotoDe('pessoas', id, m.foto); foto = ok<{ foto: string | null }>(await supabase.from('pessoas').select('foto').eq('id', id).single()).foto }
+    return { foto, ligacoes }
   } catch (e) { return { erro: (e as Error).message } }
 }

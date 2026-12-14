@@ -152,3 +152,31 @@ dialog.mu-dlg .mu-bloco .mu-chip, dialog.mu-dlg .mu-bloco .botao.secundario { ba
 .rv-marca { position: absolute; top: 14px; left: 14px; right: 14px; display: flex; justify-content: center; font-weight: 900; letter-spacing: .08em; }
 .rv-cartao.manter .rv-marca { color: var(--dinheiro); } .rv-cartao.apagar .rv-marca { color: var(--eu); }
 .rv-botoes { display: flex; gap: 10px; }
+
+/* Revisar: cartão editável (nome, grupo, vínculos, mais campos). */
+.rv-filtros { justify-content: center; max-width: 720px; }
+.rv-filtros small { opacity: .6; font-weight: 600; margin-left: 2px; }
+.rv-cartao { width: min(440px, 100%); }
+.rv-cartao input, .rv-cartao textarea, .rv-cartao select { user-select: text; cursor: auto; }
+.rv-cartao img, .rv-cartao .rv-letra { width: 132px; height: 132px; }
+.rv-cartao .rv-letra { font-size: 60px; }
+.rv-nome { font-size: 30px; line-height: 1.05; overflow-wrap: anywhere; background: none; border: 0; color: inherit; padding: 2px 6px; border-radius: 8px; cursor: text; }
+.rv-nome:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.rv-nome-in { font-size: 24px; text-align: center; width: 100%; }
+.rv-secao { display: grid; gap: 6px; justify-items: center; width: 100%; }
+.rv-secao .mu-chips { justify-content: center; }
+.rv-rot { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .6; }
+.rv-novo { border-style: dashed; }
+.rv-grupo-in { width: 150px; padding: 6px 10px; }
+.rv-abas { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+.rv-abas button { display: grid; gap: 2px; padding: 9px 10px; border-radius: 12px; border: 1.5px solid var(--linha); background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; text-align: center; }
+.rv-abas button[aria-expanded="true"] { border-color: currentColor; background: color-mix(in srgb, var(--mundo) 22%, transparent); }
+.rv-abas small { font-weight: 500; font-size: 11.5px; opacity: .7; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-campos { display: grid; gap: 10px; width: 100%; text-align: left; }
+.rv-campos .mu-chips { justify-content: flex-start; }
+.rv-campos .mu-chip button { background: none; border: 0; color: inherit; margin-left: 4px; cursor: pointer; font: inherit; }
+.rv-campos input[aria-invalid="true"] { outline: 2px solid var(--eu); }
+.rv-ligar { flex-wrap: wrap; }
+.rv-ligar input { flex: 1 1 120px; min-width: 0; }
+.rv-cartao .mu-filtro { background: var(--fundo); }
+.rv-cartao .mu-filtro[aria-pressed="true"] { background: var(--cor); }
