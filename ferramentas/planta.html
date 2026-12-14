@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Editor da planta da casa</title>
+<meta name="claude:search" content="Editor simples de planta baixa de apartamento: arrastar cômodos, móveis, portas e janelas numa grade em metros, mudar medidas em centímetros e copiar o resultado em JSON. Parece um editor de planta baixa minimalista, com painel lateral.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f4f5,#0d0d0f);--sup:light-dark(#fff,#18181b);--ink:light-dark(#111,#f2f2f2);--suave:light-dark(#6b6b70,#9a9aa0);--linha:light-dark(#dcdcdf,#2a2a2e);--a:#ffb51f;--papel:light-dark(#f7f4ee,#1c1c20)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Archivo,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--a);color:#000;padding:14px 18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+h1{font-size:30px;line-height:1.05;margin:0;font-weight:800;font-style:italic;flex:1}
+header p{margin:0;font-size:13px;font-weight:600;flex-basis:100%}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;padding:14px;max-width:1500px;margin:0 auto}
+.tela{background:var(--sup);border-radius:14px;padding:10px;overflow:auto;max-height:calc(100dvh - 150px)}
+svg{display:block;background:var(--papel);border-radius:10px;touch-action:none;user-select:none;-webkit-user-select:none}
+aside{display:flex;flex-direction:column;gap:12px}
+.caixa{background:var(--sup);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:9px}
+.caixa h2{font-size:12px;margin:0;color:var(--suave);font-weight:800}
+.bts{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;font-weight:700;font-size:14px;border:0;border-radius:9px;padding:0 12px;min-height:40px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover,button.on{background:var(--a);color:#000}
+button.p{background:#000;color:#fff}:root[data-theme=dark] button.p{background:#fff;color:#000}
+button.x:hover{background:#e5533d;color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #5b8cff;outline-offset:2px}
+label{display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--suave);flex:1}
+input,select,textarea{font:inherit;font-size:16px;font-weight:600;color:var(--ink);background:var(--bg);border:0;border-radius:9px;padding:8px 10px;width:100%}
+input[type=color]{height:40px;padding:3px}
+.row{display:flex;gap:8px}
+.ck{flex-direction:row;align-items:center;gap:8px;font-size:14px;color:var(--ink)}
+.ck input{width:auto}
+textarea{font:12px/1.4 ui-monospace,monospace;min-height:110px;resize:vertical}
+.dica{font-size:13px;color:var(--suave);margin:0}
+.ok{color:#2f9e4f;font-weight:700;font-size:13px;min-height:18px;margin:0}
+.nome{font-size:.22px;font-weight:800;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.6);stroke-width:.05px;pointer-events:none}
+.mn{font-size:.12px;font-weight:700;fill:#000;paint-order:stroke;stroke:rgba(255,255,255,.8);stroke-width:.03px;pointer-events:none}
+.med{font-size:.13px;font-weight:700;fill:var(--suave);pointer-events:none}
+@media(max-width:860px){.app{grid-template-columns:minmax(0,1fr)}.tela{max-height:62dvh}}
+</style></head><body>
+<header><h1>Planta da casa</h1>
+<div class="bts"><button id="menos" aria-label="Diminuir">−</button><button id="mais" aria-label="Aumentar">+</button><button id="desf">Desfazer</button></div>
+<p>Arraste cômodos, móveis, portas e janelas. A bolinha amarela estica o cômodo. Grade de 1 m. Quando terminar, “Copiar” no fim do painel e cole na conversa.</p></header>
+<div class="app">
+<div class="tela" id="tela"><svg id="svg"></svg></div>
+<aside>
+<div class="caixa"><h2>Adicionar</h2>
+<div class="bts"><button data-add="sala">Cômodo</button><button data-add="porta">Porta</button><button data-add="janela">Janela</button><button data-add="cortina">Cortina</button></div>
+<div class="row"><select id="cat" aria-label="Tipo de móvel"></select><button id="addm">Móvel</button></div></div>
+<div class="caixa" id="props"><p class="dica">Toque em algo na planta para mudar nome, medidas, giro ou apagar.</p></div>
+<div class="caixa"><h2>Mandar para o Claude</h2>
+<p class="dica">Também dá para escrever na conversa o que cada coisa é (ex.: “o quintal 2 fica atrás do quarto”).</p>
+<div class="bts"><button class="p" id="copiar">Copiar</button><button id="carregar">Carregar o colado</button><button class="x" id="zerar">Voltar ao original</button></div>
+<p class="ok" id="msg"></p>
+<textarea id="json" aria-label="Planta em JSON" spellcheck="false"></textarea></div>
+</aside></div>
+<script>
+{
+const ORIGINAL={"versao": 1, "salas": [{"chave": "sala", "nome": "Sala", "x": 0, "y": 1, "w": 3, "h": 3.6, "parede": "#2f4a3a", "piso": "#d9c7a8", "id": "sala"}, {"chave": "cozinha", "nome": "Cozinha e lavanderia", "x": 3, "y": 0, "w": 3.4, "h": 2.6, "parede": "#a9b89a", "piso": "#e7e3dc", "id": "cozinha"}, {"chave": "varanda", "nome": "Varanda", "x": 3, "y": 2.6, "w": 3.4, "h": 2, "parede": "#d8d2c6", "piso": "#b9b3a8", "externo": true, "id": "varanda"}, {"chave": "banh", "nome": "Banheiro", "x": 0, "y": 4.6, "w": 1.9, "h": 3, "parede": "#eef0ee", "piso": "#e7e3dc", "id": "banh"}, {"chave": "corred", "nome": "Corredor", "x": 1.9, "y": 4.6, "w": 1.1, "h": 3, "parede": "#f0ede6", "piso": "#d9c7a8", "id": "corred"}, {"chave": "escrit", "nome": "Escritório", "x": 3, "y": 4.6, "w": 3.4, "h": 2.4, "parede": "#b5563a", "piso": "#d9c7a8", "id": "escrit"}, {"chave": "quarto", "nome": "Quarto", "x": 3, "y": 7, "w": 3.4, "h": 3, "parede": "#3d5f8f", "piso": "#d9c7a8", "id": "quarto"}, {"chave": "quintal", "nome": "Quintal", "x": 3, "y": 10, "w": 3.4, "h": 2, "parede": "#d8d2c6", "piso": "#b9b3a8", "externo": true, "id": "quintal"}], "moveis": [{"id": "m0", "tipo": "sofa", "nome": "Sofá", "x": 0.5, "y": 3.1, "w": 2, "d": 0.9, "h": 0.8, "z": 0, "rot": 270, "cor": "#8d9196", "abre": null}, {"id": "m1", "tipo": "tapete", "nome": "Tapete", "x": 1.5, "y": 3.1, "w": 1.6, "d": 1.2, "h": 0.02, "z": 0, "rot": 90, "cor": "#c8b89a", "abre": null}, {"id": "m2", "tipo": "rack", "nome": "Rack com TV", "x": 2.75, "y": 2.2, "w": 1.6, "d": 0.4, "h": 0.5, "z": 0, "rot": 90, "cor": "#f1efea", "abre": "filmes"}, {"id": "m3", "tipo": "aparador", "nome": "Aparador com vitrola", "x": 1.55, "y": 1.25, "w": 1, "d": 0.4, "h": 0.8, "z": 0, "rot": 0, "cor": "#f4f2ee", "abre": "musica"}, {"id": "m4", "tipo": "bar", "nome": "Bar", "x": 2.4, "y": 1.25, "w": 0.6, "d": 0.4, "h": 1, "z": 0, "rot": 0, "cor": "#3b3b3b", "abre": null}, {"id": "m5", "tipo": "luminaria", "nome": "Luminária de chão", "x": 0.35, "y": 1.4, "w": 0.45, "d": 0.45, "h": 1.5, "z": 0, "rot": 0, "cor": "#f3e6c8", "abre": null}, {"id": "m6", "tipo": "planta", "nome": "Vaso com planta", "x": 0.35, "y": 4.25, "w": 0.4, "d": 0.4, "h": 0.9, "z": 0, "rot": 0, "cor": "#5c8a4f", "abre": null}, {"id": "m7", "tipo": "bancada", "nome": "Pia e bancada", "x": 4.15, "y": 0.3, "w": 1.6, "d": 0.6, "h": 0.9, "z": 0, "rot": 0, "cor": "#f2c230", "abre": null}, {"id": "m8", "tipo": "fogao", "nome": "Fogão", "x": 5.3, "y": 0.3, "w": 0.55, "d": 0.6, "h": 0.85, "z": 0, "rot": 0, "cor": "#2f2f31", "abre": null}, {"id": "m9", "tipo": "geladeira", "nome": "Geladeira", "x": 6, "y": 0.4, "w": 0.7, "d": 0.7, "h": 1.8, "z": 0, "rot": 0, "cor": "#f5f5f3", "abre": "estoque"}, {"id": "m10", "tipo": "armario-alto", "nome": "Armário suspenso", "x": 4.4, "y": 0.18, "w": 2, "d": 0.35, "h": 0.7, "z": 1.5, "rot": 0, "cor": "#f2c230", "abre": null}, {"id": "m11", "tipo": "maquina", "nome": "Máquina de lavar", "x": 6.05, "y": 1.55, "w": 0.6, "d": 0.6, "h": 0.9, "z": 0, "rot": 90, "cor": "#f5f5f3", "abre": null}, {"id": "m12", "tipo": "armario-limpeza", "nome": "Armário de limpeza", "x": 6.12, "y": 2.2, "w": 0.6, "d": 0.45, "h": 1.8, "z": 0, "rot": 90, "cor": "#e9ece4", "abre": "limpeza"}, {"id": "m13", "tipo": "planta", "nome": "Plantas", "x": 6.1, "y": 4.3, "w": 0.4, "d": 0.4, "h": 0.9, "z": 0, "rot": 0, "cor": "#5c8a4f", "abre": null}, {"id": "m14", "tipo": "pia-banheiro", "nome": "Bancada da pia", "x": 0.3, "y": 5.4, "w": 1.2, "d": 0.5, "h": 0.85, "z": 0, "rot": 270, "cor": "#ece8e1", "abre": null}, {"id": "m15", "tipo": "vaso", "nome": "Vaso sanitário", "x": 0.35, "y": 6.45, "w": 0.4, "d": 0.65, "h": 0.4, "z": 0, "rot": 270, "cor": "#fbfbfb", "abre": null}, {"id": "m16", "tipo": "box", "nome": "Box do chuveiro", "x": 1.4, "y": 7.1, "w": 0.9, "d": 0.9, "h": 1.9, "z": 0, "rot": 0, "cor": "#bfe3ef", "abre": null}, {"id": "m17", "tipo": "escrivaninha", "nome": "Escrivaninha", "x": 5.6, "y": 4.92, "w": 1.2, "d": 0.6, "h": 0.75, "z": 0, "rot": 0, "cor": "#f4f2ee", "abre": null}, {"id": "m18", "tipo": "cadeira-escritorio", "nome": "Cadeira de escritório", "x": 5.6, "y": 5.5, "w": 0.6, "d": 0.6, "h": 1.2, "z": 0, "rot": 180, "cor": "#c0392b", "abre": null}, {"id": "m19", "tipo": "luminaria", "nome": "Luminária tripé", "x": 3.3, "y": 4.95, "w": 0.45, "d": 0.45, "h": 1.5, "z": 0, "rot": 0, "cor": "#f3e6c8", "abre": null}, {"id": "m20", "tipo": "guarda-roupa", "nome": "Guarda-roupa", "x": 4, "y": 6.7, "w": 1.6, "d": 0.6, "h": 2, "z": 0, "rot": 180, "cor": "#6e4a2f", "abre": "guarda-roupa"}, {"id": "m21", "tipo": "arara", "nome": "Arara", "x": 5.5, "y": 6.75, "w": 1, "d": 0.45, "h": 1.6, "z": 0, "rot": 180, "cor": "#2d2d2d", "abre": "guarda-roupa"}, {"id": "m22", "tipo": "sapateira", "nome": "Sapateira", "x": 6.22, "y": 5.9, "w": 0.8, "d": 0.35, "h": 1, "z": 0, "rot": 90, "cor": "#f4f2ee", "abre": "guarda-roupa"}, {"id": "m23", "tipo": "cama", "nome": "Cama de casal", "x": 5.4, "y": 8.5, "w": 1.4, "d": 1.9, "h": 0.5, "z": 0, "rot": 90, "cor": "#e8e4dc", "abre": null}, {"id": "m24", "tipo": "criado", "nome": "Criado-mudo", "x": 6.15, "y": 7.5, "w": 0.45, "d": 0.4, "h": 0.5, "z": 0, "rot": 90, "cor": "#c9a27a", "abre": null}, {"id": "m25", "tipo": "criado", "nome": "Criado-mudo", "x": 6.15, "y": 9.5, "w": 0.45, "d": 0.4, "h": 0.5, "z": 0, "rot": 90, "cor": "#c9a27a", "abre": null}, {"id": "m26", "tipo": "planta", "nome": "Vaso com planta", "x": 6.1, "y": 11.7, "w": 0.4, "d": 0.4, "h": 0.9, "z": 0, "rot": 0, "cor": "#5c8a4f", "abre": null}], "aberturas": [{"tipo": "porta", "x": 0.8, "y": 1, "w": 0.9, "rot": 0, "id": "a0"}, {"tipo": "cortina", "x": 3, "y": 3.6, "w": 1.6, "rot": 90, "id": "a1"}, {"tipo": "janela", "x": 4.7, "y": 2.6, "w": 1, "rot": 0, "id": "a2"}, {"tipo": "porta", "x": 2.45, "y": 4.6, "w": 0.8, "rot": 0, "id": "a3"}, {"tipo": "porta", "x": 1.9, "y": 6.4, "w": 0.7, "rot": 90, "id": "a4"}, {"tipo": "porta", "x": 3, "y": 5.3, "w": 0.8, "rot": 90, "id": "a5"}, {"tipo": "porta", "x": 3, "y": 7.35, "w": 0.8, "rot": 90, "id": "a6"}, {"tipo": "janela", "x": 6.4, "y": 5.6, "w": 1, "rot": 90, "id": "a7"}, {"tipo": "janela", "x": 6.4, "y": 8.4, "w": 1.2, "rot": 90, "id": "a8"}, {"tipo": "porta", "x": 4.7, "y": 10, "w": 0.8, "rot": 0, "id": "a9"}]}, CAT={"sofa": {"nome": "Sofá", "w": 2, "d": 0.9, "h": 0.8, "cor": "#8d9196"}, "poltrona": {"nome": "Poltrona", "w": 0.8, "d": 0.8, "h": 0.8, "cor": "#b9a58c"}, "rack": {"nome": "Rack com TV", "w": 1.6, "d": 0.4, "h": 0.5, "cor": "#f1efea", "abre": "filmes"}, "mesa": {"nome": "Mesa", "w": 1.2, "d": 0.8, "h": 0.75, "cor": "#c9a27a"}, "cadeira": {"nome": "Cadeira", "w": 0.45, "d": 0.45, "h": 0.9, "cor": "#6b5a4a"}, "aparador": {"nome": "Aparador com vitrola", "w": 1, "d": 0.4, "h": 0.8, "cor": "#f4f2ee", "abre": "musica"}, "bar": {"nome": "Bar", "w": 0.6, "d": 0.4, "h": 1, "cor": "#3b3b3b"}, "luminaria": {"nome": "Luminária de chão", "w": 0.45, "d": 0.45, "h": 1.5, "cor": "#f3e6c8"}, "planta": {"nome": "Vaso com planta", "w": 0.4, "d": 0.4, "h": 0.9, "cor": "#5c8a4f"}, "estante": {"nome": "Estante", "w": 1, "d": 0.35, "h": 1.8, "cor": "#d9c3a3", "abre": "livros"}, "geladeira": {"nome": "Geladeira", "w": 0.7, "d": 0.7, "h": 1.8, "cor": "#f5f5f3", "abre": "estoque"}, "fogao": {"nome": "Fogão", "w": 0.55, "d": 0.6, "h": 0.85, "cor": "#2f2f31"}, "bancada": {"nome": "Pia e bancada", "w": 1.6, "d": 0.6, "h": 0.9, "cor": "#f2c230"}, "armario-alto": {"nome": "Armário suspenso", "w": 2, "d": 0.35, "h": 0.7, "z": 1.5, "cor": "#f2c230"}, "maquina": {"nome": "Máquina de lavar", "w": 0.6, "d": 0.6, "h": 0.9, "cor": "#f5f5f3"}, "armario-limpeza": {"nome": "Armário de limpeza", "w": 0.6, "d": 0.45, "h": 1.8, "cor": "#e9ece4", "abre": "limpeza"}, "escrivaninha": {"nome": "Escrivaninha", "w": 1.2, "d": 0.6, "h": 0.75, "cor": "#f4f2ee"}, "cadeira-escritorio": {"nome": "Cadeira de escritório", "w": 0.6, "d": 0.6, "h": 1.2, "cor": "#c0392b"}, "guarda-roupa": {"nome": "Guarda-roupa", "w": 1.6, "d": 0.6, "h": 2, "cor": "#6e4a2f", "abre": "guarda-roupa"}, "arara": {"nome": "Arara", "w": 1, "d": 0.45, "h": 1.6, "cor": "#2d2d2d", "abre": "guarda-roupa"}, "sapateira": {"nome": "Sapateira", "w": 0.8, "d": 0.35, "h": 1, "cor": "#f4f2ee", "abre": "guarda-roupa"}, "cama": {"nome": "Cama de casal", "w": 1.4, "d": 1.9, "h": 0.5, "cor": "#e8e4dc"}, "criado": {"nome": "Criado-mudo", "w": 0.45, "d": 0.4, "h": 0.5, "cor": "#c9a27a"}, "vaso": {"nome": "Vaso sanitário", "w": 0.4, "d": 0.65, "h": 0.4, "cor": "#fbfbfb"}, "pia-banheiro": {"nome": "Bancada da pia", "w": 1.2, "d": 0.5, "h": 0.85, "cor": "#ece8e1"}, "box": {"nome": "Box do chuveiro", "w": 0.9, "d": 0.9, "h": 1.9, "cor": "#bfe3ef"}, "tapete": {"nome": "Tapete", "w": 1.6, "d": 1.2, "h": 0.02, "cor": "#c8b89a"}, "outro": {"nome": "Móvel", "w": 0.8, "d": 0.5, "h": 0.8, "cor": "#b8b2a7"}}, K='nucleus-planta-editor'
+const $=s=>document.querySelector(s), NS='http://www.w3.org/2000/svg'
+const r2=n=>Math.round(n*100)/100, snap=n=>r2(Math.round(n/.05)*.05)
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c])
+let P=JSON.parse(JSON.stringify(ORIGINAL)); try{const s=localStorage.getItem(K); if(s) P=JSON.parse(s)}catch(e){}
+let sel=null, zoom=1, hist=[], drag=null, vb=null
+const id=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5)
+const lista=t=>t==='sala'?P.salas:t==='movel'?P.moveis:P.aberturas
+const obj=()=>sel&&lista(sel.t).find(o=>o.id===sel.id)
+const guardar=()=>{try{localStorage.setItem(K,JSON.stringify(P))}catch(e){} $('#json').value=JSON.stringify(P)}
+const marcar=()=>{hist.push(JSON.stringify(P)); if(hist.length>80) hist.shift()}
+function limites(){const xs=P.salas.flatMap(s=>[s.x,s.x+s.w]),ys=P.salas.flatMap(s=>[s.y,s.y+s.h]);return xs.length?{x0:Math.min(...xs),y0:Math.min(...ys),x1:Math.max(...xs),y1:Math.max(...ys)}:{x0:0,y0:0,x1:6,y1:8}}
+function desenhar(){
+  const svg=$('#svg')
+  if(!drag){const l=limites(),m=1;vb={x:Math.min(0,l.x0)-m,y:Math.min(0,l.y0)-m,w:Math.max(l.x1,0)-Math.min(0,l.x0)+2*m,h:Math.max(l.y1,0)-Math.min(0,l.y0)+2*m}}
+  svg.setAttribute('viewBox',`${vb.x} ${vb.y} ${vb.w} ${vb.h}`)
+  const larg=$('#tela').clientWidth-20; svg.style.width=larg*zoom+'px'; svg.style.height=larg*zoom*vb.h/vb.w+'px'
+  let g=''
+  for(let x=Math.ceil(vb.x);x<vb.x+vb.w;x++) g+=`<line x1="${x}" y1="${vb.y}" x2="${x}" y2="${vb.y+vb.h}" stroke="currentColor" stroke-opacity=".12" stroke-width=".015"/><text class="med" x="${x+.03}" y="${vb.y+.18}">${x}m</text>`
+  for(let y=Math.ceil(vb.y);y<vb.y+vb.h;y++) g+=`<line x1="${vb.x}" y1="${y}" x2="${vb.x+vb.w}" y2="${y}" stroke="currentColor" stroke-opacity=".12" stroke-width=".015"/>`
+  const eh=(t,i)=>sel&&sel.t===t&&sel.id===i
+  for(const s of P.salas){
+    g+=`<g data-t="sala" data-id="${esc(s.id)}" style="cursor:move"><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" fill="${esc(s.piso)}"/>
+    <rect x="${s.x+.04}" y="${s.y+.04}" width="${s.w-.08}" height="${s.h-.08}" fill="${eh('sala',s.id)?'#ffb51f':'none'}" fill-opacity=".25" stroke="${eh('sala',s.id)?'#ffb51f':esc(s.parede)}" stroke-width="${eh('sala',s.id)?.09:.08}" ${s.externo?'stroke-dasharray=".14 .08"':''}/></g>`
+  }
+  for(const a of P.aberturas){
+    const h=a.rot%180===0, x0=h?a.x-a.w/2:a.x, x1=h?a.x+a.w/2:a.x, y0=h?a.y:a.y-a.w/2, y1=h?a.y:a.y+a.w/2
+    const cor=eh('ab',a.id)?'#ffb51f':a.tipo==='janela'?'#3d9fd1':a.tipo==='cortina'?'#b07d4f':'#7a4b2a'
+    g+=`<g data-t="ab" data-id="${esc(a.id)}" style="cursor:move"><line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="transparent" stroke-width=".35"/><line x1="${x0}" y1="${y0}" x2="${x1}" y2="${y1}" stroke="${cor}" stroke-width="${a.tipo==='porta'?.12:.09}" ${a.tipo==='cortina'?'stroke-dasharray=".08 .05"':''} stroke-linecap="round"/></g>`
+  }
+  for(const m of P.moveis){
+    g+=`<g data-t="movel" data-id="${esc(m.id)}" transform="translate(${m.x} ${m.y}) rotate(${m.rot})" style="cursor:move"><rect x="${-m.w/2}" y="${-m.d/2}" width="${m.w}" height="${m.d}" rx=".03" fill="${esc(m.cor)}" fill-opacity="${m.tipo==='tapete'?.5:1}" stroke="${eh('movel',m.id)?'#ffb51f':'rgba(0,0,0,.45)'}" stroke-width="${eh('movel',m.id)?.07:.02}"/>
+    ${m.tipo!=='tapete'?`<line x1="${-m.w/2+.04}" y1="${m.d/2-.03}" x2="${m.w/2-.04}" y2="${m.d/2-.03}" stroke="rgba(0,0,0,.4)" stroke-width=".03"/>`:''}
+    <text class="mn" text-anchor="middle" dominant-baseline="middle" transform="rotate(${-m.rot})">${esc(m.nome.length>16?m.nome.slice(0,15)+'…':m.nome)}</text></g>`
+  }
+  for(const s of P.salas){
+    g+=`<text class="nome" x="${s.x+s.w/2}" y="${s.y+s.h-.18}" text-anchor="middle">${esc(s.nome)}</text>`
+    if(eh('sala',s.id)) g+=`<circle data-t="alca" data-id="${esc(s.id)}" cx="${s.x+s.w}" cy="${s.y+s.h}" r=".16" fill="#ffb51f" stroke="#000" stroke-width=".03" style="cursor:nwse-resize"/>`
+  }
+  svg.innerHTML=g
+}
+function painel(){
+  const o=obj(), el=$('#props')
+  if(!o){el.innerHTML='<p class="dica">Toque em algo na planta para mudar nome, medidas, giro ou apagar.</p>';return}
+  const cm=v=>Math.round(v*100), num=(k,rot,v)=>`<label>${rot}<input type="number" inputmode="numeric" step="5" data-k="${k}" value="${v}"></label>`
+  let h=''
+  if(sel.t==='sala') h=`<h2>Cômodo</h2><label>Nome<input data-k="nome" value="${esc(o.nome)}"></label>
+    <div class="row">${num('x','De lado (cm)',cm(o.x))}${num('y','De cima (cm)',cm(o.y))}</div>
+    <div class="row">${num('w','Largura (cm)',cm(o.w))}${num('h','Fundo (cm)',cm(o.h))}</div>
+    <div class="row"><label>Parede<input type="color" data-k="parede" value="${esc(o.parede)}"></label><label>Piso<input type="color" data-k="piso" value="${esc(o.piso)}"></label></div>
+    <label class="ck"><input type="checkbox" data-k="externo" ${o.externo?'checked':''}>Área externa (sem teto)</label><p class="dica">${r2(o.w*o.h)} m²</p>`
+  else if(sel.t==='movel') h=`<h2>Móvel</h2><label>Nome<input data-k="nome" value="${esc(o.nome)}"></label>
+    <div class="row">${num('w','Largura',cm(o.w))}${num('d','Fundo',cm(o.d))}${num('hh','Altura',cm(o.h))}</div>
+    <div class="row"><label>Cor<input type="color" data-k="cor" value="${esc(o.cor)}"></label>${num('x','De lado',cm(o.x))}${num('y','De cima',cm(o.y))}</div>
+    <div class="bts"><button data-acao="girar">Girar 90°</button><button data-acao="dup">Duplicar</button></div>`
+  else h=`<h2>${{porta:'Porta',janela:'Janela',cortina:'Cortina'}[o.tipo]}</h2>
+    <div class="bts">${['porta','janela','cortina'].map(t=>`<button data-tipo="${t}" class="${o.tipo===t?'on':''}">${t[0].toUpperCase()+t.slice(1)}</button>`).join('')}</div>
+    <div class="row">${num('w','Largura (cm)',cm(o.w))}</div><div class="bts"><button data-acao="girar">Girar (de pé/deitada)</button></div><p class="dica">Arraste até ficar em cima da parede.</p>`
+  el.innerHTML=h+'<div class="bts"><button class="x" data-acao="apagar">Apagar</button></div>'
+}
+function tudo(){desenhar();painel();guardar()}
+// Arrastar
+const svg=$('#svg')
+const ponto=e=>{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;return p.matrixTransform(svg.getScreenCTM().inverse())}
+svg.addEventListener('pointerdown',e=>{
+  const g=e.target.closest('[data-t]'); if(!g){sel=null;tudo();return}
+  const t=g.dataset.t, i=g.dataset.id, p=ponto(e)
+  if(t==='alca'){const s=P.salas.find(x=>x.id===i);marcar();drag={modo:'esticar',o:s,dx:p.x-(s.x+s.w),dy:p.y-(s.y+s.h)}}
+  else{sel={t,id:i};const o=obj();marcar();drag={modo:'mover',o,dx:p.x-o.x,dy:p.y-o.y,mexeu:false}}
+  svg.setPointerCapture(e.pointerId); desenhar(); painel()
+})
+svg.addEventListener('pointermove',e=>{
+  if(!drag) return; const p=ponto(e), o=drag.o
+  if(drag.modo==='esticar'){o.w=Math.max(.5,snap(p.x-drag.dx-o.x));o.h=Math.max(.5,snap(p.y-drag.dy-o.y))}
+  else{o.x=snap(p.x-drag.dx);o.y=snap(p.y-drag.dy);drag.mexeu=true}
+  desenhar()
+})
+const soltar=()=>{if(!drag)return; if(drag.modo==='mover'&&!drag.mexeu) hist.pop(); drag=null; tudo()}
+svg.addEventListener('pointerup',soltar); svg.addEventListener('pointercancel',soltar)
+// Painel
+$('#props').addEventListener('change',e=>{
+  const k=e.target.dataset.k, o=obj(); if(!k||!o) return; marcar()
+  const v=e.target.type==='checkbox'?e.target.checked:e.target.type==='number'?Number(e.target.value)/100:e.target.value
+  if(k==='externo'){ if(v) o.externo=true; else delete o.externo }
+  else if(k==='hh') o.h=Math.max(.01,v)
+  else if(['w','h','d'].includes(k)) o[k]=Math.max(.05,v)
+  else o[k]=k==='nome'?(v.trim()||'Sem nome'):v
+  tudo()
+})
+$('#props').addEventListener('click',e=>{
+  const b=e.target.closest('button'), o=obj(); if(!b||!o) return; marcar()
+  if(b.dataset.tipo){o.tipo=b.dataset.tipo}
+  else if(b.dataset.acao==='girar') o.rot=sel.t==='movel'?(o.rot+90)%360:(o.rot?0:90)
+  else if(b.dataset.acao==='dup'){const n={...o,id:id('m'),x:snap(o.x+.3),y:snap(o.y+.3)};P.moveis.push(n);sel={t:'movel',id:n.id}}
+  else if(b.dataset.acao==='apagar'){const l=lista(sel.t);l.splice(l.indexOf(o),1);sel=null}
+  tudo()
+})
+// Adicionar
+const centro=()=>{const s=sel&&sel.t==='sala'?obj():null;if(s)return{x:snap(s.x+s.w/2),y:snap(s.y+s.h/2)};const l=limites();return{x:snap((l.x0+l.x1)/2),y:snap((l.y0+l.y1)/2)}}
+document.querySelectorAll('[data-add]').forEach(b=>b.addEventListener('click',()=>{
+  marcar(); const t=b.dataset.add
+  if(t==='sala'){const l=limites(),s={id:id('s'),chave:'',nome:'Novo cômodo',x:snap(l.x1+.3),y:snap(l.y0),w:2,h:2,parede:'#f0ede6',piso:'#d9c7a8'};P.salas.push(s);sel={t:'sala',id:s.id}}
+  else{const c=centro(),a={id:id('a'),tipo:t,x:c.x,y:c.y,w:t==='porta'?.8:t==='cortina'?1.6:1,rot:0};P.aberturas.push(a);sel={t:'ab',id:a.id}}
+  tudo()
+}))
+$('#cat').innerHTML=Object.entries(CAT).map(([k,c])=>`<option value="${k}">${esc(c.nome)}</option>`).join('')
+$('#addm').addEventListener('click',()=>{
+  marcar(); const k=$('#cat').value, c=CAT[k], p=centro()
+  const m={id:id('m'),tipo:k,nome:c.nome,x:p.x,y:p.y,w:c.w,d:c.d,h:c.h,z:c.z||0,rot:0,cor:c.cor,abre:c.abre||null}
+  P.moveis.push(m); sel={t:'movel',id:m.id}; tudo()
+})
+// Zoom e desfazer
+$('#mais').addEventListener('click',()=>{zoom=Math.min(4,zoom*1.3);desenhar()})
+$('#menos').addEventListener('click',()=>{zoom=Math.max(.5,zoom/1.3);desenhar()})
+const desfazer=()=>{const h=hist.pop();if(h){P=JSON.parse(h);sel=null;tudo()}}
+$('#desf').addEventListener('click',desfazer)
+addEventListener('keydown',e=>{
+  if(e.target.closest('input,textarea,select')) return
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();desfazer()}
+  else if((e.key==='Delete'||e.key==='Backspace')&&obj()){marcar();const l=lista(sel.t);l.splice(l.indexOf(obj()),1);sel=null;tudo()}
+  else if(e.key==='r'&&obj()&&sel.t!=='sala'){marcar();const o=obj();o.rot=sel.t==='movel'?(o.rot+90)%360:(o.rot?0:90);tudo()}
+})
+// Copiar / carregar
+const msg=t=>{$('#msg').textContent=t;setTimeout(()=>$('#msg').textContent='',3500)}
+$('#copiar').addEventListener('click',async()=>{
+  const t=JSON.stringify(P)
+  try{await navigator.clipboard.writeText(t);msg('Copiado. Cole na conversa.')}
+  catch(e){const a=$('#json');a.value=t;a.focus();a.select();msg('Selecionei o texto abaixo: copie e cole na conversa.')}
+})
+$('#carregar').addEventListener('click',()=>{
+  try{const n=JSON.parse($('#json').value);if(!Array.isArray(n.salas))throw 0;marcar();P=n;sel=null;tudo();msg('Planta carregada.')}
+  catch(e){msg('Esse texto não é uma planta.')}
+})
+$('#zerar').addEventListener('click',()=>{marcar();P=JSON.parse(JSON.stringify(ORIGINAL));sel=null;tudo();msg('Voltou ao original (Desfazer desfaz).')})
+let lw=0; const ro=new ResizeObserver(()=>{const w=$('#tela').clientWidth; if(w!==lw){lw=w;desenhar()}}); ro.observe($('#tela'))
+tudo()
+{const t=$('#tela'),alt=Math.min(innerHeight-170,t.clientHeight)-20,h=(t.clientWidth-20)*vb.h/vb.w; if(h>alt) zoom=Math.max(.5,alt/h); desenhar()}
+}
+</script></body></html>
