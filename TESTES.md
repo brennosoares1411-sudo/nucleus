@@ -365,7 +365,7 @@ Antes de testar: colar no Supabase (SQL Editor) o arquivo `supabase/migrations/0
 10. [ ] **Cinema no iPhone:** a mesma sala em 2D (cortinas que fecham e abrem, letreiro, poltronas), com a bilheteria embaixo. A parede de pôsteres continua embaixo, como antes.
 
 ## Fase 16: Revisão de 14/12 · Etapa 6b: Música
-Antes de testar: no painel do Spotify (developer.spotify.com > seu app > Settings), em "APIs used", marcar também **Web Playback SDK** e salvar. Depois, em Música, "Conectar de novo" (a permissão nova é a de tocar).
+Antes de testar: em Música, "Conectar de novo" (a permissão nova é a de tocar: `streaming`, que o app do Spotify já oferece; se o painel do Spotify tiver a opção "APIs used", marcar também "Web Playback SDK").
 1. [ ] **Vitrola 3D no PC:** Música > Prateleira mostra um aparador com toca-discos e caixa de som e, na parede, duas prateleiras com até 8 capas (primeiro as "Ouvindo", depois "Para ouvir", depois as melhores notas). O selo do disco é a capa do álbum escolhido.
 2. [ ] **Trocar o disco:** tocar numa capa da parede puxa ela para a frente e põe o disco na vitrola; o cartão ao lado mostra o álbum. A prateleira de capas embaixo continua escolhendo também.
 3. [ ] **Tocar aqui:** "Tocar aqui" (ou tocar na vitrola) toca o álbum pelo Spotify dentro do Nucleus: a agulha desce, o disco gira e aparece a música atual com tempo, voltar, pausar, próxima e volume. No app do Spotify, o aparelho aparece como "Nucleus".
