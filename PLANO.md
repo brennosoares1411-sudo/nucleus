@@ -82,3 +82,13 @@ Bloco 2 (revisão de Pessoas), decidido:
 - Editar conta como manter: salva e passa para a próxima.
 - Sem "pular" nem "juntar".
 - Rever quem já foi revisado: filtro por grupo e "sem grupo".
+
+Bloco 3 (estoque e receitas), decidido:
+- Nota fiscal: QR code da NFC-e (site da Fazenda) primeiro; foto lida pelo Gemini como plano B. Só nome e quantidade são guardados; preços ignorados.
+- Nomes da nota limpos pelo Gemini (só o nome do item vai para ele); o Nucleus lembra a tradução para as próximas compras.
+- Itens que não são comida vão para um segundo estoque (limpeza, higiene e casa).
+- Validade e lugar presumidos por tipo, corrigíveis com toques (+3d, +1 sem, +1 mês). Sem campos novos ("aberto em", mínimo).
+- Estoque inicial: modo inventário por lugar (lista de itens comuns para marcar) e fotos das prateleiras lidas pelo Gemini; as duas opções.
+- Adaptar receita: trocar ingredientes (Gemini), ajustar a partir de um ingrediente (proporção) e salvar versão própria sem perder a original.
+- Foto da receita: capa do reel/post do Instagram guardada automaticamente; se bloquear, botão para colar print.
+- Regra alterada: o Gemini passa a receber nomes de itens da nota (sem preço) e fotos de prateleiras.
