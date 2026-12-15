@@ -5,25 +5,16 @@ import { Copy } from 'lucide-react'
 
 export function WidgetIphone() {
   const [copiado, setCopiado] = useState(false)
-  const codigo = () => `// Nucleus: resumo do dia (cole sua chave de Ajustes em CHAVE)
-const CHAVE = "COLE_A_CHAVE_AQUI"
-const r = new Request("${location.origin}/api/atalho/widget")
-r.headers = { Authorization: "Bearer " + CHAVE }
-const d = await r.loadJSON()
-const w = new ListWidget()
-w.backgroundColor = new Color("#14110f")
-const t = w.addText("HOJE"); t.font = Font.heavySystemFont(12); t.textColor = new Color("#ff6d4d")
-for (const c of d.compromissos.slice(0, 3)) { const x = w.addText(c.hora + " " + c.titulo); x.font = Font.systemFont(12); x.textColor = Color.white(); x.lineLimit = 1 }
-if (!d.compromissos.length) { const x = w.addText("Sem compromissos"); x.font = Font.systemFont(12); x.textColor = Color.gray() }
-w.addSpacer(4)
-const y = w.addText(d.tarefas.total + " tarefa(s) · " + (d.agua_ml / 1000).toFixed(1).replace(".", ",") + " L de água"); y.font = Font.systemFont(11); y.textColor = Color.gray()
-w.url = "${location.origin}/"
-if (config.runsInWidget) Script.setWidget(w); else await w.presentMedium()
-Script.complete()`
+  const codigo = () => `// Nucleus: widget grande (o desenho vem do servidor; este código não muda)
+const KEY = "COLE_A_CHAVE_AQUI"
+const ORIGEM = "${location.origin}"
+const AsyncFn = Object.getPrototypeOf(async function () {}).constructor
+const cod = await new Request(ORIGEM + "/api/atalho/widget/script").loadString()
+await new AsyncFn("KEY", "ORIGEM", "config", "Script", "ListWidget", "Color", "Font", "Size", "Rect", "Point", "Path", "DrawContext", "Request", cod)(KEY, ORIGEM, config, Script, ListWidget, Color, Font, Size, Rect, Point, Path, DrawContext, Request)`
   return (
     <details>
       <summary>Widget na tela de início (Scriptable)</summary>
-      <p className="mensagem">Instale o app gratuito Scriptable, crie um script novo, cole o código abaixo, troque COLE_A_CHAVE_AQUI pela chave deste cartão e adicione o widget Scriptable na tela de início.</p>
+      <p className="mensagem">No Scriptable, apague o script antigo, crie um novo e cole o código abaixo. Troque COLE_A_CHAVE_AQUI pela chave, toque em ▶ para ver o widget e depois use o tamanho GRANDE na tela de início. O desenho é atualizado pelo servidor: quando eu mudar o visual, você não precisa colar nada de novo.</p>
       <button className="botao secundario" onClick={() => navigator.clipboard.writeText(codigo()).then(() => { setCopiado(true); setTimeout(() => setCopiado(false), 2000) })}><Copy size={16} />{copiado ? 'Copiado' : 'Copiar o código'}</button>
     </details>
   )
