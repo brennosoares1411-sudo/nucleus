@@ -3,6 +3,7 @@
 // As telas só falam com este arquivo: funcionam igual com ou sem internet.
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import { createBrowserClient } from '@supabase/ssr'
+import { lerGps } from './exif'
 import { campos, sincronizar, TABELAS_SYNC, type Linha, type Local, type Remoto, type Tabela } from './sync'
 
 export const novoId = () => crypto.randomUUID()
@@ -80,6 +81,12 @@ export function iniciarLoja() {
 
 // ---------- Escrita ----------
 export function salvar(t: Tabela, id: string, dados: Record<string, unknown>) {
+  if (t === 'registros' && Array.isArray(dados.fotos)) { // leva junto o lugar das fotos novas
+    const antes = (memoria.registros.get(id)?.locais ?? {}) as Record<string, [number, number]>
+    const locais = { ...antes }
+    for (const f of dados.fotos as string[]) if (geotags.has(f)) locais[f] = geotags.get(f)!
+    dados = { ...dados, locais }
+  }
   const p = mudarLinha(t, id, a => ({ ...a, ...dados, id, _rev: a?._rev ?? null, _v: (a?._v ?? 0) + 1, _sujo: true, _apagado: false }))
   pedirSync(false)
   return p
@@ -119,9 +126,9 @@ function remoto(): Remoto {
     },
     async atualizar(t, l, rev) { const { data, error } = await sb.from(t).update(campos(l)).eq('id', l.id).eq('atualizado_em', rev).select().maybeSingle(); falha(error); return data },
     async apagar(t, id, rev) {
-      const antes = t === 'registros' ? (memoria.registros.get(id)?.fotos as string[] | undefined) : undefined
+      const antes = t === 'registros' ? anexosDe(memoria.registros.get(id)) : undefined
       const { data, error } = await sb.from(t).delete().eq('id', id).eq('atualizado_em', rev).select('id'); falha(error)
-      const emUso = new Set([...memoria.registros.values()].filter(l => l.id !== id && !l._apagado).flatMap(l => l.fotos as string[]))
+      const emUso = new Set([...memoria.registros.values()].filter(l => l.id !== id && !l._apagado).flatMap(l => anexosDe(l) ?? []))
       const soltas = antes?.filter(c => !emUso.has(c)) ?? [] // uma cópia de conflito pode usar a mesma foto
       if (data!.length && soltas.length) { await sb.storage.from('diario').remove(soltas); await sb.from('anexos').delete().in('caminho', soltas) }
       return data!.length > 0
@@ -129,6 +136,7 @@ function remoto(): Remoto {
   }
 }
 
+const anexosDe = (l?: Linha) => l ? [...(l.fotos as string[] ?? []), ...(l.audios as string[] ?? [])] : undefined
 type FotoLocal = { blob: Blob; enviada: boolean }
 async function enviarFotosPendentes() {
   const sb = banco()
@@ -173,8 +181,10 @@ async function rodar() {
 
 // ---------- Fotos ----------
 /** Comprime no aparelho (JPEG, no máximo 1400 px) e guarda; sobe quando houver internet. */
+const geotags = new Map<string, [number, number]>()
 export async function guardarFoto(arquivo: Blob) {
   await iniciarLoja()
+  const gps = await lerGps(arquivo)
   const bmp = await createImageBitmap(arquivo)
   const k = Math.min(1, 1400 / Math.max(bmp.width, bmp.height))
   const c = document.createElement('canvas'); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k)
@@ -182,6 +192,18 @@ export async function guardarFoto(arquivo: Blob) {
   const blob = await new Promise<Blob>((ok, falha) => c.toBlob(b => b ? ok(b) : falha(new Error('Foto não abriu')), 'image/jpeg', .82))
   const caminho = `${uid}/${novoId()}.jpg`
   await usar('fotos', 'readwrite', s => s.put({ blob, enviada: false } satisfies FotoLocal, caminho))
+  if (gps) geotags.set(caminho, gps)
+  pedirSync(false)
+  return caminho
+}
+
+const EXT: Record<string, string> = { 'audio/webm': 'webm', 'audio/mp4': 'm4a', 'audio/ogg': 'ogg', 'audio/mpeg': 'mp3' }
+/** Guarda um áudio gravado no aparelho; sobe junto com as fotos quando houver internet. */
+export async function guardarAudio(blob: Blob) {
+  await iniciarLoja()
+  const tipo = blob.type.split(';')[0]
+  const caminho = `${uid}/${novoId()}.${EXT[tipo] ?? 'webm'}`
+  await usar('fotos', 'readwrite', s => s.put({ blob: new Blob([blob], { type: tipo }), enviada: false } satisfies FotoLocal, caminho))
   pedirSync(false)
   return caminho
 }

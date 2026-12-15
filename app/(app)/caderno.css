@@ -227,3 +227,20 @@ textarea.auto { width: 100%; border: 0; outline: 0; resize: none; background: tr
 .topo-txt .sync { min-height: 0; padding: 0; font-size: 12.5px; max-width: none; }
 .topo-txt .sync.off { padding: 3px 8px; }
 
+
+/* Áudio, rolo e porta-retrato do Diário */
+.pill.gravando { background: #d33; color: #fff; animation: pulsa 1.2s ease-in-out infinite; }
+@keyframes pulsa { 50% { opacity: .65; } }
+@media (prefers-reduced-motion: reduce) { .pill.gravando { animation: none; } }
+.audios { display: grid; gap: 6px; margin: 8px 0; }
+.audio-reg { display: flex; align-items: center; gap: 6px; }
+.audio-reg audio { flex: 1; min-width: 0; height: 36px; }
+.audio-reg button { border: 0; background: none; color: var(--suave); cursor: pointer; }
+.rolo .mapa { margin: 12px 0 18px; }
+.rolo-item { display: grid; gap: 4px; justify-items: start; }
+.rolo-item > button:first-child { border: 0; background: none; padding: 0; cursor: pointer; }
+.retrato { display: flex; gap: 12px; overflow-x: auto; padding: 6px 2px 14px; }
+.retrato figure.moldura { flex: 0 0 150px; margin: 0; padding: 8px 8px 10px; background: #f4efe4; color: #2a2620; border: 1px solid #0002; box-shadow: 0 8px 18px -10px #0007, inset 0 0 0 4px #fffdf6; text-align: center; font-size: 12px; }
+.retrato figure.moldura img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+.retrato figure.moldura figcaption { margin-top: 6px; font-family: var(--f-titulo, inherit); font-style: italic; text-transform: uppercase; }
+.retrato figure.moldura p { margin: 4px 0 0; line-height: 1.3; }

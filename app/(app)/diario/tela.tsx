@@ -12,6 +12,9 @@ import { BotaoFoto, Caderno, Foto, Humor, Selo } from './comum'
 import { useNovoRegistro } from './dialogos'
 import { Aconteceu } from './aconteceu'
 import { Livro } from './livro'
+import { Audios, GravarAudio } from './audio'
+import { Rolo } from './rolo'
+import { NesteDia, RetroExtras } from './retro-extras'
 import '../caderno.css'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -27,17 +30,18 @@ export function TelaDiario() {
   const [busca, setBusca] = useState<string | null>(null)
   const hoje = agoraDoDiario().data
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(q.get('d') ?? '') ? q.get('d')! : hoje
-  const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' || q.get('aba') === 'livro' ? q.get('aba')! : 'dia'
+  const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' || q.get('aba') === 'livro' || q.get('aba') === 'rolo' ? q.get('aba')! : 'dia'
 
   return (
     <main className="diario" data-aba={busca == null ? aba : 'busca'} style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
       <Topo icone={BookOpen} titulo="Diário" resumo={<Selo />}
         acoes={<button className="btn-ic" aria-label="Buscar no diário" aria-pressed={busca != null} onClick={() => setBusca(busca == null ? '' : null)}><Search size={18} /></button>}
         aba={busca == null ? aba : undefined} mudar={id => { setBusca(null); irPara(id === 'dia' ? '' : `?aba=${id}`) }}
-        abas={[{ id: 'dia', nome: 'Dia' }, { id: 'livro', nome: 'Livro' }, { id: 'calendario', nome: 'Calendário' }, { id: 'retro', nome: 'Retrospectiva' }]} />
+        abas={[{ id: 'dia', nome: 'Dia' }, { id: 'livro', nome: 'Livro' }, { id: 'rolo', nome: 'Rolo' }, { id: 'calendario', nome: 'Calendário' }, { id: 'retro', nome: 'Retrospectiva' }]} />
       {!pronto ? <p className="oculta">Abrindo o caderno…</p>
         : busca != null ? <Busca q={busca} mudar={setBusca} abrir={d => { setBusca(null); irPara(`?d=${d}`) }} />
         : aba === 'livro' ? <Livro hoje={hoje} />
+        : aba === 'rolo' ? <Rolo abrirDia={d => irPara(`?d=${d}`)} />
         : aba === 'calendario' ? <Calendario hoje={hoje} />
         : aba === 'retro' ? <Retro hoje={hoje} />
         : <PaginaDoDia key={dia} dia={dia} hoje={hoje} />}
@@ -52,8 +56,6 @@ function PaginaDoDia({ dia, hoje }: { dia: string; hoje: string }) {
   useEffect(() => setOculta(localStorage.getItem('diario-ocultar-dia') === '1'), [])
   const regs = doDia(dia)
   const humor = linha<Dia>('dias', dia)?.humor ?? null
-  const antes = umAnoAntes(dia)
-  const anoPassado = doDia(antes).filter(r => r.texto || r.fotos.length)
   const ocultar = () => { localStorage.setItem('diario-ocultar-dia', oculta ? '0' : '1'); setOculta(!oculta) }
 
   return (
@@ -73,10 +75,11 @@ function PaginaDoDia({ dia, hoje }: { dia: string; hoje: string }) {
           <div className="escrever">
             <div>
               <textarea className="auto" value={novo.texto} onChange={e => novo.setTexto(e.target.value)} placeholder={dia === hoje ? 'Escreva, ou use o microfone do teclado para ditar…' : 'Escreva sobre este dia…'} aria-label="Novo registro" />
+              <Audios caminhos={novo.audios} tirar={c => novo.setAudios(x => x.filter(y => y !== c))} />
               {novo.fotos.length > 0 && <div className="fotos">{novo.fotos.map(f => <Foto key={f} caminho={f} tirar={() => novo.setFotos(x => x.filter(y => y !== f))} />)}</div>}
               <div className="esc-acoes">
                 <button className="pill cheio" onClick={() => novo.guardar(dia)} disabled={novo.ocupado}><Check size={15} />{novo.ocupado ? 'Preparando foto…' : 'Guardar'}</button>
-                <BotaoFoto aoEscolher={novo.anexar} />
+                <BotaoFoto aoEscolher={novo.anexar} /><GravarAudio aoGravar={c => novo.setAudios(x => [...x, c])} avisar={avisar} />
                 <small>A hora entra sozinha e pode ser mudada.</small>
               </div>
             </div>
@@ -86,11 +89,7 @@ function PaginaDoDia({ dia, hoje }: { dia: string; hoje: string }) {
       <section className="folha">
         <div className="folha-rot"><h2 className="titulo">O que aconteceu</h2><button className="pill" onClick={ocultar}>{oculta ? <Eye size={15} /> : <EyeOff size={15} />}{oculta ? 'Mostrar' : 'Ocultar'}</button></div>
         {oculta ? <p className="oculta">Escondido. A escolha fica guardada neste aparelho.</p> : <Aconteceu dia={dia} />}
-        {anoPassado.length > 0 && <div className="ano">
-          <button onClick={() => irPara(`?d=${antes}`)}>Há um ano · {curto(antes)} {antes.slice(0, 4)}</button>
-          {anoPassado.slice(0, 2).map(r => <p key={r.id}>{semMarcas(r.texto).slice(0, 220)}</p>)}
-          {anoPassado.some(r => r.fotos.length) && <div className="fotos">{anoPassado.flatMap(r => r.fotos).slice(0, 3).map((f, i) => <Foto key={f} caminho={f} giro={i % 2 ? 2 : -2} />)}</div>}
-        </div>}
+        <NesteDia dia={dia} />
       </section>
     </Caderno>
   )
@@ -110,8 +109,9 @@ function ItemRegistro({ r }: { r: Registro }) {
       <div>
         <textarea className="auto" value={r.texto} onChange={e => mudar({ texto: e.target.value })} aria-label={`Registro das ${r.hora}`} />
         {r.fotos.length > 0 && <div className="fotos">{r.fotos.map((f, i) => <Foto key={f} caminho={f} giro={i % 2 ? 2 : -2.5} tirar={() => confirm('Tirar esta foto?') && mudar({ fotos: r.fotos.filter(x => x !== f) })} />)}</div>}
+        <Audios caminhos={r.audios ?? []} tirar={c => confirm('Tirar este áudio?') && mudar({ audios: (r.audios ?? []).filter(x => x !== c) })} />
         <div className="reg-acoes">
-          <BotaoFoto aoEscolher={anexar} />
+          <BotaoFoto aoEscolher={anexar} /><GravarAudio avisar={avisar} aoGravar={c => mudar({ audios: [...(linha<Registro>('registros', r.id)?.audios ?? []), c] })} />
           <label className="pill">Dia<input type="date" value={r.data} onChange={e => e.target.value && mudar({ data: e.target.value })} aria-label="Mudar o dia do registro" /></label>
           <button className="pill" onClick={() => confirm('Apagar este registro?') && apagar('registros', r.id)}><Trash2 size={15} />Apagar</button>
         </div>
@@ -178,6 +178,7 @@ function Retro({ hoje }: { hoje: string }) {
             {r.marcantes.map(d => <button key={d.data} className="marcante" onClick={() => irPara(`?d=${d.data}`)}><time>{curto(d.data)}</time><span>{d.texto || 'Só fotos'}</span></button>)}
             {!r.marcantes.length && <p className="oculta">Os dias com humor Ótimo aparecem aqui.</p>}</div>
         </div>
+        <RetroExtras ano={ano} humor={r.contagem} />
         {r.amostra.length > 0 && <div className="fotos retro-fotos">{r.amostra.map((f, i) => <Foto key={f.caminho} caminho={f.caminho} giro={[-3, 2, -1, 3][i % 4]} legenda={curto(f.data)} />)}</div>}
       </section>
     </Caderno>

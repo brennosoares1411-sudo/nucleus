@@ -3,7 +3,7 @@
 
 export const HUMORES: [string, string][] = [['Péssimo', '#4a6fd4'], ['Ruim', '#6fb7c9'], ['Normal', '#c9c2b4'], ['Bom', '#f2b53c'], ['Ótimo', '#ff6d4d']] // valor = posição + 1
 
-export type Registro = { id: string; data: string; hora: string; texto: string; fotos: string[] }
+export type Registro = { id: string; data: string; hora: string; texto: string; fotos: string[]; audios?: string[]; locais?: Record<string, [number, number]> }
 export type Dia = { id: string; humor: number | null }
 export type TipoBloco = 'p' | 'h' | 'li' | 'num' | 'todo' | 'cit' | 'div' | 'foto'
 export type Bloco = { id: string; t: TipoBloco; x: string; ok?: boolean }

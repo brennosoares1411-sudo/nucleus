@@ -58,3 +58,10 @@ create policy "dono cria" on public.precos_item for insert to authenticated with
 create policy "dono altera" on public.precos_item for update to authenticated using ((select auth.uid()) = user_id) with check ((select auth.uid()) = user_id);
 create policy "dono apaga" on public.precos_item for delete to authenticated using ((select auth.uid()) = user_id);
 grant select, insert, update, delete on public.precos_item to authenticated, service_role;
+
+-- Diário: áudio nos registros e lugar das fotos (rolo com mapa).
+alter table public.registros add column if not exists audios text[] not null default '{}';
+alter table public.registros add column if not exists locais jsonb not null default '{}'; -- { caminho_da_foto: [lat, lng] }
+update storage.buckets set file_size_limit = 12582912,
+  allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/x-m4a']
+where id = 'diario';
