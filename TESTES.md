@@ -502,3 +502,10 @@ Antes de testar: nada para rodar no Supabase.
 4. [ ] **Pessoas:** o mural vira um quadro de cortiça com moldura de madeira, polaroids presas por tachinhas coloridas; "Próximos aniversários" é uma folhinha com argolas e "Faz tempo" um post-it amarelo; o aniversário em destaque tem confete; na ficha, o retrato fica preso com fita.
 5. [ ] **Lugares:** o mapa parece um mapa de papel dobrado (com vincos); a lista ao lado é uma caderneta pautada; o Sorteio é um bilhete picotado; o Passaporte tem capa azul com brasão dourado e páginas com fundo de guilhoché e número da página.
 6. [ ] **Ajustes:** no topo, um crachá com a inicial e o e-mail; cada seção é uma ficha de arquivo com aba colorida e ícone redondo; Tema é um interruptor arredondado; o passo a passo do Atalho tem números em bolinhas. Em tela larga, as fichas ficam em duas colunas.
+
+## Fase 29: Atalhos do iPhone para Mercado e Diário
+Antes de testar: nada para rodar no Supabase. Monte os atalhos seguindo Ajustes › Atalho do iPhone (mesma chave do "Gasto").
+1. [ ] **Mercado:** "E aí Siri, Mercado" → "2 leite, banana e café" → aparece "Na lista: 2 leite, Banana, Café" e os três estão em Compras, cada um no seu corredor, com origem "iPhone".
+2. [ ] **O que falta comprar:** o atalho com GET lê os itens ainda não marcados, um por linha; com a lista vazia diz "Lista vazia.".
+3. [ ] **Diário:** "E aí Siri, Diário" → ditar um texto → aparece "Guardado no diário às HH:MM" e, ao abrir o Diário, o registro está no dia de hoje, na hora certa.
+4. [ ] **Chave errada:** sem a chave ou com uma chave velha, os atalhos respondem "Chave ausente/inválida" e nada é gravado.

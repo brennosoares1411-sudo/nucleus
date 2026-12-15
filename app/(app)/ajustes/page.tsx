@@ -100,11 +100,41 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
 
         <section className="cartao" style={cor('hoje')}>
           <h2 className="titulo"><i aria-hidden="true"><Smartphone size={18} /></i>Atalho do iPhone</h2>
-          <p>Uma chave para os atalhos: links pelo menu Compartilhar, o Atalho &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
+          <p>Uma chave para os atalhos: links pelo menu Compartilhar, os Atalhos &quot;Mercado&quot;, &quot;Diário&quot; e &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
           <p className="mensagem">{ultima?.atalho_ultima
             ? <>Última chamada recebida: {new Date(ultima.atalho_ultima.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · <code>{ultima.atalho_ultima.corpo}</code></>
             : 'Nenhuma chamada da Carteira ou do Atalho "Gasto" recebida ainda.'}</p>
+          <details className="guia">
+            <summary>Atalho &quot;Mercado&quot;: falar e cair na lista de compras</summary>
+            <p>Você diz &quot;E aí Siri, Mercado&quot;, fala &quot;2 leite, banana e café&quot; e os itens entram na lista, cada um no seu corredor.</p>
+            <ol>
+              <li>Abra o app <b>Atalhos</b>, aba <b>Atalhos</b>, e toque no <b>+</b> (canto de cima).</li>
+              <li>Toque no nome lá em cima e chame o atalho de <b>Mercado</b> (é o que você vai falar para a Siri).</li>
+              <li>Toque em <b>Adicionar Ação</b>, busque <b>Ditar Texto</b> e toque nela. Em <b>Parar de Ouvir</b>, escolha <b>Após Pausa</b>. Se preferir digitar, use <b>Pedir Entrada</b> (tipo Texto) no lugar.</li>
+              <li>Adicione a ação <b>Obter Conteúdo de URL</b>. No campo URL, digite: <code>https://nucleus-sv1r.vercel.app/api/atalho/mercado</code></li>
+              <li>Toque na setinha <b>&gt;</b> da ação. <b>Método</b>: <b>POST</b>.</li>
+              <li><b>Cabeçalhos</b> › Adicionar novo cabeçalho. Chave: <code>Authorization</code>. Texto: <code>Bearer </code> (com espaço) e cole a chave gerada acima logo depois.</li>
+              <li><b>Corpo da Solicitação</b>: <b>JSON</b>. Adicionar novo campo › <b>Texto</b>. Chave: <code>texto</code>. No valor, toque e escolha a variável <b>Texto Ditado</b> (ou <b>Entrada Fornecida</b>).</li>
+              <li>Adicione a ação <b>Mostrar Resultado</b> (ou <b>Mostrar Notificação</b>) com <b>Conteúdo do URL</b>: aparece &quot;Na lista: …&quot;.</li>
+              <li>Toque em <b>OK</b>. Teste: &quot;E aí Siri, Mercado&quot;. Para pôr na tela de início: segure o atalho › Compartilhar › <b>Adicionar à Tela de Início</b>.</li>
+            </ol>
+            <p><b>Bônus, &quot;O que falta comprar&quot;:</b> outro atalho só com <b>Obter Conteúdo de URL</b> no mesmo endereço, Método <b>GET</b>, o mesmo cabeçalho, e <b>Mostrar Resultado</b>. A Siri lê a lista no mercado.</p>
+          </details>
+          <details className="guia">
+            <summary>Atalho &quot;Diário&quot;: ditar um registro de hoje</summary>
+            <p>Você diz &quot;E aí Siri, Diário&quot;, conta o que aconteceu e vira um registro de hoje, na hora de agora. O texto vai só para o seu banco; nada passa pela IA.</p>
+            <ol>
+              <li>No app <b>Atalhos</b>, toque no <b>+</b> e chame o atalho de <b>Diário</b>.</li>
+              <li>Adicione <b>Ditar Texto</b>. Em <b>Parar de Ouvir</b>, escolha <b>Ao Tocar</b> (assim você pode pausar para pensar). Para escrever, use <b>Pedir Entrada</b> (tipo Texto, várias linhas).</li>
+              <li>Adicione <b>Obter Conteúdo de URL</b> com a URL <code>https://nucleus-sv1r.vercel.app/api/atalho/diario</code></li>
+              <li>Na setinha <b>&gt;</b>: Método <b>POST</b>; o mesmo cabeçalho <code>Authorization</code> com <code>Bearer </code> + a chave.</li>
+              <li><b>Corpo da Solicitação</b>: <b>JSON</b>, campo <b>Texto</b> com chave <code>texto</code> e valor <b>Texto Ditado</b> (ou <b>Entrada Fornecida</b>).</li>
+              <li>Adicione <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>: aparece &quot;Guardado no diário às 21:40&quot;.</li>
+              <li>Toque em <b>OK</b>. Dica: em Ajustes do iPhone › Botão de Ação (ou Tocar no Verso, em Acessibilidade › Toque), escolha o atalho Diário para abrir com um gesto.</li>
+            </ol>
+            <p>O registro aparece no Diário na próxima vez que você abrir (o app busca o que chegou do servidor).</p>
+          </details>
           <details className="guia">
             <summary>Como criar a automação da Carteira (passo a passo)</summary>
             <p>Dispara só em pagamento por <b>aproximação com Apple Pay</b> (iPhone ou relógio). Cartão físico, compra online e Pix não disparam.</p>
