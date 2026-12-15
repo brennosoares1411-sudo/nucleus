@@ -393,7 +393,7 @@ Antes de testar: nada para rodar no Supabase.
 2. [ ] **Menu = título:** o nome no menu é o mesmo do título da página (Casa, Compras, Receitas, Guarda-roupa, Notas).
 3. [ ] **Compras:** no menu e na barra do iPhone, "Compras" abre a lista de mercado com as abas Mercado e Estoque. Um link antigo (`/casa?aba=mercado`) leva para Compras. Sem internet, Compras ainda abre a lista.
 4. [ ] **Casa:** só planta, rotinas e pendências, sem abas; o "+ Pendência" fica em cima.
-5. [ ] **Livros:** abas Lendo, Estante e Citações com o número; a estante 3D do PC continua igual (puxar o livro, arrastar para olhar de lado).
+5. [ ] **Livros:** a página abre direto na estante (3D no PC, igual a antes: puxar o livro, arrastar para olhar de lado). Embaixo, "Lendo agora" e os livros por estado (Quero ler, Lido, Abandonei) em capas. Citações é a outra aba.
 6. [ ] **Menu "⋯":** em Pessoas tem "Revisar contatos" e "Importar contatos"; em Lugares, "Importar do Google Maps"; em Filmes, "Importar do Letterboxd"; em Música (com Spotify ligado), "Trazer da biblioteca do Spotify". Cada um tem "← Voltar" quando abre uma tela.
 7. [ ] **Treino:** só 4 abas (Hoje, Semana, Rotinas, Histórico). O cartão preto de hoje mostra a letra grande. "Novo treino com IA" é o botão de cima; "Recordes e cargas" fica no "⋯"; tocar num exercício ainda abre a carga dele. O ↻ busca treinos novos no Hevy.
 8. [ ] **Finanças:** só 4 abas (Painel, Transações, Planejar, Relatórios). Transações tem "Todas" e "Fatura do cartão"; Planejar tem Orçamento, Contas fixas, Metas e dívidas, A receber e a pagar, e Simulador. Contas e cartões e Importar ficam no "⋯". As setas do mês ficam no resumo cinza.

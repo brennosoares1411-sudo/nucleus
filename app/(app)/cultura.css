@@ -225,3 +225,4 @@
 }
 @media (max-width: 420px) { .jg-ctrl { gap: 10px; padding: 14px; } .jg-cruz { grid-template: 26px 26px 26px / 26px 26px 26px; } .jg-ab button { width: 40px; height: 40px; } .jg-gab { grid-template-columns: 1fr 46px; padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .jg-tela canvas { display: none; } }
+.lv-palco + .lv-lendo, .lv-palco + .cu-fila { margin-top: 26px; } .lv-lendo { margin-bottom: 24px; } .lv-lendo .cu-rot-f { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; } .lv-lendo .cu-rot-f h3 { font-size: 26px; } .lv-lendo .cu-rot-f small { color: var(--suave); font-weight: 700; }

@@ -22,14 +22,13 @@ const ESTADOS: [Livro['estado'], string, string][] = [['quero', 'Quero ler', '#5
 const COR = Object.fromEntries(ESTADOS.map(([id, , c]) => [id, c]))
 
 export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: string | null; novo: boolean; livros: Livro[]; citacoes: Citacao[]; pessoas: PessoaMin[] }) {
-  const [aba, setAba] = useState<'lendo' | 'estante' | 'citacoes'>('lendo')
+  const [aba, setAba] = useState<'estante' | 'citacoes'>('estante')
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
   const [busca, setBusca] = useState('')
   const por = (e: Livro['estado']) => livros.filter(l => l.estado === e)
   const filtra = (l: Livro) => !busca || `${l.titulo} ${l.autor}`.toLowerCase().includes(busca.toLowerCase())
   const livro = livros.find(l => l.id === aberto)
-  const [vista, setVista] = useState<'lombadas' | 'capas'>('lombadas')
   const [sel, setSel] = useState<string | null>(null)
   const [tresD, setTresD] = useState(false)
   useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
@@ -39,33 +38,20 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
   const escolhido = visiveis.find(l => l.id === sel) ?? null
   const ano = new Date().getFullYear()
   const lidosNoAno = livros.filter(l => l.estado === 'lido' && l.terminado_em?.startsWith(String(ano))).length
-  const resumo = [`${por('quero').length} na fila`, `${lidosNoAno} ${lidosNoAno === 1 ? 'lido' : 'lidos'} em ${ano}`, por('aband').length ? `${por('aband').length} abandonados` : ''].filter(Boolean).join(' · ')
+  const resumo = [por('lendo').length ? `${por('lendo').length} lendo` : '', `${por('quero').length} na fila`, `${lidosNoAno} ${lidosNoAno === 1 ? 'lido' : 'lidos'} em ${ano}`, por('aband').length ? `${por('aband').length} abandonados` : ''].filter(Boolean).join(' · ')
 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <Topo icone={Book} titulo="Livros" resumo={resumo}
         acoes={<BotaoNovo nome="Livro" onClick={() => setCriando(true)} />}
-        aba={aba} mudar={setAba} abas={[{ id: 'lendo', nome: 'Lendo', n: por('lendo').length }, { id: 'estante', nome: 'Estante', n: livros.length }, { id: 'citacoes', nome: 'Citações', n: citacoes.length }]} />
-
-      {aba === 'lendo' && <>
-        {!por('lendo').length && <p className="livre">Nenhum livro em andamento. Abra um da estante e marque "Lendo".</p>}
-        <div className="cu-lendo">{por('lendo').map(l => (
-          <button key={l.id} className="cu-lendo-c" onClick={() => setAberto(l.id)}>
-            <CapaLivro l={l} />
-            <span><small style={{ fontWeight: 800, textTransform: 'uppercase', opacity: .7 }}>{l.formato === 'digital' ? 'Digital' : 'Físico'}</small><h3>{l.titulo}</h3><em>{l.autor}</em>
-              <span className="pg"><b>{l.pagina_atual ?? 0}</b>{l.paginas ? ` / ${l.paginas} págs.` : ' págs.'}</span>
-              {l.paginas ? <div className="cu-barra"><i style={{ width: `${progresso(l.pagina_atual, l.paginas)}%` }} /></div> : null}
-              <small style={{ fontWeight: 700, opacity: .7 }}>{l.paginas ? `${progresso(l.pagina_atual, l.paginas)}% · ` : ''}toque para mudar a página</small></span>
-          </button>))}</div>
-      </>}
+        aba={aba} mudar={setAba} abas={[{ id: 'estante', nome: 'Estante', n: livros.length }, { id: 'citacoes', nome: 'Citações', n: citacoes.length }]} />
 
       {aba === 'estante' && <>
         <div className="lv-barra">
           <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar título ou autor" aria-label="Buscar título ou autor" /></label>
-          <div className="segmentos">{([['lombadas', 'Lombadas'], ['capas', 'Capas']] as const).map(([id, n]) => <button key={id} aria-pressed={vista === id} onClick={() => setVista(id)}>{n}</button>)}</div>
         </div>
         {!livros.length && <p className="livre">A estante está vazia. "+ Livro": busque por título ou ISBN.</p>}
-        {vista === 'lombadas' && livros.length > 0 && <div className="lv-palco">
+        {livros.length > 0 && <div className="lv-palco">
           {tresD ? <Estante3D postos={postos} prateleiras={prateleiras} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />
             : <Estante2D livros={visiveis} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />}
           {escolhido ? <div className="lv-sel">
@@ -77,7 +63,17 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
               <button className="botao" onClick={() => setAberto(escolhido.id)}><BookOpen size={16} /> Abrir</button></div>
           </div> : <p className="lv-dica">{tresD ? 'Toque num livro para puxar da estante; toque de novo para abrir. Arraste para olhar de lado.' : 'Toque numa lombada; toque de novo para abrir.'}</p>}
         </div>}
-        {vista === 'capas' && ESTADOS.map(([id, nome, cor]) => { const lista = por(id).filter(filtra); return lista.length > 0 && (
+        {por('lendo').length > 0 && <section className="lv-lendo"><div className="cu-rot-f"><h3 className="titulo">Lendo agora</h3><small>{por('lendo').length}</small></div>
+          <div className="cu-lendo">{por('lendo').map(l => (
+          <button key={l.id} className="cu-lendo-c" onClick={() => setAberto(l.id)}>
+            <CapaLivro l={l} />
+            <span><small style={{ fontWeight: 800, textTransform: 'uppercase', opacity: .7 }}>{l.formato === 'digital' ? 'Digital' : 'Físico'}</small><h3>{l.titulo}</h3><em>{l.autor}</em>
+              <span className="pg"><b>{l.pagina_atual ?? 0}</b>{l.paginas ? ` / ${l.paginas} págs.` : ' págs.'}</span>
+              {l.paginas ? <div className="cu-barra"><i style={{ width: `${progresso(l.pagina_atual, l.paginas)}%` }} /></div> : null}
+              <small style={{ fontWeight: 700, opacity: .7 }}>{l.paginas ? `${progresso(l.pagina_atual, l.paginas)}% · ` : ''}toque para mudar a página</small></span>
+          </button>))}</div>
+        </section>}
+        {ESTADOS.filter(([id]) => id !== 'lendo').map(([id, nome, cor]) => { const lista = por(id).filter(filtra); return lista.length > 0 && (
           <section key={id} className="cu-fila" style={{ '--cor': cor } as React.CSSProperties}>
             <div className="cu-rot-f"><h3 className="titulo">{nome}</h3><small>{lista.length}</small></div>
             <div className="cu-capas">{lista.map(l => <button key={l.id} className="cu-item" onClick={() => setAberto(l.id)}><CapaLivro l={l} selo={l.nota ? <em className="cu-selo" style={{ '--e': cor } as React.CSSProperties}>{l.nota}★</em> : undefined} /><b>{l.titulo}</b><small>{l.autor}</small></button>)}</div>
