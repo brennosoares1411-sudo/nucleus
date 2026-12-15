@@ -4,7 +4,7 @@
 import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import Link from 'next/link'
-import { Check, Repeat, Sparkles, TrendingUp, Undo2 } from 'lucide-react'
+import { Check, HelpCircle, Repeat, Sparkles, TrendingUp, Undo2 } from 'lucide-react'
 import { DIVISAO_ABC } from '@/lib/treino-ia'
 import {
   APARELHOS, DIAS_CURTOS, LETRAS, aparelhoDe, comTrocas, diaSemana, equipDe, inventarioDe, planoEfetivo, progressao, proximosTreinos,
@@ -14,6 +14,7 @@ import type { DadosTreino, ExInfo } from '@/lib/treino-dados'
 import { dm, useRodar } from '../mundo-comum'
 import { trocarHoje } from './acoes'
 import { DialogoTrocar } from './trocar'
+import { AguaDia, Anilhas, ExplicarExecucao, PlanoCorridaIA } from './extras'
 
 const Academia3D = dynamic(() => import('./academia3d'), { ssr: false, loading: () => <div className="ac3d carregando">Montando a academia…</div> })
 
@@ -43,6 +44,7 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
   const inventario = useMemo(() => inventarioDe(pref), [pref])
   const [trocando, setTrocando] = useState<(ExRot & { trocadoDe?: string; original: string }) | null>(null)
   const [aparelho, setAparelho] = useState<string | null>(null)
+  const [explicando, setExplicando] = useState<string | null>(null)
   const modelo = (id: string, nome: string): ModeloEx => catalogo.find(m => m.template_id === id) ?? { template_id: id, nome, musculo: null }
 
   // Aparelhos acesos: quantos exercícios do treino mostrado usam cada um.
@@ -50,7 +52,7 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
   const marcados = pref.aparelhos ?? APARELHOS.map(a => a.key)
   const doAparelho = (key: string) => (dados?.exercicios ?? []).filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === key)
 
-  if (!rotinas.length || !LETRAS.some(l => plano.letras[l])) return <CriarAbc irNovo={irNovo} irRotinas={irRotinas} temRotinas={rotinas.length > 0} />
+  if (!rotinas.length || !LETRAS.some(l => plano.letras[l])) return <><CriarAbc irNovo={irNovo} irRotinas={irRotinas} temRotinas={rotinas.length > 0} /><AguaDia /></>
   const feitoHoje = deHoje?.feito
   return (
     <div className="tr-hoje">
@@ -82,6 +84,7 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
                   <small>{resumoSeries(e)}{ex?.sessao ? ` · última ${dm(ex.sessao.data)}: ${ex.sessao.series.map(s => `${s.peso_kg ?? 0}×${s.reps}`).join(', ')}` : ''}</small>
                   <span className={`tr-sug${sug.sobe ? ' sobe' : ''}`}><TrendingUp size={14} />{sug.texto}</span>
                 </div>
+                <button className="tr-ex-bt" onClick={() => setExplicando(e.nome)} aria-label={`Como fazer ${e.nome}`}><HelpCircle size={16} /></button>
                 {e.trocadoDe
                   ? <button className="tr-ex-bt" disabled={ocupado} onClick={() => rodar(() => trocarHoje(original, null), 'Voltou ao original')} aria-label="Desfazer troca"><Undo2 size={16} /></button>
                   : <button className="tr-ex-bt" onClick={() => setTrocando({ ...e, original })} aria-label={`Trocar ${e.nome}`}><Repeat size={16} /></button>}
@@ -92,6 +95,8 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
         </div>
 
         <div className="mu-pilha">
+          <AguaDia />
+          <Anilhas inicial={60} />
           <div className="mu-bloco tr-acad">
             <div className="mu-rot">Academia<small>os de hoje acendem · toque num aparelho</small></div>
             <Academia3D aparelhos={marcados} acesos={acesos} sel={aparelho} tocar={setAparelho} altura={420} />
@@ -106,6 +111,8 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
         </div>
       </div>
 
+      <PlanoCorridaIA />
+      {explicando && <ExplicarExecucao exercicio={explicando} fechar={() => setExplicando(null)} />}
       {trocando && <DialogoTrocar alvo={modelo(trocando.template_id, trocando.nome)} catalogo={catalogo} feitos={feitos} inventario={inventario}
         titulo="Trocar só hoje" fechar={() => setTrocando(null)} escolher={m => rodar(() => trocarHoje(trocando.original, { template_id: m.template_id, nome: m.nome }), `Hoje: ${m.nome}`)} />}
     </div>
