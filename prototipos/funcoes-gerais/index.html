@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nucleus · Protótipo geral das funções</title>
+<style>
+:root{--bg:#0f1115;--card:#181b22;--bd:#2a2f3a;--tx:#e8eaf0;--mut:#8b93a7;--ok:#3ecf8e;--par:#f5b94a;--new:#7c9cff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,sans-serif}
+header{padding:20px;max-width:1100px;margin:auto}h1{margin:0 0 4px;font-size:22px}p.s{color:var(--mut);margin:4px 0}
+.bar{position:sticky;top:0;background:var(--bg);padding:10px 20px;border-bottom:1px solid var(--bd);z-index:5;display:flex;gap:8px;flex-wrap:wrap;max-width:1100px;margin:auto}
+button.f{background:var(--card);color:var(--tx);border:1px solid var(--bd);padding:6px 12px;border-radius:99px;cursor:pointer}
+button.f.on{border-color:var(--tx)}
+main{max-width:1100px;margin:auto;padding:10px 20px 60px}
+h2{margin:28px 0 10px;font-size:15px;color:var(--mut);text-transform:uppercase;letter-spacing:.06em}
+.g{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px}
+.c h3{margin:0 0 6px;font-size:15px;display:flex;gap:8px;align-items:flex-start;justify-content:space-between}
+.c h3 small{color:var(--mut);font-weight:400;margin-right:6px}
+.b{font-size:11px;padding:2px 8px;border-radius:99px;white-space:nowrap;border:1px solid}
+.b.ok{color:var(--ok)}.b.par{color:var(--par)}.b.new{color:var(--new)}.b.ver{color:var(--mut)}
+.c p{margin:4px 0;color:var(--mut);font-size:13.5px}.c .ex{color:var(--tx);background:#0f1218;border-radius:8px;padding:8px 10px;font-size:13px;margin-top:8px}
+.where{font-size:12px;color:var(--ok)}
+.demo{margin-top:8px;background:#0f1218;border-radius:8px;padding:10px;font-size:13px}
+.demo input[type=range]{width:100%}.row{display:flex;justify-content:space-between;gap:8px}
+.bar2{height:8px;border-radius:4px;background:#2a2f3a;overflow:hidden;margin:3px 0 8px}.bar2 i{display:block;height:100%;background:var(--new)}
+.bar2 i.over{background:#ff7a7a}
+.demo button{background:#2a2f3a;color:var(--tx);border:0;padding:5px 10px;border-radius:6px;cursor:pointer;margin:2px}
+svg{width:100%;height:70px}
+</style></head><body>
+<header><h1>Nucleus · Protótipo geral das funções</h1>
+<p class="s">Cada cartão mostra o que a função ofereceria. <b style="color:var(--ok)">Já existe</b> = encontrei no código do repositório; <b style="color:var(--par)">Parcial</b> = existe uma parte; <b style="color:var(--new)">Novo</b> = não encontrei; <b>Não conferi</b> = elemento visual/IA que não verifiquei em detalhe. Classificação feita por leitura do código, sem rodar o app. Os números das demos são de exemplo.</p>
+<p class="s" id="cont"></p></header>
+<div class="bar" id="bar"></div>
+<main id="m"></main>
+<script>
+const S={ok:'Já existe',par:'Parcial',new:'Novo',ver:'Não conferi'};
+// [id,título,status,o que oferece,onde existe/o que falta,exemplo,demo]
+const D={
+"Finanças":[
+["F7","Mês comparado com a média de 3 meses","par","Por categoria, mostra se este mês está acima ou abaixo da média dos 3 anteriores.","A média de 3 meses já é calculada (financas/page.tsx) e usada no simulador; falta o comparativo na tela de gastos.","","f7"],
+["F8","Parcelado vs à vista","ok","Compara pagar à vista ou em Nx olhando as faturas futuras e o saldo.","Simulador em Finanças (simulador.tsx), com parcelas existentes, cenários e item da Wishlist.","","f8"],
+["F14","Previsão do saldo até o salário","par","Linha que desce dia a dia até o próximo salário, com o ponto mais baixo.","Existe 'dinheiro de verdade até o salário' (painel.tsx) e fluxo previsto de 60 dias (planos.tsx); falta o gráfico de linha.","","f14"]],
+"Casa e compras":[
+["F17","Histórico de preço por item","par","Quanto custou o leite em cada compra, com gráfico.","Só a Wishlist guarda preços (tabela precos). Estoque e notas não guardam histórico.","","f17"],
+["F18","Nota fiscal por QR code vai para o estoque","ok","Lê o QR da nota, lista os itens e você revisa antes de entrar no estoque.","Casa › Entrada no estoque (QR, texto colado, foto) em casa/entrada.tsx e lib/nota.ts.",""],
+["F24","Coisas para consertar","par","Lista própria com foto, cômodo e prioridade.","Existe 'Pendência avulsa (consertar, comprar, ligar…)' na Casa; sem lista dedicada.","Torneira da cozinha pingando · Cozinha · alta"]],
+"Cozinha":[
+["F26","Modo cozinha","ok","Tela sempre acesa, passos grandes e temporizador.","Receitas, modo cozinha com Wake Lock (receitas/tela.tsx).","","f26"],
+["F27","Receitas com o que tenho em casa","ok","Ordena as receitas pelo que já tem no estoque.","Receitas › 'dá pra fazer' (daPraFazer) usando o estoque.",""],
+["F28","Escalar porções","ok","Muda de 2 para 6 porções e converte as quantidades.","Receitas › Adaptar (adaptar.tsx, escalar), inclusive por ingrediente que você tem.","","f28"],
+["F30","Marmitas da semana","par","Plano do que cozinhar no domingo para a semana, com lista de compras.","Existe cardápio da semana; falta a visão 'cozinhar no domingo'.","Dom: arroz, feijão, frango grelhado ×5 · lista: 1kg frango"],
+["F31","Frutas e legumes da época","new","Calendário do que está na safra no mês.","Não encontrei.","Dezembro: manga, abacaxi, pêssego, tomate, pepino"],
+["F32","Diário de receitas feitas","par","Cada vez que cozinhou: nota, quem comeu, o que mudar.","Existe registro de preparos (data); faltam nota e comentário por vez.","12/12 · Lasanha · 9/10 · 'menos sal'"]],
+"Saúde e treino":[
+["F34","Água do dia","new","Um toque por copo, meta diária.","Não encontrei.","","f34"],
+["F38","Ciclos de treino","par","Semanas de carga e descanso.","Há montagem de treino com IA e histórico do Hevy; não confirmei ciclo com semanas de descanso.","Semana 1-3 carga · Semana 4 descanso"],
+["F39","Recordes pessoais","ok","Melhor carga por exercício.","Treino › Hoje mostra recorde e evolução (Hevy).",""],
+["F40","Mapa de músculos da semana","par","Corpo colorido pelos músculos treinados.","Existe meta de séries por músculo (treino/corpo.tsx); não achei o desenho do corpo.","Peito 12/12 · Costas 8/12 · Pernas 0/12"]],
+"Diário e memória":[
+["F53","'Neste dia'","par","O que você escreveu há 1, 2 e 5 anos.","Diário tem 'Há um ano'; faltam 2 e 5 anos.","2025 · 'Dia de praia com a Ana'"],
+["F55","Rolo de fotos com mapa","new","Fotos do dia num rolo, com o local onde foram tiradas.","Não encontrei (sem leitura de GPS das fotos).",""],
+["F58","Livro do ano em PDF","new","Gera um livro com o diário do ano para imprimir.","Existe exportar para Word e PDF pela impressão em Notas; não o livro do ano.",""],
+["F60","Áudio no diário","new","Gravar e guardar áudio no aparelho e no Drive.","Não encontrei gravação de áudio.",""]],
+"Pessoas":[
+["F62","Outras datas especiais","ok","Casamento, formatura além do aniversário.","Pessoas permite datas com nome (pessoas/tela.tsx).",""],
+["F63","Presentes ligados à Wishlist","par","Ideia de presente com link e preço da Wishlist.","Existe tabela de presentes (nome, dado em); sem ligação com a Wishlist.",""],
+["F64","Como conheci","new","A história de cada pessoa.","Não encontrei campo dedicado (há 'notas').","'Conheci na faculdade, 2018, no trote'"],
+["F65","Encontros de grupo","par","Churrasco do mês com quem vai.","Existem encontros por pessoa; sem encontro de grupo.",""],
+["F66","Mapa das pessoas","par","Pessoas por cidade num mapa.","Pessoas têm cidade e Lugares tem mapa (Leaflet); falta juntar.",""]],
+"Cultura":[
+["F74","Citações","ok","Citações dos livros com página e foto.","Livros › citações.",""],
+["F76","Próximo episódio","ok","Aviso do próximo episódio das séries.","Cron diário (TMDB) em cultura-dados.",""],
+["F77","Álbuns ouvidos","ok","Álbuns com nota.","Música (álbuns com nota).",""],
+["F78","Horas de jogo","ok","Horas jogadas e total.","Jogos (campo horas).",""],
+["F79","Retrospectiva do ano","par","Livros, filmes, lugares e treinos do ano.","Há retrospectiva de Finanças (12 meses) e do Diário; falta a geral.",""]],
+"Guarda-roupa":[["F81","Look do dia","ok","Look registrado ou sugerido para o dia.","Guarda-roupa e Início.",""]],
+"Sistema":[
+["F86","Widgets do iPhone","new","Por dia, próxima tarefa, lista de mercado na tela inicial.","Não encontrei. Web apps (PWA) não têm widgets nativos; seria via Atalhos.",""],
+["F91","Atalhos de teclado","par","g + f abre Finanças etc.","Existe só Ctrl/⌘ K (busca).",""],
+["F93","Resumo das 8h","par","Notificação com o dia inteiro.","Há avisos às 9h (Casa) e 7h (look); sem resumo geral.","Hoje: 2 eventos, 3 tarefas, 1 conta vence, 18°C"],
+["NOVO","Integração com e-mail + Drive","par","Tarefa a partir de e-mail; arquivos do Drive no Nucleus.","Drive já é usado para backup e fotos; e-mail não existe.",""],
+["F100","Linha do tempo única","par","Tudo que aconteceu no dia, de todos os módulos.","Diário › 'O que aconteceu' por hora agrega parte dos módulos.",""]]};
+const E=[["E2","Extrato em papel térmico","Fatura/extrato com visual de recibo. Finanças já usa 'Recibo' no visual."],["E7","Geladeira com ímãs","Lembretes como ímãs na porta; sugestão: dentro de Casa › Estoque."],["E11","Lousa do cardápio","Já parece existir: Semana em lousa (receitas/semana.tsx)."],["E17","Post-its arrastáveis","Notas soltas no quadro do dia."],["E26","Fita cassete","Música."],["E27","Ingresso destacável","Filmes."],["E30","Cartucho de videogame","Jogos."],["E35","Cabides","Guarda-roupa."],["E36","Etiqueta de roupa","Custo por uso da peça."],["E37","Halteres e anilhas","Carga do treino."],["E40","Garrafa d'água","Enche com a água do dia (F34)."],["E42","Porta-retrato digital","'Neste dia' (F53)."],["E43","Árvore com galhos","Relações entre pessoas."],["E44","Agenda telefônica de abas","Pessoas por letra."],["E45","Caixa de correio","Caixa de entrada."],["E46","Interruptores de parede","Liga/desliga avisos."],["E49","Papel amassado na lixeira","Animação ao apagar."]];
+const IA=[["IA1","Categorizar em lote","ok","sugerirCategorias (lib/gemini.ts)"],["IA6","Ler print de boleto","new",""],["IA9","Receitas pelo estoque","par","Existe 'dá pra fazer' sem IA"],["IA10","Cardápio da semana","ok","sugerirSemana"],["IA11","Lista pelo cardápio","ver",""],["IA12","Ler foto de receita","ok","lerReceita (aceita imagens)"],["IA13","Adaptar receita","ok","adaptarComIA"],["IA14","Substituições","ver","pode estar em adaptarComIA"],["IA15","Validade estimada","ver",""],["IA16","Rotina de limpeza pelo tempo","new",""],["IA17","Problema da casa por foto","new",""],["IA18","Montar o treino","ok","treino-ia.ts"],["IA19","Explicar execução","new",""],["IA20","Trocar exercícios pelo equipamento","ok","treino/trocar.tsx"],["IA21","Ajustar a carga","par","Usa histórico no prompt de montar treino"],["IA23","Plano de corrida","new",""],["IA24","Refeições por proteína","new",""],["IA31","Filme ou série recomendada","new",""],["IA32","Próximo livro","new",""],["IA33","Resumo sem spoiler","new",""],["IA34","Playlist por humor","new",""],["IA35","Jogos parecidos","new",""],["IA36","Retrospectiva","new",""],["IA41","Look pelo clima e agenda","par","Existe por regras (clima + palavras da agenda), sem IA"],["IA42","Combinações novas","ver",""],["IA43","Classificar peça pela foto","ok","palpitarPecas"],["IA44","Guarda-roupa cápsula","new",""],["IA47","Explicar erro de integração","new",""],["IA48","Sugerir automações","new",""],["IA49","Capa de álbum ou playlist","new",""]];
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const R=n=>'R$ '+Math.round(n).toLocaleString('pt-BR');
+const demos={
+f7(){const cats=[['Mercado',820,760],['Delivery',410,250],['Transporte',180,200],['Lazer',300,340]];
+ return cats.map(([n,a,m])=>{const p=Math.min(150,a/m*100),d=Math.round((a/m-1)*100);return `<div class="row"><span>${n}</span><span>${R(a)} <small style="color:#8b93a7">média ${R(m)}</small> <b style="color:${d>0?'#ff7a7a':'#3ecf8e'}">${d>0?'+':''}${d}%</b></span></div><div class="bar2"><i class="${d>0?'over':''}" style="width:${p/1.5}%"></i></div>`}).join('')},
+f8(){return `<label>Compra: <b id="v8">R$ 1.800</b><input type="range" min="300" max="5000" step="100" value="1800" oninput="u8()"></label><label>Parcelas: <b id="n8">6x</b><input type="range" min="1" max="12" value="6" oninput="u8()"></label><div id="o8"></div>`},
+f14(){return `<svg viewBox="0 0 300 70" id="g14"></svg><div class="row"><span>Hoje <b>R$ 2.340</b></span><span>Ponto mais baixo <b id="mn14"></b></span><span>Salário dia 5</span></div>`},
+f17(){const p=[5.2,5.4,5.1,5.9,6.2,6.0,6.6];const mx=Math.max(...p),mn=Math.min(...p);const pts=p.map((v,i)=>`${i*50},${60-(v-mn)/(mx-mn)*50}`).join(' ');
+ return `<b>Leite integral 1L</b><svg viewBox="0 0 300 70"><polyline fill="none" stroke="#7c9cff" stroke-width="2" points="${pts}"/></svg><div class="row"><span>mín R$ ${mn.toFixed(2)}</span><span>última R$ 6,60 <b style="color:#ff7a7a">+27%</b></span></div>`},
+f26(){return `<div style="font-size:20px">2. Refogue a cebola até dourar</div><div style="font-size:26px;margin:6px 0" id="t26">05:00</div><button onclick="t26go()">Iniciar</button><button onclick="t26r()">Zerar</button>`},
+f28(){return `<label>Porções: <b id="p28">4</b><input type="range" min="1" max="12" value="4" oninput="u28()"></label><div id="i28"></div>`},
+f34(){return `<div style="font-size:22px"><b id="a34">0</b> / 2000 ml</div><div class="bar2"><i id="b34" style="width:0"></i></div><button onclick="w(200)">+200 ml</button><button onclick="w(500)">+500 ml</button><button onclick="w(-9999)">Zerar</button>`}};
+let ml=0;window.w=v=>{ml=Math.max(0,ml+v);a34.textContent=ml;b34.style.width=Math.min(100,ml/20)+'%'};
+window.u8=()=>{const v=+document.querySelector('#v8').parentElement.querySelector('input').value,n=+document.querySelector('#n8').parentElement.querySelector('input').value;v8.textContent=R(v);n8.textContent=n+'x';
+ const tot=n==1?v:v*(1+0.04*n/ (n>1?1:1)), par=tot/n;const folga=1500; o8.innerHTML=`<div class="row"><span>À vista</span><b>${R(v)}</b></div><div class="row"><span>${n}x (com juros de exemplo)</span><b>${R(tot)}</b></div><div class="row"><span>Parcela por mês</span><b>${R(par)}</b></div><div class="row"><span>Folga mensal depois</span><b style="color:${folga-par<0?'#ff7a7a':'#3ecf8e'}">${R(folga-par)}</b></div>`};
+window.u28=()=>{const p=+document.querySelector('#p28').parentElement.querySelector('input').value;p28.textContent=p;const f=p/4;i28.innerHTML=[['Arroz',200,'g'],['Feijão',150,'g'],['Cebola',1,'un'],['Azeite',2,'colher']].map(([n,q,u])=>`<div class="row"><span>${n}</span><b>${+(q*f).toFixed(1)} ${u}</b></div>`).join('')};
+let ts=300,ti;window.t26go=()=>{clearInterval(ti);ti=setInterval(()=>{ts=Math.max(0,ts-1);t26.textContent=String(ts/60|0).padStart(2,'0')+':'+String(ts%60).padStart(2,'0')},1000)};window.t26r=()=>{clearInterval(ti);ts=300;t26.textContent='05:00'};
+function init(id){if(id=='f8')u8();if(id=='f28')u28();if(id=='f14'){let s=2340,pts=[];const ev={3:-420,5:3800};for(let d=0;d<=5;d++){s-=95;if(ev[d]&&d<5)s+=ev[d];pts.push(s)}const mn=Math.min(...pts),mx=Math.max(...pts);g14.innerHTML=`<polyline fill="none" stroke="#7c9cff" stroke-width="2" points="${pts.map((v,i)=>`${i*60},${65-(v-mn)/(mx-mn||1)*55}`).join(' ')}"/>`;mn14.textContent=R(mn)}}
+let all=[];Object.entries(D).forEach(([g,l])=>l.forEach(x=>all.push({g,id:x[0],t:x[1],s:x[2],o:x[3],w:x[4],ex:x[5],d:x[6]})));
+IA.forEach(x=>all.push({g:'Usos de IA',id:x[0],t:x[1],s:x[2],o:'',w:x[3],ex:'',d:''}));
+E.forEach(x=>all.push({g:'Elementos visuais',id:x[0],t:x[1],s:'ver',o:x[2],w:'',ex:'',d:''}));
+let filtro='todos';
+function draw(){const cnt=k=>all.filter(a=>a.s==k).length;cont.innerHTML=`Total ${all.length} · Já existe ${cnt('ok')} · Parcial ${cnt('par')} · Novo ${cnt('new')} · Não conferi ${cnt('ver')}`;
+ bar.innerHTML=['todos','ok','par','new','ver'].map(k=>`<button class="f ${filtro==k?'on':''}" onclick="filtro='${k}';draw()">${k=='todos'?'Todas':S[k]}</button>`).join('');
+ const gs=[...new Set(all.map(a=>a.g))];m.innerHTML=gs.map(g=>{const it=all.filter(a=>a.g==g&&(filtro=='todos'||a.s==filtro));if(!it.length)return'';return `<h2>${g}</h2><div class="g">${it.map(a=>`<div class="c"><h3><span><small>${a.id}</small>${esc(a.t)}</span><span class="b ${a.s}">${S[a.s]}</span></h3>${a.o?`<p>${esc(a.o)}</p>`:''}${a.w?`<p class="where">${esc(a.w)}</p>`:''}${a.d?`<div class="demo">${demos[a.d]()}</div>`:a.ex?`<div class="ex">Exemplo: ${esc(a.ex)}</div>`:''}</div>`).join('')}</div>`}).join('');
+ all.forEach(a=>a.d&&init(a.d))}
+draw();
+</script></body></html>
