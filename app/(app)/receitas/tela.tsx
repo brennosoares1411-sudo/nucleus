@@ -13,6 +13,7 @@ import { BotaoNovo, Topo } from '../topo'
 import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, marcarReceita, salvarReceita, type DadosReceita } from './acoes'
 import { DialogoRefeicao, Semana } from './semana'
 import { DialogoAdaptar, colarImagem } from './adaptar'
+import './receitas.css'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
@@ -66,20 +67,16 @@ function Caderno(p: Ctx) {
   const { receitas, estoque, preparos, hoje } = p
   const [busca, setBusca] = useState('')
   const [filtro, setFiltro] = useState<Filtro>(receitas.some(r => r.rascunho) ? 'rascunhos' : 'todas')
-  const [prev, setPrev] = useState<string | null>(null)
   const ultima = useMemo(() => { const m = new Map<string, string>(); for (const x of preparos) if (x.receita_id && !m.has(x.receita_id)) m.set(x.receita_id, x.data); return m }, [preparos])
   const lista = receitas.filter(r => normalizar(`${r.nome} ${r.colecao ?? ''}`).includes(normalizar(busca)) && (
     filtro === 'favoritas' ? r.favorita : filtro === 'testar' ? r.testar : filtro === 'feitas' ? ultima.has(r.id) : filtro === 'rascunhos' ? r.rascunho : true))
   if (filtro === 'feitas') lista.sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))
   const grupos = filtro === 'feitas' ? [['Mais recentes primeiro', lista] as const]
     : [...new Set(lista.map(r => r.colecao ?? 'Sem coleção'))].sort((a, b) => a === 'Sem coleção' ? 1 : b === 'Sem coleção' ? -1 : a.localeCompare(b)).map(c => [c, lista.filter(r => (r.colecao ?? 'Sem coleção') === c)] as const)
-  const sel = receitas.find(r => r.id === prev) ?? lista[0]
-  const pos = sel ? lista.indexOf(sel) : -1
-  const tocar = (r: Receita) => r.rascunho ? p.abrirDlg(<EditorReceita {...p} inicial={r} />)
-    : matchMedia('(max-width: 700px)').matches ? p.verReceita(r.id) : setPrev(r.id)
+  const tocar = (r: Receita) => r.rascunho ? p.abrirDlg(<EditorReceita {...p} inicial={r} />) : p.verReceita(r.id)
   const agora = daPraFazer(receitas.filter(r => !r.rascunho), estoque, hoje).filter(x => x.tem > 0).slice(0, 4)
 
-  const daPra = agora.length > 0 && <section className="agora-sec"><h2 className="sub-t">Dá para fazer agora</h2><div className="agora-b">{agora.map(x => (
+  const daPra = agora.length > 0 && <section className="agora-sec"><h2 className="sub-t">Dá para fazer agora<small>com o que tem no estoque</small></h2><div className="agora-b">{agora.map(x => (
     <button key={x.receita.id} onClick={() => p.verReceita(x.receita.id)}>
       <span className="n titulo">{x.tem}<small>/{x.total}</small></span><b>{x.receita.nome}</b>
       {x.usa.length > 0 && <span className="usa">usa {x.usa.map(e => e.nome.toLowerCase()).join(', ')}</span>}
@@ -89,36 +86,53 @@ function Caderno(p: Ctx) {
     <span className="dica">Cole um link (site, YouTube, Instagram), tire foto de um livro, ou escreva.</span>
     <button className="botao" onClick={() => p.abrirDlg(<DialogoImportar {...p} />)}>Primeira receita</button></div>
 
+  const fichas = [...receitas.filter(r => r.favorita && !r.rascunho), ...receitas.filter(r => !r.favorita && !r.rascunho && ultima.has(r.id)).sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))].slice(0, 7)
+  const colecoes = [...new Set(receitas.map(r => r.colecao).filter(Boolean))] as string[]
+  const [colecao, setColecao] = useState<string | null>(null)
+  const naColecao = (r: Receita) => !colecao || r.colecao === colecao
+  const faltam = (r: Receita) => { const tem = temEstoque(estoque); return r.ingredientes.filter(i => !casar(i.nome, tem)).length }
+  const [, iniciar] = useTransition()
+  const coracao = (r: Receita) => iniciar(async () => { const x = await marcarReceita(r.id, { favorita: !r.favorita }); if (x.erro) p.avisar(x.erro) })
+
   return (
     <>
-      {p.daPra && daPra}
-      <div className="livro">
-        <div className="pag idx">
-          <input placeholder="Buscar receita" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar receita" />
-          <div className="filtros-r">{([['todas', 'Todas'], ['favoritas', 'Favoritas'], ['testar', 'Quero testar'], ['feitas', 'Já fiz'], ...(receitas.some(r => r.rascunho) ? [['rascunhos', 'Para revisar']] : [])] as [Filtro, string][]).map(([f, n]) =>
-            <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{n}</button>)}</div>
-          <div className="idx-l">
-            {grupos.map(([g, rs]) => <div key={g}><h4>{g}</h4>{rs.map(r => (
-              <button key={r.id} aria-current={sel?.id === r.id} onClick={() => tocar(r)}>
-                {r.favorita && <Heart size={13} fill="currentColor" />}<span>{r.nome}</span><span className="pont" />
-                <small>{r.rascunho ? 'revisar' : filtro === 'feitas' ? dm(ultima.get(r.id)!) : r.tempo ? `${r.tempo} min` : ''}</small></button>))}</div>)}
-            {!lista.length && <p className="dica">Nada com esse filtro.</p>}
-          </div>
-        </div>
-        {sel && <div className="pag rec" style={{ '--rc': corDa(sel) } as React.CSSProperties}>
-          <div className="foto">{sel.tem_foto && <img src={fotoDa(sel)} alt="" />}</div>
-          <h2 className="titulo">{sel.nome}</h2>
-          <div className="meta">{sel.tempo && <span><Clock size={15} />{sel.tempo} min</span>}<span>{sel.porcoes} porções</span>{sel.dificuldade && <span>{sel.dificuldade}</span>}
-            {sel.nota && <span>{'★'.repeat(sel.nota)}</span>}{ultima.get(sel.id) && <span>feita em {dm(ultima.get(sel.id)!)}</span>}</div>
-          <p className="dica">{sel.ingredientes.slice(0, 6).map(i => i.nome).join(' · ')}{sel.ingredientes.length > 6 ? '…' : ''}</p>
-          <div className="fim">
-            <button className="folhear" disabled={pos <= 0} onClick={() => setPrev(lista[pos - 1].id)} aria-label="Receita anterior"><ChevronLeft size={20} /></button>
-            <button className="botao" onClick={() => sel.rascunho ? tocar(sel) : p.verReceita(sel.id)}>{sel.rascunho ? 'Revisar' : 'Abrir receita'}</button>
-            <button className="folhear" disabled={pos >= lista.length - 1} onClick={() => setPrev(lista[pos + 1].id)} aria-label="Próxima receita"><ChevronRight size={20} /></button>
-          </div>
-        </div>}
+      {fichas.length > 0 && <div className="fichario" aria-label="Favoritas e feitas por último">
+        <div className="fc-fichas">{fichas.map((r, k) => (
+          <button key={r.id} className="fc-ficha" style={{ '--rc': corDa(r), '--k': k, '--n': fichas.length } as React.CSSProperties} onClick={() => p.verReceita(r.id)}>
+            <span className="fc-aba">{r.colecao ?? (r.favorita ? 'favorita' : 'feita')}</span>
+            <b>{r.nome}</b>
+            <small>{[r.tempo && `${r.tempo} min`, `${r.porcoes} porções`].filter(Boolean).join(' · ')}</small>
+            {r.favorita && <Heart className="fc-coracao" size={14} fill="currentColor" />}
+          </button>))}</div>
+        <div className="fc-caixa"><span className="fc-etiqueta titulo">Receitas</span></div>
+      </div>}
+      {daPra}
+      <div className="rc-barra">
+        <label className="rc-busca"><BookOpen size={16} /><input placeholder="Buscar receita ou coleção" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar receita" /></label>
+        <div className="rc-chips">{([['todas', 'Todas'], ['favoritas', 'Favoritas'], ['testar', 'Quero testar'], ['feitas', 'Já fiz'], ...(receitas.some(r => r.rascunho) ? [['rascunhos', 'Para revisar']] : [])] as [Filtro, string][]).map(([f, n]) =>
+          <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{n}</button>)}</div>
       </div>
-      {!p.daPra && daPra}
+      {colecoes.length > 1 && <div className="rc-chips rc-colecoes"><button aria-pressed={!colecao} onClick={() => setColecao(null)}>Todas as coleções</button>
+        {colecoes.sort().map(c => <button key={c} aria-pressed={colecao === c} onClick={() => setColecao(colecao === c ? null : c)}>{c}</button>)}</div>}
+      {grupos.map(([g, rs]) => { const vis = rs.filter(naColecao); return vis.length > 0 && (
+        <section key={g} className="rc-grupo">
+          <h2 className="sub-t">{g}<small>{vis.length}</small></h2>
+          <div className="rc-grade">{vis.map(r => { const f = r.rascunho ? 0 : faltam(r); return (
+            <article key={r.id} className={`rc-card${r.rascunho ? ' rascunho' : ''}`} style={{ '--rc': corDa(r) } as React.CSSProperties}>
+              <button className="rc-foto" onClick={() => tocar(r)} aria-label={`Abrir ${r.nome}`}>
+                {r.tem_foto ? <img src={fotoDa(r)} alt="" loading="lazy" /> : <span className="rc-sem-foto"><ChefHat size={30} /><span className="titulo">{r.nome.split(' ')[0]}</span></span>}
+                {r.rascunho ? <em className="rc-selo revisar">Revisar</em> : r.testar ? <em className="rc-selo">Quero testar</em> : null}
+              </button>
+              <button className={`rc-coracao${r.favorita ? ' on' : ''}`} onClick={() => coracao(r)} aria-label={r.favorita ? 'Tirar das favoritas' : 'Favoritar'}><Heart size={16} fill={r.favorita ? 'currentColor' : 'none'} /></button>
+              <button className="rc-txt" onClick={() => tocar(r)}>
+                <b>{r.nome}</b>
+                <span className="rc-meta">{r.tempo ? <span><Clock size={13} />{r.tempo} min</span> : null}{r.nota ? <span>{'★'.repeat(r.nota)}</span> : null}
+                  {filtro === 'feitas' && ultima.get(r.id) ? <span>feita {dm(ultima.get(r.id)!)}</span> : null}</span>
+                {!r.rascunho && r.ingredientes.length > 0 && <span className={`rc-tem${f === 0 ? ' tudo' : ''}`}>{f === 0 ? 'Tem tudo em casa' : `Faltam ${f} ingrediente${f > 1 ? 's' : ''}`}</span>}
+              </button>
+            </article>) })}</div>
+        </section>) })}
+      {!lista.filter(naColecao).length && <p className="livre">Nada com esse filtro.</p>}
     </>
   )
 }

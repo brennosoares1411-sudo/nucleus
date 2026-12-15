@@ -425,3 +425,13 @@ Antes de testar: rodar `supabase/migrations/0019_trocas_musica.sql` no SQL Edito
 7. [ ] **Reagir:** quem recebeu escolhe ❤️ 🔥 💃 😭 😬; quem mandou vê a reação grande e recebe notificação.
 8. [ ] **Apagar:** cada um apaga só o que mandou (lixeira).
 9. [ ] **Link vazou:** "↻" gera link novo; o antigo mostra "Link vencido". A lixeira do cartão apaga a troca inteira.
+
+## Fase 21: Receitas e cardápio com visual novo
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Fichário:** em Receitas, no alto, uma caixa de madeira com até 7 fichas (favoritas primeiro, depois as feitas por último) em leque. Passar o mouse puxa a ficha; tocar abre a receita.
+2. [ ] **Cartões:** embaixo, as receitas em cartões com foto (sem foto: cor da receita com o nome), tempo, estrelas e "Tem tudo em casa" ou "Faltam N ingredientes", agrupadas por coleção.
+3. [ ] **Coração:** o coração do cartão favorita e desfavorita na hora; a ficha aparece/some do fichário.
+4. [ ] **Filtros:** busca, Todas, Favoritas, Quero testar, Já fiz e Para revisar; com 2+ coleções, aparece a linha de coleções.
+5. [ ] **Cardápio no PC:** 7 colunas (uma por dia), hoje com contorno amarelo; cada refeição é um cartão com a foto da receita; sobra verde, delivery laranja, fora azul; comido fica riscado com ✓. A barra amarela mostra quantas refeições já estão planejadas.
+6. [ ] **Cardápio no iPhone:** seletor de dias no alto (pontinhos = refeições planejadas) e só o dia escolhido embaixo, abrindo em hoje.
+7. [ ] **Continua igual:** "+" num espaço vazio, extras, "Faltantes para a lista" e "Montar minha semana" funcionam como antes.

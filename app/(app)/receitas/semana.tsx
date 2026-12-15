@@ -1,13 +1,13 @@
 'use client'
-// Semana em lousa (direção B): dias nas colunas, refeições nas linhas; giz âmbar = sobra de lote; riscado = já comeu.
-import { Fragment, useState, useTransition } from 'react'
+// Cardápio da semana (15/12): uma coluna por dia com as refeições em cartões (foto da receita quando tem); no iPhone, um dia por vez.
+import { useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Bike, Check, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Sparkles, Trash2, Utensils, X } from 'lucide-react'
+import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Sparkles, Trash2, Utensils, X } from 'lucide-react'
 import { casar } from '@/lib/receitas'
 import { maisDias, REFEICOES } from '@/lib/casa'
 import type { Proposta } from '@/lib/receitas-ia'
 import { aplicarSemana, apagarRefeicao, comeuRefeicao, montarSemana, salvarRefeicao, type DadosRefeicao } from './acoes'
-import { DialogoFaltantes, type Ctx, type Refeicao } from './tela'
+import { DialogoFaltantes, corDa, fotoDa, type Ctx, type Refeicao } from './tela'
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const ESPACOS = { receita: 'Receita', sobra: 'Sobra', delivery: 'Delivery', fora: 'Comer fora' } as const
@@ -22,12 +22,32 @@ export function Semana(p: Ctx) {
   const [ocupado, iniciar] = useTransition()
   const abrir = (data: string, tipo: string, inicial?: Refeicao) => abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} inicial={inicial} />)
 
-  const giz = (r: Refeicao) => (
-    <button key={r.id} className={`giz${r.espaco === 'sobra' ? ' sobra' : ''}${r.comeu ? ' comeu' : ''}`} onClick={() => abrir(r.data, r.tipo, r)}>
-      {r.tipo === 'extra' && <small>{r.nome_extra}{r.hora_extra ? ` · ${r.hora_extra}` : ''}</small>}
-      {nome(r)}
-      {r.espaco !== 'receita' && <small>{r.espaco === 'sobra' ? <><Recycle />sobra</> : r.espaco === 'delivery' ? <><Bike />delivery</> : <><Utensils />fora</>}</small>}
-    </button>)
+  const [diaSel, setDiaSel] = useState(dias.includes(hoje) ? hoje : dias[0])
+  const receitaDe = (r: Refeicao) => receitas.find(x => x.id === r.receita_id)
+  const prato = (r: Refeicao) => {
+    const rc = receitaDe(r)
+    return (
+      <button key={r.id} className={`cd-prato ${r.espaco}${r.comeu ? ' comeu' : ''}`} style={rc ? { '--rc': corDa(rc) } as React.CSSProperties : undefined} onClick={() => abrir(r.data, r.tipo, r)}>
+        {rc?.tem_foto ? <img src={fotoDa(rc)} alt="" loading="lazy" /> : <span className="cd-ic">{r.espaco === 'sobra' ? <Recycle size={16} /> : r.espaco === 'delivery' ? <Bike size={16} /> : r.espaco === 'fora' ? <Utensils size={16} /> : <ChefHat size={16} />}</span>}
+        <span className="cd-txt">{r.tipo === 'extra' && <small>{r.nome_extra}{r.hora_extra ? ` · ${r.hora_extra}` : ''}</small>}<b>{nome(r)}</b>
+          {r.espaco !== 'receita' && <small>{r.espaco === 'sobra' ? 'sobra' : r.espaco === 'delivery' ? 'delivery' : 'fora'}</small>}
+          {r.espaco === 'receita' && rc?.tempo ? <small>{rc.tempo} min</small> : null}</span>
+        {r.comeu && <Check className="cd-ok" size={16} strokeWidth={3} />}
+      </button>)
+  }
+  const coluna = (d: string, k: number) => {
+    const doDia = daSemana.filter(x => x.data === d)
+    return (
+      <div key={d} className={`cd-dia${d === hoje ? ' hoje' : ''}${d < hoje ? ' passou' : ''}${d === diaSel ? ' sel' : ''}`}>
+        <div className="cd-dia-cab"><b className="titulo">{DIAS[k]}</b><span>{d.slice(8, 10)}</span>{d === hoje && <em>hoje</em>}</div>
+        {REFEICOES.map(([tipo, n]) => { const r = doDia.find(x => x.tipo === tipo)
+          return <div key={tipo} className="cd-slot"><span className="cd-rot">{n}<small>{horarios[tipo]}</small></span>
+            {r ? prato(r) : <button className="cd-vazio" onClick={() => abrir(d, tipo)}><Plus size={15} />{n}</button>}</div> })}
+        {doDia.filter(x => x.tipo === 'extra').map(r => <div key={r.id} className="cd-slot"><span className="cd-rot">Extra</span>{prato(r)}</div>)}
+        <button className="cd-extra" onClick={() => abrir(d, 'extra')}><Plus size={13} />lanche ou extra</button>
+      </div>)
+  }
+  const planejadas = daSemana.filter(r => r.tipo !== 'extra').length
 
   // Faltantes: ingredientes das receitas planejadas daqui em diante (sem as sobras, que já estão prontas).
   const faltantes = () => {
@@ -59,19 +79,11 @@ export function Semana(p: Ctx) {
           <button className="botao ia" disabled={ocupado || dias[6] < hoje} onClick={montar}><Sparkles size={17} />{ocupado ? 'Montando…' : 'Montar minha semana'}</button>
         </div>
       </div>
-      <div className="lousa"><div className="lousa-g">
-        <span />
-        {dias.map((d, k) => <span key={d} className={`dia${d === hoje ? ' hoje' : ''}`}>{DIAS[k]}<small>{d.slice(8, 10)}</small></span>)}
-        {REFEICOES.map(([tipo, n]) => <Fragment key={tipo}>
-          <span className="ref">{n}<small>{horarios[tipo]}</small></span>
-          {dias.map(d => { const r = daSemana.find(x => x.data === d && x.tipo === tipo)
-            return <div key={d + tipo} className={d === hoje ? 'col-hoje' : ''}>{r ? giz(r) : <button className="giz vazio" onClick={() => abrir(d, tipo)} aria-label={`${n} de ${dm(d)}`}>+</button>}</div> })}
-        </Fragment>)}
-        <span className="ref">Extras<small>lanche…</small></span>
-        {dias.map(d => <div key={d + 'x'} className={`extras${d === hoje ? ' col-hoje' : ''}`}>
-          {daSemana.filter(x => x.data === d && x.tipo === 'extra').map(giz)}
-          <button className="giz mais" onClick={() => abrir(d, 'extra')} aria-label={`Refeição extra em ${dm(d)}`}><Plus size={14} /></button></div>)}
-      </div></div>
+      <div className="cd-progresso"><span style={{ width: `${Math.round(planejadas / (7 * REFEICOES.length) * 100)}%` }} /><small>{planejadas} de {7 * REFEICOES.length} refeições planejadas</small></div>
+      <div className="cd-seletor" role="tablist">{dias.map((d, k) => (
+        <button key={d} role="tab" aria-selected={d === diaSel} className={d === hoje ? 'hoje' : ''} onClick={() => setDiaSel(d)}>
+          <small>{DIAS[k]}</small><b>{d.slice(8, 10)}</b><i>{Array.from({ length: Math.min(4, daSemana.filter(x => x.data === d).length) }, (_, n) => <span key={n} />)}</i></button>))}</div>
+      <div className="cd-semana">{dias.map(coluna)}</div>
       <p className="dica" style={{ marginTop: 10 }}>Toque num espaço para escolher receita, sobra, delivery ou comer fora. Aparece na Agenda, camada Refeições.</p>
     </>
   )
@@ -100,7 +112,7 @@ export function DialogoRefeicao({ inicial, data: dataIni, tipo: tipoIni, receita
       {inicial && <label className="comeu"><input type="checkbox" checked={f.comeu} onChange={e => set('comeu', e.target.checked)} />Já comi</label>}
       <div className="dlg-rodape">
         {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarRefeicao(inicial.id), 'Espaço livre de novo')}><Trash2 size={17} />Limpar</button>}
-        {inicial && !inicial.comeu && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => comeuRefeicao(inicial.id, true), 'Riscado da lousa')}><Check size={17} />Comi</button>}
+        {inicial && !inicial.comeu && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => comeuRefeicao(inicial.id, true), 'Marcado como comido')}><Check size={17} />Comi</button>}
         <button className="botao" disabled={ocupado}>Salvar</button></div>
     </form>
   )
@@ -111,13 +123,13 @@ function DialogoProposta({ propostas, receitas, avisar, fechar }: Ctx & { propos
   const [ocupado, iniciar] = useTransition()
   return (
     <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); iniciar(async () => {
-      const r = await aplicarSemana(propostas.filter((_, k) => marc.has(k))); if (r.erro) return avisar(r.erro); avisar(`${marc.size} refeições na lousa`); fechar() }) }}>
+      const r = await aplicarSemana(propostas.filter((_, k) => marc.has(k))); if (r.erro) return avisar(r.erro); avisar(`${marc.size} refeições no cardápio`); fechar() }) }}>
       <div className="dlg-topo"><span className="tipo-rotulo">Sugestão do Gemini</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
       <p className="dica">Só com receitas do seu caderno, puxando o que vence logo. Desmarque o que não quiser.</p>
       <div className="baixa">{propostas.map((x, k) => <label key={k} className="b-linha b-marca"><input type="checkbox" checked={marc.has(k)}
         onChange={e => setMarc(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
         <span><b>{receitas.find(r => r.id === x.receita_id)?.nome}</b><small>{DIAS[(new Date(`${x.data}T12:00:00Z`).getUTCDay() + 6) % 7]} {dm(x.data)} · {NOMES[x.tipo]}</small></span></label>)}</div>
-      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !marc.size}>Pôr na lousa</button></div>
+      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !marc.size}>Pôr no cardápio</button></div>
     </form>
   )
 }
