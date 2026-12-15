@@ -1,5 +1,6 @@
 'use server'
 // Ações de Receitas e Cardápio. Tudo pelo cliente do usuário (RLS). A IA só lê; quem salva é sempre o usuário, depois de revisar.
+import { geminiJSON } from '@/lib/gemini'
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
@@ -186,4 +187,40 @@ export async function aplicarSemana(p: Proposta[]) {
     const linhas = p.filter(x => data(x.data) && TIPOS.includes(x.tipo) && x.tipo !== 'extra').map(x => ({ data: x.data, tipo: x.tipo, espaco: 'receita', receita_id: x.receita_id }))
     await inserirLivres(supabase, linhas)
   })
+}
+
+// ---------- Ideias com o que tenho (IA9) e substituições (IA14) ----------
+
+export type Ideia = { nome: string; porcoes: number; tempo: number | null; ingredientes: string[]; passos: string[]; falta: string[] }
+
+/** IA9: receitas NOVAS com o que está no estoque (só nomes de ingredientes vão ao Gemini). Nada é salvo até você escolher. */
+export async function ideiasDoEstoque(pedido: string): Promise<{ erro?: string; ideias?: Ideia[] }> {
+  try {
+    const { supabase } = await usuario()
+    const itens = ok<{ nome: string; validade: string | null }[]>(await supabase.from('estoque').select('nome, validade').eq('tipo', 'comida').gt('quantidade', 0).neq('estado', 'acabou').order('validade', { nullsFirst: false }).limit(80))
+    if (itens.length < 3) throw new Error('O estoque está quase vazio. Dê entrada em alguns itens antes.')
+    const r = await geminiJSON<{ ideias?: Partial<Ideia>[] }>([{ text: `Sugira 3 receitas brasileiras simples usando principalmente estes ingredientes que a pessoa tem em casa (os primeiros vencem antes): ${itens.map(i => i.nome).join(', ')}.
+${pedido.trim() ? `Pedido da pessoa: ${pedido.trim().slice(0, 200)}.` : ''}
+Pode assumir sal, óleo e água. Liste em "falta" só o que NÃO está na lista e é essencial (no máximo 3 itens por receita).
+Responda só JSON {"ideias":[{"nome":"","porcoes":2,"tempo":30,"ingredientes":["200 g de arroz"],"passos":["passo curto"],"falta":[]}]}.` }], 30000)
+    const ideias = (r.ideias ?? []).filter(i => i?.nome && Array.isArray(i.ingredientes) && Array.isArray(i.passos)).slice(0, 3).map((i): Ideia => ({
+      nome: String(i.nome).slice(0, 120), porcoes: Math.max(1, Math.round(Number(i.porcoes) || 2)), tempo: Number(i.tempo) > 0 ? Math.round(Number(i.tempo)) : null,
+      ingredientes: i.ingredientes!.map(String).slice(0, 30), passos: i.passos!.map(String).slice(0, 20), falta: (i.falta ?? []).map(String).slice(0, 3) }))
+    if (!ideias.length) throw new Error('A IA não achou ideias agora. Tente de novo.')
+    return { ideias }
+  } catch (e) { return { erro: (e as Error).message } }
+}
+
+/** IA14: "não tenho creme de leite" → o que usar no lugar. Só o nome do ingrediente (e da receita, se houver) vai ao Gemini. */
+export async function substituir(ingrediente: string, receita: string): Promise<{ erro?: string; opcoes?: { troca: string; como: string }[] }> {
+  try {
+    await usuario()
+    const n = ingrediente.trim().slice(0, 80)
+    if (!n) throw new Error('Qual ingrediente falta?')
+    const r = await geminiJSON<{ opcoes?: { troca?: string; como?: string }[] }>([{ text: `Não tenho "${n}"${receita.trim() ? ` para a receita "${receita.trim().slice(0, 80)}"` : ''}. Sugira até 4 substituições comuns no Brasil, da melhor para a pior, dizendo a medida equivalente e o que muda no resultado.
+Responda só JSON {"opcoes":[{"troca":"nome curto","como":"medida e observação em uma frase"}]}.` }])
+    const opcoes = (r.opcoes ?? []).filter(o => o?.troca && o?.como).slice(0, 4).map(o => ({ troca: String(o.troca).slice(0, 80), como: String(o.como).slice(0, 200) }))
+    if (!opcoes.length) throw new Error('Sem sugestão agora.')
+    return { opcoes }
+  } catch (e) { return { erro: (e as Error).message } }
 }

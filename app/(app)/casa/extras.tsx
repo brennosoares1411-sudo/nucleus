@@ -2,6 +2,7 @@
 // Casa, ideias escolhidas: gráfico do preço por item (F17) e diagnóstico por foto (IA17).
 import { useEffect, useRef, useState, useTransition } from 'react'
 import { Camera, Sparkles } from 'lucide-react'
+import './visual.css'
 import { prepararFoto } from '../guarda-roupa/dialogos'
 import { estimarValidade, historicoPreco, problemaPorFoto, type PontoPreco } from './acoes-extra'
 
