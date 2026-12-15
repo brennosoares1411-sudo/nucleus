@@ -12,7 +12,7 @@ r.headers = { Authorization: "Bearer " + CHAVE }
 const d = await r.loadJSON()
 const w = new ListWidget()
 w.backgroundColor = new Color("#14110f")
-const t = w.addText("HOJE"); t.font = Font.heavyItalicSystemFont(12); t.textColor = new Color("#ff6d4d")
+const t = w.addText("HOJE"); t.font = Font.heavySystemFont(12); t.textColor = new Color("#ff6d4d")
 for (const c of d.compromissos.slice(0, 3)) { const x = w.addText(c.hora + " " + c.titulo); x.font = Font.systemFont(12); x.textColor = Color.white(); x.lineLimit = 1 }
 if (!d.compromissos.length) { const x = w.addText("Sem compromissos"); x.font = Font.systemFont(12); x.textColor = Color.gray() }
 w.addSpacer(4)

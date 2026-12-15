@@ -74,8 +74,8 @@ export function Calendario(p: Props) {
   const [celular, setCelular] = useState(false)
   const [nav, setNav] = useState<{ foco: string; visao: Visao }>({ foco: p.foco, visao: p.visao ?? 'semana' })
   const [mini, setMini] = useState(p.foco.slice(0, 7))
-  const [esq, setEsq] = useState(true)
-  const [tarefasAbertas, setTarefasAbertas] = useState(true)
+  const [esq, setEsq] = useState(false) // fechado até saber o tamanho da tela: no celular nunca abre sozinho
+  const [tarefasAbertas, setTarefasAbertas] = useState(false)
   const [menu, setMenu] = useState<'vis' | 'criar' | null>(null)
   const [dlg, setDlg] = useState<'atalhos' | 'ajustes' | null>(null)
   const [pop, setPop] = useState<PopAberto | null>(null)
