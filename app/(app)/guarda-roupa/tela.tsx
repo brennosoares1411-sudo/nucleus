@@ -9,6 +9,7 @@ import type { Look, PecaLinha, Usado } from '@/lib/guarda-roupa-dados'
 import { useItens } from '../itens'
 import { DialogoPeca, DialogoUsei, EnviarFotos, Foto, Revisar } from './dialogos'
 import { Colagem, ListaLooks, Montar, posicaoPara, type Rascunho } from './looks'
+import { CombinacoesIA, CustoPorUso } from './extras'
 import { apagarUso, destinoPeca, saiuPeca } from './acoes'
 
 type Aba = 'armario' | 'looks' | 'calendario' | 'numeros'
@@ -54,7 +55,7 @@ export function TelaGuardaRoupa(p: Dados) {
       {aba === 'armario' && <Armario {...ctx} />}
       {aba === 'looks' && (montando
         ? <Montar key={montando.id ?? 'novo'} inicial={montando} pecas={p.pecas} avisar={avisar} voltar={() => setMontando(null)} usar={l => usei({ look_id: l.id ?? null, pecas: l.itens.map(i => i.p) })} />
-        : <ListaLooks looks={p.looks} pecas={p.pecas} usados={p.usados} abrir={setMontando} />)}
+        : <><CombinacoesIA pecas={p.pecas.filter(x => !x.rascunho)} abrir={setMontando} /><ListaLooks looks={p.looks} pecas={p.pecas} usados={p.usados} abrir={setMontando} /></>)}
       {aba === 'calendario' && <Calendario {...ctx} />}
       {aba === 'numeros' && <Numeros {...ctx} />}
 
@@ -245,6 +246,7 @@ function Numeros(p: Ctx) {
         <div><b className="titulo">{n.nunca}</b><span>nunca usadas</span></div>
         <div><b className="titulo">{n.paradas90}</b><span>paradas há 90+ dias</span></div></div>
       <section className="caixa-c"><div className="rot-c"><span>Mais usadas</span><span>vezes</span></div>{n.mais.map(x => barra(x))}{!n.mais.length && <p className="suave">Registre o look do dia para ver aqui.</p>}</section>
+      <CustoPorUso pecas={p.ativas} usados={p.usados} verPeca={p.verPeca} />
       <section className="caixa-c"><div className="rot-c"><span>Usa pouco</span><span>última vez</span></div>{n.pouco.map(x => barra(x, true))}</section>
       <section className="caixa-c"><div className="rot-c"><span>Por categoria</span><span>usadas em 30 dias</span></div>
         {n.porCategoria.map(c => <div key={c.c} className="gr-cat"><span>{CATEGORIAS[c.c]}</span><span className="gr-tubo"><i style={{ width: `${c.total ? c.usadas30 / c.total * 100 : 0}%` }} /></span><b>{c.usadas30}/{c.total}</b></div>)}</section>

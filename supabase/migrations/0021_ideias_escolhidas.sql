@@ -65,3 +65,6 @@ alter table public.registros add column if not exists locais jsonb not null defa
 update storage.buckets set file_size_limit = 12582912,
   allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'audio/webm', 'audio/mp4', 'audio/ogg', 'audio/mpeg', 'audio/x-m4a']
 where id = 'diario';
+
+-- Guarda-roupa: preço da peça (etiqueta com custo por uso).
+alter table public.pecas add column if not exists preco numeric(12, 2) check (preco >= 0);

@@ -1289,3 +1289,14 @@ main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
 .pg-bancos .dica { margin-top: 10px; }
 .pg-conectar { margin-top: 12px; }
 .pg-manual { margin: 10px 0 0 8px; }
+
+/* Guarda-roupa: etiqueta de preço e combinações novas */
+.gr-etiqueta { position: relative; display: grid; gap: 4px; margin: 12px 0; padding: 12px 14px 12px 34px; background: #f4efe4; color: #2a2620; border-radius: 4px 12px 12px 4px; clip-path: polygon(14px 0, 100% 0, 100% 100%, 14px 100%, 0 50%); box-shadow: 0 4px 10px #0003; }
+.gr-etiqueta .furo { position: absolute; left: 10px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--fundo, #111); }
+.gr-etiqueta label { display: flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; }
+.gr-etiqueta input { width: 90px; border: 0; border-bottom: 1px dashed #2a2620; background: transparent; font: inherit; color: inherit; text-align: right; }
+.gr-etiqueta b { font: italic 900 18px/1 var(--f-titulo, inherit); }
+.gr-etiqueta small { opacity: .7; }
+.gr-miniaturas { display: flex; gap: 4px; }
+.gr-miniaturas > * { width: 44px; height: 44px; }
+.gr-ia select { padding: 10px; border-radius: 10px; background: var(--fundo); color: inherit; border: 1px solid #0002; font: inherit; }

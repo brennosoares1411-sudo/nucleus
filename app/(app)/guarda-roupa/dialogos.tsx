@@ -1,6 +1,7 @@
 'use client'
 // Diálogos do Guarda-roupa: enviar fotos (também no "+"), revisar com o Gemini, ver/editar peça, registrar o look do dia.
 import { useEffect, useRef, useState, useTransition } from 'react'
+import { Etiqueta } from './extras'
 import { useRouter } from 'next/navigation'
 import { Camera, ClipboardPaste, ImagePlus, Inbox, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { CATEGORIAS, COMPARTIMENTOS, ESTACOES, OCASIOES, TIPOS, categoriaDoTipo, compartimentoDoTipo, usosPorPeca, type Tipo } from '@/lib/guarda-roupa'
@@ -181,6 +182,7 @@ export function DialogoPeca({ peca, usados, looks, hoje, avisar, fechar, montarC
       </div>
       <div className="gr-placar-p"><div><b className="titulo">{u?.n ?? 0}</b><span>vezes</span></div><div><b className="titulo">{dias ?? '—'}</b><span>dias desde a última</span></div>
         <div><b className="titulo">{nosLooks.length}</b><span>{nosLooks.length === 1 ? 'look' : 'looks'}</span></div></div>
+      <Etiqueta peca={peca} usos={u?.n ?? 0} avisar={avisar} />
       {peca.compra && <p className="suave gr-dica">Comprada em {MESES[Number(peca.compra.slice(5, 7)) - 1]}/{peca.compra.slice(0, 4)}</p>}
       <div className="dlg-rodape">
         <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarPecas([peca.id]), 'Peça apagada')}><Trash2 size={16} />Apagar</button>

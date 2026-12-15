@@ -6,7 +6,7 @@ import { somarDias } from '@/lib/linguagem'
 import { climaDeHoje } from '@/lib/clima'
 import { ocasiaoDaAgenda, porques, sugerir, type Clima, type Peca, type Uso } from '@/lib/guarda-roupa'
 
-export type PecaLinha = Peca & { cor: string | null; cor_nome: string | null; tamanho: string | null; compartimento: string | null; foto: string; rascunho: boolean }
+export type PecaLinha = Peca & { preco?: number | null; cor: string | null; cor_nome: string | null; tamanho: string | null; compartimento: string | null; foto: string; rascunho: boolean }
 export type ItemLook = { p: string; x: number; y: number; s: number; r: number }
 export type Look = { id: string; nome: string; ocasiao: string | null; favorito: boolean; itens: ItemLook[] }
 export type Usado = Uso & { id: string; look_id: string | null; lugar: string | null; ocasiao: string | null }
@@ -16,7 +16,7 @@ export const fotoUrl = (p: { id: string; foto: string }) => `/api/guarda-roupa/f
 
 export async function carregarGuardaRoupa(supabase: SupabaseClient, userId: string) {
   const [pecas, looks, usados] = await Promise.all([
-    supabase.from('pecas').select('id, nome, tipo, categoria, cor, cor_nome, estacoes, ocasioes, tamanho, material, compra, compartimento, foto, favorita, rascunho, destino, destino_em, saiu_em, criado_em')
+    supabase.from('pecas').select('id, nome, tipo, categoria, cor, cor_nome, estacoes, ocasioes, tamanho, material, compra, compartimento, foto, favorita, rascunho, destino, destino_em, saiu_em, criado_em, preco')
       .eq('user_id', userId).order('criado_em'),
     supabase.from('looks').select('id, nome, ocasiao, favorito, itens').eq('user_id', userId).order('atualizado_em', { ascending: false }),
     supabase.from('looks_usados').select('id, data, look_id, pecas, lugar, ocasiao').eq('user_id', userId).order('data', { ascending: false }).limit(3000),
