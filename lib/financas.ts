@@ -165,11 +165,12 @@ export function interpretarGasto(texto: string, contas: ContaNL[], agora = new D
 
 // ---------- Categorias iniciais (aprovadas no protótipo da fase 2) ----------
 
+// Revisadas uma por uma em 15/12 (sem Gás, Feira, Combustível, Estacionamento e Taxas e juros; aluguel e condomínio juntos).
 export const CATEGORIAS_INICIAIS: { nome: string; icone: string; cor: string | null; grupo: 'despesa' | 'entrada' | 'movimento'; subs?: string[]; fixa?: boolean }[] = [
-  { nome: 'Moradia', icone: 'house', cor: 'c1', grupo: 'despesa', fixa: true, subs: ['Aluguel', 'Condomínio', 'Luz', 'Água', 'Gás', 'Internet', 'Manutenção'] },
-  { nome: 'Mercado', icone: 'shopping-cart', cor: 'c2', grupo: 'despesa', subs: ['Supermercado', 'Feira', 'Açougue', 'Padaria'] },
+  { nome: 'Moradia', icone: 'house', cor: 'c1', grupo: 'despesa', fixa: true, subs: ['Aluguel e condomínio', 'Luz', 'Água', 'Internet', 'Manutenção'] },
+  { nome: 'Mercado', icone: 'shopping-cart', cor: 'c2', grupo: 'despesa', subs: ['Supermercado', 'Padaria', 'Açougue'] },
   { nome: 'Comer fora', icone: 'utensils', cor: 'c3', grupo: 'despesa', subs: ['Restaurante', 'Delivery', 'Café e lanche', 'Bar'] },
-  { nome: 'Transporte', icone: 'car', cor: 'c4', grupo: 'despesa', subs: ['Aplicativo', 'Ônibus e metrô', 'Combustível', 'Estacionamento'] },
+  { nome: 'Transporte', icone: 'car', cor: 'c4', grupo: 'despesa', subs: ['Aplicativo', 'Ônibus e metrô'] },
   { nome: 'Lazer', icone: 'ticket', cor: 'c5', grupo: 'despesa', subs: ['Cinema e shows', 'Passeios', 'Viagem', 'Jogos'] },
   { nome: 'Saúde', icone: 'heart-pulse', cor: 'c6', grupo: 'despesa', subs: ['Farmácia', 'Consultas', 'Exames', 'Academia'] },
   { nome: 'Compras', icone: 'shopping-bag', cor: 'c7', grupo: 'despesa', subs: ['Roupas', 'Casa', 'Eletrônicos'] },
@@ -177,7 +178,6 @@ export const CATEGORIAS_INICIAIS: { nome: string; icone: string; cor: string | n
   { nome: 'Cuidados pessoais', icone: 'scissors', cor: null, grupo: 'despesa', subs: ['Barbearia', 'Higiene', 'Cosméticos'] },
   { nome: 'Presentes', icone: 'gift', cor: null, grupo: 'despesa' },
   { nome: 'Educação', icone: 'graduation-cap', cor: null, grupo: 'despesa', subs: ['Cursos', 'Livros'] },
-  { nome: 'Taxas e juros', icone: 'receipt', cor: null, grupo: 'despesa', subs: ['Tarifas', 'IOF', 'Juros', 'Anuidade'] },
   { nome: 'Outros', icone: 'circle-dashed', cor: null, grupo: 'despesa' },
   { nome: 'Salário', icone: 'briefcase', cor: 'dinheiro', grupo: 'entrada' },
   { nome: 'Reembolso', icone: 'undo-2', cor: 'dinheiro', grupo: 'entrada' },
@@ -194,8 +194,7 @@ export const REGRAS_INICIAIS: [string, string][] = [
   ['PAO DE ACUCAR', 'Mercado'], ['CARREFOUR', 'Mercado'], ['ASSAI', 'Mercado'], ['DIA BRASIL', 'Mercado'], ['ATACADAO', 'Mercado'],
   ['DROGASIL', 'Saúde'], ['DROGARIA', 'Saúde'], ['RAIA', 'Saúde'], ['PACHECO', 'Saúde'], ['SMARTFIT', 'Saúde'],
   ['NETFLIX', 'Assinaturas'], ['SPOTIFY', 'Assinaturas'], ['APPLE.COM/BILL', 'Assinaturas'], ['GOOGLE', 'Assinaturas'], ['AMAZON PRIME', 'Assinaturas'],
-  ['ENEL', 'Moradia'], ['SABESP', 'Moradia'], ['COMGAS', 'Moradia'], ['VIVO', 'Moradia'],
-  ['IOF', 'Taxas e juros'], ['TARIFA', 'Taxas e juros'], ['ANUIDADE', 'Taxas e juros'], ['JUROS', 'Taxas e juros'],
+  ['ENEL', 'Moradia'], ['SABESP', 'Moradia'], ['VIVO', 'Moradia'],
   ['PAGAMENTO RECEBIDO', 'Pagamento de fatura'], ['PAGTO FATURA', 'Pagamento de fatura'], ['PAGAMENTO DE FATURA', 'Pagamento de fatura'],
 ]
 
