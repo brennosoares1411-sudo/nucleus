@@ -86,7 +86,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
       {children}
 
       <nav className="barra-inferior" aria-label="Navegação">
-        <Link href="/casa?aba=mercado" prefetch className={caminho.startsWith('/casa') ? 'ativo' : ''}><ShoppingCart size={22} />Compras</Link>
+        <Link href="/compras" prefetch className={caminho.startsWith('/compras') ? 'ativo' : ''}><ShoppingCart size={22} />Compras</Link>
         <Link href="/" prefetch className={caminho === '/' ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
         <BotaoCriar />
         <Link href="/financas" prefetch className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>

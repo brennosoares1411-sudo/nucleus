@@ -15,10 +15,12 @@
 @media (max-width: 700px) { .tr-corpo { grid-template-columns: 1fr; } .tr-placar { padding: 16px 18px; } .tr-dias { grid-template-columns: repeat(7, 1fr); gap: 3px; } .tr-dias > div { padding: 5px; min-height: 66px; font-size: 10px; } .tr-dias b { font-size: 10px; } .tr-dias small { display: none; } }
 
 /* Etapa 5: Hoje, academia 3D, rotinas, metas e peso. */
-.tr-dia { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--cor); color: #000; border-radius: 22px; padding: 18px 22px; margin-bottom: 12px; }
-.tr-dia small { font: 800 12px 'Archivo'; text-transform: uppercase; opacity: .7; }
+.tr-dia { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; background: var(--slab); color: #fff; border-radius: 24px; padding: 20px 24px; margin-bottom: 12px; position: relative; overflow: hidden; }
+.tr-dia-txt { flex: 1; min-width: 180px; }
+.tr-letra { font: italic 900 104px/.78 'Archivo'; font-variation-settings: 'wdth' 62; color: var(--cor); flex: none; }
+.tr-dia small { font: 800 12px 'Archivo'; text-transform: uppercase; color: #fffa; letter-spacing: .04em; }
 .tr-dia b { display: block; font: italic 900 clamp(34px, 6vw, 64px)/.9 'Archivo'; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
-.tr-letras { margin: 0; background: #0002; } .tr-letras button { min-width: 46px; font-weight: 900; font-size: 18px; color: #000; } .tr-letras button[aria-pressed="true"] { background: #000; color: var(--cor); }
+.tr-letras { margin: 0; background: #ffffff1a; } .tr-letras button { min-width: 46px; font-weight: 900; font-size: 18px; color: #fffc; } .tr-letras button[aria-pressed="true"] { background: var(--cor); color: #000; }
 .tr-aviso { background: color-mix(in srgb, var(--cor) 16%, var(--superficie)); border-radius: 12px; padding: 10px 14px; font-weight: 700; font-size: 14px; margin: 0 0 12px; }
 .tr-aviso.ok { background: color-mix(in srgb, #34d27f 18%, var(--superficie)); }
 .tr-aviso button, .tr-link { font-weight: 800; text-decoration: underline; color: inherit; display: inline-flex; gap: 4px; align-items: center; }
@@ -81,7 +83,7 @@
 .tr-peso-form input { font: inherit; font-size: 16px; font-weight: 700; padding: 9px 10px; border-radius: 10px; border: 0; background: var(--fundo); color: inherit; min-width: 0; }
 .tr-pesos { margin-top: 10px; } .tr-pesos summary { cursor: pointer; font-weight: 700; color: var(--suave); font-size: 13px; }
 @media (max-width: 900px) { .tr-hoje-grade { grid-template-columns: 1fr; } }
-@media (max-width: 700px) { .tr-proximos { gap: 3px; } .tr-proximos b { font-size: 22px; } .tr-dia { padding: 14px 16px; } }
+@media (max-width: 700px) { .tr-proximos { gap: 3px; } .tr-proximos b { font-size: 22px; } .tr-dia { padding: 16px 18px; gap: 12px; } .tr-letra { font-size: 72px; } }
 
 /* Monte seu ABC (sem rotinas ainda) */
 .tr-criar { background: var(--slab); color: #fff; border-radius: 22px; padding: 22px; display: grid; gap: 10px; }

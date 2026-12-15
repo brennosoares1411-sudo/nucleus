@@ -3,7 +3,8 @@
 // trocado no navegador sem ir ao servidor, para funcionar sem internet.
 import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { Check, ChevronLeft, ChevronRight, Eye, EyeOff, Search, Trash2 } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, Eye, EyeOff, Search, Trash2 } from 'lucide-react'
+import { Topo } from '../topo'
 import { agoraDoDiario, HUMORES, ordemDaHora, retrospectiva, semMarcas, somarDia, trecho, umAnoAntes, type Dia, type Registro } from '@/lib/diario'
 import { apagar, guardarFoto, linha, linhas, salvar, useLoja } from '@/lib/loja'
 import { useItens } from '../itens'
@@ -28,13 +29,11 @@ export function TelaDiario() {
   const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' ? q.get('aba')! : 'dia'
 
   return (
-    <main className="diario" data-faixa="eu">
-      <div className="cab-agenda"><div className="cab-linha">
-        <h1 className="pagina titulo">Diário<span>.</span></h1>
-        <div className="segmentos">{[['dia', 'Dia', ''], ['calendario', 'Calendário', '?aba=calendario'], ['retro', 'Retrospectiva', '?aba=retro']].map(([id, nome, url]) =>
-          <button key={id} aria-pressed={busca == null && aba === id} onClick={() => { setBusca(null); irPara(url) }}>{nome}</button>)}</div>
-        <div className="cab-acoes"><Selo /><button className="btn-ic" aria-label="Buscar no diário" aria-pressed={busca != null} onClick={() => setBusca(busca == null ? '' : null)}><Search size={18} /></button></div>
-      </div></div>
+    <main className="diario" style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
+      <Topo icone={BookOpen} titulo="Diário" resumo={<Selo />}
+        acoes={<button className="btn-ic" aria-label="Buscar no diário" aria-pressed={busca != null} onClick={() => setBusca(busca == null ? '' : null)}><Search size={18} /></button>}
+        aba={busca == null ? aba : undefined} mudar={id => { setBusca(null); irPara(id === 'dia' ? '' : `?aba=${id}`) }}
+        abas={[{ id: 'dia', nome: 'Dia' }, { id: 'calendario', nome: 'Calendário' }, { id: 'retro', nome: 'Retrospectiva' }]} />
       {!pronto ? <p className="oculta">Abrindo o caderno…</p>
         : busca != null ? <Busca q={busca} mudar={setBusca} abrir={d => { setBusca(null); irPara(`?d=${d}`) }} />
         : aba === 'calendario' ? <Calendario hoje={hoje} />

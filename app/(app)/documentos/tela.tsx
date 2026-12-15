@@ -2,6 +2,7 @@
 // Documentos e Vencimentos: carteira (cartões que inclinam), fichário por categoria e vencimentos por faixa de cor. Sem senhas.
 import { useRef, useState } from 'react'
 import { Copy, ExternalLink, FileText, Paperclip, Share2 } from 'lucide-react'
+import { BotaoNovo, Topo } from '../topo'
 import { AVISOS_PADRAO, CATEGORIAS, corDoCartao, diasPara, lerAvisos, linkDoArquivo, porVencimento, quando, urgencia, type Doc } from '@/lib/documentos'
 import { Dialogo, dm, dma, useRodar } from '../mundo-comum'
 import { useItens } from '../itens'
@@ -45,15 +46,9 @@ export function TelaDocumentos({ hoje, abrir, novo, abaInicial, docs, drive }: {
 
   return (
     <main style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Documentos<span>.</span></h1>
-        <div className="segmentos">{([['carteira', 'Carteira'], ['fichario', 'Fichário'], ['venc', 'Vencimentos']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Documento</button>
-      </div>
-      <div className="cu-faixa">
-        <div><h2 className="titulo">{aba === 'carteira' ? 'Carteira' : aba === 'fichario' ? 'Fichário' : 'Vencimentos'}</h2><p>{aba === 'carteira' ? 'identidade e cartões' : aba === 'fichario' ? 'tudo por categoria' : 'o que vence primeiro, no alto'}</p></div>
-        <div className="numeros"><div><b>{docs.length}</b><span>documentos</span></div><div><b>{proximos}</b><span>vencem em 60 dias</span></div><div><b>{vencidos}</b><span>vencidos</span></div></div>
-      </div>
+      <Topo icone={FileText} titulo="Documentos" resumo={[`${docs.length} ${docs.length === 1 ? 'documento' : 'documentos'}`, proximos ? `${proximos} vencem em 60 dias` : '', vencidos ? `${vencidos} ${vencidos === 1 ? 'vencido' : 'vencidos'}` : ''].filter(Boolean).join(' · ')}
+        acoes={<BotaoNovo nome="Documento" onClick={() => setCriando(true)} />}
+        aba={aba} mudar={setAba} abas={[{ id: 'carteira', nome: 'Carteira', n: carteira.length }, { id: 'fichario', nome: 'Fichário', n: docs.length }, { id: 'venc', nome: 'Vencimentos', n: proximos + vencidos || null }]} />
 
       {!docs.length && <p className="livre">Nenhum documento. "+ Documento": só o nome é obrigatório; número, vencimento e arquivo vêm depois. Sem senhas aqui.</p>}
 

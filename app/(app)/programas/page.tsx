@@ -1,3 +1,5 @@
+import { AppWindow } from 'lucide-react'
+import { Topo } from '../topo'
 import './programas.css'
 
 // Atalhos para programas do PC. Só abrem no Windows com os links instalados (scripts/atalhos-programas.reg).
@@ -8,8 +10,8 @@ const PROGRAMAS = [
 
 export default function Programas() {
   return (
-    <main data-faixa="hoje">
-      <header className="cab-fin"><div><p className="data">Seus programas do PC, sem mexer neles</p><h1 className="pagina titulo">Programas</h1></div></header>
+    <main style={{ '--cor': 'var(--hoje)' } as React.CSSProperties}>
+      <Topo icone={AppWindow} titulo="Programas" resumo="Atalhos para os programas do PC" />
       <div className="pg-grade">
         {PROGRAMAS.map(p => (
           <section key={p.nome} className="pg-prog" style={{ '--cor': `var(--${p.cor})` } as React.CSSProperties}>

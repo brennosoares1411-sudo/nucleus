@@ -3,7 +3,8 @@
 // Sem capa real, o livro ganha uma capa desenhada (cor e estilo escolhidos no livro).
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { BookOpen, Camera, Search } from 'lucide-react'
+import { Book, BookOpen, Camera, Search } from 'lucide-react'
+import { BotaoNovo, Topo } from '../topo'
 import { CORES_CAPA, ESTILOS, arrumar, desenhoDe } from '@/lib/estante'
 import { progresso } from '@/lib/cultura'
 import type { LivroAchado } from '@/lib/livros-api'
@@ -36,18 +37,15 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
   const { prateleiras, postos } = useMemo(() => arrumar(visiveis), [visiveis])
   const cores = useCores(livros)
   const escolhido = visiveis.find(l => l.id === sel) ?? null
+  const ano = new Date().getFullYear()
+  const lidosNoAno = livros.filter(l => l.estado === 'lido' && l.terminado_em?.startsWith(String(ano))).length
+  const resumo = [`${por('quero').length} na fila`, `${lidosNoAno} ${lidosNoAno === 1 ? 'lido' : 'lidos'} em ${ano}`, por('aband').length ? `${por('aband').length} abandonados` : ''].filter(Boolean).join(' · ')
 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Livros<span>.</span></h1>
-        <div className="segmentos">{([['lendo', 'Lendo'], ['estante', 'Estante'], ['citacoes', 'Citações']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Livro</button>
-      </div>
-      <div className="cu-faixa">
-        <div><h2 className="titulo">{aba === 'lendo' ? 'Lendo agora' : aba === 'estante' ? 'Estante' : 'Citações'}</h2><p>{aba === 'citacoes' ? `${citacoes.length} guardadas` : `${livros.length} livros`}</p></div>
-        <div className="numeros">{ESTADOS.map(([id, nome]) => <div key={id}><b>{por(id).length}</b><span>{nome}</span></div>)}</div>
-      </div>
+      <Topo icone={Book} titulo="Livros" resumo={resumo}
+        acoes={<BotaoNovo nome="Livro" onClick={() => setCriando(true)} />}
+        aba={aba} mudar={setAba} abas={[{ id: 'lendo', nome: 'Lendo', n: por('lendo').length }, { id: 'estante', nome: 'Estante', n: livros.length }, { id: 'citacoes', nome: 'Citações', n: citacoes.length }]} />
 
       {aba === 'lendo' && <>
         {!por('lendo').length && <p className="livre">Nenhum livro em andamento. Abra um da estante e marque "Lendo".</p>}

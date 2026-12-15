@@ -3,7 +3,8 @@
 // no iPhone, toca-discos 2D e "Abrir no Spotify". Álbuns (com nota) e músicas avulsas; YouTube Music só abre o serviço.
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { ExternalLink, Link2, Pause, Play, Search, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import { ExternalLink, Library, Link2, Music, Pause, Play, Search, SkipBack, SkipForward, Volume2 } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { mmss, posAgora, usePlayer } from './player'
 import type { AlbumSp, FaixaSp } from '@/lib/spotify'
 import { Dialogo, useRodar } from '../mundo-comum'
@@ -35,6 +36,9 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { 
   const player = usePlayer(tresD && spotify.conectado)
   const { rodar } = useRodar()
   const discos = useMemo(() => [...albuns].sort((x, y) => ['ouvindo', 'ouvir', 'ouvi'].indexOf(x.estado) - ['ouvindo', 'ouvir', 'ouvi'].indexOf(y.estado) || (y.nota ?? 0) - (x.nota ?? 0)), [albuns])
+  const ouvi = albuns.filter(x => x.estado === 'ouvi').length, fila = albuns.filter(x => x.estado === 'ouvir').length
+  const RESUMO = [`${albuns.length} ${albuns.length === 1 ? 'álbum' : 'álbuns'}`, fila ? `${fila} para ouvir` : '', ouvi ? `${ouvi} ouvidos` : ''].filter(Boolean).join(' · ')
+  const ALBUNS = albuns.length, FAIXAS = faixas.length
   const uriDe = (x: Album) => x.servico === 'spotify' && x.spotify_id ? `spotify:album:${x.spotify_id}` : null
   const tocandoEste = Boolean(a && player.tocando && player.tocando.albumUri === uriDe(a))
   const girando = Boolean(player.tocando && !player.tocando.pausado)
@@ -47,15 +51,13 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { 
 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Música<span>.</span></h1>
-        <div className="segmentos"><button aria-pressed={aba === 'prateleira'} onClick={() => setAba('prateleira')}>Prateleira</button><button aria-pressed={aba === 'faixas'} onClick={() => setAba('faixas')}>Músicas avulsas</button></div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Álbum ou música</button>
-      </div>
+      <Topo icone={Music} titulo="Música" resumo={RESUMO}
+        acoes={<>{spotify.conectado && <MenuMais itens={[{ nome: 'Trazer da biblioteca do Spotify', icone: Library, onClick: () => setBiblioteca(true) }]} />}<BotaoNovo nome="Álbum ou música" onClick={() => setCriando(true)} /></>}
+        aba={aba} mudar={setAba} abas={[{ id: 'prateleira', nome: 'Prateleira', n: ALBUNS }, { id: 'faixas', nome: 'Músicas avulsas', n: FAIXAS }]} />
 
-      {spotify.retorno === 'ok' && <p className="livre">Spotify conectado. Toque em "Da minha biblioteca" para trazer os álbuns salvos.</p>}
+      {spotify.retorno === 'ok' && <p className="livre">Spotify conectado. No "⋯" lá em cima, "Trazer da biblioteca do Spotify" traz os álbuns salvos.</p>}
       {spotify.retorno === 'erro' && <p className="livre">O Spotify não liberou o acesso. Tente de novo.</p>}
-      {spotify.retorno === 'sem-chave' && <p className="livre">O Spotify ainda não está ligado no servidor (veja TESTES.md, "Antes de testar").</p>}
+      {spotify.retorno === 'sem-chave' && <p className="livre">O Spotify ainda não está ligado.</p>}
       {vencendo && <p className="livre">A conexão com o Spotify vale 6 meses e está acabando. <a href="/api/spotify/conectar"><b>Conectar de novo</b></a></p>}
 
       {aba === 'prateleira' && <>
@@ -97,7 +99,6 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { 
             <div className="cu-capas">{lista.map(x => <button key={x.id} className={`cu-item${x.id === sel ? ' sel' : ''}`} onClick={() => setSel(x.id)} onDoubleClick={() => setDetalhe(x.id)} title={`${x.titulo} · ${x.artista}`}><Capa img={x.capa} titulo={x.titulo} sub={x.artista} forma="q" /><b>{x.titulo}</b><small>{x.artista}</small>{x.nota ? <Estrelas nota={x.nota} /> : null}</button>)}</div>
             <div className="cu-tabua" />
           </section>) })}
-        {spotify.conectado && <div className="mu-acoes"><button className="botao secundario" onClick={() => setBiblioteca(true)}>Da minha biblioteca do Spotify</button></div>}
       </>}
 
       {aba === 'faixas' && <div className="mu-bloco">
@@ -184,7 +185,7 @@ function Adicionar({ temSp, fechar }: { temSp: boolean; fechar: () => void }) {
           : adicionarFaixa({ spotify_id: null, titulo: m.titulo, artista: m.artista, capa: null, link: null, servico: m.servico }), 'Guardado.', fechar)}>Salvar</button></div>
       </div>}
       <div className="mu-acoes"><button className="botao secundario" onClick={() => setManual(!manual)}>{manual && temSp ? 'Buscar no Spotify' : 'Cadastrar à mão'}</button></div>
-      {!temSp && <p className="mu-suave">A busca liga quando o Spotify estiver configurado no servidor (TESTES.md). Até lá, cadastre à mão; "Abrir" procura o título no serviço.</p>}
+      {!temSp && <p className="mu-suave">A busca do Spotify ainda não está ligada. Por enquanto, cadastre à mão; "Abrir" procura o título no serviço.</p>}
     </Dialogo>
   )
 }

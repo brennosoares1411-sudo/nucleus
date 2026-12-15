@@ -386,3 +386,16 @@ Antes de testar: rodar `supabase/migrations/0017_jogos.sql` no SQL Editor do Sup
 7. [ ] **iPhone:** TV 2D com chiado ao trocar e o controle de botões de verdade embaixo.
 8. [ ] **Sem IGDB:** "Cadastrar à mão" funciona (TV mostra barras coloridas quando não há imagem).
 9. [ ] **Casa:** a escrivaninha nova da planta abre Jogos (numa já existente, "Ao tocar, abre" > Jogos).
+
+## Fase 18: Visual novo (cabeçalho único, Compras, Treino e Finanças)
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Cabeçalho único:** abrir Casa, Compras, Receitas, Guarda-roupa, Documentos, Finanças, Wishlist, Diário, Notas, Treino, Filmes, Música, Livros, Jogos, Pessoas e Lugares. Todas têm o quadradinho colorido com ícone, o título em uma linha, o resumo cinza embaixo e as abas com número sublinhadas na cor da área.
+2. [ ] **Menu = título:** o nome no menu é o mesmo do título da página (Casa, Compras, Receitas, Guarda-roupa, Notas).
+3. [ ] **Compras:** no menu e na barra do iPhone, "Compras" abre a lista de mercado com as abas Mercado e Estoque. Um link antigo (`/casa?aba=mercado`) leva para Compras. Sem internet, Compras ainda abre a lista.
+4. [ ] **Casa:** só planta, rotinas e pendências, sem abas; o "+ Pendência" fica em cima.
+5. [ ] **Livros:** abas Lendo, Estante e Citações com o número; a estante 3D do PC continua igual (puxar o livro, arrastar para olhar de lado).
+6. [ ] **Menu "⋯":** em Pessoas tem "Revisar contatos" e "Importar contatos"; em Lugares, "Importar do Google Maps"; em Filmes, "Importar do Letterboxd"; em Música (com Spotify ligado), "Trazer da biblioteca do Spotify". Cada um tem "← Voltar" quando abre uma tela.
+7. [ ] **Treino:** só 4 abas (Hoje, Semana, Rotinas, Histórico). O cartão preto de hoje mostra a letra grande. "Novo treino com IA" é o botão de cima; "Recordes e cargas" fica no "⋯"; tocar num exercício ainda abre a carga dele. O ↻ busca treinos novos no Hevy.
+8. [ ] **Finanças:** só 4 abas (Painel, Transações, Planejar, Relatórios). Transações tem "Todas" e "Fatura do cartão"; Planejar tem Orçamento, Contas fixas, Metas e dívidas, A receber e a pagar, e Simulador. Contas e cartões e Importar ficam no "⋯". As setas do mês ficam no resumo cinza.
+9. [ ] **iPhone:** o "+" vira só o ícone ao lado do título, o "⋯" cabe na mesma linha e as abas rolam de lado sem cortar.
+10. [ ] **Sem texto de programador:** nenhuma tela fala de TESTES.md, chaves ou migrações.

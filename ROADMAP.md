@@ -198,6 +198,7 @@ Uma etapa por vez, cada uma publicada e testada antes da próxima.
 5. [feito, 14/12] Treino: rotinas lidas e editadas (Hevy), ABC em 4 dias, substitutos, progressão, peso corporal, meta por músculo, troca no dia, treinos na Agenda; academia 3D simples (só os aparelhos).
 6. Cultura: [feito, 14/12] Livros (estante 3D, lombada na cor da capa, capa desenhada) e Filmes (sala de cinema, cortina, letreiro, bilheteria); [feito, 14/12] Música (vitrola 3D, tocando pelo Spotify no PC); [feito, 14/12] Jogos (IGDB, TV de tubo com controle).
 7. Finanças com Meu Pluggy: contas, saldos, transações e faturas; caixinhas do Nubank.
+- [feito, 15/12] Visual novo (fora das etapas, ver ANALISE.md): cabeçalho único em todas as páginas menos a Agenda, Compras separada da Casa, menu com os nomes das páginas, Treino e Finanças com 4 abas cada.
 
 Pendências do usuário (no momento de cada etapa):
 - Etapa 4: vídeo ou descrição dos quintais; posição da porta de entrada e janelas (ou corrigir no editor).

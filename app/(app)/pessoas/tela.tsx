@@ -2,6 +2,8 @@
 // Pessoas: mural de polaroids, ficha, aniversários, árvore e importação.
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
+import { ListChecks, Upload, Users } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
@@ -16,7 +18,6 @@ export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: s
 export type Ligacao = { id: string; a_id: string; b_id: string; tipo: string }
 type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; ligacoes: Ligacao[]; lugares: { id: string; nome: string }[]; soltos: Solto[] }
 type Aba = 'mural' | 'revisar' | 'aniversarios' | 'arvore' | 'importar'
-const ABAS: [Aba, string][] = [['mural', 'Pessoas'], ['revisar', 'Revisar'], ['aniversarios', 'Aniversários'], ['arvore', 'Árvore'], ['importar', 'Importar']]
 const CORES = ['#ffb4a2', '#9bd1ff', '#c9e88a', '#ffd66b', '#d8b4fe', '#7fe0cf', '#ffc2dd', '#b8c4ff']
 const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
 const idadeTexto = (n: number | null) => n == null ? 'aniversário' : `faz ${n} anos`
@@ -39,18 +40,21 @@ export function TelaPessoas(props: Props) {
   const grupos = [...new Set(pessoas.map(p => p.grupo).filter(Boolean) as string[])].sort()
   const aniversariantes = pessoas.filter(p => p.aniversario).map(p => ({ p, ...proximoAniversario(p.aniversario!, hoje) })).sort((a, b) => a.faltam - b.faltam)
   const atrasadas = pessoas.filter(p => atrasado(p.lembrar_dias, p.visto, hoje))
+  const naoRevisadas = pessoas.filter(p => !p.revisada).length
   const filtradas = pessoas.filter(p => (!grupo || p.grupo === grupo) && (!busca || normal(`${p.nome} ${p.apelido ?? ''}`).includes(normal(busca))))
 
   const linha = (p: Pessoa, direita: string) => (
     <button key={p.id} className="mu-linha" onClick={() => setAberta(p.id)}><Retrato p={p} mini /><span className="meio"><b>{p.nome}</b><small>visto {haQuanto(p.visto, hoje)}</small></span><small>{direita}</small></button>)
 
   return (
-    <main data-faixa="mundo" style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Pessoas<span>.</span></h1>
-        <div className="segmentos">{ABAS.map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setEditando('nova')}>+ Pessoa</button>
-      </div>
+    <main style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
+      <Topo icone={Users} titulo="Pessoas" resumo={[`${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`, aniversariantes[0] ? `próximo aniversário: ${curto(aniversariantes[0].p)}, ${aniversariantes[0].faltam === 0 ? 'hoje' : `em ${aniversariantes[0].faltam} ${aniversariantes[0].faltam === 1 ? 'dia' : 'dias'}`}` : ''].filter(Boolean).join(' · ')}
+        acoes={<><MenuMais itens={[
+          { nome: 'Revisar contatos', n: naoRevisadas || null, icone: ListChecks, onClick: () => setAba('revisar') },
+          { nome: 'Importar contatos', icone: Upload, onClick: () => setAba('importar') },
+        ]} /><BotaoNovo nome="Pessoa" onClick={() => setEditando('nova')} /></>}
+        aba={aba} mudar={setAba} abas={[{ id: 'mural', nome: 'Mural', n: pessoas.length }, { id: 'aniversarios', nome: 'Aniversários', n: aniversariantes.filter(x => x.faltam <= 30).length || null }, { id: 'arvore', nome: 'Árvore' }]} />
+      {(aba === 'revisar' || aba === 'importar') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mural')}>← Voltar ao mural</button><b>{aba === 'revisar' ? 'Revisar contatos' : 'Importar contatos'}</b></div>}
 
       {aba === 'mural' && <>
         {props.soltos.length > 0 && <Soltos soltos={props.soltos} pessoas={pessoas} lugares={props.lugares} />}
@@ -61,7 +65,7 @@ export function TelaPessoas(props: Props) {
         </div>
         <div className="mu-duas">
           <div className="mu-pilha">
-            {!pessoas.length && <p className="livre">Ninguém ainda. Use "+ Pessoa" (só o nome basta) ou a aba Importar.</p>}
+            {!pessoas.length && <p className="livre">Ninguém ainda. Use "+ Pessoa" (só o nome basta) ou "⋯ › Importar contatos".</p>}
             {[...grupos, ''].map(g => {
               const l = filtradas.filter(p => (p.grupo ?? '') === g)
               if (!l.length) return null

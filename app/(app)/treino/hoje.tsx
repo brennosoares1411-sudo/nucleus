@@ -55,7 +55,8 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
   return (
     <div className="tr-hoje">
       <div className="tr-dia">
-        <div>
+        {letra && <span className="tr-letra" aria-hidden>{letra}</span>}
+        <div className="tr-dia-txt">
           <small>{feitoHoje ? 'Feito hoje' : deHoje ? 'Treino de hoje' : 'Hoje é descanso'}{!deHoje && proximos[0] ? ` · próximo: ${proximos[0].letra} ${DIAS_CURTOS[diaSemana(proximos[0].data)].toLowerCase()} ${dm(proximos[0].data)}` : ''}</small>
           <b>{rotina?.titulo ?? (letra ? `Treino ${letra}` : 'Escolha as rotinas')}</b>
         </div>

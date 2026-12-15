@@ -10,7 +10,7 @@ export type Abertura = { id: string; tipo: 'porta' | 'janela' | 'cortina'; x: nu
 export type Planta = { versao: 1; salas: Sala[]; moveis: Movel[]; aberturas: Abertura[] }
 
 export const MODULOS: Record<Modulo, [string, string]> = {
-  estoque: ['Estoque de comida', '/casa?aba=estoque'], limpeza: ['Estoque de limpeza', '/casa?aba=estoque&tipo=casa'], 'guarda-roupa': ['Guarda-roupa', '/guarda-roupa'],
+  estoque: ['Estoque de comida', '/compras?aba=estoque'], limpeza: ['Estoque de limpeza', '/compras?aba=estoque&tipo=casa'], 'guarda-roupa': ['Guarda-roupa', '/guarda-roupa'],
   musica: ['Música', '/musica'], filmes: ['Filmes e séries', '/filmes'], treino: ['Treino', '/treino'], livros: ['Livros', '/livros'], jogos: ['Jogos', '/jogos'],
 }
 

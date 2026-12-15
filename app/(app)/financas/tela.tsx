@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Search, Sparkles, Trash2, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Landmark, Pencil, Plus, Search, Sparkles, Trash2, Wallet, X } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { somarMeses, type Bloco, type resumoDoMes } from '@/lib/financas'
 import { decodificar, lerArquivo } from '@/lib/importar'
 import type { Categoria, Conta, ResultadoImportacao, Transacao } from '@/lib/financas-banco'
@@ -14,7 +15,7 @@ import { Relatorios } from './relatorios'
 import { Simulador } from './simulador'
 import { useItens } from '../itens'
 import { apagarConta, apagarTransacao, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, type DadosConta } from './acoes'
-import { ABAS, BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
+import { BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
 export type CategoriaO = Categoria & { orcamento: number | null }
@@ -34,8 +35,16 @@ export type Dados = {
   salario?: { mes: string; previsto: string; detectado: string | null }
 }
 
-const NOMES: Record<Aba, string> = { painel: 'Painel', transacoes: 'Transações', cartao: 'Cartão', orcamento: 'Orçamento', fixas: 'Fixas', metas: 'Metas e dívidas',
-  pessoas: 'Pessoas', relatorios: 'Relatórios', simulador: 'Simulador', contas: 'Contas' }
+// 4 abas no alto; Cartão fica dentro de Transações, e Orçamento, Fixas, Metas, A receber e Simulador dentro de Planejar. Contas mora no "⋯".
+type Grupo = 'painel' | 'transacoes' | 'planejar' | 'relatorios'
+const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'transacoes', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
+  pessoas: 'planejar', simulador: 'planejar', relatorios: 'relatorios', contas: undefined }
+
+function SubAbas({ atual, itens, url }: { atual: Aba; itens: [Aba, string][]; url: (m: Record<string, string | null>) => string }) {
+  return <nav className="segmentos fin-sub" aria-label="Seções">{itens.map(([id, nome]) =>
+    <Link key={id} prefetch scroll={false} className="seg-link" aria-current={atual === id ? 'page' : undefined} href={url({ aba: id, cat: null, f: null })}>{nome}</Link>)}</nav>
+}
+const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 export const diaLongo = (d: string, hoje: string) => d === hoje ? 'Hoje' : `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dm(d)}`
 const semAcento = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
@@ -59,29 +68,29 @@ export function TelaFinancas(p: Dados) {
   const comMes = !['cartao', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'].includes(p.aba)
 
   return (
-    <main className="financas" data-faixa="dinheiro">
-      <header className="cab-fin">
-        <div>
-          <p className="data">
-            {comMes ? <>
-              <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={18} /></Link>
-              <span>{nomeMes(p.mes)} · {dm(p.inicio)} a {dm(p.fim)}</span>
-              <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={18} /></Link>
-              {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
-            </> : <span>{nomeMes(p.mesHoje)} · {dm(p.inicio)} a {dm(p.fim)}</span>}
-          </p>
-          <h1 className="pagina titulo">Finanças</h1>
-        </div>
-        <div className="cab-acoes">
-          <button className="btn-ic" onClick={() => imp.current?.showModal()} aria-label="Importar extrato ou fatura" title="Importar OFX ou CSV"><FileUp size={20} /></button>
-          <button className="btn-hoje" onClick={() => abrir({ tipo: 'gasto' })}><Plus size={18} strokeWidth={3} />Lançar</button>
-        </div>
-        <nav className="abas" aria-label="Seções">
-          {/* Links pré-carregados: a aba já está pronta no aparelho quando você toca. */}
-          {ABAS.map(id => <Link key={id} prefetch scroll={false} aria-current={p.aba === id ? 'page' : undefined} href={url({ aba: id === 'painel' ? null : id, cat: null, f: null })}>
-            {NOMES[id]}{id === 'transacoes' && p.revisar.length > 0 && <span className="badge">{p.revisar.length}</span>}</Link>)}
-        </nav>
-      </header>
+    <main className="financas" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
+      <Topo icone={Wallet} titulo="Finanças"
+        resumo={comMes ? <span className="fin-mes">
+          <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={16} /></Link>
+          <span>{maiuscula(nomeMes(p.mes))} · {dm(p.inicio)} a {dm(p.fim)}</span>
+          <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={16} /></Link>
+          {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
+        </span> : `${maiuscula(nomeMes(p.mesHoje))} · ${dm(p.inicio)} a ${dm(p.fim)}`}
+        acoes={<>
+          <MenuMais itens={[
+            { nome: 'Importar extrato ou fatura', icone: FileUp, onClick: () => imp.current?.showModal() },
+            { nome: 'Contas e cartões', icone: Landmark, href: url({ aba: 'contas', cat: null, f: null }) },
+          ]} />
+          <BotaoNovo nome="Lançar" onClick={() => abrir({ tipo: 'gasto' })} />
+        </>}
+        aba={GRUPO[p.aba]} abas={([
+          ['painel', 'Painel', null, 'painel'], ['transacoes', 'Transações', p.revisar.length || null, 'transacoes'],
+          ['planejar', 'Planejar', null, 'orcamento'], ['relatorios', 'Relatórios', null, 'relatorios'],
+        ] as const).map(([id, nome, n, destino]) => ({ id, nome, n, href: url({ aba: destino === 'painel' ? null : destino, cat: null, f: null }) }))} />
+
+      {GRUPO[p.aba] === 'transacoes' && <SubAbas atual={p.aba} url={url} itens={[['transacoes', 'Todas'], ['cartao', 'Fatura do cartão']]} />}
+      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['orcamento', 'Orçamento'], ['fixas', 'Contas fixas'], ['metas', 'Metas e dívidas'], ['pessoas', 'A receber e a pagar'], ['simulador', 'Simulador']]} />}
+      {p.aba === 'contas' && <div className="topo-barra"><Link className="mu-chip" href={url({ aba: null })}>← Voltar ao painel</Link><b>Contas e cartões</b></div>}
 
       {p.salario && <Salario {...p.salario} />}
       {p.contas.length === 0 && p.aba !== 'contas' && (
@@ -91,7 +100,7 @@ export function TelaFinancas(p: Dados) {
       {p.aba === 'painel' && <Painel {...p} ir={ir} />}
       {p.aba === 'transacoes' && <Transacoes {...p} transacoes={p.transacoes ?? []} />}
       {p.aba === 'cartao' && (p.fatura ? <Cartao f={p.fatura} cartoes={p.cartoes ?? []} categorias={p.categorias} hoje={p.hoje} ir={ir} />
-        : <p className="dica">Cadastre um cartão (com dia de fechamento e vencimento) na aba Contas.</p>)}
+        : <p className="dica">Cadastre um cartão (com dia de fechamento e vencimento) em "⋯ › Contas e cartões".</p>)}
       {p.aba === 'orcamento' && <Orcamento {...p} ir={ir} />}
       {p.aba === 'fixas' && <Fixas {...p} />}
       {p.aba === 'metas' && <Metas {...p} />}

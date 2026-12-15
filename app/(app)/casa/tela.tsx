@@ -5,11 +5,12 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
-  ArrowUpRight, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
+  ArrowUpRight, Home, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
 } from 'lucide-react'
 import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
 import { useItens } from '../itens'
+import { BotaoNovo, Topo } from '../topo'
 import { DialogoMercado, DialogoPendencia, STATUS, type Comodo, type MovelPend, type Pendencia } from './dialogos'
 import { MODULOS, salaDe, type Planta } from '@/lib/planta'
 import { PlantaCasa } from './planta-casa'
@@ -25,7 +26,7 @@ export type ItemMercado = { id: string; nome: string; quantidade: string | null;
 export type ItemEstoque = { id: string; nome: string; quantidade: number; unidade: string; lugar: Lugar; validade: string | null; estado: 'ok' | 'acabando' | 'acabou'; lote: boolean; tipo: TipoEstoque }
 type Aba = 'casa' | 'mercado' | 'estoque'
 export type Dados = {
-  hoje: string; gerado: number; abaInicial: Aba; pendenciaAberta: string | null
+  hoje: string; gerado: number; modo: 'casa' | 'compras'; abaInicial: Aba; pendenciaAberta: string | null
   comodos: Comodo[]; rotinas: Rotina[]; feitas: { rotina_id: string; feita_em: string }[]; pendencias: Pendencia[]
   mercado: ItemMercado[]; estoque: ItemEstoque[]; corredores: string[]; planta: Planta; desejos: { id: string; nome: string }[]
 }
@@ -45,36 +46,32 @@ export function TelaCasa(p: Dados) {
   const fechar = () => dlg.current?.close()
 
   // A aba vive no endereço sem ir ao servidor: a página em cache abre direto no mercado sem internet.
-  useEffect(() => { const a = new URLSearchParams(location.search).get('aba'); if (a === 'mercado' || a === 'estoque') setAba(a) }, [])
+  useEffect(() => { if (p.modo === 'compras') setAba(new URLSearchParams(location.search).get('aba') === 'estoque' ? 'estoque' : 'mercado') }, [p.modo])
   // Guarda a página no aparelho para a lista de mercado abrir sem internet (mesmo quem chega pelo menu, sem recarregar). No máximo 1x por hora.
   useEffect(() => {
     if (!('caches' in window) || !navigator.onLine || Date.now() - Number(localStorage.getItem('nucleus-casa-guardada') ?? 0) < 3600_000) return
-    caches.open('nucleus-v1').then(c => c.add('/casa')).then(() => localStorage.setItem('nucleus-casa-guardada', String(Date.now()))).catch(() => null)
+    caches.open('nucleus-v1').then(c => c.addAll(['/casa', '/compras'])).then(() => localStorage.setItem('nucleus-casa-guardada', String(Date.now()))).catch(() => null)
   }, [])
-  const trocar = (a: Aba) => { setAba(a); history.replaceState(null, '', a === 'casa' ? '/casa' : `/casa?aba=${a}`) }
+  const trocar = (a: Aba) => { setAba(a); history.replaceState(null, '', a === 'estoque' ? '/compras?aba=estoque' : '/compras') }
   useEffect(() => {
     const pend = p.pendencias.find(x => x.id === p.pendenciaAberta)
     if (pend) abrir(<DialogoPendencia inicial={pend} comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
   const naLista = p.mercado.filter(m => !m.feito).length
+  const acabando = p.estoque.filter(e => e.estado !== 'ok').length
+  const abertas = p.pendencias.filter(x => x.status !== 'feito').length
+  const vencidas = p.rotinas.filter(r => frescor(r.cada, r.ultima, p.hoje).resta < 0).length
   const ctx = { ...p, avisar, abrir, fechar }
 
   return (
-    <main className="casa" data-faixa="casa">
-      <header className="cab-fin">
-        <div><p className="data">{aba === 'casa' ? 'Planta, rotinas e pendências' : aba === 'mercado' ? 'Lista única, por corredor' : 'Armário e geladeira'}</p>
-          <h1 className="pagina titulo">Casa<span className="ponto-casa">.</span></h1></div>
-        <div className="cab-acoes">
-          <button className="btn-hoje" onClick={() => aba === 'casa' ? abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)
-            : aba === 'mercado' ? abrir(<DialogoMercado avisar={avisar} fechar={fechar} />) : abrir(<DialogoEstoque hoje={p.hoje} avisar={avisar} fechar={fechar} />)}>
-            <Plus size={18} strokeWidth={3} />{aba === 'casa' ? 'Pendência' : 'Adicionar'}</button>
-        </div>
-        <nav className="abas abas-casa" aria-label="Seções">
-          {(['casa', 'mercado', 'estoque'] as const).map(a => <button key={a} aria-pressed={aba === a} onClick={() => trocar(a)}>
-            {{ casa: 'Casa', mercado: 'Mercado', estoque: 'Estoque' }[a]}{a === 'mercado' && naLista > 0 && <span className="badge">{naLista}</span>}</button>)}
-        </nav>
-      </header>
+    <main className="casa" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+      {p.modo === 'casa'
+        ? <Topo icone={Home} titulo="Casa" resumo={[abertas ? `${abertas} ${abertas === 1 ? 'pendência' : 'pendências'}` : 'Nenhuma pendência', vencidas ? `${vencidas} ${vencidas === 1 ? 'rotina atrasada' : 'rotinas atrasadas'}` : 'rotinas em dia'].join(' · ')}
+            acoes={<BotaoNovo nome="Pendência" onClick={() => abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)} />} />
+        : <Topo icone={ShoppingCart} titulo="Compras" resumo={aba === 'mercado' ? 'Lista única, por corredor' : 'Geladeira, congelador, armário e limpeza'}
+            acoes={<BotaoNovo nome={aba === 'mercado' ? 'Item' : 'No estoque'} onClick={() => aba === 'mercado' ? abrir(<DialogoMercado avisar={avisar} fechar={fechar} />) : abrir(<DialogoEstoque hoje={p.hoje} avisar={avisar} fechar={fechar} />)} />}
+            aba={aba} mudar={trocar} abas={[{ id: 'mercado', nome: 'Mercado', n: naLista }, { id: 'estoque', nome: 'Estoque', n: acabando || null }]} />}
 
       {aba === 'casa' && <PlantaELista {...ctx} />}
       {aba === 'mercado' && <Mercado {...ctx} />}
@@ -360,7 +357,7 @@ function Estoque(p: Ctx) {
   const passo = (e: ItemEstoque) => /^(g|ml)$/.test(e.unidade) ? 100 : 1
   const mudarQtd = (e: ItemEstoque, d: number) => rodar(() => salvarEstoque({ ...e, quantidade: Math.max(0, e.quantidade + d) }))
   const novo = () => abrir(<DialogoEstoque hoje={hoje} tipo={vista === 'casa' ? 'limpeza' : 'comida'} avisar={avisar} fechar={fechar} />)
-  const trocarVista = (v: 'comida' | 'casa') => { setVista(v); setSel(null); history.replaceState(null, '', v === 'casa' ? '/casa?aba=estoque&tipo=casa' : '/casa?aba=estoque') }
+  const trocarVista = (v: 'comida' | 'casa') => { setVista(v); setSel(null); history.replaceState(null, '', v === 'casa' ? '/compras?aba=estoque&tipo=casa' : '/compras?aba=estoque') }
   const comum = { hoje, avisar, fechar }
 
   return (<>

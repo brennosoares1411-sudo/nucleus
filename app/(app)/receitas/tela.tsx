@@ -9,6 +9,7 @@ import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
 import { baixa, casar, daPraFazer, diasDoLote, escalar, fmtPorcoes, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
 import type { Rascunho } from '@/lib/receitas-ia'
 import { useItens } from '../itens'
+import { BotaoNovo, Topo } from '../topo'
 import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, marcarReceita, salvarReceita, type DadosReceita } from './acoes'
 import { DialogoRefeicao, Semana } from './semana'
 import { DialogoAdaptar, colarImagem } from './adaptar'
@@ -47,19 +48,11 @@ export function TelaReceitas(p: DadosReceitas) {
   const rascunhos = p.receitas.filter(r => r.rascunho).length
 
   return (
-    <main className="receitas" data-faixa="casa">
+    <main className="receitas" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
       {receita ? <PaginaReceita r={receita} {...ctx} /> : <>
-        <header className="cab-fin">
-          <div><p className="data">{aba === 'caderno' ? `${p.receitas.length} receitas no caderno` : 'O que vai ser cada refeição'}</p>
-            <h1 className="pagina titulo">{aba === 'caderno' ? 'Receitas' : 'Semana'}<span className="ponto-casa">.</span></h1></div>
-          <div className="cab-acoes">
-            {aba === 'caderno' && <button className="btn-hoje" onClick={() => abrirDlg(<DialogoImportar {...ctx} />)}><Plus size={18} strokeWidth={3} />Receita</button>}
-          </div>
-          <nav className="abas abas-rec" aria-label="Seções">
-            <button aria-pressed={aba === 'caderno'} onClick={() => trocar('caderno')}>Caderno{rascunhos > 0 && <span className="badge">{rascunhos}</span>}</button>
-            <button aria-pressed={aba === 'semana'} onClick={() => trocar('semana')}>Semana</button>
-          </nav>
-        </header>
+        <Topo icone={ChefHat} titulo="Receitas" resumo={aba === 'caderno' ? [`${p.receitas.length} no caderno`, rascunhos ? `${rascunhos} ${rascunhos === 1 ? 'rascunho' : 'rascunhos'} para revisar` : ''].filter(Boolean).join(' · ') : 'O que vai ser cada refeição da semana'}
+          acoes={<BotaoNovo nome="Receita" onClick={() => abrirDlg(<DialogoImportar {...ctx} />)} />}
+          aba={aba} mudar={trocar} abas={[{ id: 'caderno', nome: 'Caderno', n: p.receitas.length }, { id: 'semana', nome: 'Cardápio da semana' }]} />
         {aba === 'caderno' ? <Caderno {...ctx} /> : <Semana {...ctx} />}
       </>}
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setConteudo(null)} onClick={e => e.target === dlg.current && fechar()}>{conteudo}</dialog>

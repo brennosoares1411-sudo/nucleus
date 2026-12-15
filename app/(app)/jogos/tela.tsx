@@ -2,7 +2,8 @@
 // Jogos: a TV de tubo no alto (um jogo por canal, o controle troca) e, embaixo, a estante de capas.
 // Abas: Jogando, Quero jogar, Zerei, Abandonei. Dados do IGDB; o resto (horas, onde, nota) é seu.
 import { useState } from 'react'
-import { Search } from 'lucide-react'
+import { Gamepad2, Search } from 'lucide-react'
+import { BotaoNovo, Topo } from '../topo'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
@@ -36,18 +37,9 @@ export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { a
 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Jogos<span>.</span></h1>
-        <div className="segmentos">{ESTADOS_JOGO.map(([id, nome]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{nome}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Jogo</button>
-      </div>
-
-      <div className="cu-faixa">
-        <div><h2 className="titulo">{NOMES[aba]}</h2><p>{sub[aba]}{total > 0 ? ` · ${h(total)} h jogadas no total` : ''}</p></div>
-        <div className="numeros">
-          {ESTADOS_JOGO.map(([id, nome]) => <div key={id}><b>{por(id).length}</b><span>{nome}</span></div>)}
-        </div>
-      </div>
+      <Topo icone={Gamepad2} titulo="Jogos" resumo={`${sub[aba]}${total > 0 ? ` · ${h(total)} h jogadas no total` : ''}`}
+        acoes={<BotaoNovo nome="Jogo" onClick={() => setCriando(true)} />}
+        aba={aba} mudar={setAba} abas={ESTADOS_JOGO.map(([id, nome]) => ({ id, nome, n: por(id).length || (id === 'aband' ? null : 0) }))} />
 
       <div className="cu-barra-l">
         {lugares.length > 1 && <div className="mu-filtros" style={{ margin: 0 }}>
@@ -135,7 +127,7 @@ function Adicionar({ igdb, fechar }: { igdb: boolean; fechar: () => void }) {
             <span className="mu-chips">{(['quero', 'jogando', 'zerei'] as const).map(e => <button key={e} className="mu-chip" disabled={ocupado} onClick={() => por(r, e)}>{NOMES[e]}</button>)}</span></div>))}</div>
       </> : <Manual onde={onde} fechar={fechar} />}
       <div className="mu-acoes"><button className="botao secundario" onClick={() => setManual(!manual)}>{manual && igdb ? 'Buscar no IGDB' : 'Cadastrar à mão'}</button></div>
-      {!igdb && <p className="mu-suave">A busca do IGDB liga quando TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET estiverem no servidor. Até lá, cadastre à mão.</p>}
+      {!igdb && <p className="mu-suave">A busca de jogos ainda não está ligada. Por enquanto, cadastre à mão.</p>}
     </Dialogo>
   )
 }

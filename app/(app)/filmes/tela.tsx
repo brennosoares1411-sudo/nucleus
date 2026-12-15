@@ -2,7 +2,8 @@
 // Filmes e séries: sala de cinema no alto (tela com o fundo do TMDB, cortina, letreiro e bilheteria com a lista da aba)
 // e, embaixo, a parede de pôsteres. Abas: Em cartaz, Quero ver, Vi, Abandonei.
 import { useEffect, useState } from 'react'
-import { Search, Upload } from 'lucide-react'
+import { Clapperboard, Search, Upload } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
 import { lerZip } from '@/lib/zip'
 import type { Detalhe, Resultado } from '@/lib/tmdb'
@@ -40,16 +41,9 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Filmes e séries<span>.</span></h1>
-        <div className="segmentos">{(Object.keys(nomes) as Aba[]).map(a => <button key={a} aria-pressed={aba === a} onClick={() => setAba(a)}>{a === 'cartaz' ? 'Em cartaz' : a === 'quero' ? 'Quero ver' : a === 'parede' ? 'Vi' : 'Abandonei'}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Filme ou série</button>
-      </div>
-
-      <div className="cu-faixa">
-        <div><h2 className="titulo">{nomes[aba]}</h2><p>{sub[aba]}</p></div>
-        <div className="numeros">{ESTADOS.map(([id, nome]) => <div key={id}><b>{por(id).length}</b><span>{nome}</span></div>)}</div>
-      </div>
+      <Topo icone={Clapperboard} titulo="Filmes e séries" resumo={sub[aba]}
+        acoes={<><MenuMais itens={[{ nome: 'Importar do Letterboxd', icone: Upload, onClick: () => setImportando(true) }]} /><BotaoNovo nome="Filme ou série" onClick={() => setCriando(true)} /></>}
+        aba={aba} mudar={setAba} abas={[{ id: 'cartaz', nome: 'Em cartaz', n: vendo.length }, { id: 'quero', nome: 'Quero ver', n: por('quero').length }, { id: 'parede', nome: 'Vi', n: por('vi').length }, { id: 'aband', nome: 'Abandonei', n: por('aband').length || null }]} />
 
       {aba === 'cartaz' && proximo && <div className="cu-aviso-ep">
         <div className="dia">{Number(proximo.proximo_ep!.slice(8))}<small>{dm(proximo.proximo_ep!).split(' ')[1]}</small></div>
@@ -60,7 +54,6 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
       <div className="cu-barra-l">
         <div className="mu-filtros" style={{ margin: 0 }}>{([['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries']] as const).map(([id, nome]) => <button key={id} className="mu-filtro" aria-pressed={tipo === id} onClick={() => setTipo(id)}>{nome}</button>)}</div>
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
-        {aba === 'parede' && <button className="botao secundario" onClick={() => setImportando(true)}><Upload size={16} /> Letterboxd</button>}
       </div>
 
       <Cinema key={aba} lista={lista} todos={titulos} letreiro={nomes[aba]} hoje={hoje} abrir={setAberto} />
@@ -150,7 +143,7 @@ function Adicionar({ tmdb, fechar, aoImportar }: { tmdb: boolean; fechar: () => 
         <button className="botao secundario" onClick={() => setManual(!manual)}>{manual && tmdb ? 'Buscar no TMDB' : 'Cadastrar à mão'}</button>
         <button className="botao secundario" onClick={aoImportar}><Upload size={16} /> Importar do Letterboxd</button>
       </div>
-      {!tmdb && <p className="mu-suave">A busca do TMDB liga quando a chave estiver no servidor (TESTES.md, "Antes de testar"). Até lá, cadastre à mão.</p>}
+      {!tmdb && <p className="mu-suave">A busca de filmes ainda não está ligada. Por enquanto, cadastre à mão.</p>}
     </Dialogo>
   )
 }

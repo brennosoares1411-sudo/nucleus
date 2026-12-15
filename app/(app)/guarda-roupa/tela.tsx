@@ -2,7 +2,8 @@
 // Guarda-roupa (direção A · Portas): o armário real de frente, portas que abrem e gavetas que puxam; ao lado, o look do dia num boneco.
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Check, ChevronLeft, ChevronRight, CloudRain, DoorClosed, DoorOpen, Inbox, Lock, LockOpen, Pencil, Plus, RefreshCw, Shuffle, Sun } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, CloudRain, DoorClosed, DoorOpen, Inbox, Lock, LockOpen, Pencil, Plus, RefreshCw, Shirt, Shuffle, Sun } from 'lucide-react'
+import { BotaoNovo, Topo } from '../topo'
 import { CATEGORIAS, COMPARTIMENTOS, OCASIOES, doarVender, numeros, porques, sugerir, usosPorPeca, type Clima, type Compartimento, type Vaga } from '@/lib/guarda-roupa'
 import type { Look, PecaLinha, Usado } from '@/lib/guarda-roupa-dados'
 import { useItens } from '../itens'
@@ -44,19 +45,11 @@ export function TelaGuardaRoupa(p: Dados) {
   const ctx = { ...p, ativas, verPeca, usei, avisar, abrir, fechar, montar: (r: Rascunho) => { setAba('looks'); setMontando(r) } }
 
   return (
-    <main className="casa gr" data-faixa="casa">
-      <header className="cab-fin">
-        <div><p className="data">{ativas.filter(x => !x.saiu_em).length} peças · {p.looks.length} looks</p><h1 className="pagina titulo">Armário<span className="ponto-casa">.</span></h1></div>
-        <div className="cab-acoes">
-          {rascunhos.length > 0 && <button id="gr-revisar" className="botao secundario" onClick={revisar}><Inbox size={17} />{rascunhos.length} para revisar</button>}
-          <button className="btn-hoje" onClick={aba === 'looks' ? () => setMontando({ nome: '', ocasiao: null, favorito: false, itens: [] }) : adicionar}>
-            <Plus size={18} strokeWidth={3} />{aba === 'looks' ? 'Montar look' : 'Peças'}</button>
-        </div>
-        <nav className="abas abas-casa" aria-label="Seções">
-          {([['armario', 'Armário'], ['looks', 'Looks'], ['calendario', 'Calendário'], ['numeros', 'Números']] as const).map(([a, n]) =>
-            <button key={a} aria-pressed={aba === a} onClick={() => trocar(a)}>{n}{a === 'numeros' && doarVender(ativas, p.usados, p.hoje).candidatas.length > 0 && <span className="badge">{doarVender(ativas, p.usados, p.hoje).candidatas.length}</span>}</button>)}
-        </nav>
-      </header>
+    <main className="casa gr" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+      <Topo icone={Shirt} titulo="Guarda-roupa" resumo={`${ativas.filter(x => !x.saiu_em).length} peças · ${p.looks.length} looks`}
+        acoes={<>{rascunhos.length > 0 && <button id="gr-revisar" className="botao secundario" onClick={revisar}><Inbox size={17} />{rascunhos.length} para revisar</button>}
+          <BotaoNovo nome={aba === 'looks' ? 'Montar look' : 'Peças'} onClick={aba === 'looks' ? () => setMontando({ nome: '', ocasiao: null, favorito: false, itens: [] }) : adicionar} /></>}
+        aba={aba} mudar={trocar} abas={[{ id: 'armario', nome: 'Armário', n: ativas.filter(x => !x.saiu_em).length }, { id: 'looks', nome: 'Looks', n: p.looks.length }, { id: 'calendario', nome: 'Calendário' }, { id: 'numeros', nome: 'Números', n: doarVender(ativas, p.usados, p.hoje).candidatas.length || null }]} />
 
       {aba === 'armario' && <Armario {...ctx} />}
       {aba === 'looks' && (montando

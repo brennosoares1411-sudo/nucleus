@@ -1,6 +1,6 @@
 import {
   Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, FileText, Gamepad2, Gift,
-  MapPin, Music, Shirt, StickyNote, Users, Wallet, Wrench, type LucideIcon,
+  Home, MapPin, Music, ShoppingCart, Shirt, StickyNote, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 
 export type Modulo = { nome: string; href: string; icone: LucideIcon; pronto?: boolean }
@@ -12,8 +12,9 @@ export const AREAS: Area[] = [
     { nome: 'Agenda', href: '/', icone: CalendarDays, pronto: true },
   ] },
   { id: 'casa', nome: 'Casa', modulos: [
-    { nome: 'Pendências', href: '/casa', icone: Wrench, pronto: true },
-    { nome: 'Cardápio e receitas', href: '/receitas', icone: ChefHat, pronto: true },
+    { nome: 'Casa', href: '/casa', icone: Home, pronto: true },
+    { nome: 'Compras', href: '/compras', icone: ShoppingCart, pronto: true },
+    { nome: 'Receitas', href: '/receitas', icone: ChefHat, pronto: true },
     { nome: 'Guarda-roupa', href: '/guarda-roupa', icone: Shirt, pronto: true },
     { nome: 'Documentos', href: '/documentos', icone: FileText, pronto: true },
   ] },
@@ -23,7 +24,7 @@ export const AREAS: Area[] = [
   ] },
   { id: 'eu', nome: 'Eu', modulos: [
     { nome: 'Diário', href: '/diario', icone: BookOpen, pronto: true },
-    { nome: 'Anotações', href: '/anotacoes', icone: StickyNote, pronto: true },
+    { nome: 'Notas', href: '/anotacoes', icone: StickyNote, pronto: true },
     { nome: 'Treino', href: '/treino', icone: Dumbbell, pronto: true },
   ] },
   { id: 'cultura', nome: 'Cultura', modulos: [

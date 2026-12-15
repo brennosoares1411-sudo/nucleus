@@ -1,6 +1,8 @@
 'use client'
 // Lugares: mapa de selos, lugar e visitas, sorteio, passaporte e importação.
 import { useState } from 'react'
+import { MapPin, Upload } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { candidatos, haQuanto, lerTakeout, normal, sortear, type Filtro, type LugarImportado } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { abrirLinkMapa, apagarLugar, apagarVisita, fotoVisita, importarLugares, posicionar, salvarLugar, salvarVisita, type DadosLugar, type DadosVisita } from './acoes'
@@ -10,7 +12,6 @@ export type Lugar = { id: string; nome: string; tipo: string; endereco: string |
 export type Visita = { id: string; lugar_id: string; data: string; pessoas: string[]; comida: string | null; nota: number | null; texto: string | null; foto: string | null }
 type Pessoa = { id: string; nome: string; apelido: string | null }
 type Aba = 'mapa' | 'sorteio' | 'passaporte' | 'importar'
-const ABAS: [Aba, string][] = [['mapa', 'Mapa'], ['sorteio', 'Sorteio'], ['passaporte', 'Passaporte'], ['importar', 'Importar']]
 const TIPOS: Record<string, string> = { Restaurante: '#ff6d4d', Bar: '#d38bff', 'Café': '#ffb51f', Passeio: '#5b8cff', Parque: '#34d27f', Outro: '#2dd2bf' }
 const cor = (t: string) => TIPOS[t] ?? TIPOS.Outro
 const preco = (n: number | null) => n == null ? '' : n ? '$'.repeat(n) : 'grátis'
@@ -38,25 +39,25 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas }: { 
   const filtrados = lugares.filter(l => (!estado || (estado === 'fui') === dele(l.id).length > 0) && (!tipo || l.tipo === tipo) && (!busca || normal(`${l.nome} ${l.bairro ?? ''}`).includes(normal(busca))))
   const pinos: Pino[] = filtrados.filter(l => l.lat != null && l.lng != null).map(l => ({ id: l.id, lat: l.lat!, lng: l.lng!, nome: l.nome, letra: l.nome[0].toUpperCase(), cor: cor(l.tipo), quero: !dele(l.id).length }))
   const lugar = lugares.find(l => l.id === aberto)
+  const carimbados = lugares.filter(l => dele(l.id).length).length
   const chip = (ativo: boolean, nome: string, f: () => void) => <button key={nome} className="mu-filtro" aria-pressed={ativo} onClick={f}>{nome}</button>
 
   return (
-    <main data-faixa="mundo" style={estilo({ '--cor': 'var(--mundo)' })}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Lugares<span>.</span></h1>
-        <div className="segmentos">{ABAS.map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-        <button className="btn-hoje" onClick={() => setEditando('novo')}>+ Lugar</button>
-      </div>
+    <main style={estilo({ '--cor': 'var(--mundo)' })}>
+      <Topo icone={MapPin} titulo="Lugares" resumo={[`${lugares.length} ${lugares.length === 1 ? 'lugar' : 'lugares'}`, `${carimbados} carimbados`, lugares.length - carimbados ? `${lugares.length - carimbados} para conhecer` : ''].filter(Boolean).join(' · ')}
+        acoes={<><MenuMais itens={[{ nome: 'Importar do Google Maps', icone: Upload, onClick: () => setAba('importar') }]} /><BotaoNovo nome="Lugar" onClick={() => setEditando('novo')} /></>}
+        aba={aba} mudar={setAba} abas={[{ id: 'mapa', nome: 'Mapa', n: lugares.length }, { id: 'sorteio', nome: 'Sorteio' }, { id: 'passaporte', nome: 'Passaporte', n: carimbados || null }]} />
+      {aba === 'importar' && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mapa')}>← Voltar ao mapa</button><b>Importar do Google Maps</b></div>}
 
       {aba === 'mapa' && <>
         <div className="mu-filtros">{chip(!estado, 'Todos', () => setEstado(''))}{chip(estado === 'fui', 'Já fui', () => setEstado('fui'))}{chip(estado === 'quero', 'Quero ir', () => setEstado('quero'))}
-          <span style={{ width: 10 }} />{tipos.map(t => chip(tipo === t, t, () => setTipo(tipo === t ? '' : t)))}</div>
+          <select className="mu-filtro mu-tipo" value={tipo} onChange={e => setTipo(e.target.value)} aria-label="Tipo de lugar"><option value="">Todos os tipos</option>{tipos.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
         <div className="mu-duas">
           <div><Mapa pinos={pinos} aoAbrir={setAberto} /><p className="mu-suave">Selo cheio: já fui. Tracejado: quero ir.</p></div>
           <div className="mu-bloco">
             <input className="mu-in" placeholder="Procurar nos meus lugares" value={busca} onChange={e => setBusca(e.target.value)} />
             <div className="mu-rot" style={{ marginTop: 10 }}>{filtrados.length} lugares<small>{lugares.filter(l => dele(l.id).length).length} carimbados</small></div>
-            {!lugares.length && <p className="livre">Nenhum lugar ainda. Use "+ Lugar" ou a aba Importar.</p>}
+            {!lugares.length && <p className="livre">Nenhum lugar ainda. Use "+ Lugar" ou "⋯ › Importar do Google Maps".</p>}
             {filtrados.map(l => { const v = dele(l.id)
               return <button key={l.id} className="mu-linha" onClick={() => setAberto(l.id)}><span className={`selo-m${v.length ? '' : ' quero'}`} style={estilo({ '--c': cor(l.tipo) })}>{l.nome[0].toUpperCase()}</span>
                 <span className="meio"><b>{l.nome}</b><small>{[l.bairro, l.tipo, preco(l.preco), l.lat == null && 'sem ponto no mapa'].filter(Boolean).join(' · ')}</small></span><small>{v.length ? haQuanto(v[0].data, hoje) : 'quero ir'}</small></button> })}

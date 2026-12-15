@@ -1,6 +1,8 @@
 'use client'
 // Wishlist: etiquetas penduradas, item com lojas e histórico, adicionar e arquivo.
 import { useState } from 'react'
+import { Gift } from 'lucide-react'
+import { BotaoNovo, Topo } from '../topo'
 import Link from 'next/link'
 import { menorPreco, perguntar, queda } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, brl, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
@@ -24,21 +26,15 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
   const categorias = [...new Set(itens.map(i => i.categoria).filter(Boolean) as string[])].sort()
   const lista = quero.filter(i => !categoria || i.categoria === categoria).sort((a, b) => a.prioridade - b.prioridade)
   const item = itens.find(i => i.id === aberto)
+  const baixou = quero.filter(i => queda(i.precos)).length
 
   return (
-    <main data-faixa="dinheiro" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Wishlist<span>.</span></h1>
-        <div className="segmentos"><button aria-pressed={aba === 'lista'} onClick={() => setAba('lista')}>Lista</button><button aria-pressed={aba === 'arquivo'} onClick={() => setAba('arquivo')}>Arquivo</button></div>
-        <button className="btn-hoje" onClick={() => setCriando(true)}>+ Item</button>
-      </div>
+    <main style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
+      <Topo icone={Gift} titulo="Wishlist" resumo={[`${quero.length} na lista`, caixinha != null ? `${brl(caixinha)} na caixinha` : '', baixou ? `${baixou} ${baixou === 1 ? 'baixou' : 'baixaram'} de preço` : ''].filter(Boolean).join(' · ')}
+        acoes={<BotaoNovo nome="Item" onClick={() => setCriando(true)} />}
+        aba={aba} mudar={setAba} abas={[{ id: 'lista', nome: 'Lista', n: quero.length }, { id: 'arquivo', nome: 'Arquivo', n: arquivo.length || null }]} />
 
       {aba === 'lista' && <>
-        <div className="mu-placar">
-          <div><b className="titulo">{quero.length}</b><span>na lista</span></div>
-          <div><b className="titulo">{caixinha == null ? '—' : brl(caixinha)}</b><span>{caixinha == null ? 'sem caixinha em Finanças' : 'na caixinha'}</span></div>
-          <div><b className="titulo">{quero.filter(i => queda(i.precos)).length}</b><span>baixaram de preço</span></div>
-        </div>
         {categorias.length > 0 && <div className="mu-filtros">{['', ...categorias].map(c => <button key={c} className="mu-filtro" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{c || 'Tudo'}</button>)}</div>}
         {!quero.length && <p className="livre">Nada pendurado. "+ Item": cole o link da loja ou escreva o nome. Só coisas que não acabam (consumíveis vão na lista do mercado).</p>}
         <div className="varal">{lista.map(i => {

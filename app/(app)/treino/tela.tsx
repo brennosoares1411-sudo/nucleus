@@ -3,7 +3,8 @@
 // Histórico: calendário, volume e lista; Exercício: carga e recorde.
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, RefreshCw } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Dumbbell, RefreshCw, Sparkles, Trophy } from 'lucide-react'
+import { MenuMais, Topo } from '../topo'
 import { NOME_ZONA, ZONAS, type Zona } from '@/lib/treino'
 import type { DadosTreino, ExInfo, TreinoResumo } from '@/lib/treino-dados'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
@@ -82,18 +83,23 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
   const treinos = dados?.treinos ?? []
   const info = dados?.exercicios.find(e => e.nome === ex)
   const detalhe = treinos.find(t => t.id === aberto)
+  const ultima = dados?.ultimaSync ? new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : null
+  const esta = dados?.semanas.at(-1)
+  const resumo = [esta ? `${esta.treinos} ${esta.treinos === 1 ? 'treino' : 'treinos'} esta semana` : '', ultima ? `atualizado ${ultima.slice(0, 5)}, ${ultima.split(' ').at(-1)}` : ''].filter(Boolean).join(' · ')
 
   return (
     <main style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
-      <div className="mu-cab">
-        <h1 className="pagina titulo">Treino<span>.</span></h1>
-        <div className="segmentos">{([['hoje', 'Hoje'], ['semana', 'Semana'], ['rotinas', 'Rotinas'], ['hist', 'Histórico'], ['ex', 'Exercício'], ['novo', 'Novo treino']] as const).map(([id, n]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-        {hevy && <button className="btn-hoje" disabled={ocupado} onClick={() => sync()}><RefreshCw size={15} /> {ocupado ? 'Buscando…' : 'Sincronizar'}</button>}
-      </div>
+      <Topo icone={Dumbbell} titulo="Treino" resumo={resumo}
+        acoes={<>
+          {hevy && <button className="btn-ic" disabled={ocupado} onClick={() => sync()} aria-label="Buscar treinos novos no Hevy" title="Buscar treinos novos no Hevy"><RefreshCw size={18} className={ocupado ? 'girando' : ''} /></button>}
+          {dados?.tem && <MenuMais itens={[{ nome: 'Recordes e cargas', icone: Trophy, onClick: () => setAba('ex') }]} />}
+          <button className="btn-hoje topo-novo" aria-label="Novo treino com IA" onClick={() => setAba('novo')}><Sparkles size={16} /><span>Novo treino com IA</span></button>
+        </>}
+        aba={aba} mudar={setAba} abas={[{ id: 'hoje', nome: 'Hoje' }, { id: 'semana', nome: 'Semana', n: dados?.semanas.at(-1)?.treinos || null }, { id: 'rotinas', nome: 'Rotinas', n: rotinas.length || null }, { id: 'hist', nome: 'Histórico', n: treinos.length || null }]} />
+      {(aba === 'ex' || aba === 'novo') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('hoje')}>← Voltar</button><b>{aba === 'ex' ? 'Recordes e cargas' : 'Novo treino com IA'}</b></div>}
 
-      {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">Hevy ainda não está ligado</div><p className="mu-suave">Quando a chave do Hevy estiver no servidor, o app espelha seus treinos aqui (só lê; a única escrita é o "Novo treino", que cria uma pasta de rotinas). Passo a passo em TESTES.md, "Antes de testar".</p></div>}
-      {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em "Sincronizar" para buscar o histórico do Hevy.</p>}
-      {dados?.ultimaSync && <p className="tr-sync" style={{ marginBottom: 14 }}>Última sincronização: {new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' })}</p>}
+      {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">O Hevy ainda não está conectado</div><p className="mu-suave">Quando estiver, seus treinos do Hevy aparecem aqui sozinhos. O app só lê; a única coisa que ele grava lá são as rotinas que você criar em "Novo treino com IA".</p></div>}
+      {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em ↻ lá em cima para buscar o histórico do Hevy.</p>}
 
       {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} irNovo={() => setAba('novo')} />}
       {aba === 'rotinas' && <Rotinas rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} irNovo={() => setAba('novo')} />}

@@ -1,9 +1,9 @@
-// Service worker do Nucleus: notificações (Web Push) e o primeiro offline (fase 3): a Casa (lista de mercado) e o Início abrem sem internet.
+// Service worker do Nucleus: notificações (Web Push) e o primeiro offline (fase 3): as Compras (lista de mercado), a Casa e o Início abrem sem internet.
 // Páginas: rede primeiro, cópia do aparelho se a rede falhar. Arquivos do app (/_next/static, com nome único por versão): cópia primeiro.
 // As marcações feitas sem rede ficam numa fila no aparelho (localStorage) e sobem quando a página volta a ter internet (o Safari não tem Background Sync).
 const CACHE = 'nucleus-v1'
 // O Diário e as Notas (fase 5) também abrem sem internet; os dados deles vêm do IndexedDB (lib/loja.ts).
-const PAGINAS = ['/', '/casa', '/diario', '/anotacoes']
+const PAGINAS = ['/', '/casa', '/compras', '/diario', '/anotacoes']
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', e => e.waitUntil((async () => {

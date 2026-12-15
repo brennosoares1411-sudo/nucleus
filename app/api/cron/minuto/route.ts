@@ -65,7 +65,7 @@ export async function POST(req: Request) {
       const atrasadas = (rot ?? []).filter(r => frescor(r.cada, r.ultima, sp0.data).estado === 'atrasada').map(r => r.nome.toLowerCase())
       const vence = (est ?? []).map(e => { const n = diasEntre(sp0.data, e.validade); return `${e.nome.toLowerCase()} ${n < 0 ? 'venceu' : n === 0 ? 'vence hoje' : 'vence amanhã'}` })
       const partes = [atrasadas.length && `Atrasada: ${atrasadas.slice(0, 3).join(', ')}${atrasadas.length > 3 ? ` e mais ${atrasadas.length - 3}` : ''}`, vence.length && `${vence.slice(0, 3).join(', ')}${vence.length > 3 ? '…' : ''}`].filter(Boolean)
-      if (partes.length) pendentes.push({ chave: `casa:${sp0.data}`, quando: agora, titulo: 'Casa', corpo: partes.join(' · '), url: atrasadas.length ? '/casa' : '/casa?aba=estoque' })
+      if (partes.length) pendentes.push({ chave: `casa:${sp0.data}`, quando: agora, titulo: 'Casa', corpo: partes.join(' · '), url: atrasadas.length ? '/casa' : '/compras?aba=estoque' })
     }
 
     // Às 9h: quem faz aniversário hoje.

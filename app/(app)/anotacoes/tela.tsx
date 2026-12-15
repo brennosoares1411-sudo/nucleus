@@ -2,7 +2,8 @@
 // Notas: cadernos, fixadas, busca no texto, nota aberta e a aba Artigos. Estado no endereço (?n=, ?a=, ?aba=), sem ir ao servidor.
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, Pin, Search, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react'
+import { Topo } from '../topo'
 import { semAcento, textoDosBlocos, trecho, type Bloco } from '@/lib/diario'
 import { apagar, linha, linhas, novoId, salvar, useLoja } from '@/lib/loja'
 import { Caderno, Selo } from '../diario/comum'
@@ -34,16 +35,11 @@ export function TelaNotas() {
     : artigos ? <Artigos /> : <Cadernos aberto={caderno} abrir={setCaderno} />
 
   return (
-    <main className="diario notas-pagina" data-faixa="eu">
-      <div className="cab-agenda"><div className="cab-linha">
-        <h1 className="pagina titulo">Notas<span>.</span></h1>
-        <div className="segmentos">
-          <button aria-pressed={!artigos} onClick={() => irPara('')}>Cadernos</button>
-          <button aria-pressed={artigos} onClick={() => irPara('?aba=artigos')}>Artigos</button>
-        </div>
-        <div className="cab-acoes"><Selo />
-          <button className="btn-hoje" disabled={!pronto} onClick={() => artigos ? irPara(`?a=${novoArtigo()}`) : irPara(`?n=${novaNota(caderno)}`)}>{artigos ? 'Novo artigo' : 'Nova nota'}</button></div>
-      </div></div>
+    <main className="diario notas-pagina" style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
+      <Topo icone={StickyNote} titulo="Notas" resumo={<Selo />}
+        acoes={<button className="btn-hoje topo-novo" disabled={!pronto} aria-label={artigos ? 'Novo artigo' : 'Nova nota'} onClick={() => artigos ? irPara(`?a=${novoArtigo()}`) : irPara(`?n=${novaNota(caderno)}`)}><Plus size={17} strokeWidth={2.8} /><span>{artigos ? 'Artigo' : 'Nota'}</span></button>}
+        aba={artigos ? 'artigos' : 'cadernos'} mudar={id => irPara(id === 'artigos' ? '?aba=artigos' : '')}
+        abas={[{ id: 'cadernos', nome: 'Cadernos' }, { id: 'artigos', nome: 'Artigos' }]} />
       {corpo}
     </main>
   )

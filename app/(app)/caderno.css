@@ -177,7 +177,7 @@ textarea.auto { width: 100%; border: 0; outline: 0; resize: none; background: tr
 .apagar-art { margin-top: 12px; }
 .suave { color: var(--suave); }
 .imprimir { display: none; }
-.modo-foco .lateral, .modo-foco .barra-inferior, .modo-foco .notas-pagina .cab-agenda, .modo-foco .lado-art, .modo-foco .etapas, .modo-foco .ed-barra, .modo-foco .fita { display: none; }
+.modo-foco .lateral, .modo-foco .barra-inferior, .modo-foco .notas-pagina .topo, .modo-foco .lado-art, .modo-foco .etapas, .modo-foco .ed-barra, .modo-foco .fita { display: none; }
 .modo-foco .app { grid-template-columns: minmax(0, 1fr); }
 .modo-foco .art-tela { grid-template-columns: minmax(0, 1fr); }
 
@@ -224,3 +224,5 @@ textarea.auto { width: 100%; border: 0; outline: 0; resize: none; background: tr
   .ed-titulo { font-size: 34px; }
   .ed-barra { bottom: 100px; }
 }
+.topo-txt .sync { min-height: 0; padding: 0; font-size: 12.5px; max-width: none; }
+.topo-txt .sync.off { padding: 3px 8px; }
