@@ -12,6 +12,11 @@ import type { Comodo } from './casa/dialogos'
 import { ProvedorItens, useItens } from './itens'
 
 type Usuario = { nome: string; foto?: string }
+/** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
+const IR_PARA: Record<string, string> = { i: '/', a: '/agenda', t: '/tarefas', f: '/financas', c: '/casa', k: '/compras', r: '/receitas', d: '/diario', p: '/pessoas',
+  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', v: '/filmes', b: '/livros', j: '/jogos', s: '/ajustes' }
+const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tarefas', f: 'Finanças', c: 'Casa', k: 'Compras', r: 'Receitas', d: 'Diário', p: 'Pessoas',
+  l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
@@ -22,13 +27,21 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   const [tudo, setTudo] = useState(false)
   const [aviso, setAviso] = useState('')
   const busca = useRef<HTMLDialogElement>(null)
+  const ajuda = useRef<HTMLDialogElement>(null)
+  const router = useRouter()
 
   useEffect(() => setTudo(false), [caminho])
   useEffect(() => { navigator.serviceWorker?.register('/sw.js').catch(() => null) }, [])
   useEffect(() => { guardarParaOffline().catch(() => null) }, [])
   useEffect(() => {
+    let esperaG = 0
     const atalho = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); busca.current?.showModal() }
+      const alvo = e.target as HTMLElement
+      if (e.ctrlKey || e.metaKey || e.altKey || alvo.closest('input, textarea, select, [contenteditable]') || document.querySelector('dialog[open]')) return
+      if (e.key === '?') { ajuda.current?.showModal(); return }
+      if (e.key.toLowerCase() === 'g') { esperaG = Date.now(); return }
+      if (Date.now() - esperaG < 1200) { const r = IR_PARA[e.key.toLowerCase()]; esperaG = 0; if (r) { e.preventDefault(); router.push(r) } }
     }
     addEventListener('keydown', atalho)
     return () => removeEventListener('keydown', atalho)
@@ -57,6 +70,13 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
 
   return (
     <ProvedorItens {...base} avisar={setAviso}>
+    <dialog className="busca ajuda-teclas" ref={ajuda} onClick={e => e.target === ajuda.current && ajuda.current?.close()}>
+      <h2 className="titulo">Atalhos do teclado</h2>
+      <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> busca em tudo · <kbd>?</kbd> esta lista</p>
+      <p>Aperte <kbd>g</kbd> e depois:</p>
+      <ul>{Object.entries(NOME_ATALHO).map(([k, n]) => <li key={k}><kbd>{k}</kbd> {n}</li>)}</ul>
+      <button className="botao secundario" onClick={() => ajuda.current?.close()}>Fechar</button>
+    </dialog>
     <div className={`app${recolhida ? ' recolhida' : ''}${tudo ? ' tudo-aberto' : ''}`}>
       <aside className="lateral">
         <div className="topo-lateral">

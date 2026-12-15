@@ -4,7 +4,6 @@ import { geminiJSON } from '@/lib/gemini'
 import { hojeSP } from '@/lib/linguagem'
 import { ok, texto, tentar, usuario } from '@/lib/mundo-banco'
 
-export const META_AGUA_ML = 2500
 
 export async function lerAgua(): Promise<{ erro?: string; ml?: number; semana?: { dia: string; ml: number }[] }> {
   try {

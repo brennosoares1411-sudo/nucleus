@@ -13,7 +13,7 @@ type Props = {
   fechar: () => void
 }
 
-const AVISOS = [['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'],
+const AVISOS = [['resumo', 'Resumo do dia (8h): compromissos, tarefas e aniversários'], ['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'],
   ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'],
   ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)'], ['episodios', 'Séries: episódio novo (9h)']] as const
 
@@ -47,8 +47,8 @@ export function Ajustes({ avisos, pessoas, google, fechar }: Props) {
 
       <h3>Notificações</h3>
       {AVISOS.map(([k, n]) => (
-        <label key={k} className="ag-linha">
-          <input type="checkbox" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
+        <label key={k} className="ag-linha interruptor">
+          <input type="checkbox" role="switch" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
       <Notificacoes />
     </div>
   )

@@ -1,13 +1,15 @@
 import Link from 'next/link'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { Bell, CalendarDays, CircleUser, DatabaseBackup, Download, FlaskConical, HardDriveUpload, LogOut, Palette, RefreshCw, Smartphone } from 'lucide-react'
+import { Bell, CalendarDays, CircleUser, DatabaseBackup, Download, FlaskConical, HardDriveUpload, LogOut, Mail, Palette, RefreshCw, Smartphone, Sparkles } from 'lucide-react'
 import './visual.css'
 import { supabaseAdmin, supabaseServidor } from '@/lib/supabase/server'
 import { backupNoDrive } from '@/lib/backup'
 import { dataCurtaSP } from '@/lib/tempo'
 import { Notificacoes } from '../notificacoes'
 import { ChaveAtalho } from './atalho'
+import { WidgetIphone } from './widget'
+import { AutomacoesIA, CaixaDeCorreio, ExplicarErro } from './correio'
 
 const TEMAS = [['sistema', 'Sistema'], ['claro', 'Claro'], ['escuro', 'Escuro']] as const
 
@@ -36,8 +38,8 @@ async function sair() {
 
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
-export default async function Ajustes({ searchParams }: { searchParams: Promise<{ drive?: string }> }) {
-  const { drive } = await searchParams
+export default async function Ajustes({ searchParams }: { searchParams: Promise<{ drive?: string; gmail?: string }> }) {
+  const { drive, gmail } = await searchParams
   const supabase = await supabaseServidor()
   const { data } = await supabase.auth.getClaims()
   const [{ data: pref }, { data: integ }, { data: ultima }] = await Promise.all([
@@ -80,6 +82,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
           {(drive === 'erro' || integ?.ultimo_erro) && (
             <p className="mensagem erro">O último envio ao Drive falhou{integ?.ultimo_erro ? `: ${integ.ultimo_erro}` : ''}. Tente de novo; se repetir, reconecte o Drive.</p>
           )}
+          {integ?.ultimo_erro && <ExplicarErro servico="Google Drive" erro={integ.ultimo_erro} />}
           {conectado && <p style={{ marginTop: 10 }}><a href="/api/drive/conectar" style={{ textDecoration: 'underline' }}>Reconectar o Drive</a></p>}
         </section>
 
@@ -93,6 +96,21 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo"><i aria-hidden="true"><Mail size={18} /></i>Gmail</h2>
+          {integ?.google_escopos?.includes('gmail.readonly')
+            ? <><p>Conectado só para leitura. Veja a caixa principal sem sair do Nucleus.</p>{gmail === 'ok' && <p className="mensagem">Gmail conectado.</p>}<CaixaDeCorreio /></>
+            : <><p>Conecte para ver os e-mails novos da caixa principal aqui. Só leitura; nada é guardado. O Google mostra o aviso de &quot;app não verificado&quot;: toque em Avançado e continue.</p>
+              {gmail === 'erro' && <p className="mensagem erro">O Google não liberou o acesso. Tente de novo.</p>}
+              <div className="acoes"><a className="botao secundario" href="/api/drive/conectar?para=gmail"><Mail size={18} />Conectar o Gmail</a></div></>}
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
+          <h2 className="titulo"><i aria-hidden="true"><Sparkles size={18} /></i>Automações</h2>
+          <p>Ideias do que ligar no Nucleus, pelo que você mais usa.</p>
+          <AutomacoesIA />
+        </section>
+
+        <section className="cartao" style={cor('hoje')}>
           <h2 className="titulo"><i aria-hidden="true"><Bell size={18} /></i>Notificações</h2>
           <p>Compromissos e tarefas com hora. Cada aparelho liga as suas; os tipos ligam e desligam no ícone de camadas da Agenda.</p>
           <Notificacoes />
@@ -102,6 +120,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
           <h2 className="titulo"><i aria-hidden="true"><Smartphone size={18} /></i>Atalho do iPhone</h2>
           <p>Uma chave para os atalhos: links pelo menu Compartilhar, os Atalhos &quot;Mercado&quot;, &quot;Diário&quot; e &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
+          <WidgetIphone />
           <p className="mensagem">{ultima?.atalho_ultima
             ? <>Última chamada recebida: {new Date(ultima.atalho_ultima.em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })} · <code>{ultima.atalho_ultima.corpo}</code></>
             : 'Nenhuma chamada da Carteira ou do Atalho "Gasto" recebida ainda.'}</p>

@@ -95,6 +95,27 @@ export async function POST(req: Request) {
       } catch (e) { resultado[`look:${userId}`] = (e as Error).message }
     }
 
+    // Às 8h: resumo do dia (compromissos, tarefas e aniversários), numa notificação só.
+    if (avisos.resumo !== false && sp0.minuto >= 8 * 60 && sp0.minuto < 8 * 60 + 5) {
+      try {
+        const [{ data: ligadas }, { data: tf }, { data: gente }] = await Promise.all([
+          admin.from('agendas').select('google_id').eq('user_id', userId).eq('ligada', true),
+          admin.from('tarefas').select('titulo').eq('user_id', userId).is('concluida_em', null).eq('data', sp0.data),
+          admin.from('pessoas').select('nome, aniversario').eq('user_id', userId).not('aniversario', 'is', null),
+        ])
+        const { data: ev } = await admin.from('eventos').select('titulo, inicio, minha_resposta').eq('user_id', userId).in('agenda_id', (ligadas ?? []).map(a => a.google_id))
+          .gte('inicio', `${sp0.data}T00:00:00${OFFSET}`).lt('inicio', `${sp0.data}T23:59:59${OFFSET}`).order('inicio')
+        const eventos = (ev ?? []).filter(e => e.minha_resposta !== 'declined')
+        const aniv = (gente ?? []).filter(p => proximoAniversario(p.aniversario, sp0.data).faltam === 0).map(p => p.nome)
+        const partes = [
+          eventos.length && `${eventos.length} compromisso${eventos.length > 1 ? 's' : ''} (${horaSP(Date.parse(eventos[0].inicio))} ${eventos[0].titulo})`,
+          tf?.length && `${tf.length} tarefa${tf.length > 1 ? 's' : ''} para hoje`,
+          aniv.length && `aniversário: ${aniv.slice(0, 2).join(', ')}`,
+        ].filter(Boolean)
+        pendentes.push({ chave: `resumo:${sp0.data}`, quando: agora, titulo: 'Bom dia! Seu dia', corpo: partes.length ? partes.join(' · ') : 'Dia livre: nada marcado.', url: '/' })
+      } catch (e) { resultado[`resumo:${userId}`] = (e as Error).message }
+    }
+
     // Às 21h, só em dia sem nenhum lançamento: lembra de anotar os gastos.
     const sp = hojeSP(new Date(agora))
     if (avisos.gastos !== false && sp.minuto >= 21 * 60 && sp.minuto < 21 * 60 + 5) {

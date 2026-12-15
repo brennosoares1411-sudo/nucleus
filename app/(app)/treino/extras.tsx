@@ -3,7 +3,8 @@
 import { useEffect, useState, useTransition } from 'react'
 import { Droplets, Sparkles } from 'lucide-react'
 import { Dialogo } from '../mundo-comum'
-import { META_AGUA_ML, explicarExecucao, lerAgua, planoDeCorrida, somarAgua, type PlanoCorrida } from './acoes-extra'
+import { explicarExecucao, lerAgua, planoDeCorrida, somarAgua, type PlanoCorrida } from './acoes-extra'
+const META_AGUA_ML = 2500
 
 /** F34 + E40: um toque soma um copo; a garrafa enche até a meta. */
 export function AguaDia() {

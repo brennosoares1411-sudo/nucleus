@@ -1300,3 +1300,24 @@ main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
 .gr-miniaturas { display: flex; gap: 4px; }
 .gr-miniaturas > * { width: 44px; height: 44px; }
 .gr-ia select { padding: 10px; border-radius: 10px; background: var(--fundo); color: inherit; border: 1px solid #0002; font: inherit; }
+
+/* Atalhos de teclado e interruptores de aviso */
+.ajuda-teclas { padding: 22px; max-width: 420px; }
+.ajuda-teclas ul { columns: 2; list-style: none; padding: 0; margin: 8px 0 14px; }
+.ajuda-teclas kbd, .ajuda-teclas li kbd { display: inline-block; min-width: 22px; text-align: center; padding: 1px 6px; border-radius: 6px; border: 1px solid #0003; background: var(--superficie, #0001); font: 700 12px monospace; }
+.interruptor { cursor: pointer; }
+.interruptor input[role="switch"] { appearance: none; flex: none; width: 40px; height: 22px; border-radius: 11px; background: #8886; position: relative; transition: background .18s; cursor: pointer; }
+.interruptor input[role="switch"]::after { content: ''; position: absolute; left: 2px; top: 2px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .18s; box-shadow: 0 1px 3px #0005; }
+.interruptor input[role="switch"]:checked { background: var(--cor, #34d27f); }
+.interruptor input[role="switch"]:checked::after { transform: translateX(18px); }
+.interruptor input[role="switch"]:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .interruptor input[role="switch"], .interruptor input[role="switch"]::after { transition: none; } }
+
+/* Caixa de correio (Ajustes) */
+.correio { display: grid; gap: 8px; margin-top: 10px; }
+.envelope { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 8px; text-decoration: none; color: inherit; background: var(--superficie, #0001); border: 1px solid #0002; position: relative; }
+.envelope.nova { border-left: 5px solid #ff6d4d; font-weight: 700; }
+.envelope span { flex: 1; min-width: 0; display: grid; }
+.envelope b, .envelope small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.envelope small { opacity: .7; font-weight: 400; }
+.envelope em { font-size: 11px; opacity: .7; font-style: normal; }
