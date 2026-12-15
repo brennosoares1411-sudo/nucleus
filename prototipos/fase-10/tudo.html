@@ -168,32 +168,26 @@ fin:{n:'Finanças',c:'#34d27f',sub:'Mês comparado, previsão do saldo, extrato 
  card('Extrato em papel térmico','E2','O extrato "sai" de uma maquininha.',
   `<div class="lin"><button class="b" id="imprime">Imprimir extrato</button></div><div class="maq"></div><div class="termico" id="termico"><div style="justify-content:center"><b>NUCLEUS · EXTRATO</b></div><hr><div><span>12/12 Mercado Dia</span><span>-187,40</span></div><div><span>11/12 Uber</span><span>-23,90</span></div><div><span>10/12 Spotify</span><span>-21,90</span></div><div><span>08/12 Padaria</span><span>-14,50</span></div><div><span>05/12 SALÁRIO</span><span>+4.200,00</span></div><hr><div><b>SALDO</b><b>R$ 2.310,40</b></div><div style="justify-content:center">*** obrigado ***</div></div>`),
  ia('IA1','Categorizar em lote','Só a descrição do estabelecimento vai para a IA, nunca nomes de pessoas.','','Categorizar 4 pendentes',{lista:['IFOOD *RESTAURANTE → Delivery','POSTO IPIRANGA 22 → Transporte','FARMACIA PAGUE MENOS → Saúde','AMZN MKTP BR → Compras']},{}),
- card('Ler print de boleto','IA6','Escolha um print; a IA preenche valor e vencimento para você revisar.',
-  `<div class="lin"><button class="b s" data-act="print">📷 Escolher print</button></div><div class="lin"><input id="bv" placeholder="Valor"><input id="bd" placeholder="Vencimento"><input id="bb" placeholder="Beneficiário"></div>`)
  ]},
-casa:{n:'Casa e compras',c:'#ffb51f',sub:'Preço por item, nota fiscal que vai para o estoque, geladeira e lista de consertos.',
+casa:{n:'Casa e compras',c:'#ffb51f',sub:'Preço por item, nota fiscal que vai para o estoque, lista de consertos.',
  render:()=>[
  card('Histórico de preço por item','F17 JÁ','Estoque e notas: quanto custou cada vez.',
   `<div class="lin"><select id="hp">${Object.keys(PRECOS).map(k=>`<option>${k}</option>`).join('')}</select></div><svg id="hpg" viewBox="0 0 320 120" width="100%"></svg><div id="hpt" class="suave"></div>`),
  card('Nota fiscal por QR code → estoque','F18 JÁ','Simula a leitura: os itens da nota entram no estoque com preço.',
   `<div class="lin"><button class="b" id="qr">📷 Ler QR da nota</button></div><div id="qrs"></div>`),
- card('Geladeira com ímãs','E7','Clique na porta. Dentro: o estoque. Fora: ímãs de lembrete.',
-  `<div class="gel" id="gel"><div class="corpo"><div class="prat">🥛 Leite ×2 · 🧈 Manteiga · 🥚 Ovos ×6</div><div class="prat">🥬 Alface · 🍅 Tomate ×4 · 🧀 Queijo</div><div class="prat">🍗 Frango (3d) · 🥫 Molho ×2</div></div><div class="porta" id="porta"><span class="ima" style="--r:-4deg;left:14px;top:20px;background:#ffb51f">Pagar luz dia 15</span><span class="ima" style="--r:3deg;left:40px;top:80px;background:#ff6d4d">Dentista 18/12</span><span class="ima" style="--r:-2deg;left:20px;top:150px;background:#34d27f">Comprar pilha</span><span class="ima" style="--r:5deg;left:60px;top:220px;background:#5b8cff">Regar a planta</span></div></div>`),
- card('Coisas para consertar','F24 JÁ E49','Apague e o papel é amassado e vai para a lixeira.',
-  `<div class="lin"><input id="cn" placeholder="Torneira do banheiro…"><button class="b" id="ca">Adicionar</button></div><div class="lixo"><ul id="cl"></ul><div class="lixeira" id="lx"></div></div>`),
+ card('Coisas para consertar','F24 JÁ','Anote e risque quando consertar.',
+  `<div class="lin"><input id="cn" placeholder="Torneira do banheiro…"><button class="b" id="ca">Adicionar</button></div><ul id="cl" style="list-style:none;padding:0;margin:0"></ul>`),
  ia('IA15','Validade estimada','Ao entrar um item novo no estoque, a IA estima o prazo.','<input id="v1" value="Iogurte natural">','Estimar',{html:'<b>Iogurte natural</b>: ~15 dias fechado na geladeira, 3 a 5 dias depois de aberto. Aviso criado para <b>30/12</b>.'}),
- ia('IA16','Rotina de limpeza pelo tempo','Diga quanto tempo tem hoje.','<select><option>20 min</option><option>45 min</option><option>2 h</option></select>','Montar rotina',{lista:['5 min · Cozinha: bancada e pia','8 min · Banheiro: pia e espelho','7 min · Sala: aspirar o tapete','Amanhã: quarto e varanda (rodízio)']}),
  ia('IA17','Problema da casa por foto','Simula uma foto de mancha na parede (com cautela).','<button class="b s" data-act="foto">📷 Foto</button>','Analisar',{html:'Parece <b>mofo por umidade</b> no canto da parede. Verifique infiltração na janela ou no encanamento. Limpe com vinagre e água e ventile. <i>Se voltar ou se espalhar, chame um profissional: isto é só uma orientação.</i>'})
  ]},
-coz:{n:'Cozinha',c:'#ff9d3d',sub:'Receitas pelo estoque, sazonais, cardápio na lousa e IA para receitas.',
+coz:{n:'Cozinha',c:'#ff9d3d',sub:'Receitas pelo estoque, sazonais, cardápio e IA para receitas.',
  render:()=>[
  card('Receitas com o que tenho','F27 IA9','Marque o que está em casa; as receitas mais completas sobem.',
   `<div id="est">${['Ovos','Tomate','Queijo','Macarrão','Frango','Arroz','Leite','Cebola'].map((x,i)=>`<span class="chip ${i<5?'on':''}">${x}</span>`).join('')}</div><div id="rec"></div><div class="lin"><button class="b" data-ia='${JSON.stringify({lista:["Omelete de tomate e queijo (faltam: nada)","Macarrão com frango e tomate (falta: molho)","Frango cremoso (falta: creme de leite, veja substituição)"]})}'>✨ IA: sugerir mais</button></div><div class="saida"></div>`),
  card('Frutas e legumes da época','F31','Escolha o mês. Dezembro está marcado.',
   `<div id="sz"></div><div id="szl" style="margin-top:8px"></div>`),
- card('Lousa do cardápio','E11 IA10 IA11','A IA monta a semana na lousa e a lista de mercado sai dela.',
-  `<div class="lousa" id="lousa"><div><span>Seg</span><span>—</span></div><div><span>Ter</span><span>—</span></div><div><span>Qua</span><span>—</span></div><div><span>Qui</span><span>—</span></div><div><span>Sex</span><span>—</span></div></div><div class="lin"><button class="b" id="cardapio">✨ Montar cardápio</button><button class="b s" id="listac">✨ Lista de mercado pelo cardápio</button></div><div class="saida" id="lcs"></div>`,{larga:false}),
- ia('IA12','Ler foto de receita','Foto de livro ou print vira receita cadastrada.','<button class="b s" data-act="foto">📷 Foto</button>','Ler receita',{html:'<b>Bolo de cenoura</b> · 8 porções<br>Ingredientes: 3 cenouras, 4 ovos, 1 xíc. óleo, 2 xíc. açúcar, 2 xíc. farinha, 1 col. fermento.<br>Preparo: bater cenoura, ovos e óleo; misturar o resto; 40 min a 180°C. <i>Revise antes de salvar.</i>'}),
+ card('Cardápio da semana','IA10 IA11','A IA monta a semana e a lista de mercado sai dela.',
+  `<div id="lousa" style="border-radius:10px;background:var(--fundo);padding:8px 12px"><div><span>Seg</span><span>—</span></div><div><span>Ter</span><span>—</span></div><div><span>Qua</span><span>—</span></div><div><span>Qui</span><span>—</span></div><div><span>Sex</span><span>—</span></div></div><div class="lin"><button class="b" id="cardapio">✨ Montar cardápio</button><button class="b s" id="listac">✨ Lista de mercado pelo cardápio</button></div><div class="saida" id="lcs"></div>`,{larga:false}),
  ia('IA13','Adaptar receita','Sem lactose, vegetariana ou mais barata.','<select><option>Sem lactose</option><option>Vegetariana</option><option>Mais barata</option></select>','Adaptar',{lista:['Leite → bebida de aveia','Manteiga → óleo de coco','Queijo ralado → levedura nutricional','Rende igual, custo +R$ 3']}),
  ia('IA14','Substituições','"Não tenho creme de leite."','<input value="creme de leite">','Substituir',{lista:['1 xíc. de leite + 1 col. de manteiga','Iogurte natural (sem ferver)','Leite de coco, se não se importar com o sabor']})
  ]},
@@ -208,9 +202,7 @@ saude:{n:'Saúde e treino',c:'#ff6d4d',sub:'Água do dia, mapa de músculos, ani
  ia('IA18','Montar o treino','Já existe um montador; aqui ele é ajustado pelo Hevy.','<select><option>Peito e tríceps · 45 min</option><option>Pernas · 60 min</option></select>','Montar',{lista:['Supino reto 4×8 (70 kg)','Supino inclinado 3×10','Crucifixo 3×12','Tríceps corda 3×12','Mergulho 2×máx']}),
  ia('IA19','Explicar execução','','<select><option>Agachamento</option><option>Remada curvada</option></select>','Explicar',{lista:['Pés na largura do ombro, pontas levemente abertas','Desça até a coxa ficar paralela ao chão','Joelhos seguem a direção dos pés','Costas neutras, olhar à frente','Suba empurrando o chão']}),
  ia('IA20','Trocar exercícios pelo equipamento','Academia do prédio só tem halteres.','<select><option>Só halteres</option><option>Só peso do corpo</option></select>','Trocar',{lista:['Supino na barra → supino com halteres','Leg press → agachamento búlgaro','Puxada → remada unilateral']}),
- ia('IA21','Ajustar a carga','Pela última sessão.','<input value="Supino: 70 kg × 8,8,7">','Sugerir',{html:'Você fez 8, 8, 7 reps. Próxima sessão: <b>70 kg</b> de novo, buscando 8 em todas. Com 8/8/8, suba para <b>72,5 kg</b>.'}),
  ia('IA23','Plano de corrida','','<select><option>5 km</option><option>10 km</option></select>','Montar plano',{lista:['Sem 1: 3× (1 min corre / 2 min anda) × 8','Sem 2: 3× (2 / 2) × 6','Sem 3: 20 min contínuos','Sem 4: 3 km contínuos','Sem 8: 5 km 🎉']}),
- ia('IA24','Refeições por proteína','Meta de 120 g/dia.','<input value="120" style="width:70px"> g','Sugerir',{lista:['Café: 3 ovos + iogurte grego (30 g)','Almoço: frango 150 g + feijão (45 g)','Lanche: whey + banana (25 g)','Jantar: omelete de 3 ovos + queijo (25 g)']})
  ]},
 dia:{n:'Diário e memória',c:'#ff6d4d',sub:'Neste dia, rolo de fotos com mapa, livro do ano, áudio e retrospectiva.',
  render:()=>[
@@ -240,8 +232,8 @@ pes:{n:'Pessoas',c:'#ff6d4d',sub:'Agenda de abas, como conheci, presentes ligado
  ]},
 cul:{n:'Cultura',c:'#d38bff',sub:'Fita cassete, ingresso, cartucho e IA para recomendar.',
  render:()=>[
- card('Álbuns ouvidos','F77 E26','Cada álbum é uma fita; toque para tocar.',
-  `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">${[['Clube da Esquina','Milton · ★9'],['Doolittle','Pixies · ★8'],['Currents','Tame Impala · ★9']].map(([a,b])=>`<div><div class="fita" data-fita><div class="et">${a}<br><small>${b}</small></div><i class="rolo" style="left:42px"></i><i class="rolo" style="right:42px"></i></div></div>`).join('')}</div>`),
+ card('Álbuns ouvidos','F77','Álbuns com nota.',
+  `${[['Clube da Esquina','Milton Nascimento','9'],['Doolittle','Pixies','8'],['Currents','Tame Impala','9']].map(([a,b,c])=>`<div class="mail"><span><b>${a}</b> · ${b}</span><b>★ ${c}</b></div>`).join('')}`),
  card('Próximo episódio / ingresso','F76 E27','Rasgue a ponta para marcar como visto.',
   `<div class="ing" id="ing"><div class="p"><small>SÉRIE · S02 E05</small>Severance<small>Sexta 19/12 · 21h</small></div><div class="m" id="mi">VISTO?<br>✂</div></div><div class="suave" style="text-align:center;margin-top:8px" id="ingt"></div>`),
  card('Horas de jogo','F78 E30','Cada jogo é um cartucho com as horas.',
@@ -261,7 +253,6 @@ gr:{n:'Guarda-roupa',c:'#2dd2bf',sub:'Cabides, etiqueta com custo por uso e IA d
  ia('IA41','Look pelo clima e pela agenda','Hoje: 31°C, reunião às 10h e jantar às 20h.','','Sugerir look',{html:'<b>Camisa de linho branca</b> + <b>calça chino bege</b> + tênis branco. Leve uma camiseta preta no carro para o jantar.'}),
  ia('IA42','Combinações novas','Com peças paradas há meses.','','Sugerir',{lista:['Blazer azul (parado há 5 meses) + camiseta branca + jeans escuro','Camisa xadrez + calça preta + bota']}),
  ia('IA43','Classificar peça pela foto','','<button class="b s" data-act="foto">📷 Foto</button>','Classificar',{html:'<b>Tipo:</b> camiseta · <b>Cor:</b> verde-musgo · <b>Estação:</b> primavera/verão · <b>Estilo:</b> casual'}),
- ia('IA44','Guarda-roupa cápsula','O que falta.','','Analisar',{lista:['Falta: 1 sapato social marrom','Falta: 1 camiseta cinza básica','Sobra: 4 camisetas estampadas pouco usadas']})
  ]},
 sis:{n:'Sistema',c:'#2dd2bf',sub:'Widgets, atalhos, resumo das 8h, Gmail e Drive, post-its e IA.',
  render:()=>[
@@ -273,8 +264,6 @@ sis:{n:'Sistema',c:'#2dd2bf',sub:'Widgets, atalhos, resumo das 8h, Gmail e Drive
   `<div class="iph"><div class="w"><small>POR DIA</small><b>R$ 84</b>até o salário (dia 5)</div><div class="w"><small>PRÓXIMA TAREFA</small><b style="font-size:16px">Pagar condomínio</b>hoje, 18h</div><div class="w"><small>MERCADO</small><b>7</b>itens na lista<br>leite · ovos · café</div><div class="w"><small>ÁGUA</small><b>1,5 L</b>de 2,5 L</div></div>`),
  card('Atalhos de teclado','F91','Funciona de verdade: tecle <span class="kbd">g</span> e depois uma letra. <span class="kbd">?</span> mostra a lista.',
   `<table class="suave">${[['g f','Finanças'],['g c','Casa'],['g k','Cozinha'],['g s','Saúde'],['g d','Diário'],['g p','Pessoas'],['g u','Cultura'],['g r','Guarda-roupa'],['g i','Sistema']].map(([k,n])=>`<tr><td><span class="kbd">${k}</span></td><td>&nbsp;${n}</td></tr>`).join('')}</table>`),
- card('Post-its arrastáveis','E17','Arraste no quadro do dia.',
-  `<div class="quadro" id="q">${[['Ligar p/ mãe','#ffe16a',20,20,-3],['Comprar café','#ff9ec3',160,60,2],['Enviar relatório','#9fe3a1',60,110,-1]].map(([t,c,x,y,r])=>`<div class="pi" contenteditable style="background:${c};left:${x}px;top:${y}px;--r:${r}deg">${t}</div>`).join('')}</div>`),
  ia('IA47','Explicar erro de integração','Pluggy / Google em português simples.','<input value="Pluggy: ITEM_LOGIN_ERROR">','Explicar',{html:'O banco pediu <b>nova autorização</b>: a senha mudou ou a sessão expirou. Abra Finanças → Conectar e entre de novo. Seus dados antigos continuam.'}),
  ia('IA48','Sugerir automações','A partir do que você repete.','','Analisar',{lista:['Você lança "Padaria" toda manhã → criar regra: categoria Mercado','Toda sexta você adiciona "Cerveja" na lista → lista fixa de sexta','Todo dia 5 você paga o condomínio → conta recorrente']})
  ]}
@@ -301,7 +290,7 @@ function ligaIA(){document.onclick=e=>{
  if(b.id=='imprime'){const t=$('#termico');t.classList.remove('sai');void t.offsetWidth;t.classList.add('sai')}
  if(b.id=='qr'){$('#qrs').innerHTML='<div class="suave">lendo…</div>';setTimeout(()=>{$('#qrs').innerHTML='<b>Mercado Dia · 14/12 · R$ 87,30</b>'+lista(['Leite 1 L ×3 — R$ 5,19 <span class="up">(+R$ 0,20)</span>','Ovos 12 un — R$ 13,90','Café 500 g — R$ 23,50','Arroz 5 kg — R$ 26,90'])+'<div class="suave">→ 4 itens entraram no estoque e no histórico de preço</div>'},800)}
  if(b.id=='ca'){const v=$('#cn').value.trim();if(v){$('#cl').insertAdjacentHTML('beforeend',cons(v));$('#cn').value=''}}
- if(b.dataset.apaga!==undefined){const li=b.closest('li');li.classList.add('amassa');setTimeout(()=>li.remove(),700)}
+ if(b.dataset.apaga!==undefined){const li=b.closest('li');li.remove()}
  if(b.id=='agm'){agua=Math.min(3000,agua+250);av()}if(b.id=='agz'){agua=0;av()}
  if(b.id=='cardapio'){const d=['Frango com legumes','Macarrão ao sugo','Omelete + salada','Arroz, feijão e bife','Pizza caseira'];$$('#lousa div').forEach((x,i)=>x.lastElementChild.textContent=d[i]);aviso('Cardápio montado (simulado)')}
  if(b.id=='listac')$('#lcs').innerHTML='Lista pelo cardápio:'+lista(['Frango 1 kg','Legumes: cenoura, abobrinha, brócolis','Macarrão 500 g + molho','Ovos ×6','Farinha, fermento','Carne bovina 500 g'])+'<div class="suave">✨ simulado · já descontei o que tem no estoque</div>';
