@@ -40,7 +40,7 @@ function quadrado(hex, s) {
   dc.setFillColor(new Color(hex || "#8e8e94")); dc.addPath(p); dc.fillPath()
   return dc.getImage()
 }
-const reais = v => v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-BR")
+function reais(v) { return v == null ? "—" : "R$ " + Math.round(v).toLocaleString("pt-BR") }
 
 // Faixa chapada com a cor da área e texto preto
 function faixa(pai, cor, rotulo, grande, linhas, tam) {
