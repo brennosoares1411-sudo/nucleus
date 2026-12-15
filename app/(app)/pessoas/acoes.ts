@@ -7,7 +7,7 @@ import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, trocarFotoDe, usuari
 
 export type DadosPessoa = {
   id?: string; nome: string; apelido: string; aniversario: string; grupo: string; relacao: string; telefone: string; email: string
-  instagram: string; cidade: string; gostos: string; notas: string; lembrar_dias: string; pai_id: string; mae_id: string; datas: { nome: string; data: string }[]
+  instagram: string; cidade: string; como_conheci: string; gostos: string; notas: string; lembrar_dias: string; pai_id: string; mae_id: string; datas: { nome: string; data: string }[]
 }
 
 export async function salvarPessoa(p: DadosPessoa) {
@@ -18,7 +18,7 @@ export async function salvarPessoa(p: DadosPessoa) {
     const dias = Math.round(Number(p.lembrar_dias))
     const linha = {
       nome, apelido: texto(p.apelido, 40), aniversario: dataOuNull(p.aniversario), grupo: texto(p.grupo, 40), relacao: texto(p.relacao, 60),
-      telefone: texto(p.telefone, 40), email: texto(p.email), instagram: texto(p.instagram?.replace(/^@/, ''), 60), cidade: texto(p.cidade, 60),
+      telefone: texto(p.telefone, 40), email: texto(p.email), instagram: texto(p.instagram?.replace(/^@/, ''), 60), cidade: texto(p.cidade, 60), como_conheci: texto(p.como_conheci, 1000),
       gostos: texto(p.gostos, 1000), notas: texto(p.notas, 4000), lembrar_dias: dias >= 1 && dias <= 730 ? dias : null,
       pai_id: uuidOuNull(p.pai_id) === p.id ? null : uuidOuNull(p.pai_id), mae_id: uuidOuNull(p.mae_id) === p.id ? null : uuidOuNull(p.mae_id),
       datas: (p.datas ?? []).filter(d => dataOuNull(d.data) && texto(d.nome)).slice(0, 20),
@@ -36,17 +36,17 @@ export async function anotarEncontro(pessoa_id: string, data: string, nota: stri
     ok(await supabase.from('encontros').insert({ pessoa_id, data: dataOuNull(data) ?? hojeSP().data, nota: texto(nota, 500) }))
   })
 }
-export async function salvarPresente(p: { id?: string; pessoa_id: string; nome: string; dado_em: string | null }) {
+export async function salvarPresente(p: { id?: string; pessoa_id: string; nome: string; dado_em: string | null; desejo_id?: string | null }) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const linha = { pessoa_id: p.pessoa_id, nome: texto(p.nome), dado_em: dataOuNull(p.dado_em) }
+    const linha = { pessoa_id: p.pessoa_id, nome: texto(p.nome), dado_em: dataOuNull(p.dado_em), desejo_id: uuidOuNull(p.desejo_id) }
     if (!linha.nome) throw new Error('Escreva o presente.')
     ok(p.id ? await supabase.from('presentes').update(linha).eq('id', p.id) : await supabase.from('presentes').insert(linha))
   })
 }
-export async function apagarDe(tabela: 'presentes' | 'encontros' | 'ligacoes', id: string) {
+export async function apagarDe(tabela: 'presentes' | 'encontros' | 'ligacoes' | 'encontros_grupo', id: string) {
   return tentar(async () => {
-    if (!['presentes', 'encontros', 'ligacoes'].includes(tabela)) throw new Error('Não dá para apagar isso.')
+    if (!['presentes', 'encontros', 'ligacoes', 'encontros_grupo'].includes(tabela)) throw new Error('Não dá para apagar isso.')
     const { supabase } = await usuario()
     ok(await supabase.from(tabela).delete().eq('id', id))
   })
@@ -205,4 +205,27 @@ export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevi
     if (m?.foto) { await trocarFotoDe('pessoas', id, m.foto); foto = ok<{ foto: string | null }>(await supabase.from('pessoas').select('foto').eq('id', id).single()).foto }
     return { foto, ligacoes }
   } catch (e) { return { erro: (e as Error).message } }
+}
+
+// ---------- Encontros de grupo ----------
+
+export async function salvarEncontroGrupo(e: { grupo: string; nome: string; data: string; local: string }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const grupo = texto(e.grupo, 40), nome = texto(e.nome, 80), data = dataOuNull(e.data)
+    if (!grupo || !nome || !data) throw new Error('Escolha o grupo, o nome e o dia.')
+    ok(await supabase.from('encontros_grupo').insert({ grupo, nome, data, local: texto(e.local, 120) }))
+  })
+}
+
+/** Alterna a resposta de uma pessoa: sem resposta → vem → não vem → sem resposta. */
+export async function responderEncontro(id: string, pessoa_id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const atual = ok<{ confirmados: Record<string, string> }>(await supabase.from('encontros_grupo').select('confirmados').eq('id', id).single()).confirmados ?? {}
+    const prox = atual[pessoa_id] === 'sim' ? 'nao' : atual[pessoa_id] === 'nao' ? null : 'sim'
+    const novo = { ...atual }
+    if (prox) novo[pessoa_id] = prox; else delete novo[pessoa_id]
+    ok(await supabase.from('encontros_grupo').update({ confirmados: novo }).eq('id', id))
+  })
 }

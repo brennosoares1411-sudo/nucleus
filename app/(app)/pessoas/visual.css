@@ -64,3 +64,21 @@
   .pessoas-v .mural { border-width: 8px; padding: 22px 10px 16px; gap: 22px 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .pessoas-v .niver-tira button, .pessoas-v .mural .polaroide { transition: none; } }
+
+/* Agenda de abas (E44) */
+.agenda-abas { display: flex; max-width: 640px; }
+.abas-letras { display: flex; flex-direction: column; gap: 3px; margin-right: -1px; z-index: 1; padding-top: 10px; }
+.abas-letras button { width: 32px; height: 28px; border-radius: 8px 0 0 8px; background: var(--a); color: #000; font-weight: 800; opacity: .65; transition: width .2s var(--mola, ease); }
+.abas-letras button[aria-selected="true"] { opacity: 1; width: 42px; }
+.folha-agenda { flex: 1; background: #f6f1e3; color: #222; border-radius: 0 14px 14px 0; padding: 10px 16px; min-height: 260px; box-shadow: inset 6px 0 8px -6px #0005; }
+.folha-item { display: grid; gap: 2px; width: 100%; text-align: left; padding: 10px 0; border-bottom: 1px solid #0002; }
+.folha-item small { opacity: .65; }
+.folha-item span { font-style: italic; font-size: 14px; }
+.folha-item i { opacity: .5; }
+/* Galhos por grupo (E43) */
+.galhos-copa { display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; }
+.galho { border-top: 4px solid var(--a); border-radius: 40% 40% 0 0 / 14px 14px 0 0; padding: 8px 10px; min-width: 120px; text-align: center; }
+.galho b { font-size: 12px; text-transform: uppercase; letter-spacing: .04em; }
+.folhas { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; margin-top: 8px; }
+.folha { padding: 4px 9px; border-radius: 50% 4px 50% 4px; background: var(--a); color: #000; font-weight: 700; font-size: 12px; }
+.tronco { width: 14px; height: 54px; margin: 6px auto 0; background: #8a6a43; border-radius: 4px; }

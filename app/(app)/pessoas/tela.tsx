@@ -6,19 +6,21 @@ import { ListChecks, Upload, Users } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
 import './visual.css'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
-import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
+import { Campo, Dialogo, EscolherFoto, MESES, brl, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
+import { AgendaAbas, GalhosPorGrupo, Grupos, MapaPessoas, type EncontroGrupo } from './extras'
 import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
   id: string; nome: string; apelido: string | null; aniversario: string | null; foto: string | null; grupo: string | null; relacao: string | null
-  telefone: string | null; email: string | null; instagram: string | null; cidade: string | null; gostos: string | null; notas: string | null
+  telefone: string | null; email: string | null; instagram: string | null; cidade: string | null; como_conheci?: string | null; gostos: string | null; notas: string | null
   datas: { nome: string; data: string }[]; lembrar_dias: number | null; pai_id: string | null; mae_id: string | null; visto: string | null; revisada?: boolean
 }
-export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: string | null }
+export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: string | null; desejo_id?: string | null }
+export type Desejo = { id: string; nome: string; preco: number | null }
 export type Ligacao = { id: string; a_id: string; b_id: string; tipo: string }
-type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; ligacoes: Ligacao[]; lugares: { id: string; nome: string }[]; soltos: Solto[] }
-type Aba = 'mural' | 'revisar' | 'aniversarios' | 'arvore' | 'importar'
+type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; ligacoes: Ligacao[]; lugares: { id: string; nome: string }[]; desejos: Desejo[]; encontrosGrupo: EncontroGrupo[]; soltos: Solto[] }
+type Aba = 'mural' | 'agenda' | 'revisar' | 'aniversarios' | 'grupos' | 'mapa' | 'arvore' | 'importar'
 const CORES = ['#ffb4a2', '#9bd1ff', '#c9e88a', '#ffd66b', '#d8b4fe', '#7fe0cf', '#ffc2dd', '#b8c4ff']
 const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
 const idadeTexto = (n: number | null) => n == null ? 'aniversário' : `faz ${n} anos`
@@ -54,7 +56,7 @@ export function TelaPessoas(props: Props) {
           { nome: 'Revisar contatos', n: naoRevisadas || null, icone: ListChecks, onClick: () => setAba('revisar') },
           { nome: 'Importar contatos', icone: Upload, onClick: () => setAba('importar') },
         ]} /><BotaoNovo nome="Pessoa" onClick={() => setEditando('nova')} /></>}
-        aba={aba} mudar={setAba} abas={[{ id: 'mural', nome: 'Mural', n: pessoas.length }, { id: 'aniversarios', nome: 'Aniversários', n: aniversariantes.filter(x => x.faltam <= 30).length || null }, { id: 'arvore', nome: 'Árvore' }]} />
+        aba={aba} mudar={setAba} abas={[{ id: 'mural', nome: 'Mural', n: pessoas.length }, { id: 'aniversarios', nome: 'Aniversários', n: aniversariantes.filter(x => x.faltam <= 30).length || null }, { id: 'agenda', nome: 'Agenda' }, { id: 'grupos', nome: 'Grupos', n: props.encontrosGrupo.filter(e => e.data >= hoje).length || null }, { id: 'mapa', nome: 'Mapa' }, { id: 'arvore', nome: 'Árvore' }]} />
       {(aba === 'revisar' || aba === 'importar') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mural')}>← Voltar ao mural</button><b>{aba === 'revisar' ? 'Revisar contatos' : 'Importar contatos'}</b></div>}
 
       {aba === 'mural' && <>
@@ -91,7 +93,10 @@ export function TelaPessoas(props: Props) {
       </>}
 
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={setAberta} />}
-      {aba === 'arvore' && <Arvore pessoas={pessoas} ligacoes={props.ligacoes} abrir={setAberta} />}
+      {aba === 'agenda' && <AgendaAbas pessoas={pessoas} abrir={setAberta} />}
+      {aba === 'grupos' && <Grupos pessoas={pessoas} encontros={props.encontrosGrupo} grupos={grupos} hoje={hoje} />}
+      {aba === 'mapa' && <MapaPessoas pessoas={pessoas} abrir={setAberta} />}
+      {aba === 'arvore' && <><GalhosPorGrupo pessoas={pessoas} abrir={setAberta} /><Arvore pessoas={pessoas} ligacoes={props.ligacoes} abrir={setAberta} /></>}
       {aba === 'importar' && <Importar pessoas={pessoas} />}
       {aba === 'revisar' && <Revisar pessoas={pessoas} ligacoes={props.ligacoes} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
 
@@ -130,7 +135,7 @@ function Aniversarios({ lista, hoje, presentes, abrir }: { lista: ({ p: Pessoa }
   </>
 }
 
-function Ficha({ p, pessoas, presentes, ligacoes, hoje, fechar, editar, irPara }: Pick<Props, 'pessoas' | 'presentes' | 'ligacoes' | 'hoje'> & { p: Pessoa; fechar: () => void; editar: () => void; irPara: (id: string) => void }) {
+function Ficha({ p, pessoas, presentes, ligacoes, desejos, hoje, fechar, editar, irPara }: Pick<Props, 'pessoas' | 'presentes' | 'ligacoes' | 'desejos' | 'hoje'> & { p: Pessoa; fechar: () => void; editar: () => void; irPara: (id: string) => void }) {
   const { ocupado, rodar, avisar } = useRodar()
   const [momentos, setMomentos] = useState<Momento[]>()
   const [encontro, setEncontro] = useState<{ data: string; nota: string } | null>(null)
@@ -169,6 +174,8 @@ function Ficha({ p, pessoas, presentes, ligacoes, hoje, fechar, editar, irPara }
         <button className="botao" disabled={ocupado}>Guardar</button>
       </form>}
 
+      {p.como_conheci && <div className="mu-bloco"><div className="mu-rot">Como conheci</div><p style={{ whiteSpace: 'pre-wrap' }}>{p.como_conheci}</p></div>}
+
       {(p.gostos || p.notas || p.datas.length > 0) && <div className="mu-bloco">
         {p.gostos && <><div className="mu-rot">Gostos e restrições</div><p>{p.gostos}</p></>}
         {p.datas.map((d, i) => <div key={i} className="mu-linha"><span className="meio"><b>{d.nome}</b></span><small>{dma(d.data)}</small></div>)}
@@ -176,11 +183,14 @@ function Ficha({ p, pessoas, presentes, ligacoes, hoje, fechar, editar, irPara }
       </div>}
 
       <div className="mu-bloco"><div className="mu-rot">Presentes</div>
-        {doDela.map(x => <div key={x.id} className="mu-linha"><span className="meio"><b>{x.nome}</b><small>{x.dado_em ? `dei em ${dma(x.dado_em)}` : 'ideia'}</small></span>
+        {doDela.map(x => <div key={x.id} className="mu-linha"><span className="meio"><b>{x.nome}</b><small>{x.dado_em ? `dei em ${dma(x.dado_em)}` : 'ideia'}{(() => { const d = desejos.find(w => w.id === x.desejo_id); return d ? ` · Wishlist${d.preco != null ? `: ${brl(d.preco)}` : ''}` : '' })()}</small></span>
           <button className="mu-chip" disabled={ocupado} onClick={() => rodar(() => salvarPresente({ ...x, dado_em: x.dado_em ? null : hoje }))}>{x.dado_em ? 'voltar a ideia' : 'já dei'}</button>
           <button className="mu-chip" disabled={ocupado} onClick={() => rodar(() => apagarDe('presentes', x.id))} aria-label={`Apagar ${x.nome}`}>×</button></div>)}
         <form className="mu-em-linha" onSubmit={e => { e.preventDefault(); rodar(() => salvarPresente({ pessoa_id: p.id, nome: presente, dado_em: null }), undefined, () => setPresente('')) }}>
           <input className="mu-in" placeholder="Ideia de presente" value={presente} onChange={e => setPresente(e.target.value)} /><button className="botao secundario" disabled={ocupado || !presente.trim()}>Anotar</button></form>
+        {desejos.length > 0 && <select className="mu-in" style={{ marginTop: 8 }} value="" aria-label="Escolher da Wishlist" disabled={ocupado}
+          onChange={e => { const d = desejos.find(w => w.id === e.target.value); if (d) rodar(() => salvarPresente({ pessoa_id: p.id, nome: d.nome, dado_em: null, desejo_id: d.id }), 'Presente da Wishlist anotado') }}>
+          <option value="">Escolher da Wishlist…</option>{desejos.filter(d => !doDela.some(x => x.desejo_id === d.id)).map(d => <option key={d.id} value={d.id}>{d.nome}{d.preco != null ? ` · ${brl(d.preco)}` : ''}</option>)}</select>}
       </div>
 
       <div className="mu-bloco"><div className="mu-rot">Ligações</div>
@@ -210,7 +220,7 @@ function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | nu
   const { ocupado, rodar } = useRodar()
   const [f, setF] = useState<DadosPessoa>(() => ({
     id: p?.id, nome: p?.nome ?? '', apelido: p?.apelido ?? '', aniversario: p?.aniversario ?? '', grupo: p?.grupo ?? '', relacao: p?.relacao ?? '', telefone: p?.telefone ?? '',
-    email: p?.email ?? '', instagram: p?.instagram ?? '', cidade: p?.cidade ?? '', gostos: p?.gostos ?? '', notas: p?.notas ?? '', lembrar_dias: p?.lembrar_dias?.toString() ?? '',
+    email: p?.email ?? '', instagram: p?.instagram ?? '', cidade: p?.cidade ?? '', como_conheci: p?.como_conheci ?? '', gostos: p?.gostos ?? '', notas: p?.notas ?? '', lembrar_dias: p?.lembrar_dias?.toString() ?? '',
     pai_id: p?.pai_id ?? '', mae_id: p?.mae_id ?? '', datas: p?.datas ?? [],
   }))
   const [mais, setMais] = useState(Boolean(p))
@@ -240,6 +250,7 @@ function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | nu
             {campo('lembrar_dias', 'Lembrar se eu não vir em (dias)', { type: 'number', min: 1, max: 730, placeholder: 'sem lembrete' })}
           </div>
           <datalist id="grupos-p">{grupos.map(g => <option key={g} value={g} />)}</datalist>
+          <Campo nome="Como conheci"><textarea rows={2} placeholder="A história de como vocês se conheceram" value={f.como_conheci} onChange={e => setF({ ...f, como_conheci: e.target.value })} /></Campo>
           <Campo nome="Gostos e restrições"><textarea rows={2} value={f.gostos} onChange={e => setF({ ...f, gostos: e.target.value })} /></Campo>
           <Campo nome="Notas"><textarea rows={3} value={f.notas} onChange={e => setF({ ...f, notas: e.target.value })} /></Campo>
           <div className="mu-grade2">{parente('pai_id', 'Pai (para a árvore)')}{parente('mae_id', 'Mãe (para a árvore)')}</div>
