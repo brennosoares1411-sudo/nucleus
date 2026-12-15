@@ -1,5 +1,6 @@
 'use client'
 // Casa (direção A · Traço): planta de arquiteto com o cômodo acendendo + lista; editor de cômodos; mercado (abre sem internet); estoque.
+import { EstimarValidade, HistoricoPreco, ProblemaPorFoto } from './extras'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -225,6 +226,7 @@ function ParaFazer(p: PFProps) {
         </div>))}
       {!total && <p className="cs-vazio">Nada para fazer{p.sel ? ' neste cômodo' : ''}. Aproveita.</p>}
       <button className="add-l" onClick={() => p.abrirPend()}><Plus size={16} />Pendência avulsa (consertar, comprar, ligar…)</button>
+      <ProblemaPorFoto />
     </section>
   )
 }
@@ -529,6 +531,8 @@ function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comid
         {f.tipo === 'comida' && linha('Lugar', <span className="segmentos mini">{(Object.keys(LUGARES) as Lugar[]).map(l => <button type="button" key={l} aria-pressed={f.lugar === l} onClick={() => setF({ ...f, lugar: l })}>{LUGARES[l]}</button>)}</span>)}
         {f.tipo === 'comida' && linha('Validade', <span className="quando"><input type="date" value={validade} onChange={e => { setTocou(true); setF({ ...f, validade: e.target.value }) }} />{!tocouValidade && sugerida && <span className="dica">sugerida</span>}</span>)}
       </div>
+      {f.tipo === 'comida' && f.nome.trim() && <div className="dlg-ia"><EstimarValidade nome={f.nome} lugar={f.lugar} hoje={hoje} aoEstimar={d => { setTocou(true); setF(x => ({ ...x, validade: d })) }} /></div>}
+      {item && <HistoricoPreco nome={item.nome} />}
       <div className="dlg-rodape">
         {item && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarEstoque(item.id), 'Item apagado')}><Trash2 size={17} />Apagar</button>}
         <button className="botao" disabled={ocupado}>{item ? 'Salvar' : 'Guardar'}</button></div>

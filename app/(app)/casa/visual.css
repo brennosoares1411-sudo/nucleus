@@ -1,0 +1,7 @@
+
+/* Ideias escolhidas: preço por item, IA no estoque, problema por foto */
+.preco-item { margin-top: 12px; }
+.dlg-ia { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
+.problema-foto { margin-top: 12px; display: grid; gap: 8px; justify-items: start; }
+.saida-ia { padding: 12px; border-radius: 12px; background: var(--fundo); border-left: 3px solid #ffd84d; font-size: 14px; }
+.saida-ia ol { margin: 6px 0 0; padding-left: 20px; }

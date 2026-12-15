@@ -1,13 +1,13 @@
 'use server'
 // Entrada no estoque: nota fiscal (QR da NFC-e, texto colado ou foto), foto de prateleira e modo inventário.
-// O Gemini recebe só nomes de itens (sem preço) e fotos de nota ou de prateleira. Nada de valores, loja ou CPF é guardado.
+// O Gemini recebe só nomes de itens (sem preço) e fotos de nota ou de prateleira. Da nota guarda-se o valor unitário de cada item (histórico de preço); loja e CPF não.
 import { hojeSP } from '@/lib/linguagem'
 import { geminiJSON, type Parte } from '@/lib/gemini'
 import { lerHtmlNota, lerTextoNota, urlDaNota, type ItemNota } from '@/lib/nota'
 import { lugarSugerido, maisDias, normalizar, tipoSugerido, validadeSugerida, type Lugar, type PrefCasa, type TipoEstoque } from '@/lib/casa'
 import { dataOuNull, ok, tentar, texto, usuario } from '@/lib/mundo-banco'
 
-export type Entrada = { bruto: string | null; nome: string; quantidade: number; unidade: string; tipo: TipoEstoque; lugar: Lugar; validade: string | null; lembrado?: boolean; dias?: number | null }
+export type Entrada = { bruto: string | null; nome: string; quantidade: number; unidade: string; tipo: TipoEstoque; lugar: Lugar; validade: string | null; lembrado?: boolean; dias?: number | null; preco?: number | null; precoUn?: string | null }
 type Lembranca = { nome: string; tipo: TipoEstoque; lugar: Lugar; dias?: number | null }
 type R<T> = { erro?: string } & Partial<T>
 
@@ -61,7 +61,7 @@ ${novos.map(n => `- ${n}`).join('\n')}` }], 30000)
   return itens.map(i => {
     const lembrado = nomes[normalizar(i.bruto)]
     const l = lembrado ?? limpos.get(i.bruto) ?? (() => { const nome = nomeSimples(i.bruto); return { nome, tipo: tipoSugerido(nome), lugar: lugarSugerido(nome), dias: null } })()
-    return completar({ bruto: i.bruto, nome: l.nome, quantidade: i.quantidade, unidade: i.unidade, tipo: l.tipo, lugar: l.lugar, dias: l.dias, lembrado: Boolean(lembrado) }, hoje)
+    return completar({ preco: i.preco ?? null, precoUn: i.precoUn ?? null, bruto: i.bruto, nome: l.nome, quantidade: i.quantidade, unidade: i.unidade, tipo: l.tipo, lugar: l.lugar, dias: l.dias, lembrado: Boolean(lembrado) }, hoje)
   })
 }
 
@@ -156,6 +156,13 @@ export async function guardarEntrada(itens: Entrada[], tirarDaLista = true) {
         const novo = ok<{ id: string }>(await supabase.from('estoque').insert({ nome, quantidade: q, unidade, lugar, tipo, validade: tipo === 'comida' ? dataOuNull(i.validade) : null }).select('id').single())
         estoque.push({ id: novo.id, nome, quantidade: q, unidade, tipo })
       }
+    }
+    // Histórico de preço: o valor unitário da nota, uma linha por item por dia (comprar de novo no mesmo dia troca o valor).
+    const hoje = hojeSP().data
+    const comPreco = validos.filter(i => Number(i.preco) > 0)
+    if (comPreco.length) {
+      await supabase.from('precos_item').delete().eq('data', hoje).in('nome', comPreco.map(i => normalizar(i.nome)))
+      ok(await supabase.from('precos_item').insert(comPreco.map(i => ({ nome: normalizar(i.nome), rotulo: texto(i.nome, 120)!, data: hoje, valor: Math.round(Number(i.preco) * 100) / 100, unidade: texto(i.precoUn, 8) ?? 'un' }))))
     }
     // Memória: nome da nota → nome, tipo e lugar que você confirmou (vale para as próximas notas).
     const brutos = validos.filter(i => i.bruto)

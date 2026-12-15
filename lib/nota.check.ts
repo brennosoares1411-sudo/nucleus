@@ -14,7 +14,7 @@ const html = `<table id="tabResult">
 <tr id="Item + 4"><td><span class="txtTit">DET YPE CL&#193;SSICO 500ML</span><span class="Rqtd"><strong>Qtde.:</strong>3</span><span class="RUN"><strong>UN: </strong>UN</span></td></tr>
 </table>`
 assert.deepEqual(lerHtmlNota(html), [
-  { bruto: 'LEITE UHT INT ITAMBE 1L', quantidade: 3, unidade: 'un' },
+  { bruto: 'LEITE UHT INT ITAMBE 1L', quantidade: 3, unidade: 'un', preco: 4.99, precoUn: 'un' }, // o preço vem da 1ª leitura
   { bruto: 'BANANA PRATA KG', quantidade: 852, unidade: 'g' },
   { bruto: 'DET YPE CLÁSSICO 500ML', quantidade: 3, unidade: 'un' },
 ])
@@ -33,7 +33,7 @@ Vl. Total
 5,10
 Qtd. total de itens: 2`
 assert.deepEqual(lerTextoNota(colado), [
-  { bruto: 'LEITE UHT INT ITAMBE 1L', quantidade: 2, unidade: 'un' },
-  { bruto: 'BANANA PRATA KG', quantidade: 852, unidade: 'g' },
+  { bruto: 'LEITE UHT INT ITAMBE 1L', quantidade: 2, unidade: 'un', preco: 4.99, precoUn: 'un' },
+  { bruto: 'BANANA PRATA KG', quantidade: 852, unidade: 'g', preco: 5.99, precoUn: 'kg' },
 ])
 console.log('nota.check ok')

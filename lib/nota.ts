@@ -1,7 +1,7 @@
 // Nota fiscal (NFC-e) sem banco e sem tela: o endereço do QR code, a página da Fazenda e o texto colado viram itens (nome e quantidade).
-// Preços são ignorados de propósito. Sem imports com alias: o teste roda com `node lib/nota.check.ts`.
+// O valor unitário de cada item é lido (alimenta o histórico de preço por item); loja e CPF continuam ignorados. Sem imports com alias: o teste roda com `node lib/nota.check.ts`.
 
-export type ItemNota = { bruto: string; quantidade: number; unidade: string }
+export type ItemNota = { bruto: string; quantidade: number; unidade: string; preco?: number; precoUn?: string }
 
 /** O QR da NFC-e é um endereço da Fazenda (sempre .UF.gov.br). Qualquer outra coisa é recusada (o servidor só busca na Fazenda). */
 export function urlDaNota(texto: string): string | null {
@@ -56,7 +56,9 @@ export function lerHtmlNota(html: string): ItemNota[] {
     const un = l.match(/class="RUN"[^>]*>([\s\S]*?)<\/span>/i)?.[1] ?? 'UN'
     const q = numero(semHtml(qtd).replace(/^.*?:\s*/, ''))
     const [quantidade, u] = unidade(semHtml(un).replace(/^.*?:\s*/, ''), q)
-    itens.push({ bruto: semHtml(nome), quantidade, unidade: u })
+    const unit = l.match(/class="RvlUnit"[^>]*>([\s\S]*?)<\/span>/i)?.[1]
+    const preco = unit ? numero(semHtml(unit).replace(/^.*?:\s*/, '')) : NaN
+    itens.push({ bruto: semHtml(nome), quantidade, unidade: u, ...(preco > 0 ? { preco, precoUn: semHtml(un).replace(/^.*?:\s*/, '').trim().toLowerCase() || 'un' } : {}) })
   }
   return juntar(itens)
 }
@@ -75,7 +77,9 @@ export function lerTextoNota(texto: string): ItemNota[] {
     if (!q) continue
     const un = resto.match(/UN:?\s*([A-Za-z]+)/)?.[1] ?? 'UN'
     const [quantidade, u] = unidade(un, numero(q))
-    itens.push({ bruto: nome, quantidade, unidade: u })
+    const pu = resto.match(/Vl\.?\s*Unit\.?:?\s*([\d.,]+)/i)?.[1]
+    const preco = pu ? numero(pu) : NaN
+    itens.push({ bruto: nome, quantidade, unidade: u, ...(preco > 0 ? { preco, precoUn: un.trim().toLowerCase() } : {}) })
   }
   return juntar(itens)
 }
