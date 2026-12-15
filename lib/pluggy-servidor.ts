@@ -62,13 +62,17 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
       const desde = tudo || !item.completo || !item.sincronizado_em ? somarDias(hoje, -365) : somarDias(item.sincronizado_em.slice(0, 10), -10)
       let lidas = 0, daqui = 0
       const { results: contas } = await pegar<{ results: ContaPluggy[] }>(k, `/accounts?itemId=${item.id}`)
+      // No Meu Pluggy toda conexão se chama "MeuPluggy": mostra também de qual banco ela é.
+      if (contas[0] && /meu ?pluggy/i.test(item.nome)) item.nome = `MeuPluggy · ${(contas[0].marketingName || contas[0].name || '').slice(0, 40)}`
       for (const cp of contas) {
         const conta = await gravarConta(admin, userId, contaDoPluggy(cp, item.nome, hoje))
         const txs: TxPluggy[] = []
-        for (let p = 1; p <= 20; p++) {
-          const pg = await pegar<{ results: TxPluggy[]; totalPages: number }>(k, `/transactions?accountId=${cp.id}&from=${desde}&pageSize=500&page=${p}`)
+        // /v2/transactions pagina por cursor: cada resposta traz em `next` a query da página seguinte (null na última).
+        let q: string | null = `?accountId=${cp.id}&dateFrom=${desde}`
+        for (let p = 0; q && p < 40; p++) {
+          const pg: { results: TxPluggy[]; next: string | null } = await pegar(k, `/v2/transactions${q}`)
           txs.push(...pg.results)
-          if (p >= pg.totalPages) break
+          q = pg.next
         }
         const linhas = linhasDoPluggy(txs)
         lidas += linhas.length

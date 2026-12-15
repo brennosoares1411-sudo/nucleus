@@ -493,3 +493,9 @@ Antes de testar: nada para rodar no Supabase.
 2. [ ] **Histórico:** "Buscar histórico (12 meses)" traz as transações do último ano; elas aparecem em Transações, na fatura do cartão e no Painel.
 3. [ ] **Enquanto o banco atualiza:** se a conexão foi feita com o Meu Pluggy ainda atualizando, as próximas sincronizações (inclusive a automática do dia) continuam buscando 12 meses até o histórico vir inteiro.
 4. [ ] **Total:** no bolso da carteira, "Em conta" (soma de corrente e poupança) e "Faturas abertas".
+
+## Fase 28: Pluggy na rota nova e Diário guardando de novo
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Pluggy sem 410:** em Contas e cartões, "Buscar histórico (12 meses)" não mostra mais "Pluggy respondeu 410"; a linha "Última:" mostra os lançamentos lidos e novos.
+2. [ ] **Nome da conexão:** cada conexão do Meu Pluggy aparece como "MeuPluggy · nome do banco".
+3. [ ] **Diário:** abrir o Diário não mostra mais "Este navegador não deixou guardar no aparelho."; escrever, recarregar a página e o texto continua lá.
