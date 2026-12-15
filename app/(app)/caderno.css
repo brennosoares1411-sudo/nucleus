@@ -1,5 +1,5 @@
 /* ---------- Fase 5: Diário e Notas (caderno encadernado: capa escura, costura, fita, papel pautado) ---------- */
-.diario, .rapido { --capa: light-dark(#1d1a19, #151211); --capa-2: light-dark(#2c2725, #231e1c); --papel: light-dark(#fbf8f1, #1b1a18); --pauta: light-dark(#3a5a8c1f, #9db4dc17);
+.diario, .rapido { --capa: light-dark(#e3d9c6, #151211); --capa-2: light-dark(#efe7d7, #231e1c); --papel: light-dark(#fbf8f1, #1b1a18); --pauta: light-dark(#3a5a8c1f, #9db4dc17);
   --margem: light-dark(#d2493f55, #ff6d4d40); --tinta-p: light-dark(#1c1b1a, #ece7dd); --suave-p: light-dark(#716b62, #918a7f); --lh: 30px; }
 .diario h1.pagina span { color: var(--eu); }
 .diario .cab-agenda h1.pagina { margin: 0; }
@@ -15,8 +15,8 @@
 .oculta { text-align: center; color: var(--suave-p, var(--suave)); padding: 40px 20px; }
 
 /* O caderno */
-.capa { position: relative; background: radial-gradient(120% 90% at 20% 0, var(--capa-2), var(--capa)); border-radius: 12px 22px 22px 12px; padding: 14px 16px 18px; box-shadow: 0 24px 50px #0004, inset 0 0 0 1px #0006; max-width: 1180px; }
-.capa::before { content: ''; position: absolute; inset: 6px; border: 1.5px dashed #ffffff2e; border-radius: 9px 17px 17px 9px; pointer-events: none; }
+.capa { position: relative; background: radial-gradient(120% 90% at 20% 0, var(--capa-2), var(--capa)); border-radius: 12px 22px 22px 12px; padding: 14px 16px 18px; box-shadow: 0 24px 50px #0002, inset 0 0 0 1px #0002; max-width: 1180px; }
+.capa::before { content: ''; position: absolute; inset: 6px; border: 1.5px dashed light-dark(#0000002e, #ffffff2e); border-radius: 9px 17px 17px 9px; pointer-events: none; }
 .folhas { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); position: relative; }
 .folhas.uma { grid-template-columns: minmax(0, 1fr); }
 .folha { position: relative; background: var(--papel); color: var(--tinta-p); padding: 30px 32px 40px; min-width: 0; }

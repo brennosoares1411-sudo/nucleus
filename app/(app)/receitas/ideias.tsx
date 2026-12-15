@@ -22,8 +22,8 @@ export function IdeiasDoEstoque({ avisar }: { avisar: (t: string) => void }) {
     setSalvas(s => [...s, i.nome]); avisar('Receita guardada no caderno')
   })
   return (
-    <section className="agora-sec ideias-ia">
-      <h2 className="sub-t">Ideias com o que tenho<small>a IA lê só os nomes do estoque</small></h2>
+    <div className="coz-aba">
+      <small className="dica">A IA lê só os nomes do estoque.</small>
       <div className="ia-linha"><input placeholder="Pedido (opcional): rápido, sem forno, leve…" value={pedido} onChange={e => setPedido(e.target.value)} aria-label="Pedido" />
         <button className="botao secundario" disabled={ocupado} onClick={pedir}><Sparkles size={16} />{ocupado ? 'Pensando…' : 'Sugerir'}</button></div>
       {ideias?.map(i => <div key={i.nome} className="ideia">
@@ -33,7 +33,7 @@ export function IdeiasDoEstoque({ avisar }: { avisar: (t: string) => void }) {
         <div className="ia-linha">{salvas.includes(i.nome) ? <small>Guardada no caderno.</small> : <button className="botao secundario" disabled={ocupado} onClick={() => guardar(i)}>Guardar no caderno</button>}
           {i.falta.length > 0 && <button className="botao secundario" disabled={ocupado} onClick={() => iniciar(async () => { const r = await faltantesParaLista(i.falta); avisar(r.erro ?? 'Foi para a lista de compras') })}>Faltantes → lista</button>}</div>
       </div>)}
-    </section>
+    </div>
   )
 }
 
@@ -49,13 +49,12 @@ export function Sazonais({ estoque, hoje, avisar }: { estoque: Est[]; hoje: stri
     return <button key={n} className={`saz-chip${jaTem ? ' tem' : ''}${on ? ' on' : ''}`} aria-pressed={on} disabled={jaTem} title={jaTem ? 'Já tem no estoque' : 'Marcar para a lista'}
       onClick={() => setMarcados(m => on ? m.filter(x => x !== n) : [...m, n])}>{jaTem ? '✓ ' : ''}{n}</button> })}</div></div>
   return (
-    <section className="agora-sec sazonais">
-      <h2 className="sub-t">Na época<small>{NOMES_MESES[mes - 1]}</small></h2>
+    <div className="coz-aba">
       <div className="saz-meses" role="tablist" aria-label="Mês">{NOMES_MESES.map((n, i) => <button key={n} role="tab" aria-selected={mes === i + 1} onClick={() => { setMes(i + 1); setMarcados([]) }}>{n.slice(0, 3)}</button>)}</div>
       {grupo('Frutas', lista.frutas)}{grupo('Legumes e verduras', lista.legumes)}
       {marcados.length > 0 && <button className="botao secundario" disabled={ocupado} onClick={() => iniciar(async () => { const r = await faltantesParaLista(marcados); avisar(r.erro ?? `${marcados.length} na lista de compras`); setMarcados([]) })}>Pôr {marcados.length} na lista de compras</button>}
       <small className="dica">Referência geral para o Brasil; varia por região. ✓ = já tem no estoque.</small>
-    </section>
+    </div>
   )
 }
 
@@ -66,13 +65,28 @@ export function Substituicoes({ avisar }: { avisar: (t: string) => void }) {
   const [opcoes, setOpcoes] = useState<{ troca: string; como: string }[] | null>(null)
   const [ocupado, iniciar] = useTransition()
   return (
-    <section className="agora-sec subst-ia">
-      <h2 className="sub-t">Não tenho…<small>o que usar no lugar</small></h2>
+    <div className="coz-aba">
       <form className="ia-linha" onSubmit={e => { e.preventDefault(); iniciar(async () => { const r = await substituir(item, receita); if (r.erro) return avisar(r.erro); setOpcoes(r.opcoes ?? []) }) }}>
         <input placeholder="Ex.: creme de leite" value={item} onChange={e => setItem(e.target.value)} aria-label="Ingrediente que falta" />
         <input placeholder="Para qual receita? (opcional)" value={receita} onChange={e => setReceita(e.target.value)} aria-label="Receita" />
         <button className="botao secundario" disabled={ocupado || !item.trim()}><Sparkles size={16} />{ocupado ? 'Pensando…' : 'Substituir'}</button></form>
       {opcoes && <ul className="subst-lista">{opcoes.map(o => <li key={o.troca}><b>{o.troca}</b><span>{o.como}</span></li>)}</ul>}
+    </div>
+  )
+}
+
+/** As três ferramentas da cozinha numa faixa compacta com abas. */
+export function FerramentasCozinha({ estoque, hoje, avisar }: { estoque: Est[]; hoje: string; avisar: (t: string) => void }) {
+  const [aba, setAba] = useState<'ideias' | 'epoca' | 'troca' | null>(null)
+  const abas = [['ideias', 'Ideias com o que tenho'], ['epoca', 'Na época'], ['troca', 'Não tenho…']] as const
+  return (
+    <section className="coz-ferr">
+      <div className="coz-abas" role="tablist" aria-label="Ferramentas da cozinha">
+        {abas.map(([id, nome]) => <button key={id} role="tab" aria-selected={aba === id} onClick={() => setAba(a => a === id ? null : id)}>{id !== 'epoca' && <Sparkles size={14} />}{nome}</button>)}
+      </div>
+      {aba === 'ideias' && <IdeiasDoEstoque avisar={avisar} />}
+      {aba === 'epoca' && <Sazonais estoque={estoque} hoje={hoje} avisar={avisar} />}
+      {aba === 'troca' && <Substituicoes avisar={avisar} />}
     </section>
   )
 }

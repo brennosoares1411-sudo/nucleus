@@ -14,7 +14,7 @@ import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, marcarRec
 import { DialogoRefeicao, Semana } from './semana'
 import { DialogoAdaptar, colarImagem } from './adaptar'
 import './receitas.css'
-import { IdeiasDoEstoque, Sazonais, Substituicoes } from './ideias'
+import { FerramentasCozinha } from './ideias'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
@@ -108,9 +108,7 @@ function Caderno(p: Ctx) {
         <div className="fc-caixa"><span className="fc-etiqueta titulo">Receitas</span></div>
       </div>}
       {daPra}
-      <IdeiasDoEstoque avisar={p.avisar} />
-      <Sazonais estoque={estoque} hoje={hoje} avisar={p.avisar} />
-      <Substituicoes avisar={p.avisar} />
+      <FerramentasCozinha estoque={estoque} hoje={hoje} avisar={p.avisar} />
       <div className="rc-barra">
         <label className="rc-busca"><BookOpen size={16} /><input placeholder="Buscar receita ou coleção" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar receita" /></label>
         <div className="rc-chips">{([['todas', 'Todas'], ['favoritas', 'Favoritas'], ['testar', 'Quero testar'], ['feitas', 'Já fiz'], ...(receitas.some(r => r.rascunho) ? [['rascunhos', 'Para revisar']] : [])] as [Filtro, string][]).map(([f, n]) =>

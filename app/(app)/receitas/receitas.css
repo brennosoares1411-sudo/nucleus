@@ -117,21 +117,27 @@
 }
 @media (prefers-reduced-motion: reduce) { .fc-ficha, .rc-card, .rc-foto img { transition: none; } }
 
-/* Ideias escolhidas: ideias com o estoque, época, substituições */
-.ia-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
-.ia-linha input { flex: 1; min-width: 140px; }
-.ideia { background: var(--superficie); border-radius: 14px; padding: 12px 14px; margin: 8px 0; display: grid; gap: 4px; }
+/* Ferramentas da cozinha: uma faixa compacta com abas */
+.coz-ferr { margin: 14px 0; }
+.coz-abas { display: flex; gap: 6px; flex-wrap: wrap; }
+.coz-abas button { display: inline-flex; align-items: center; gap: 6px; padding: 7px 13px; border-radius: 99px; background: var(--superficie); border: 1px solid var(--linha); font-size: 13px; font-weight: 700; cursor: pointer; }
+.coz-abas button[aria-selected="true"] { background: var(--cor, var(--casa)); color: #000; border-color: transparent; }
+.coz-aba { margin-top: 10px; padding: 12px 14px; background: var(--superficie); border-radius: 14px; }
+.coz-aba .dica { display: block; margin-bottom: 6px; }
+.ia-linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
+.ia-linha input { flex: 1; min-width: 140px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--linha); background: var(--fundo); color: inherit; font: inherit; font-size: 14px; }
+.ideia { background: var(--fundo); border-radius: 12px; padding: 10px 12px; margin: 8px 0; display: grid; gap: 4px; }
 .ideia small { color: var(--suave); }
 .ideia p { margin: 0; font-size: 14px; }
 .ideia ol { margin: 4px 0 0; padding-left: 20px; font-size: 14px; }
-.saz-meses { display: flex; gap: 4px; flex-wrap: wrap; margin: 8px 0; }
-.saz-meses button { padding: 5px 9px; border-radius: 8px; background: var(--fundo); font-size: 12px; font-weight: 700; text-transform: capitalize; }
+.saz-meses { display: flex; gap: 3px; flex-wrap: wrap; margin: 0 0 6px; }
+.saz-meses button { padding: 4px 8px; border-radius: 8px; background: var(--fundo); font-size: 12px; font-weight: 700; text-transform: capitalize; cursor: pointer; }
 .saz-meses button[aria-selected="true"] { background: var(--cor, var(--casa)); color: #000; }
-.saz-rot { font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 10px 0 4px; }
-.saz-chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.saz-chip { padding: 6px 11px; border-radius: 99px; background: var(--superficie); border: 1px solid var(--linha); font-size: 13px; }
-.saz-chip.tem { opacity: .6; }
+.saz-rot { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); margin: 8px 0 4px; }
+.saz-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+.saz-chip { padding: 4px 10px; border-radius: 99px; background: var(--fundo); border: 1px solid var(--linha); font-size: 12.5px; cursor: pointer; }
+.saz-chip.tem { opacity: .6; cursor: default; }
 .saz-chip.on { background: var(--cor, var(--casa)); color: #000; border-color: transparent; }
 .subst-lista { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.subst-lista li { display: grid; background: var(--superficie); border-radius: 12px; padding: 10px 12px; }
+.subst-lista li { display: grid; background: var(--fundo); border-radius: 12px; padding: 8px 12px; }
 .subst-lista span { font-size: 14px; color: var(--suave); }
