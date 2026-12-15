@@ -1,0 +1,91 @@
+/* Trocas de música: lilás (Cultura) para o que chega, verde-água para o que você manda. */
+.tr-mandar { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: var(--superficie); border-top: 6px solid var(--cultura); }
+.tr-mandar-tit { font: italic 900 22px/1 var(--archivo); font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.tr-campo { display: flex; align-items: center; gap: 6px; padding: 0 6px 0 14px; border-radius: 14px; background: var(--fundo); }
+.tr-campo input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; color: inherit; padding: 13px 0; outline: 0; }
+.tr-campo button { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--suave); }
+.tr-ajuda { color: var(--suave); font-size: 12px; }
+.tr-erro { color: #e5484d; font-size: 13px; font-weight: 600; }
+.tr-previa { display: flex; gap: 12px; align-items: center; padding: 8px; border-radius: 14px; background: color-mix(in srgb, var(--cultura) 14%, var(--superficie)); animation: tr-entra .3s var(--mola); }
+.tr-previa > span:last-child { display: flex; flex-direction: column; min-width: 0; }
+.tr-previa small { color: var(--suave); }
+.tr-mandar textarea { border: 0; border-radius: 14px; background: var(--fundo); padding: 12px 14px; font: inherit; font-size: 16px; color: inherit; resize: none; }
+.tr-enviar { display: flex; gap: 8px; align-items: center; justify-content: center; padding: 13px; border-radius: 14px; background: var(--tinta); color: var(--fundo); font-weight: 800; transition: transform .15s var(--mola), opacity .2s; }
+.tr-enviar:disabled { opacity: .35; }
+.tr-enviar:not(:disabled):active { transform: scale(.97); }
+
+.tr-conversa { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tr-filtros { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.tr-filtros button { display: inline-flex; gap: 7px; align-items: center; padding: 9px 14px; border-radius: 999px; background: var(--superficie); font-weight: 700; white-space: nowrap; }
+.tr-filtros small { font-size: 12px; color: var(--suave); font-weight: 800; }
+.tr-filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.tr-filtros button[aria-pressed="true"] small { color: var(--cultura); }
+.tr-vazio { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 48px 20px; border-radius: 22px; border: 2px dashed var(--linha); color: var(--suave); }
+.tr-vazio span { font-size: 40px; }
+.tr-vazio b { color: var(--tinta); }
+
+.tr-card { --c: var(--cultura); position: relative; padding: 14px; border-radius: 22px; background: var(--superficie); border-left: 6px solid var(--c); animation: tr-entra .35s var(--mola); }
+.tr-card.minha { --c: var(--mundo); }
+.tr-card.nova { box-shadow: 0 0 0 2px var(--cultura), 0 10px 30px color-mix(in srgb, var(--cultura) 25%, transparent); }
+@keyframes tr-entra { from { opacity: 0; transform: translateY(8px); } }
+.tr-quem { font-size: 12px; font-weight: 700; color: var(--suave); margin-bottom: 10px; display: flex; gap: 8px; align-items: center; }
+.tr-quem em { font-style: normal; font-weight: 900; font-size: 10px; text-transform: uppercase; letter-spacing: .06em; padding: 3px 7px; border-radius: 999px; background: var(--cultura); color: #000; }
+.tr-corpo { display: grid; grid-template-columns: 112px 1fr; gap: 14px; align-items: start; }
+.tr-capa { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111; display: block; flex: none; box-shadow: 0 8px 20px #0003; }
+.tr-capa.pequena { width: 52px; border-radius: 10px; }
+.tr-capa img { width: 100%; height: 100%; object-fit: cover; transform: scale(1.36); } /* a capa do YouTube vem com faixas pretas em cima e embaixo */
+.tr-play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; background: #0000; transition: background .2s; }
+.tr-play svg { width: 44px; height: 44px; padding: 12px; border-radius: 50%; background: #000a; backdrop-filter: blur(4px); transition: transform .2s var(--mola); }
+.tr-capa:hover .tr-play { background: #0003; }
+.tr-capa:hover .tr-play svg { transform: scale(1.1); }
+.tr-info { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.tr-info > b { font-size: 18px; font-weight: 800; line-height: 1.2; }
+.tr-info > small { color: var(--suave); font-weight: 600; }
+.tr-recado { margin-top: 6px; padding: 10px 12px; border-radius: 4px 14px 14px 14px; background: color-mix(in srgb, var(--c) 16%, var(--fundo)); font-size: 15px; line-height: 1.4; }
+.tr-abrir { margin-top: 8px; align-self: flex-start; display: inline-flex; gap: 6px; align-items: center; padding: 7px 12px; border-radius: 999px; background: #ff0033; color: #fff; font-size: 13px; font-weight: 800; }
+.tr-player { margin-top: 12px; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; }
+.tr-player iframe { width: 100%; height: 100%; border: 0; display: block; }
+.tr-pe { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--linha); min-height: 40px; }
+.tr-status { display: flex; gap: 8px; align-items: center; font-size: 13px; font-weight: 700; color: var(--suave); }
+.tr-reacao-grande { font-size: 24px; animation: tr-pulo .5s var(--mola); }
+.tr-lixo { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 9px; color: var(--suave); }
+.tr-lixo:hover { background: var(--fundo); color: #e5484d; }
+.tr-reacoes { display: flex; gap: 4px; }
+.tr-reacoes button { width: 40px; height: 40px; border-radius: 12px; font-size: 20px; display: grid; place-items: center; filter: grayscale(.85); opacity: .65; transition: transform .2s var(--mola), filter .2s, opacity .2s, background .2s; }
+.tr-reacoes button:hover { filter: none; opacity: 1; transform: translateY(-2px); }
+.tr-reacoes button[aria-pressed="true"] { filter: none; opacity: 1; background: color-mix(in srgb, var(--cultura) 25%, transparent); animation: tr-pulo .45s var(--mola); }
+@keyframes tr-pulo { 40% { transform: scale(1.35) rotate(-8deg); } }
+
+/* Aba Trocas, dentro de Música (PC: mandar à esquerda, conversa à direita) */
+.tr-dono { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 640px); gap: 20px; align-items: start; }
+.tr-lado { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.tr-pessoa { display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: 22px; background: linear-gradient(135deg, var(--cultura), var(--mundo)); color: #000; }
+.tr-pessoa-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.tr-pessoa-nome { font: italic 900 30px/1 var(--archivo); font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.tr-pessoa small { font-weight: 600; }
+.tr-pessoa-acoes { display: flex; gap: 6px; flex-wrap: wrap; }
+.tr-pessoa-acoes button { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 999px; background: #000; color: #fff; font-weight: 800; font-size: 13px; }
+.tr-pessoa-acoes button.claro { background: #ffffff8c; color: #000; }
+.tr-pessoas { display: flex; gap: 6px; flex-wrap: wrap; }
+.tr-pessoas button { padding: 7px 12px; border-radius: 999px; background: var(--superficie); font-weight: 700; font-size: 13px; }
+.tr-pessoas button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.tr-convite { display: flex; flex-direction: column; gap: 12px; max-width: 520px; padding: 22px; border-radius: 24px; background: linear-gradient(135deg, color-mix(in srgb, var(--cultura) 30%, var(--superficie)), color-mix(in srgb, var(--mundo) 25%, var(--superficie))); }
+.tr-convite h2 { font-size: 36px; line-height: .9; }
+.tr-convite p { line-height: 1.45; }
+.tr-convite form { display: flex; gap: 8px; }
+.tr-convite input { flex: 1; min-width: 0; border: 0; border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; background: var(--superficie); color: inherit; }
+@media (max-width: 860px) { .tr-dono { grid-template-columns: 1fr; } .tr-lado { position: static; } }
+@media (max-width: 520px) { .tr-corpo { grid-template-columns: 84px 1fr; gap: 12px; } .tr-info > b { font-size: 16px; } .tr-reacoes button { width: 36px; height: 36px; font-size: 18px; } }
+
+/* Página dela (/r/<token>): tela cheia, sem o resto do Nucleus */
+.tr-pagina { min-height: 100dvh; padding: max(env(safe-area-inset-top), 18px) 16px calc(env(safe-area-inset-bottom) + 40px); max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+.tr-cab { position: relative; overflow: hidden; padding: 22px 20px 20px; border-radius: 28px; background: linear-gradient(135deg, var(--cultura), var(--mundo)); color: #000; }
+.tr-cab::after { content: ''; position: absolute; right: -60px; top: -60px; width: 200px; height: 200px; border-radius: 50%; background: repeating-radial-gradient(circle, #0000 0 6px, #0002 6px 7px), radial-gradient(circle, #000 0 28%, #222 29% 100%); opacity: .9; animation: tr-gira 6s linear infinite; }
+@keyframes tr-gira { to { transform: rotate(360deg); } }
+.tr-cab h1 { position: relative; z-index: 1; font-size: clamp(48px, 15vw, 84px); line-height: .82; }
+.tr-cab p { position: relative; z-index: 1; margin-top: 8px; font-weight: 700; }
+.tr-sino { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--superficie); font-size: 14px; }
+.tr-sino button { margin-left: auto; padding: 8px 12px; border-radius: 999px; background: var(--tinta); color: var(--fundo); font-weight: 800; font-size: 13px; white-space: nowrap; }
+.tr-aviso { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translate(-50%, 30px); opacity: 0; padding: 12px 18px; border-radius: 14px; background: var(--tinta); color: var(--fundo); font-weight: 700; transition: .3s var(--mola); pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
+.tr-aviso.on { transform: translate(-50%, 0); opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .tr-cab::after, .tr-card, .tr-previa { animation: none; } }

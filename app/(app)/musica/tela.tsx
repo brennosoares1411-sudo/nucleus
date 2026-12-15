@@ -9,6 +9,8 @@ import { mmss, posAgora, usePlayer } from './player'
 import type { AlbumSp, FaixaSp } from '@/lib/spotify'
 import { Dialogo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
+import { TrocasDono, type RecDono } from './trocas-dono'
+import type { Amigo } from '@/lib/trocas'
 import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca, procurarMusica } from './acoes'
 
 const Vitrola3D = dynamic(() => import('./vitrola3d'), { ssr: false, loading: () => <div className="mv-3d carregando">Montando a vitrola…</div> })
@@ -21,8 +23,9 @@ const NOME_SERVICO = { spotify: 'Spotify', ytmusic: 'YouTube Music' }
 export const linkMusica = (x: { servico: 'spotify' | 'ytmusic'; link: string | null; titulo: string; artista: string }) =>
   x.link ?? (x.servico === 'ytmusic' ? `https://music.youtube.com/search?q=${encodeURIComponent(`${x.titulo} ${x.artista}`)}` : `https://open.spotify.com/search/${encodeURIComponent(`${x.titulo} ${x.artista}`)}`)
 
-export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp }) {
-  const [aba, setAba] = useState<'prateleira' | 'faixas'>('prateleira')
+export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[] }; abaInicial: 'prateleira' | 'trocas' }) {
+  const [aba, setAba] = useState<'prateleira' | 'faixas' | 'trocas'>(abaInicial)
+  const NOVAS = trocas.recs.filter(r => !r.de_mim && !r.ouvida_em).length
   const [sel, setSel] = useState<string | null>(abrir ?? albuns.find(a => a.estado === 'ouvindo')?.id ?? albuns[0]?.id ?? null)
   const [detalhe, setDetalhe] = useState<string | null>(null)
   const [criando, setCriando] = useState(novo)
@@ -53,7 +56,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { 
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <Topo icone={Music} titulo="Música" resumo={RESUMO}
         acoes={<>{spotify.conectado && <MenuMais itens={[{ nome: 'Trazer da biblioteca do Spotify', icone: Library, onClick: () => setBiblioteca(true) }]} />}<BotaoNovo nome="Álbum ou música" onClick={() => setCriando(true)} /></>}
-        aba={aba} mudar={setAba} abas={[{ id: 'prateleira', nome: 'Prateleira', n: ALBUNS }, { id: 'faixas', nome: 'Músicas avulsas', n: FAIXAS }]} />
+        aba={aba} mudar={setAba} abas={[{ id: 'prateleira', nome: 'Prateleira', n: ALBUNS }, { id: 'faixas', nome: 'Músicas avulsas', n: FAIXAS }, { id: 'trocas', nome: 'Trocas', n: NOVAS ? `${NOVAS} nova${NOVAS > 1 ? 's' : ''}` : trocas.recs.length || null }]} />
 
       {spotify.retorno === 'ok' && <p className="livre">Spotify conectado. No "⋯" lá em cima, "Trazer da biblioteca do Spotify" traz os álbuns salvos.</p>}
       {spotify.retorno === 'erro' && <p className="livre">O Spotify não liberou o acesso. Tente de novo.</p>}
@@ -100,6 +103,8 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify }: { 
             <div className="cu-tabua" />
           </section>) })}
       </>}
+
+      {aba === 'trocas' && <TrocasDono amigos={trocas.amigos} recs={trocas.recs} />}
 
       {aba === 'faixas' && <div className="mu-bloco">
         {!faixas.length && <p className="livre">Nenhuma música avulsa. "+ Álbum ou música" e escolha uma música.</p>}

@@ -413,3 +413,15 @@ Antes de testar: rodar `supabase/migrations/0018_sem_documentos.sql` no SQL Edit
 9. [ ] **Estoque:** filtros Tudo, Geladeira, Congelador, Armário e Limpeza e casa, com número. Cada item é um cartão com ícone do lugar, validade colorida (amarelo perto, vermelho vencido), − e + no próprio cartão e "Acabando" (manda para a lista de compras; vira "Na lista").
 10. [ ] **Estoque · busca e entrada:** "Procurar no estoque" filtra na hora; Nota fiscal, Foto e Inventário continuam. "Adicionar" dentro de Geladeira já abre com Geladeira escolhida.
 11. [ ] **Use logo:** com algo vencendo em até 3 dias, aparece a faixa amarela no alto com os itens e "O que cozinhar" (abre Receitas com o que dá pra fazer).
+
+## Fase 20: Trocas de música (link secreto)
+Antes de testar: rodar `supabase/migrations/0019_trocas_musica.sql` no SQL Editor do Supabase.
+1. [ ] **Criar o link:** Música > aba Trocas > escrever o nome da pessoa > "Criar link". Aparece o cartão "Você ⇄ Nome" com "Copiar link" (e "Mandar" no iPhone).
+2. [ ] **Ela abre:** o link (`/r/...`) abre sem pedir login, numa tela só de trocas, com o disco girando no alto. Nada do resto do Nucleus aparece nem é alcançável por ali.
+3. [ ] **Instalar no iPhone dela:** Compartilhar > Adicionar à Tela de Início. O ícone abre direto na troca (não no login). Dentro dele, "Ativar avisos" pede permissão.
+4. [ ] **Você manda:** colar um link do YouTube Music (⋯ > Compartilhar > Copiar link) mostra capa, música e artista; o recado é opcional; "Mandar para Nome". No iPhone dela chega a notificação "Fulano te mandou uma música"; tocar abre a troca.
+5. [ ] **Ela manda:** do lado dela, o mesmo. Você recebe a notificação; tocar abre Música > Trocas. A aba mostra "1 nova".
+6. [ ] **Ouvir:** a capa toca o vídeo ali mesmo; "Abrir no YouTube Music" abre o app. Quem mandou passa a ver "Nome ouviu ✓".
+7. [ ] **Reagir:** quem recebeu escolhe ❤️ 🔥 💃 😭 😬; quem mandou vê a reação grande e recebe notificação.
+8. [ ] **Apagar:** cada um apaga só o que mandou (lixeira).
+9. [ ] **Link vazou:** "↻" gera link novo; o antigo mostra "Link vencido". A lixeira do cartão apaga a troca inteira.
