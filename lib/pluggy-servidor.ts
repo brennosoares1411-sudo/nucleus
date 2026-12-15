@@ -48,7 +48,7 @@ export async function guardarItens(admin: SupabaseClient, userId: string, itens:
 }
 
 /** Sincroniza todas as conexões do usuário. Devolve quantas transações novas entraram. */
-export async function sincronizarPluggy(admin: SupabaseClient, userId: string) {
+export async function sincronizarPluggy(admin: SupabaseClient, userId: string, tudo = false) {
   const itens = await itensDe(admin, userId)
   if (!itens.length) return 0
   const k = await chave()
@@ -58,7 +58,9 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string) {
     try {
       const it = await pegar<ItemApi>(k, `/items/${item.id}`)
       item.status = it.status; item.expira = it.consentExpiresAt ?? item.expira; item.nome = it.connector?.name ?? item.nome
-      const desde = item.sincronizado_em ? somarDias(item.sincronizado_em.slice(0, 10), -10) : somarDias(hoje, -90)
+      // Enquanto o histórico não veio inteiro (o Meu Pluggy ainda atualizando, por exemplo), busca 12 meses; depois, só os últimos dias.
+      const desde = tudo || !item.completo || !item.sincronizado_em ? somarDias(hoje, -365) : somarDias(item.sincronizado_em.slice(0, 10), -10)
+      let lidas = 0, daqui = 0
       const { results: contas } = await pegar<{ results: ContaPluggy[] }>(k, `/accounts?itemId=${item.id}`)
       for (const cp of contas) {
         const conta = await gravarConta(admin, userId, contaDoPluggy(cp, item.nome, hoje))
@@ -68,9 +70,14 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string) {
           txs.push(...pg.results)
           if (p >= pg.totalPages) break
         }
-        novas += (await importar(admin, userId, conta, linhasDoPluggy(txs), null, 'pluggy')).novas
+        const linhas = linhasDoPluggy(txs)
+        lidas += linhas.length
+        daqui += (await importar(admin, userId, conta, linhas, null, 'pluggy')).novas
       }
+      novas += daqui
       item.sincronizado_em = new Date().toISOString(); item.erro = it.error?.code ?? null
+      item.completo = Boolean(item.completo) || (it.status === 'UPDATED' && !it.error)
+      item.resumo = `${contas.length} ${contas.length === 1 ? 'conta' : 'contas'} · ${lidas} lançamentos lidos · ${daqui} novos`
     } catch (e) { item.erro = (e as Error).message }
   }
   await guardarItens(admin, userId, itens)

@@ -49,7 +49,7 @@ export async function saldos(db: SupabaseClient, userId: string, contas: ContaSa
     if (c.tipo === 'cartao' && c.fecha && c.vence) {
       const venc = vencimentoDaCompra(hoje, c.fecha, c.vence)
       const { data } = await db.from('transacoes').select('valor, categoria_id').eq('conta_id', c.id).eq('fatura', venc)
-      const { data: ult } = await db.from('transacoes').select('data').eq('conta_id', c.id).in('origem', ['ofx', 'csv']).order('data', { ascending: false }).limit(1)
+      const { data: ult } = await db.from('transacoes').select('data').eq('conta_id', c.id).in('origem', ['ofx', 'csv', 'pluggy']).order('data', { ascending: false }).limit(1)
       r[c.id] = { valor: -(data ?? []).reduce((s, t) => s + Number(t.valor), 0), atualizado: ult?.[0]?.data ?? null, rotulo: `fatura de ${venc.slice(8, 10)}/${venc.slice(5, 7)}` }
       return
     }
@@ -58,7 +58,7 @@ export async function saldos(db: SupabaseClient, userId: string, contas: ContaSa
       if (c.saldo_em) q = q.gt('data', c.saldo_em)
       return q.range(a, b)
     })
-    const { data: ult } = await db.from('transacoes').select('data').eq('conta_id', c.id).in('origem', ['ofx', 'csv']).order('data', { ascending: false }).limit(1)
+    const { data: ult } = await db.from('transacoes').select('data').eq('conta_id', c.id).in('origem', ['ofx', 'csv', 'pluggy']).order('data', { ascending: false }).limit(1)
     const atualizado = [c.saldo_em, ult?.[0]?.data].filter(Boolean).sort().at(-1) ?? null
     r[c.id] = { valor: saldoAtual(c.saldo == null ? null : Number(c.saldo), c.saldo_em, txs.map(t => ({ ...t, valor: Number(t.valor) }))), atualizado, rotulo: c.saldo == null && !txs.length ? 'sem saldo' : 'saldo' }
   }))

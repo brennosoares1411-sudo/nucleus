@@ -287,11 +287,11 @@ export async function removerPluggy(id: string) {
   })
 }
 
-export async function sincronizarAgora() {
+export async function sincronizarAgora(tudo = false) {
   return tentar(async () => {
     const { userId } = await usuario()
     const { sincronizarPluggy } = await import('@/lib/pluggy-servidor')
     const { supabaseAdmin } = await import('@/lib/supabase/server')
-    return sincronizarPluggy(supabaseAdmin(), userId)
+    return sincronizarPluggy(supabaseAdmin(), userId, tudo)
   })
 }

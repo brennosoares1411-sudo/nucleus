@@ -34,7 +34,7 @@ export function BancosPluggy({ ativo, itens }: { ativo: boolean; itens: ItemPlug
   return (
     <div className="painel-fin pg-bancos">
       <div className="rot-fin"><span>Bancos pelo Meu Pluggy</span>
-        {itens.length > 0 && <button className="mu-chip" disabled={ocupado} onClick={() => rodar(sincronizarAgora, novas)}><RefreshCw size={14} className={ocupado ? 'girando' : ''} />Sincronizar agora</button>}
+        {itens.length > 0 && <button className="mu-chip" disabled={ocupado} onClick={() => rodar(() => sincronizarAgora(), novas)}><RefreshCw size={14} className={ocupado ? 'girando' : ''} />Sincronizar agora</button>}
       </div>
       {!ativo && <p className="dica">Faltam as chaves PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET na Vercel.</p>}
       {itens.map(i => {
@@ -43,11 +43,13 @@ export function BancosPluggy({ ativo, itens }: { ativo: boolean; itens: ItemPlug
           <div key={i.id} className="pg-item" data-estado={e}>
             <span className="pg-ponto" />
             <span><b>{i.nome}</b><small className="suave">{ROTULO[e]} · última vez {quando(i.sincronizado_em)}{d != null && d <= 30 ? ` · autorização vence em ${Math.max(d, 0)} dias` : ''}</small>
-              {i.erro && e !== 'ok' && <small className="pg-erro">{i.erro}</small>}</span>
+              {i.resumo && <small className="suave">Última: {i.resumo}{!i.completo ? ' · histórico ainda vindo' : ''}</small>}
+              {i.erro && <small className="pg-erro">{i.erro}</small>}</span>
             <button className="btn-ic" aria-label="Tirar conexão" disabled={ocupado} onClick={() => confirm('Tirar esta conexão? As contas e transações ficam.') && rodar(() => removerPluggy(i.id), () => 'Conexão tirada')}><Trash2 size={16} /></button>
           </div>
         )
       })}
+      {itens.length > 0 && <button className="mu-chip pg-manual" disabled={ocupado} onClick={() => rodar(() => sincronizarAgora(true), n => `Histórico de 12 meses: ${novas(n)}`)}>Buscar histórico (12 meses)</button>}
       <button className="botao pg-conectar" disabled={!ativo || ocupado} onClick={conectar}><Landmark size={17} />Conectar banco</button>
       {manual ? <form className="pg-novo" onSubmit={ev => { ev.preventDefault(); if (id.trim()) rodar(() => adicionarPluggy(id), n => { setId(''); return `Conectado · ${novas(n)}` }) }}>
         <Link2 size={16} />

@@ -486,3 +486,10 @@ Antes de testar: nada para rodar no Supabase. Hevy ligado e sincronizado.
 8. [ ] **Montar:** o quadro mostra uma coluna por rotina; arrastar um exercício pela alça ⋮⋮ muda a ordem ou leva para outra rotina; −/+ em séries, reps e kg; Trocar abre os substitutos; lixeira tira; "+ Exercício" adiciona.
 9. [ ] **Hevy:** "Mandar pro Hevy" cria a pasta com as rotinas já arrumadas. "Copiar prompt" e "Ler resposta" continuam para quando o Gemini falha.
 10. [ ] **Volta como estava:** sair e voltar: a semana, os músculos e os exercícios escolhidos continuam lá.
+
+## Fase 27: Pluggy traz o histórico
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Diagnóstico:** em Contas e cartões, cada conexão mostra "Última: N contas · N lançamentos lidos · N novos" e o erro, se houver (antes o erro ficava escondido).
+2. [ ] **Histórico:** "Buscar histórico (12 meses)" traz as transações do último ano; elas aparecem em Transações, na fatura do cartão e no Painel.
+3. [ ] **Enquanto o banco atualiza:** se a conexão foi feita com o Meu Pluggy ainda atualizando, as próximas sincronizações (inclusive a automática do dia) continuam buscando 12 meses até o histórico vir inteiro.
+4. [ ] **Total:** no bolso da carteira, "Em conta" (soma de corrente e poupança) e "Faturas abertas".

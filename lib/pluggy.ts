@@ -2,7 +2,8 @@
 import { idParcela } from './financas.ts'
 import type { Linha } from './importar.ts'
 
-export type ItemPluggy = { id: string; nome: string; status: string; sincronizado_em: string | null; erro: string | null; expira: string | null }
+/** completo: já trouxe o histórico inteiro com o banco em dia (antes disso, cada sincronização busca 12 meses). resumo: o que a última trouxe. */
+export type ItemPluggy = { id: string; nome: string; status: string; sincronizado_em: string | null; erro: string | null; expira: string | null; completo?: boolean; resumo?: string }
 
 export type ContaPluggy = {
   id: string; type: 'BANK' | 'CREDIT'; subtype?: string; name: string; marketingName?: string | null; balance?: number | null

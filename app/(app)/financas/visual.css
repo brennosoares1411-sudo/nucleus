@@ -109,3 +109,9 @@
   .boleto-cod { display: none; }
   .cupom { margin-left: -4px; margin-right: -4px; padding-inline: 12px; }
 }
+.cart-bolso { justify-content: space-between; padding: 0 26px; }
+.cart-total { position: relative; display: grid; grid-template-columns: auto auto; gap: 0 10px; align-items: baseline; padding-top: 18px; color: #f3e3c4; }
+.cart-total small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .7; text-align: right; }
+.cart-total b { font-style: italic; font-weight: 900; font-size: 18px; }
+.cart-bolso > span:first-child { padding-top: 18px; }
+.cart-bolso .cart-total { font-style: normal; letter-spacing: normal; text-transform: none; font-size: inherit; color: #f3e3c4; }

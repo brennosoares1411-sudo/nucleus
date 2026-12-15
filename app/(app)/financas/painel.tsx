@@ -90,7 +90,11 @@ export function Painel(p: Dados & { ir: Ir }) {
                 <CartaoBanco conta={c} valor={s ? brl(s.valor) : undefined} velho={Boolean(s?.atualizado && s.atualizado < somarDias(hoje, -7))}
                   sub={`${s?.rotulo ?? ''}${s?.atualizado ? ` · até ${dm(s.atualizado)}` : ''}${porDiaVr != null ? ` · ${brl0(porDiaVr)}/dia` : ''}`} /></button> })}
           </div>
-          <span className="cart-bolso"><span>Carteira</span></span>
+          <span className="cart-bolso"><span>Carteira</span>
+            {contas.some(c => p.saldos?.[c.id]) && <span className="cart-total">
+              <small>Em conta</small><b className="num">{brl(contas.filter(c => c.tipo === 'corrente' || c.tipo === 'poupanca').reduce((t, c) => t + (p.saldos?.[c.id]?.valor ?? 0), 0))}</b>
+              {contas.some(c => c.tipo === 'cartao') && <><small>Faturas abertas</small><b className="num">{brl(contas.filter(c => c.tipo === 'cartao').reduce((t, c) => t + (p.saldos?.[c.id]?.valor ?? 0), 0))}</b></>}
+            </span>}</span>
           {vr.length === 0 && contas.length > 0 && <p className="dica cart-dica">O VR fica fora do &quot;posso gastar&quot;: cadastre como conta tipo Vale-refeição, com recarga de R$ 360 no dia 1.</p>}
         </div>
       </section>
