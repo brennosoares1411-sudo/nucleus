@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { CircleCheck, Gauge, X } from 'lucide-react'
 import { somarDias } from '@/lib/linguagem'
 import { dias, recorrenciaDe } from '@/lib/financas'
-import { Logo, brl, brl0, dm, nomeMes, sinal } from './comum'
+import { CartaoBanco, Cofre, Logo, brl, brl0, dm, nomeMes, sinal } from './comum'
 import { raizId, type Dados, type Ir } from './tela'
 
 export function Painel(p: Dados & { ir: Ir }) {
@@ -51,6 +51,7 @@ export function Painel(p: Dados & { ir: Ir }) {
     <>
       <section className="topo-d">
         <span className="titulo grande num">{atual ? <>{brl0(r.porDia)}<small> por dia</small></> : <>{brl0(r.livre)}<small> {r.livre >= 0 ? 'sobraram' : 'passou'}</small></>}</span>
+        {atual && discricionario > 0 && <Cofre nivel={Math.max(0, r.livre) / discricionario} rotulo={r.livre > 0 ? `sobra ${Math.round(Math.max(0, r.livre) / discricionario * 100)}%` : 'vazio'} />}
         {atual && <div className="lado">
           <b>{r.livre >= 0 ? `${brl0(r.livre)} até o salário de ${dm(somarDias(fim, 1))}` : `Passou ${brl0(-r.livre)} do que dava`}</b>
           <span className={`pilula${adiantado || r.livre < 0 ? '' : ' ok'}`}>{adiantado || r.livre < 0 ? <Gauge /> : <CircleCheck />}{r.livre < 0 ? 'Acima do mês' : adiantado ? 'Um pouco acima do ritmo' : 'No ritmo'}</span>
@@ -81,15 +82,16 @@ export function Painel(p: Dados & { ir: Ir }) {
               <small><i />{n}</small><b className="num">{brl0(v)}</b></button>)}</div>
           </> : <p className="dica">Cadastre o salário em Fixas (tipo renda) ou marque a entrada do salário como &quot;salário&quot; numa transação.</p>}
         </div>
-        <div className="painel-fin contas-d">
-          {contas.map(c => { const s = p.saldos?.[c.id]
-            const porDiaVr = c.tipo === 'vr' && s && c.recarga_dia ? s.valor / Math.max(1, dias(hoje, proximaRecarga(hoje, c.recarga_dia)) - 1) : null
-            return <button key={c.id} className="conta-d" onClick={() => p.ir(c.tipo === 'cartao' ? { aba: 'cartao', cartao: c.id } : { aba: 'contas' })}>
-              <Logo conta={c} t={36} />
-              <span><b>{c.nome}</b><small className={`atualizado${s?.atualizado && s.atualizado < somarDias(hoje, -7) ? ' velho' : ''}`}>
-                {s?.rotulo}{s?.atualizado ? ` · até ${dm(s.atualizado)}` : ''}{porDiaVr != null ? ` · ${brl0(porDiaVr)}/dia` : ''}</small></span>
-              <b className="num">{s ? brl(s.valor) : ''}</b></button> })}
-          {vr.length === 0 && contas.length > 0 && <p className="dica" style={{ marginTop: 8 }}>O VR fica fora do &quot;posso gastar&quot;: cadastre como conta tipo Vale-refeição, com recarga de R$ 360 no dia 1.</p>}
+        <div className="carteira">
+          <div className="cart-cartoes">
+            {contas.map(c => { const s = p.saldos?.[c.id]
+              const porDiaVr = c.tipo === 'vr' && s && c.recarga_dia ? s.valor / Math.max(1, dias(hoje, proximaRecarga(hoje, c.recarga_dia)) - 1) : null
+              return <button key={c.id} onClick={() => p.ir(c.tipo === 'cartao' ? { aba: 'cartao', cartao: c.id } : { aba: 'contas' })}>
+                <CartaoBanco conta={c} valor={s ? brl(s.valor) : undefined} velho={Boolean(s?.atualizado && s.atualizado < somarDias(hoje, -7))}
+                  sub={`${s?.rotulo ?? ''}${s?.atualizado ? ` · até ${dm(s.atualizado)}` : ''}${porDiaVr != null ? ` · ${brl0(porDiaVr)}/dia` : ''}`} /></button> })}
+          </div>
+          <span className="cart-bolso"><span>Carteira</span></span>
+          {vr.length === 0 && contas.length > 0 && <p className="dica cart-dica">O VR fica fora do &quot;posso gastar&quot;: cadastre como conta tipo Vale-refeição, com recarga de R$ 360 no dia 1.</p>}
         </div>
       </section>
     </>

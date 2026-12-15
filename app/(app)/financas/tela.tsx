@@ -16,8 +16,9 @@ import { Simulador } from './simulador'
 import { BancosPluggy } from './pluggy'
 import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
+import './visual.css'
 import { apagarConta, apagarTransacao, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, type DadosConta } from './acoes'
-import { BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
+import { BANCOS, CartaoBanco, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
 export type CategoriaO = Categoria & { orcamento: number | null }
@@ -138,7 +139,7 @@ function Salario({ mes, previsto, detectado }: { mes: string; previsto: string; 
 
 // ---------- Transações ----------
 
-function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat }: Dados & { transacoes: Transacao[] }) {
+function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat, mes }: Dados & { transacoes: Transacao[] }) {
   const [conta, setConta] = useState('todas')
   const [cat, setCat] = useState(filtroCat)
   const [q, setQ] = useState('')
@@ -157,14 +158,20 @@ function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat }
     <div className="tx-d">
       <div>
         {lista.length === 0 && <p className="dica">{transacoes.length ? 'Nada com esse filtro.' : 'Nenhuma transação neste mês. Lance pelo "+" ou importe um extrato.'}</p>}
-        <div className="tx-lista">
+        {lista.length > 0 && <div className="tx-lista cupom">
+          <header className="cupom-cab"><b>NUCLEUS · EXTRATO</b><span>{nomeMes(mes)} · {lista.length} {lista.length === 1 ? 'lançamento' : 'lançamentos'}</span></header>
           {[...dias].map(([d, xs]) => (
             <section className="tx-dia" key={d}>
               <h3><span>{diaLongo(d, hoje)}</span><span className="num">{brl(xs.reduce((s, x) => s + Number(x.valor), 0))}</span></h3>
               {xs.map(t => <LinhaTx key={t.id} t={t} contas={contas} categorias={categorias} onClick={() => abrirTx(t)} />)}
             </section>
           ))}
-        </div>
+          <footer className="cupom-pe">
+            <span>Entrou<b className="num pos">{brl(lista.filter(t => t.valor > 0).reduce((s, t) => s + Number(t.valor), 0))}</b></span>
+            <span>Saiu<b className="num">{brl(-lista.filter(t => t.valor < 0).reduce((s, t) => s + Number(t.valor), 0))}</b></span>
+            <span className="cupom-fim">obrigado, volte sempre</span>
+          </footer>
+        </div>}
       </div>
       <aside className="rev-d">
         <Revisao itens={revisar} contas={contas} categorias={categorias} />
@@ -308,14 +315,22 @@ function Cartao({ f, cartoes, categorias, hoje, ir }: { f: Fatura; cartoes: Cont
   return (
     <>
       {cartoes.length > 1 && <div className="bancos-f" style={{ marginBottom: 16 }}>{cartoes.map(c => <button key={c.id} aria-pressed={c.id === f.cartao.id} onClick={() => ir({ cartao: c.id, f: null })}><Logo conta={c} t={26} />{c.nome}</button>)}</div>}
-      <section className="cab-fatura"><Logo conta={f.cartao} t={64} /><div><span className="titulo grande num">{brl(total(itens))}</span><p>Fatura de {nomeMes(f.sel)} · {estado}</p></div></section>
       <section className="fatura-d">
-        <div className="painel-fin"><div className="rot-fin"><span>O que tem nela</span><span>{itens.length} {itens.length === 1 ? 'item' : 'itens'}</span></div>
+        <div className="boleto" style={{ '--bc': (BANCOS[f.cartao.banco] ?? BANCOS.outro).cor } as React.CSSProperties}>
+          <header className="boleto-cab"><Logo conta={f.cartao} t={40} /><b>{f.cartao.nome}</b><span className="boleto-cod num">{f.sel.replaceAll('-', '')}.{String(Math.round(total(itens) * 100)).padStart(8, '0')}</span></header>
+          <div className="boleto-campos">
+            <span><small>Fatura de</small><b>{nomeMes(f.sel)}</b></span>
+            <span><small>Vencimento</small><b className="num">{dm(f.sel)}</b></span>
+            <span className="valor-doc"><small>Valor do documento</small><b className="num">{brl(total(itens))}</b></span>
+          </div>
+          <p className="boleto-estado">{estado}</p>
+          <div className="rot-fin"><span>O que tem nela</span><span>{itens.length} {itens.length === 1 ? 'item' : 'itens'}</span></div>
           {itens.length === 0 && <p className="dica">Nada nesta fatura ainda.</p>}
           {itens.map(t => { const c = categorias.find(x => x.id === t.categoria_id)
             return <div key={t.id} className={`it${conta(t) ? '' : ' suave'}`} style={{ '--cor': corCat(c, categorias) } as React.CSSProperties}><span className="pt-cat" />{dm(t.data)} · {nome(t)}
               {t.parcela && <span className="etq">{t.parcela} de {t.parcelas}</span>}<span className="pont" /><b>{sinal(Number(t.valor))}</b></div> })}
           <div className="total-l"><span style={{ fontWeight: 800 }}>Total</span><b className="num">{brl(total(itens))}</b></div>
+          <div className="boleto-barras" aria-hidden />
         </div>
         <div className="painel-fin"><div className="rot-fin"><span>Faturas</span></div>
           <div className="prox">{faturas.map(v => <button key={v} aria-pressed={v === f.sel} onClick={() => ir({ f: v })}>
@@ -350,12 +365,11 @@ function Contas({ contas, saldos }: { contas: ContaSaldo[]; saldos: Saldos }) {
 
   return (
     <div className="contas-tela">
-      <div className="painel-fin contas-d">
+      <div className="painel-fin contas-d contas-cartoes">
         {contas.map(c => (
           <button key={c.id} className="conta-d" onClick={() => setEdit({ id: c.id, nome: c.nome, banco: c.banco, tipo: c.tipo, principal: c.principal, fecha: c.fecha, vence: c.vence, limite: c.limite, saldo: c.saldo == null ? null : Number(c.saldo), saldo_em: c.saldo_em, recarga: c.recarga, recarga_dia: c.recarga_dia })}>
-            <Logo conta={c} t={36} />
-            <span><b>{c.nome}</b><small className="suave">{TIPOS[c.tipo]}{c.principal ? ' · recebe o salário' : ''}{c.tipo === 'cartao' ? ` · fecha dia ${c.fecha}, vence dia ${c.vence}` : ''}{c.recarga ? ` · +${brl0(Number(c.recarga))} todo dia ${c.recarga_dia}` : ''}</small></span>
-            <span className="saldo-conta">{saldos[c.id] && <><b className="num">{brl(saldos[c.id].valor)}</b><small className="suave">{saldos[c.id].rotulo}{saldos[c.id].atualizado ? ` · até ${dm(saldos[c.id].atualizado!)}` : ''}</small></>}</span>
+            <CartaoBanco conta={c} valor={saldos[c.id] ? brl(saldos[c.id].valor) : undefined}
+              sub={`${c.principal ? 'recebe o salário · ' : ''}${c.tipo === 'cartao' ? `fecha ${c.fecha}, vence ${c.vence}` : saldos[c.id]?.atualizado ? `até ${dm(saldos[c.id].atualizado!)}` : TIPOS[c.tipo]}${c.recarga ? ` · +${brl0(Number(c.recarga))} dia ${c.recarga_dia}` : ''}`} />
           </button>
         ))}
         {!edit && <button className="botao secundario" style={{ marginTop: 12 }} onClick={() => setEdit(VAZIA)}><Plus size={17} />Nova conta ou cartão</button>}

@@ -47,3 +47,31 @@ export const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 export const ABAS = ['painel', 'transacoes', 'cartao', 'orcamento', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'] as const
 export type Aba = (typeof ABAS)[number]
+
+const TIPO_CURTO = { corrente: 'Conta', cartao: 'Crédito', poupanca: 'Caixinha', vr: 'Vale-refeição' } as const
+
+/** Cartão físico na cor do banco (carteira do Painel e Contas e cartões). */
+export function CartaoBanco({ conta, valor, sub, velho }: { conta: Pick<Conta, 'banco' | 'nome' | 'tipo'>; valor?: string; sub?: string; velho?: boolean }) {
+  const b = BANCOS[conta.banco] ?? BANCOS.outro
+  return (
+    <span className={`cb cb-${conta.tipo}`} style={{ '--bc': b.cor } as React.CSSProperties}>
+      <span className="cb-topo"><b className="cb-sigla">{b.sigla || conta.nome[0]?.toUpperCase()}</b><small>{TIPO_CURTO[conta.tipo]}</small></span>
+      <span className="cb-chip" />
+      {valor && <b className="cb-valor num">{valor}</b>}
+      <span className="cb-nome">{conta.nome}</span>
+      {sub && <small className={`cb-sub${velho ? ' velho' : ''}`}>{sub}</small>}
+    </span>
+  )
+}
+
+/** Pote de vidro que esvazia conforme o mês anda (0 a 1). */
+export function Cofre({ nivel, rotulo }: { nivel: number; rotulo: string }) {
+  const n = Math.max(0, Math.min(1, nivel))
+  return (
+    <span className="cofre" title={rotulo}>
+      <span className="cofre-tampa" />
+      <span className="cofre-vidro"><span className={`cofre-agua${n < .15 ? ' pouco' : ''}`} style={{ height: `${n * 100}%` }}><i /><i /><i /></span></span>
+      <small>{rotulo}</small>
+    </span>
+  )
+}

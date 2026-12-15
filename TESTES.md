@@ -455,3 +455,13 @@ Antes de testar: rodar `supabase/migrations/0020_pluggy.sql` no Supabase. Chaves
 8. [ ] **Erros:** ID errado dá aviso; ID repetido dá "Essa conexão já está aqui".
 9. [ ] **Tirar:** a lixeira tira a conexão; contas e transações ficam.
 10. [ ] **Todo dia:** no dia seguinte (cron das 9h UTC), "última vez" muda sozinho.
+
+## Fase 24: Finanças com carteira e papel
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Carteira:** no Painel, as contas viram cartões na cor do banco (chip, saldo, nome) saindo de uma carteira de couro; passar o mouse levanta o cartão; tocar abre a fatura (cartão) ou Contas.
+2. [ ] **Cofre:** ao lado do "R$ X por dia", um pote de vidro mostra quanto ainda sobra do mês (fica laranja quando está quase vazio).
+3. [ ] **Cupom:** Transações aparece como um cupom fiscal (cabeçalho, dias separados por tracejado, "Entrou" e "Saiu" no fim, borda serrilhada). Tocar numa linha ainda abre a edição.
+4. [ ] **Boleto:** a fatura do cartão vira um boleto (faixa na cor do banco, vencimento, valor do documento, itens e código de barras).
+5. [ ] **Potes:** em Planejar › Orçamento, cada categoria é um pote com tampa que enche com o gasto; passou do limite, contorno laranja.
+6. [ ] **Contas e cartões:** a lista vira uma grade de cartões; tocar abre a edição.
+7. [ ] **Celular e tema escuro:** tudo legível, cartões rolam de lado na carteira.
