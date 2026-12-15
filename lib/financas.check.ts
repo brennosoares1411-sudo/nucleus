@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import {
   salarioPrevisto, mesFinanceiro, limitesDoMes, vencimentoDaCompra, periodoDaFatura, parcelar, lerParcela, idParcela,
   chaveRegra, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
-  resumoDoMes, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
+  resumoDoMes, contraMedia, previsaoSaldo, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
 } from './financas.ts'
 import { lerOFX, lerCSV, lerArquivo, lerValor, lerData, decodificar } from './importar.ts'
 
@@ -209,3 +209,16 @@ console.log('financas ok')
   ])
   assert.deepEqual(p, [['a', 'b']])
 }
+
+// Mês contra a média de 3 meses
+assert.equal(contraMedia(100, [100]), null) // pouco histórico
+assert.deepEqual(contraMedia(150, [100, 100, 100]), { media: 100, pct: .5 })
+assert.equal(contraMedia(80, [100, 120, 80, 100])!.media, 100) // só os 3 últimos: 120, 80, 100
+assert.equal(contraMedia(50, [0, 0, 0]) !== null && contraMedia(50, [0, 0, 0])!.pct, null) // categoria nova
+assert.equal(contraMedia(0, [0, 0, 0]), null)
+
+// Previsão: 1000 em conta, 100/dia de gasto, aluguel de 300 no dia 3
+const pv = previsaoSaldo({ saldo: 1000, hoje: '2026-12-01', fim: '2026-12-05', pagamentos: [{ data: '2026-12-03', valor: 300, nome: 'Aluguel' }], ritmo: 100 })
+assert.deepEqual(pv.pontos.map(x => x.saldo), [1000, 900, 500, 400, 300])
+assert.equal(pv.zera, null)
+assert.equal(previsaoSaldo({ saldo: 250, hoje: '2026-12-01', fim: '2026-12-05', pagamentos: [], ritmo: 100 }).zera, '2026-12-04') // 250, 150, 50, -50

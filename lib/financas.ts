@@ -342,3 +342,30 @@ export function paresEntreContas(txs: { id: string; conta_id: string; data: stri
   for (const { s, e } of cand) if (!usados.has(s.id) && !usados.has(e.id)) { usados.add(s.id); usados.add(e.id); pares.push([s.id, e.id]) }
   return pares
 }
+
+// ---------- Mês contra a média e previsão do saldo ----------
+
+/** Quanto o mês está acima ou abaixo da média dos meses anteriores (até 3). Menos de 2 meses de histórico: não compara. */
+export function contraMedia(valor: number, anteriores: number[]) {
+  const base = anteriores.slice(-3)
+  if (base.length < 2) return null
+  const media = base.reduce((s, v) => s + v, 0) / base.length
+  if (media < 1) return valor < 1 ? null : { media, pct: null as number | null }
+  return { media, pct: (valor - media) / media }
+}
+
+/**
+ * Saldo dia a dia de hoje até o fim do mês financeiro: tira cada vencimento no seu dia e o gasto médio por dia (a partir de amanhã).
+ * `zera` é o primeiro dia em que o saldo fica negativo.
+ */
+export function previsaoSaldo(a: { saldo: number; hoje: string; fim: string; pagamentos: { data: string; valor: number; nome: string }[]; ritmo: number }) {
+  const pontos: { data: string; saldo: number }[] = []
+  let s = a.saldo, zera: string | null = null
+  for (let d = a.hoje; d <= a.fim; d = somarDias(d, 1)) {
+    if (d > a.hoje) s -= a.ritmo
+    for (const p of a.pagamentos) if (p.data === d) s -= p.valor
+    pontos.push({ data: d, saldo: s })
+    if (zera === null && s < 0) zera = d
+  }
+  return { pontos, zera, final: s }
+}

@@ -2,7 +2,7 @@
 // Relatórios dos últimos 12 meses: mês a mês, categorias, maiores gastos, estabelecimentos, retrospectiva e CSV. Sem Sankey (recusado).
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { chaveRegra } from '@/lib/financas'
+import { chaveRegra, contraMedia } from '@/lib/financas'
 import { Logo, brl, brl0, corCat, dm, nomeMes } from './comum'
 import { raizId, type Dados, type Ir } from './tela'
 
@@ -23,6 +23,11 @@ export function Relatorios({ historico = [], categorias, contas, mesHoje, ir }: 
   const porCat = new Map<string, number>()
   for (const t of doMes) { const r = raiz(t.categoria_id) ?? 'sem'; porCat.set(r, (porCat.get(r) ?? 0) - Number(t.valor)) }
   const cats = [...porCat].filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]), maxCat = Math.max(1, ...cats.map(c => c[1]))
+  // Contra a média dos até 3 meses anteriores com dado (por categoria de cima).
+  const anteriores = meses.slice(Math.max(0, meses.indexOf(mes) - 3), Math.max(0, meses.indexOf(mes)))
+  const doCat = (m: string, id: string) => -gastos.filter(t => t.mes === m && (raiz(t.categoria_id) ?? 'sem') === id).reduce((s, t) => s + Number(t.valor), 0)
+  const contra = (id: string, v: number) => contraMedia(v, anteriores.map(m => doCat(m, id)))
+  const totalContra = contraMedia(soma(doMes), anteriores.map(m => soma(gastos.filter(t => t.mes === m))))
   const maiores = [...doMes].filter(t => t.valor < 0).sort((a, b) => a.valor - b.valor).slice(0, 10)
   const lojas = new Map<string, { total: number; vezes: number; nome: string }>()
   for (const t of gastos.filter(t => t.valor < 0)) {
@@ -60,10 +65,11 @@ export function Relatorios({ historico = [], categorias, contas, mesHoje, ir }: 
 
       <section className="duas-d">
         <div className="painel-fin"><div className="rot-fin"><span>Categorias · {nomeMes(mes)}</span><span>{brl0(soma(doMes))}</span></div>
+          {totalContra?.pct != null && <p className="dica vs-resumo">Neste mês: <b className={totalContra.pct > .05 ? 'acima' : totalContra.pct < -.05 ? 'abaixo' : ''}>{Math.abs(totalContra.pct) < .05 ? 'na média' : `${Math.round(Math.abs(totalContra.pct) * 100)}% ${totalContra.pct > 0 ? 'acima' : 'abaixo'} da média`}</b> dos {anteriores.length} meses anteriores ({brl0(totalContra.media)}).</p>}
           {cats.length === 0 && <p className="dica">Nada neste mês.</p>}
           {cats.map(([id, v]) => { const c = categorias.find(x => x.id === id)
             return <button key={id} className="barra-cat" style={{ '--cor': corCat(c, categorias) } as React.CSSProperties} onClick={() => id !== 'sem' && ir({ aba: 'transacoes', m: mes, cat: id })}>
-              <span>{c?.nome ?? 'Sem categoria'}</span><span className="trilho-cat"><i style={{ width: `${(v / maxCat) * 100}%` }} /></span><b className="num">{brl0(v)}</b></button> })}
+              <span>{c?.nome ?? 'Sem categoria'}</span><span className="trilho-cat"><i style={{ width: `${(v / maxCat) * 100}%` }} /></span><b className="num">{brl0(v)}{(() => { const k = contra(id, v); return k && <small className={`vs-media${k.pct == null || k.pct > .1 ? ' acima' : k.pct < -.1 ? ' abaixo' : ''}`} title={`Média dos ${anteriores.length} meses anteriores: ${brl0(k.media)}`}>{k.pct == null ? 'novo' : `${k.pct > 0 ? '+' : '−'}${Math.round(Math.abs(k.pct) * 100)}%`}</small> })()}</b></button> })}
         </div>
         <div className="painel-fin"><div className="rot-fin"><span>Maiores gastos · {nomeMes(mes)}</span></div>
           {maiores.map(t => <div key={t.id} className="it"><Logo conta={contas.find(c => c.id === t.conta_id)} t={18} /><span className="data-f">{dm(t.data)}</span>{t.descricao}<span className="pont" /><b>{brl(-Number(t.valor))}</b></div>)}

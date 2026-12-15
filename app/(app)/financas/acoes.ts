@@ -3,6 +3,8 @@
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { categoriaAuto, chaveRegra, generica } from '@/lib/financas'
+import { sugerirCategorias } from '@/lib/gemini'
+import { podeIrAoGemini } from '@/lib/financas'
 import { importar as importarLinhas, lancar as lancarNoBanco, type Conta, type ResultadoImportacao } from '@/lib/financas-banco'
 import type { Linha } from '@/lib/importar'
 
@@ -107,6 +109,50 @@ export async function categorizar(id: string, categoria_id: string, lembrar: boo
     const iguais = (outras ?? []).filter(o => chaveRegra(o.descricao).includes(trecho)).map(o => o.id)
     if (iguais.length) await supabase.from('transacoes').update({ categoria_id, revisar: false, sugestao_id: null }).in('id', iguais)
     return iguais.length
+  })
+}
+
+/** IA1: palpite do Gemini para as gastos da revisão que ainda não têm sugestão. Só a descrição sai; pessoas (Pix, TED…) ficam de fora. */
+export async function sugerirLote() {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    if (!process.env.GEMINI_API_KEY) throw new Error('Gemini sem chave (GEMINI_API_KEY).')
+    const [{ data: pend }, { data: cats }] = await Promise.all([
+      supabase.from('transacoes').select('id, descricao').eq('revisar', true).is('sugestao_id', null).lt('valor', 0).limit(100),
+      supabase.from('categorias').select('id, nome, pai_id, grupo'),
+    ])
+    const alvo = (pend ?? []).filter(t => podeIrAoGemini(t.descricao))
+    const nomes = (cats ?? []).filter(c => !c.pai_id && c.grupo !== 'movimento')
+    if (!alvo.length || !nomes.length) return 0
+    const palpites = await sugerirCategorias([...new Set(alvo.map(t => t.descricao))], nomes.map(c => c.nome))
+    let n = 0
+    for (const t of alvo) {
+      const cat = nomes.find(c => c.nome === palpites[t.descricao])
+      if (!cat) continue
+      const { error } = await supabase.from('transacoes').update({ sugestao_id: cat.id }).eq('id', t.id).eq('user_id', userId)
+      if (error) throw new Error(error.message)
+      n++
+    }
+    return n
+  })
+}
+
+/** Aceita as sugestões marcadas: a sugestão vira categoria. Não cria regra (isso fica para a revisão uma a uma). */
+export async function aplicarSugestoes(ids: string[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (!ids.length) return 0
+    const { data: linhas, error } = await supabase.from('transacoes').select('id, sugestao_id, compra_id').in('id', ids.slice(0, 200)).eq('revisar', true).not('sugestao_id', 'is', null)
+    if (error) throw new Error(error.message)
+    const porCat = new Map<string, string[]>()
+    for (const l of linhas ?? []) porCat.set(l.sugestao_id!, [...(porCat.get(l.sugestao_id!) ?? []), l.id])
+    for (const [cat, lote] of porCat) {
+      const r = await supabase.from('transacoes').update({ categoria_id: cat, revisar: false, sugestao_id: null }).in('id', lote)
+      if (r.error) throw new Error(r.error.message)
+      const compras = (linhas ?? []).filter(l => lote.includes(l.id) && l.compra_id).map(l => l.compra_id!)
+      if (compras.length) await supabase.from('transacoes').update({ categoria_id: cat, revisar: false }).in('compra_id', compras)
+    }
+    return linhas?.length ?? 0
   })
 }
 

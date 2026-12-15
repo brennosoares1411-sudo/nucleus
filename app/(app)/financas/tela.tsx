@@ -12,12 +12,13 @@ import type { ContaSaldo, Recorrencia, Vencimento } from '@/lib/financas-dados'
 import { Painel } from './painel'
 import { Fixas, Metas, Orcamento, Pessoas } from './planos'
 import { Relatorios } from './relatorios'
+import { ExtratoTermico } from './extrato'
 import { Simulador } from './simulador'
 import { BancosPluggy } from './pluggy'
 import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
 import './visual.css'
-import { apagarConta, apagarTransacao, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, type DadosConta } from './acoes'
+import { apagarConta, apagarTransacao, aplicarSugestoes, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, sugerirLote, type DadosConta } from './acoes'
 import { BANCOS, CartaoBanco, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
@@ -141,6 +142,7 @@ function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat, 
   const [cat, setCat] = useState(filtroCat)
   const [q, setQ] = useState('')
   const [aberta, setAberta] = useState<Transacao | null>(null)
+  const [extrato, setExtrato] = useState(false)
   const dlg = useRef<HTMLDialogElement>(null)
   const termo = semAcento(q.trim())
   const lista = transacoes
@@ -177,8 +179,10 @@ function Transacoes({ contas, categorias, transacoes, revisar, hoje, filtroCat, 
           {bancos.map(c => <button key={c.id} aria-pressed={conta === c.id} onClick={() => setConta(c.id)}><Logo conta={c} t={26} />{c.nome}</button>)}
         </div>}
         <label className="campo-busca-tx"><Search size={16} /><input placeholder="Buscar" value={q} onChange={e => setQ(e.target.value)} /></label>
+        {lista.length > 0 && <button className="btn-extrato" onClick={() => setExtrato(true)}>Ver como extrato</button>}
         {cat && <button className="filtro-cat" onClick={() => setCat(null)}><X size={14} />Só {categorias.find(c => c.id === cat)?.nome}</button>}
       </aside>
+      {extrato && <div className="termico-fundo" onClick={e => e.target === e.currentTarget && setExtrato(false)}><ExtratoTermico mes={mes} itens={lista} contas={contas} categorias={categorias} fechar={() => setExtrato(false)} /></div>}
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setAberta(null)} onClick={e => e.target === dlg.current && dlg.current?.close()}>
         {aberta && <EditarTx key={aberta.id} t={aberta} contas={contas} categorias={categorias} fechar={() => dlg.current?.close()} />}
       </dialog>
@@ -242,6 +246,35 @@ function Revisao({ itens, contas, categorias }: { itens: Transacao[]; contas: Co
         {!mais && <button className="opc" onClick={() => setMais(true)}>Outra…</button>}
       </div>
       <label className="regra"><input type="checkbox" checked={lembrar} onChange={e => setLembrar(e.target.checked)} />Lembrar para as próximas</label>
+      <LoteIA fila={fila} categorias={categorias} />
+    </div>
+  )
+}
+
+/** IA1: pede o palpite do Gemini para tudo que está na fila (só a descrição, só quando você clica) e deixa aplicar em lote depois de revisar. */
+function LoteIA({ fila, categorias }: { fila: Transacao[]; categorias: Categoria[] }) {
+  const { avisar } = useItens()
+  const [aberto, setAberto] = useState(false)
+  const [fora, setFora] = useState<string[]>([])
+  const [ocupado, iniciar] = useTransition()
+  const sem = fila.filter(x => !x.sugestao_id && x.valor < 0).length
+  const com = fila.filter(x => x.sugestao_id)
+  if (!sem && !com.length) return null
+  const marcadas = com.filter(x => !fora.includes(x.id))
+  const pedir = () => iniciar(async () => { const r = await sugerirLote(); avisar(r.erro ?? (r.dados ? `${r.dados} ${r.dados === 1 ? 'sugestão pronta' : 'sugestões prontas'}` : 'Nada a sugerir (Pix e transferências não vão para a IA)')); if (r.dados) setAberto(true) })
+  const aplicar = () => iniciar(async () => { const r = await aplicarSugestoes(marcadas.map(x => x.id)); avisar(r.erro ?? `${r.dados} categorizadas`) })
+  return (
+    <div className="lote-ia">
+      {sem > 0 && <button className="opc sugerida" disabled={ocupado} onClick={pedir}><Sparkles />{ocupado ? 'Pensando…' : `Sugerir para ${sem} ${sem === 1 ? 'gasto' : 'gastos'}`}</button>}
+      {com.length > 0 && <>
+        <button className="opc" onClick={() => setAberto(a => !a)}>{aberto ? 'Esconder' : 'Revisar'} {com.length} {com.length === 1 ? 'sugestão' : 'sugestões'}</button>
+        {aberto && <div className="lote-lista">
+          {com.map(x => <label key={x.id}><input type="checkbox" checked={!fora.includes(x.id)} onChange={() => setFora(f => f.includes(x.id) ? f.filter(i => i !== x.id) : [...f, x.id])} />
+            <span>{x.descricao}<small>{brl(Number(x.valor))}</small></span><b>{categorias.find(c => c.id === x.sugestao_id)?.nome}</b></label>)}
+          <button className="botao" disabled={ocupado || !marcadas.length} onClick={aplicar}>Aplicar {marcadas.length}</button>
+          <small className="suave">Só a descrição da compra vai ao Gemini, nunca valor. Aplicar não cria regra.</small>
+        </div>}
+      </>}
     </div>
   )
 }

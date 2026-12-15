@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { X } from 'lucide-react'
 import { somarDias } from '@/lib/linguagem'
-import { dias, recorrenciaDe } from '@/lib/financas'
+import { dias, previsaoSaldo, recorrenciaDe } from '@/lib/financas'
 import { BANCOS, Logo, brl, brl0, dm, sinal } from './comum'
 import { raizId, type Dados, type Ir } from './tela'
 
@@ -33,6 +33,12 @@ export function Painel(p: Dados & { ir: Ir }) {
   const gastos = lista.map(gastoDia)
   const gastou = gastos.reduce((s, g, i) => s + (lista[i] <= hoje ? g : 0), 0)
   const max = Math.max(porDia * 1.6, ...gastos, 1)
+  // Previsão: o gasto médio por dia sai só das contas correntes (compra no cartão já está na fatura que vence).
+  const gastoConta = (d: string) => -txs.filter(t => t.data === d && t.valor < 0 && tipo.get(t.conta_id) === 'corrente' && !(t.categoria_id && mov.has(raizId(t.categoria_id, categorias)!))
+    && !recorrenciaDe({ ...t, valor: Number(t.valor) }, recs)).reduce((s, t) => s + Number(t.valor), 0)
+  const janela = lista.filter(d => d <= hoje).slice(-14)
+  const ritmo = janela.length ? janela.reduce((s, d) => s + gastoConta(d), 0) / janela.length : 0
+  const prev = atual && temSaldo ? previsaoSaldo({ saldo: emConta, hoje, fim, ritmo, pagamentos: vem.filter(v => v.tipo !== 'renda' && v.data >= hoje) }) : null
   const semana = vem.filter(v => v.tipo !== 'renda' && v.data >= hoje && v.data <= somarDias(hoje, 7))
 
   const listaDia = (d: string) => {
@@ -80,6 +86,8 @@ export function Painel(p: Dados & { ir: Ir }) {
           : <p className="dica">Nada vence nos próximos 7 dias.</p>}
       </section>}
 
+      {prev && prev.pontos.length > 1 && <PrevisaoSaldo prev={prev} ritmo={ritmo} fim={fim} pagamentos={vem.filter(v => v.tipo !== 'renda' && v.data >= hoje)} />}
+
       <section>
         <h2 className="titulo h-tit">Onde está o dinheiro</h2>
         {contas.length ? <div className="h-cartoes">{contas.map(c => { const s = p.saldos?.[c.id]
@@ -96,5 +104,30 @@ export function Painel(p: Dados & { ir: Ir }) {
       {p.revisar.length > 0 && <button className="h-revisar" onClick={() => p.ir({ aba: 'transacoes', cat: null, f: null })}>
         <span>{p.revisar.length} {p.revisar.length === 1 ? 'gasto sem categoria' : 'gastos sem categoria'}</span><b>Revisar</b></button>}
     </div>
+  )
+}
+
+/** Linha do saldo até o salário: desce com o gasto médio e dá um degrau em cada vencimento. */
+function PrevisaoSaldo({ prev, ritmo, fim, pagamentos }: { prev: ReturnType<typeof previsaoSaldo>; ritmo: number; fim: string; pagamentos: { data: string; nome: string; valor: number }[] }) {
+  const W = 320, H = 130, pad = 8
+  const ys = prev.pontos.map(p => p.saldo), topo = Math.max(...ys, 1), base = Math.min(...ys, 0)
+  const x = (i: number) => pad + i / (prev.pontos.length - 1) * (W - 2 * pad)
+  const y = (v: number) => pad + (topo - v) / (topo - base || 1) * (H - 2 * pad)
+  const linha = prev.pontos.map((p, i) => `${x(i).toFixed(1)},${y(p.saldo).toFixed(1)}`).join(' ')
+  const negativo = prev.final < 0
+  return (
+    <section>
+      <div className="h-cab"><h2 className="titulo">Saldo até o salário</h2><span>{negativo ? 'não chega' : 'chega com'} <b className="num">{brl0(prev.final)}</b></span></div>
+      <div className="h-prev">
+        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Previsão do saldo até ${dm(fim)}`}>
+          <line x1={pad} x2={W - pad} y1={y(0)} y2={y(0)} className="zero" />
+          <polyline points={linha} className={negativo ? 'neg' : ''} />
+          {prev.pontos.map((p, i) => pagamentos.some(v => v.data === p.data) && <circle key={p.data} cx={x(i)} cy={y(p.saldo)} r="3.5" />)}
+        </svg>
+        <div className="h-eixo"><span>hoje {brl0(prev.pontos[0].saldo)}</span><span>{dm(fim)}</span></div>
+        <p className="dica">{negativo && prev.zera ? <>No ritmo de {brl0(ritmo)} por dia, o saldo acaba em <b>{dm(prev.zera)}</b>, {dias(prev.zera, fim)} {dias(prev.zera, fim) === 1 ? 'dia' : 'dias'} antes do salário.</>
+          : <>Descontando o que vence ({pagamentos.length} {pagamentos.length === 1 ? 'conta' : 'contas'}) e um gasto médio de {brl0(ritmo)} por dia nas contas. Os pontos são os vencimentos.</>}</p>
+      </div>
+    </section>
   )
 }
