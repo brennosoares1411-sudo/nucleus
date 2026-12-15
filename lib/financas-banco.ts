@@ -55,7 +55,7 @@ export type ResultadoImportacao = { novas: number; repetidas: number; ligadas: n
  * No cartão, parcela n/m cria também as parcelas seguintes, cada uma na sua fatura (o id é o mesmo da próxima fatura importada).
  * `faturaArquivo`: vencimento tirado do nome do arquivo (o Nubank nomeia "Nubank_2027-01-14.csv"); senão calcula pela data.
  */
-export async function importar(db: SupabaseClient, userId: string, conta: Conta, linhas: Linha[], faturaArquivo: string | null, origem: 'ofx' | 'csv'): Promise<ResultadoImportacao> {
+export async function importar(db: SupabaseClient, userId: string, conta: Conta, linhas: Linha[], faturaArquivo: string | null, origem: 'ofx' | 'csv' | 'pluggy'): Promise<ResultadoImportacao> {
   const r: ResultadoImportacao = { novas: 0, repetidas: 0, ligadas: 0, revisar: 0 }
   if (!linhas.length) return r
   const datas = linhas.map(l => l.data).sort()

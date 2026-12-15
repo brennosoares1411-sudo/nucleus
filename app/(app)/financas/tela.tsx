@@ -13,6 +13,8 @@ import { Painel } from './painel'
 import { Fixas, Metas, Orcamento, Pessoas } from './planos'
 import { Relatorios } from './relatorios'
 import { Simulador } from './simulador'
+import { BancosPluggy } from './pluggy'
+import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
 import { apagarConta, apagarTransacao, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, salvarConta, type DadosConta } from './acoes'
 import { BANCOS, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
@@ -33,6 +35,7 @@ export type Dados = {
   transacoes?: Transacao[]; saldos?: Saldos; vencimentos?: Vencimento[]; cartoes?: Conta[]; fatura?: Fatura
   metas?: Meta[]; dividas?: Divida[]; acertos?: Acerto[]; historico?: (Transacao & { mes: string })[]; simulador?: BaseSimulador
   salario?: { mes: string; previsto: string; detectado: string | null }
+  pluggy?: { ativo: boolean; itens: ItemPluggy[] }
 }
 
 // 4 abas no alto; Cartão fica dentro de Transações, e Orçamento, Fixas, Metas, A receber e Simulador dentro de Planejar. Contas mora no "⋯".
@@ -107,7 +110,7 @@ export function TelaFinancas(p: Dados) {
       {p.aba === 'pessoas' && <Pessoas acertos={p.acertos ?? []} />}
       {p.aba === 'relatorios' && <Relatorios {...p} ir={ir} />}
       {p.aba === 'simulador' && p.simulador && <Simulador base={p.simulador} categorias={p.categorias} saldos={p.saldos ?? {}} contas={p.contas} />}
-      {p.aba === 'contas' && <Contas contas={p.contas} saldos={p.saldos ?? {}} />}
+      {p.aba === 'contas' && <>{p.pluggy && <BancosPluggy {...p.pluggy} />}<Contas contas={p.contas} saldos={p.saldos ?? {}} /></>}
 
       <dialog className="criar item-dlg" ref={imp} onClick={e => e.target === imp.current && imp.current?.close()}>
         <Importar contas={p.contas} fechar={() => imp.current?.close()} avisar={avisar} />

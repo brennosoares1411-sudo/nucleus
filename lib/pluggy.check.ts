@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict'
+import { bancoDe, contaDoPluggy, estadoDoItem, itemValido, linhasDoPluggy } from './pluggy.ts'
+
+assert.equal(itemValido('3c3b6b0a-9d3e-4a1b-8f1e-1234567890ab'), true)
+assert.equal(itemValido('abc'), false)
+assert.equal(bancoDe('Nubank'), 'nubank')
+assert.equal(bancoDe('Conta', 'Banco Bradesco'), 'bradesco')
+assert.equal(bancoDe('Itaú'), 'outro')
+
+const cartao = contaDoPluggy({ id: 'a', type: 'CREDIT', subtype: 'CREDIT_CARD', name: 'Nubank Ultravioleta', balance: 900, creditData: { balanceCloseDate: '2026-12-07', balanceDueDate: '2026-12-14', creditLimit: 5000 } }, 'MeuPluggy', '2026-12-15')
+assert.equal(cartao.tipo, 'cartao'); assert.equal(cartao.fecha, 7); assert.equal(cartao.vence, 14); assert.equal(cartao.limite, 5000)
+assert.equal('saldo' in cartao, false)
+const cc = contaDoPluggy({ id: 'b', type: 'BANK', subtype: 'CHECKING_ACCOUNT', name: 'Conta', marketingName: 'Bradesco', balance: 123.456 }, 'MeuPluggy', '2026-12-15')
+assert.deepEqual([cc.tipo, cc.banco, (cc as { saldo: number }).saldo, (cc as { saldo_em: string }).saldo_em], ['corrente', 'bradesco', 123.46, '2026-12-15'])
+
+const ls = linhasDoPluggy([
+  { id: '1', date: '2026-12-10T12:00:00.000Z', description: 'Padaria', amount: 12.5, type: 'DEBIT', status: 'POSTED' },
+  { id: '2', date: '2026-12-11T12:00:00.000Z', description: 'Pix recebido', amount: 100, type: 'CREDIT' },
+  { id: '3', date: '2026-12-12T12:00:00.000Z', description: 'Pendente', amount: 5, type: 'DEBIT', status: 'PENDING' },
+  { id: '4', date: '2026-12-12T12:00:00.000Z', description: 'Loja X 2/3', amount: 50, type: 'DEBIT', creditCardMetadata: { installmentNumber: 2, totalInstallments: 3, purchaseDate: '2026-10-20T00:00:00.000Z' } },
+])
+assert.equal(ls.length, 3)
+assert.deepEqual(ls[0], { data: '2026-12-10', descricao: 'Padaria', valor: -12.5, externo_id: 'pluggy:1' })
+assert.equal(ls[1].valor, 100)
+assert.equal(ls[2].descricao, 'Loja X - Parcela 2/3'); assert.equal(ls[2].data, '2026-10-20'); assert.equal(ls[2].parcela, 2)
+assert.match(ls[2].externo_id, /^parc:.*:5000:2\/3$/)
+
+assert.equal(estadoDoItem('UPDATED'), 'ok')
+assert.equal(estadoDoItem('LOGIN_ERROR'), 'renovar')
+assert.equal(estadoDoItem('OUTDATED', 'USER_AUTHORIZATION_EXPIRED'), 'renovar')
+console.log('pluggy ok')

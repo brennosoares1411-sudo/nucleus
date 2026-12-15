@@ -442,3 +442,16 @@ Antes de testar: nada para rodar no Supabase.
 2. [ ] **Por prioridade:** "Quero muito" continua no varal de etiquetas; "Quero" e "Um dia" viram cartões com foto em fundo branco, preço grande, preço antigo riscado e o selo verde "-N%" quando baixou.
 3. [ ] **Ainda quer?:** itens parados aparecem embaixo com "Sim" (continua) e "Não quero mais" (vai para o Arquivo), sem precisar abrir o item.
 4. [ ] **Continua igual:** tocar num item abre a ficha com lojas, histórico, "Comprei"; filtros por categoria; aba Arquivo.
+
+## Fase 23: Finanças pelo Meu Pluggy
+Antes de testar: rodar `supabase/migrations/0020_pluggy.sql` no Supabase. Chaves `PLUGGY_CLIENT_ID` e `PLUGGY_CLIENT_SECRET` na Vercel.
+1. [ ] **Cartão novo:** Finanças › ⋯ › Contas e cartões mostra "Bancos pelo Meu Pluggy".
+2. [ ] **Conectar:** no painel do Pluggy (Applications › seu app › Demo › Connect Account › MeuPluggy), copiar o ID de uma conexão e colar → "Conectado · N transações novas".
+3. [ ] **Contas sozinhas:** as contas do banco aparecem (corrente com saldo; cartão com fechamento, vencimento e limite).
+4. [ ] **Transações:** os últimos 90 dias entram, categorizados pelas regras; os sem categoria vão para Revisar.
+5. [ ] **Parcelas:** compra parcelada no cartão mostra as parcelas futuras nas próximas faturas, sem duplicar.
+6. [ ] **Sem duplicar:** "Sincronizar agora" de novo responde "Nada novo por enquanto".
+7. [ ] **Seu nome fica:** renomear a conta no Nucleus; a próxima sincronização mantém o nome.
+8. [ ] **Erros:** ID errado dá aviso; ID repetido dá "Essa conexão já está aqui".
+9. [ ] **Tirar:** a lixeira tira a conexão; contas e transações ficam.
+10. [ ] **Todo dia:** no dia seguinte (cron das 9h UTC), "última vez" muda sozinho.

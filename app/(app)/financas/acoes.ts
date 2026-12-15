@@ -248,3 +248,41 @@ export async function salvarColchao(colchao: number) {
     if (r.error) throw new Error(r.error.message)
   })
 }
+
+// ---------- Meu Pluggy ----------
+
+export async function adicionarPluggy(id: string) {
+  return tentar(async () => {
+    const { userId } = await usuario()
+    const { itemValido } = await import('@/lib/pluggy')
+    const { conferirItem, guardarItens, itensDe, sincronizarPluggy, temPluggy } = await import('@/lib/pluggy-servidor')
+    const { supabaseAdmin } = await import('@/lib/supabase/server')
+    if (!temPluggy()) throw new Error('Faltam as chaves do Pluggy na Vercel.')
+    id = id.trim()
+    if (!itemValido(id)) throw new Error('Esse não parece um ID de conexão (é um código com hífens).')
+    const admin = supabaseAdmin()
+    const itens = await itensDe(admin, userId)
+    if (itens.some(i => i.id === id)) throw new Error('Essa conexão já está aqui.')
+    await guardarItens(admin, userId, [...itens, await conferirItem(id)])
+    return sincronizarPluggy(admin, userId)
+  })
+}
+
+export async function removerPluggy(id: string) {
+  return tentar(async () => {
+    const { userId } = await usuario()
+    const { guardarItens, itensDe } = await import('@/lib/pluggy-servidor')
+    const { supabaseAdmin } = await import('@/lib/supabase/server')
+    const admin = supabaseAdmin()
+    await guardarItens(admin, userId, (await itensDe(admin, userId)).filter(i => i.id !== id))
+  })
+}
+
+export async function sincronizarAgora() {
+  return tentar(async () => {
+    const { userId } = await usuario()
+    const { sincronizarPluggy } = await import('@/lib/pluggy-servidor')
+    const { supabaseAdmin } = await import('@/lib/supabase/server')
+    return sincronizarPluggy(supabaseAdmin(), userId)
+  })
+}

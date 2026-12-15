@@ -1273,3 +1273,16 @@ main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
 .fin-sub { margin: -4px 0 18px; background: var(--superficie); overflow-x: auto; max-width: 100%; scrollbar-width: none; }
 .fin-sub .seg-link { white-space: nowrap; padding: 8px 14px; }
 .fin-sub .seg-link[aria-current] { background: var(--tinta); color: var(--fundo); }
+
+/* Finanças › Meu Pluggy */
+.pg-bancos { margin-bottom: 14px; }
+.pg-bancos .rot-fin { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.pg-item { display: grid; grid-template-columns: 10px 1fr auto; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--linha); }
+.pg-item small { display: block; }
+.pg-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--dinheiro); }
+.pg-item[data-estado="atualizando"] .pg-ponto { background: var(--hoje); }
+.pg-item[data-estado="renovar"] .pg-ponto, .pg-item[data-estado="erro"] .pg-ponto { background: #d9534f; }
+.pg-erro { color: #d9534f; font-size: 12px; word-break: break-word; }
+.pg-novo { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 6px 6px 12px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); }
+.pg-novo input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--tinta); outline: none; }
+.pg-bancos .dica { margin-top: 10px; }

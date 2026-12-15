@@ -56,6 +56,11 @@ export default async function Financas({ searchParams }: { searchParams: Promise
     const [{ data: metas }, { data: dividas }] = await Promise.all([supabase.from('metas').select('*').order('criado_em'), supabase.from('dividas').select('*').order('criado_em')])
     dados.metas = metas ?? []; dados.dividas = dividas ?? []
   }
+  if (aba === 'contas') {
+    const { itensDe, temPluggy } = await import('@/lib/pluggy-servidor')
+    const { supabaseAdmin } = await import('@/lib/supabase/server')
+    dados.pluggy = { ativo: temPluggy(), itens: await itensDe(supabaseAdmin(), userId) }
+  }
   if (aba === 'pessoas') dados.acertos = (await supabase.from('acertos').select('*').order('data', { ascending: false })).data ?? []
 
   // Relatórios: 12 meses financeiros, cada transação no mês em que conta.

@@ -6,6 +6,7 @@ import { conferirPrecos } from '@/lib/preco'
 import { enviarAviso } from '@/lib/avisos'
 import { atualizarEpisodios } from '@/lib/cultura-dados'
 import { sincronizarHevy, temHevy } from '@/lib/hevy'
+import { sincronizarPluggy, temPluggy } from '@/lib/pluggy-servidor'
 
 // Roda 1x por dia (vercel.json). Mantém o Supabase ativo e faz o backup semanal no Drive.
 // As próximas fases penduram aqui as tarefas diárias delas (preços, avisos).
@@ -45,6 +46,11 @@ export async function GET(req: Request) {
   for (const i of data) {
     await atualizarEpisodios(supabaseAdmin(), i.user_id).catch(e => { resultado[`episodios:${i.user_id}`] = (e as Error).message })
     if (temHevy()) await sincronizarHevy(supabaseAdmin(), i.user_id).catch(e => { resultado[`hevy:${i.user_id}`] = (e as Error).message })
+  }
+  // Finanças: contas e transações do Meu Pluggy (ele mesmo atualiza os bancos a cada 24h).
+  if (temPluggy()) {
+    const { data: comPluggy } = await supabaseAdmin().from('integracoes').select('user_id').neq('pluggy_itens', '[]')
+    for (const u of comPluggy ?? []) await sincronizarPluggy(supabaseAdmin(), u.user_id).then(n => { resultado[`pluggy:${u.user_id}`] = `${n} novas` }).catch(e => { resultado[`pluggy:${u.user_id}`] = (e as Error).message })
   }
   return Response.json({ ok: true, backup: resultado })
 }
