@@ -41,6 +41,7 @@ async function usar<T>(loja: 'linhas' | 'fotos' | 'cache', modo: IDBTransactionM
 
 let canal: BroadcastChannel | null = null
 function aplicar(t: Tabela, id: string, linha: Linha | null) {
+  if (!memoria[t]) return // tabela que saiu do app (Notas, Artigos): ignora
   if (linha) memoria[t].set(id, linha); else memoria[t].delete(id)
 }
 /** Muda uma linha na memória na hora e grava no aparelho (e avisa outras abas). */
@@ -62,7 +63,10 @@ export function iniciarLoja() {
     uid = data.session?.user.id ?? localStorage.getItem('nucleus-uid') ?? 'sem-usuario'
     if (data.session) localStorage.setItem('nucleus-uid', uid)
     idb = abrir(`nucleus-${uid}`)
-    for (const r of await usar<{ tabela: Tabela; linha: Linha }[]>('linhas', 'readonly', s => s.getAll())) aplicar(r.tabela, r.linha.id, r.linha)
+    for (const r of await usar<{ tabela: Tabela; linha: Linha }[]>('linhas', 'readonly', s => s.getAll())) {
+      if (memoria[r.tabela]) aplicar(r.tabela, r.linha.id, r.linha)
+      else usar('linhas', 'readwrite', s => s.delete(`${r.tabela}/${r.linha.id}`)).catch(() => null) // limpa o que sobrou de módulos removidos
+    }
     canal = new BroadcastChannel('nucleus-loja')
     canal.onmessage = e => { aplicar(e.data.t, e.data.id, e.data.linha); mudou() }
     addEventListener('online', () => { mudou({ online: true }); pedirSync(true, 0) })
