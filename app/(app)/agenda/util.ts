@@ -11,8 +11,9 @@ export const dn = (d: string) => Number(d.slice(8, 10))
 export const mesDe = (d: string) => MES[Number(d.slice(5, 7)) - 1]
 export const hm = (m: number) => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`
 export const hmC = (m: number) => m % 60 ? hm(m) : `${Math.floor(m / 60)}h`
-export const cap = (s: string) => s[0].toUpperCase() + s.slice(1)
-export const longo = (d: string) => `${cap(SEML[diaDaSemana(d)])}, ${dn(d)} de ${mesDe(d)}`
+export const cap = (s: string) => s ? s[0].toUpperCase() + s.slice(1) : ''
+/** "Segunda, 15 de dezembro". Tarefa sem data (painel da direita) vira "Sem data" em vez de quebrar a tela. */
+export const longo = (d: string | null | undefined) => /^\d{4}-\d{2}-\d{2}$/.test(d ?? '') ? `${cap(SEML[diaDaSemana(d!)])}, ${dn(d!)} de ${mesDe(d!)}` : 'Sem data'
 export const snap = (m: number) => Math.round(m / 15) * 15
 export const limitar = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v))
 export const diasEntre = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5)
@@ -47,11 +48,11 @@ export function colunas(itens: Item[]) {
 /** Camada a que o item pertence (liga e desliga no painel da esquerda). */
 export function camadaDe(i: Item) {
   if (i.evento) return `g:${i.evento.agenda_id}`
-  return ({ tarefa: 'tarefas', aniversario: 'aniversarios', conta: 'contas', casa: 'casa', refeicao: 'refeicoes', treino: 'treino', documento: 'documentos', evento: 'g:' } as const)[i.tipo]
+  return ({ tarefa: 'tarefas', aniversario: 'aniversarios', conta: 'contas', casa: 'casa', refeicao: 'refeicoes', treino: 'treino', evento: 'g:' } as const)[i.tipo]
 }
 
 export const NOME_CAMADA: Record<string, string> = {
-  tarefas: 'Tarefas', aniversarios: 'Aniversários', treino: 'Treino', contas: 'Contas', casa: 'Casa', documentos: 'Documentos', refeicoes: 'Refeições',
+  tarefas: 'Tarefas', aniversarios: 'Aniversários', treino: 'Treino', contas: 'Contas', casa: 'Casa', refeicoes: 'Refeições',
 }
 
 /** Os campos que salvarTarefa recebe, a partir de uma tarefa carregada. */

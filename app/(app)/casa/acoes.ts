@@ -81,10 +81,11 @@ export async function salvarPendencia(p: DadosPendencia) {
     ok(p.id ? await supabase.from('pendencias').update(linha).eq('id', p.id) : await supabase.from('pendencias').insert(linha))
   })
 }
-export async function statusPendencia(id: string, status: DadosPendencia['status']) {
+/** "dia": quando foi feita (marcar no dia seguinte não bagunça o histórico). Sem dia, hoje. */
+export async function statusPendencia(id: string, status: DadosPendencia['status'], dia?: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    ok(await supabase.from('pendencias').update({ status, feito_em: status === 'feito' ? hojeSP().data : null }).eq('id', id))
+    ok(await supabase.from('pendencias').update({ status, feito_em: status === 'feito' ? dataOuNull(dia) ?? hojeSP().data : null }).eq('id', id))
   })
 }
 export async function apagarPendencia(id: string) {

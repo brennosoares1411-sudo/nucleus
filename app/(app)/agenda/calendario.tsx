@@ -42,7 +42,7 @@ type Toast = { texto: string; desfazer?: () => void; n: number }
 
 const NOMES_VISAO: Record<Visao, string> = { dia: 'Dia', '4dias': '4 dias', semana: 'Semana', mes: 'Mês', prog: 'Programação' }
 const TECLA_VISAO: Record<Visao, string> = { dia: 'D', '4dias': 'X', semana: 'W', mes: 'M', prog: 'A' }
-const CAMADAS = ['tarefas', 'aniversarios', 'treino', 'contas', 'casa', 'documentos', 'refeicoes'] as const
+const CAMADAS = ['tarefas', 'aniversarios', 'treino', 'contas', 'casa', 'refeicoes'] as const
 const CORES_LISTA = ['#3f51b5', '#039be5', '#33b679', '#f6bf26', '#f4511e', '#8e24aa', '#e67c73', '#616161']
 const ATALHOS = [['C', 'Criar evento'], ['T', 'Ir para hoje'], ['D', 'Dia'], ['X', '4 dias'], ['W', 'Semana'], ['M', 'Mês'], ['A', 'Programação'],
   ['J ou N', 'Próximo período'], ['K ou P', 'Período anterior'], ['/', 'Pesquisar'], ['E', 'Editar o item aberto'], ['Delete', 'Apagar o item aberto'],

@@ -23,7 +23,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'documento'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -35,7 +35,7 @@ export type Item = {
 }
 
 // Cores de camada na paleta de eventos do Google (revisão de 14/12).
-export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', documentos: '#616161', refeicoes: '#e67c73' }
+export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73' }
 const COR_TAREFA = CORES_CAMADA.tarefas
 const COR_ANIVERSARIO = CORES_CAMADA.aniversarios
 
@@ -105,7 +105,6 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...(base.camadas.casa !== false ? await casaDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.refeicoes !== false ? await refeicoesDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.treino !== false ? await treinosDoPeriodo(supabase, de, ate) : []),
-    ...(base.camadas.documentos !== false ? await documentosDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -208,11 +207,3 @@ async function treinosPlanejados(supabase: SupabaseClient, de: string, ate: stri
     .map(p => ({ chave: `wp:${p.data}`, tipo: 'treino' as const, titulo: tituloPlanejado(p.letra, rotinas.find(r => r.id === p.rotina)?.titulo), data: p.data, ini: plano.hora, fim: plano.hora == null ? null : plano.hora + 75, cor: CORES_CAMADA.treino, href: '/treino' }))
 }
 
-/** Camada "Documentos": o dia em que cada documento vence (só os que ainda valem; os vencidos aparecem hoje). */
-async function documentosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
-  try {
-    const hoje = hojeSP().data
-    const { data } = await supabase.from('documentos').select('id, nome, vence_em').not('vence_em', 'is', null).lte('vence_em', ate).gte('vence_em', somarDias(hoje, -30))
-    return (data ?? []).map(d => ({ chave: `d:${d.id}`, tipo: 'documento' as const, titulo: `${d.vence_em < hoje ? 'Venceu: ' : 'Vence: '}${d.nome}`, data: d.vence_em < hoje ? hoje : d.vence_em, ini: null, fim: null, cor: CORES_CAMADA.documentos, href: `/documentos?d=${d.id}` }))
-  } catch { return [] }
-}

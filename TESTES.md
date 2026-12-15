@@ -257,7 +257,7 @@ Ligações
 37. [ ] Início: cartões de último treino, episódio novo, lendo, ouvindo e documento a vencer (aparecem só com dados).
 38. [ ] Diário › O que aconteceu mostra treino, filme/série visto, álbum ouvido e livro terminado.
 39. [ ] Backup inclui as tabelas novas; no Drive, "Nucleus backups/mundo" recebe as fotos de capas e citações; os arquivos dos documentos ficam em "Nucleus documentos".
-40. [ ] Camadas e avisos novos (Agenda › camadas): Treino, Documentos, "Séries: episódio novo" e "Documentos: vencimentos" ligam e desligam.
+40. [ ] Camadas e avisos novos (Agenda › camadas): Treino, "Séries: episódio novo" ligam e desligam.
 
 ## Fase 8: Início completo e acabamento
 Antes de testar: nada a buscar nem a rodar (sem migração nem chave nova). Basta publicar.
@@ -291,7 +291,7 @@ Antes de testar: nada a rodar (sem migração nem chave nova). Basta publicar. A
 5. [ ] **Mover e esticar (PC):** arrastar um evento para outro dia/hora e puxar a borda de baixo muda no Google; aparece o aviso com "Desfazer", que volta como estava. Evento de quem organizou outra pessoa ou de agenda só de leitura não se move (aviso explica).
 6. [ ] **Balão do item:** clicar num evento mostra hora, Meet, local (abre o mapa), convidados, lembrete, descrição, agenda e "Vai? Sim/Não/Talvez" nos convites. Lápis edita, lixeira apaga (evento que se repete pergunta "este ou todos" no diálogo), copiar duplica. Itens das camadas (treino, casa, contas…) têm o botão de abrir no módulo.
 7. [ ] **Tarefas na Agenda:** tarefas com dia aparecem na grade com a bolinha de concluir; painel da direita com Atrasadas, Sem data e Concluídas, listas em fichas (+ Lista cria, lixeira apaga), estrela de importante, "Adicionar uma tarefa". Arrastar do painel para um dia/hora marca a tarefa; arrastar da grade para o painel tira a data.
-8. [ ] **Painel da esquerda:** Criar (Evento/Tarefa), mini calendário, cartão "Hoje" com clima (máxima, mínima, chuva) e o look do dia (abre o Guarda-roupa), "Minhas agendas" do Google e as camadas do Nucleus (Tarefas, Aniversários, Treino, Contas, Casa, Documentos, Refeições) ligando e desligando na hora.
+8. [ ] **Painel da esquerda:** Criar (Evento/Tarefa), mini calendário, cartão "Hoje" com clima (máxima, mínima, chuva) e o look do dia (abre o Guarda-roupa), "Minhas agendas" do Google e as camadas do Nucleus (Tarefas, Aniversários, Treino, Contas, Casa, Refeições) ligando e desligando na hora.
 9. [ ] **Cabeçalho:** previsão do tempo nos dias da semana; pesquisa (lupa ou `/`) acha eventos e tarefas de qualquer data; engrenagem tem conectar/sincronizar Google, aniversários e notificações; teclado (C, T, D, X, W, M, A, J/K, /, E, Delete, Esc, ?) funciona no PC.
 10. [ ] **iPhone:** o menu (☰) abre o painel por cima; o botão de tarefas abre a gaveta de baixo; balões e avisos aparecem em baixo, acima da barra; nada cortado no claro e no escuro.
 
@@ -389,7 +389,7 @@ Antes de testar: rodar `supabase/migrations/0017_jogos.sql` no SQL Editor do Sup
 
 ## Fase 18: Visual novo (cabeçalho único, Compras, Treino e Finanças)
 Antes de testar: nada para rodar no Supabase.
-1. [ ] **Cabeçalho único:** abrir Casa, Compras, Receitas, Guarda-roupa, Documentos, Finanças, Wishlist, Diário, Notas, Treino, Filmes, Música, Livros, Jogos, Pessoas e Lugares. Todas têm o quadradinho colorido com ícone, o título em uma linha, o resumo cinza embaixo e as abas com número sublinhadas na cor da área.
+1. [ ] **Cabeçalho único:** abrir Casa, Compras, Receitas, Guarda-roupa, Finanças, Wishlist, Diário, Notas, Treino, Filmes, Música, Livros, Jogos, Pessoas e Lugares. Todas têm o quadradinho colorido com ícone, o título em uma linha, o resumo cinza embaixo e as abas com número sublinhadas na cor da área.
 2. [ ] **Menu = título:** o nome no menu é o mesmo do título da página (Casa, Compras, Receitas, Guarda-roupa, Notas).
 3. [ ] **Compras:** no menu e na barra do iPhone, "Compras" abre a lista de mercado com as abas Mercado e Estoque. Um link antigo (`/casa?aba=mercado`) leva para Compras. Sem internet, Compras ainda abre a lista.
 4. [ ] **Casa:** só planta, rotinas e pendências, sem abas; o "+ Pendência" fica em cima.
@@ -399,3 +399,17 @@ Antes de testar: nada para rodar no Supabase.
 8. [ ] **Finanças:** só 4 abas (Painel, Transações, Planejar, Relatórios). Transações tem "Todas" e "Fatura do cartão"; Planejar tem Orçamento, Contas fixas, Metas e dívidas, A receber e a pagar, e Simulador. Contas e cartões e Importar ficam no "⋯". As setas do mês ficam no resumo cinza.
 9. [ ] **iPhone:** o "+" vira só o ícone ao lado do título, o "⋯" cabe na mesma linha e as abas rolam de lado sem cortar.
 10. [ ] **Sem texto de programador:** nenhuma tela fala de TESTES.md, chaves ou migrações.
+
+## Fase 19: Pedidos de 15/12 · Lote 1 (consertos, Casa, Estoque, Documentos fora)
+Antes de testar: rodar `supabase/migrations/0018_sem_documentos.sql` no SQL Editor do Supabase (apaga a tabela de Documentos). Ainda NÃO rodar `supabase/avulsos/zerar-financas.sql`: ele espera as categorias novas.
+1. [ ] **Tarefa sem data:** na Agenda, painel da direita, tocar numa tarefa "sem data" abre o balão com "Sem data" (antes dava "Não consegui carregar esta tela").
+2. [ ] **Menu recolhido no PC:** recolher o menu; o "N", o botão de abrir e a lupa ficam um embaixo do outro, sem nada por cima de nada (com a janela baixa também).
+3. [ ] **Cinema:** em Filmes, aba "Vi", o letreiro diz "Já vi" (não mais "Parede").
+4. [ ] **Documentos saiu:** não aparece no menu, na busca, no "+", na Agenda (camada e avisos) nem no roteiro de testes. `/documentos` dá página não encontrada.
+5. [ ] **Casa · Para fazer:** em cima, "Hoje", "Esta semana" e "Quando der", juntando rotinas e pendências. O círculo marca como feito hoje (fica amarelo e riscado na hora); "Ontem" marca como ontem; o calendário abre "Quando você fez?" (Hoje, Ontem, Anteontem ou outro dia).
+6. [ ] **Casa · Como está a casa:** cada rotina é um cartão com uma barra que esvazia (vermelha e hachurada quando atrasa). Tocar = fiz hoje (a barra enche); segurar (ou botão direito no PC) = escolher o dia. O lápis edita.
+7. [ ] **Casa · ordem:** no PC a lista fica à esquerda e a planta à direita, parada enquanto a lista rola; no iPhone, a lista vem antes da planta. Tocar num cômodo da planta filtra as duas listas.
+8. [ ] **Pendência marcada ontem:** marcar "Ontem" numa pendência; em "Pendências feitas", ela aparece com a data de ontem.
+9. [ ] **Estoque:** filtros Tudo, Geladeira, Congelador, Armário e Limpeza e casa, com número. Cada item é um cartão com ícone do lugar, validade colorida (amarelo perto, vermelho vencido), − e + no próprio cartão e "Acabando" (manda para a lista de compras; vira "Na lista").
+10. [ ] **Estoque · busca e entrada:** "Procurar no estoque" filtra na hora; Nota fiscal, Foto e Inventário continuam. "Adicionar" dentro de Geladeira já abre com Geladeira escolhida.
+11. [ ] **Use logo:** com algo vencendo em até 3 dias, aparece a faixa amarela no alto com os itens e "O que cozinhar" (abre Receitas com o que dá pra fazer).

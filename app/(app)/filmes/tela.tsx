@@ -36,7 +36,7 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
     .filter(t => (tipo === 'todos' || t.tipo === tipo) && (!busca || t.titulo.toLowerCase().includes(busca.toLowerCase())))
   const proximo = vendo.find(t => t.proximo_ep && t.proximo_ep >= hoje)
   const titulo = titulos.find(t => t.id === aberto)
-  const nomes = { cartaz: 'Em cartaz', quero: 'Próximas sessões', parede: 'Parede', aband: 'Abandonei' }
+  const nomes = { cartaz: 'Em cartaz', quero: 'Próximas sessões', parede: 'Já vi', aband: 'Abandonei' }
   const sub = { cartaz: `${vendo.length} em andamento`, quero: `${por('quero').length} na fila`, parede: `${por('vi').length} vistos · melhores primeiro`, aband: 'sem culpa' }
 
   return (

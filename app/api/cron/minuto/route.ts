@@ -77,7 +77,7 @@ export async function POST(req: Request) {
       }
     }
 
-    // Às 9h: série com episódio novo e documentos nas faixas de vencimento (60/30/7 dias, ajustáveis por documento).
+    // Às 9h: série com episódio novo.
     if (sp0.minuto >= 9 * 60 && sp0.minuto < 9 * 60 + 5) {
       try { for (const a of await avisosDeCultura(admin, userId, sp0.data, avisos)) pendentes.push({ ...a, quando: agora }) } catch (e) { resultado[`cultura:${userId}`] = (e as Error).message }
     }

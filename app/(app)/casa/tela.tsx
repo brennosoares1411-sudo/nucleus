@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
-  ArrowUpRight, Home, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
+  ArrowUpRight, CalendarDays, Home, Search, Snowflake, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
 } from 'lucide-react'
 import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
@@ -105,8 +105,7 @@ function PlantaELista(p: Ctx) {
   const rot = rotinas.filter(doComodo).map(r => ({ r, f: frescor(r.cada, r.ultima, hoje) })).sort((a, b) => a.f.resta - b.f.resta)
   const abertas = pendencias.filter(x => x.status !== 'feito' && daPend(x)), feitas = pendencias.filter(x => x.status === 'feito' && daPend(x))
   const [, iniciar] = useTransition()
-  const feita = (r: Rotina) => iniciar(async () => { const x = await rotinaFeita(r.id); avisar(x.erro ?? `${r.nome}: feita. Próxima em ${r.cada} dias`) })
-  const abrirRotina = (r?: Rotina) => abrir(<DialogoRotina rotina={r} {...p} comodoInicial={sel} />)
+    const abrirRotina = (r?: Rotina) => abrir(<DialogoRotina rotina={r} {...p} comodoInicial={sel} />)
   const abrirPend = (x?: Pendencia) => abrir(<DialogoPendencia inicial={x} comodos={comodos} avisar={avisar} fechar={fechar} comodoInicial={sel} moveis={moveis} movelInicial={selMovel} />)
   const nomeComodo = (id: string | null) => comodos.find(c => c.id === id)?.nome ?? planta.salas.find(s => s.id === id)?.nome ?? 'Casa toda'
   const nomeMovel = (id: string | null | undefined) => planta.moveis.find(m => m.id === id)?.nome
@@ -114,11 +113,6 @@ function PlantaELista(p: Ctx) {
 
   return (
     <div className="casa-a">
-      <div>
-        <PlantaCasa planta={planta} comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} selComodo={sel} selMovel={selMovel}
-          escolher={(c, m) => { setSel(c); setSelMovel(m) }} editar={() => setEditando(true)} />
-        {editando && <EditorPlanta planta={planta} desejos={p.desejos} avisar={avisar} fechar={() => setEditando(false)} />}
-      </div>
       <div className="lista-a">
         {sel && !movel && <h2 className="titulo comodo-tit">{nomeComodo(sel)}<button className="btn-ic" onClick={() => setSel(null)} aria-label="Ver a casa toda"><X size={18} /></button></h2>}
         {movel && <div className="pc-movel">
@@ -131,31 +125,128 @@ function PlantaELista(p: Ctx) {
             {!movel.desejo_id && <button className="botao secundario" onClick={() => abrirPend()}><Plus size={17} />Pendência aqui</button>}
           </div>
         </div>}
-        <section>
-          <h3>Rotinas<span>{rot.filter(x => x.f.estado === 'atrasada').length} atrasadas</span></h3>
-          {rot.map(({ r, f }) => (
-            <div key={r.id} className={`linha-a ${f.estado}`}>
-              <button className="corpo-l" onClick={() => abrirRotina(r)}>
-                <b>{r.nome}</b><small>{nomeComodo(r.comodo_id)} · {f.texto}</small>
-                <span className={`frescor ${f.estado}`}><i style={{ width: `${f.cheio * 100}%` }} /></span></button>
-              <button className="feita-btn" onClick={() => feita(r)}><Check size={15} />Feita</button>
-            </div>))}
-          {!rot.length && <p className="dica">Nenhuma rotina {sel ? 'neste cômodo' : 'ainda'}.</p>}
-          <button className="add-l" onClick={() => abrirRotina()}><Plus size={16} />Nova rotina</button>
+        <ParaFazer {...p} rot={rot} abertas={abertas} nomeComodo={nomeComodo} nomeMovel={nomeMovel} abrirRotina={abrirRotina} abrirPend={abrirPend} sel={sel} />
+        <section className="cs-bloco">
+          <h3>Como está a casa<span>toque = fiz hoje · segure = outro dia</span></h3>
+          <div className="cs-tanques">
+            {rot.map(({ r, f }) => <Tanque key={r.id} r={r} f={f} comodo={nomeComodo(r.comodo_id)} {...p} abrirRotina={abrirRotina} />)}
+            <button className="cs-tanque novo" onClick={() => abrirRotina()}><Plus size={22} /><b>Nova rotina</b><small>lavar roupa, tirar o pó…</small></button>
+          </div>
         </section>
-        <section>
-          <h3>Pendências<span>{abertas.length}</span></h3>
-          {abertas.map(x => (
-            <button key={x.id} className={`linha-a pend ${x.status}`} onClick={() => abrirPend(x)}>
-              <span className="corpo-l"><b>{x.nome}</b><small>{[[nomeComodo(x.comodo_id), nomeMovel(x.movel)].filter(Boolean).join(' › '), x.quem, x.obs, x.prazo && `até ${dm(x.prazo)}`].filter(Boolean).join(' · ')}</small></span>
-              <span className={`etq ${x.status}`}>{STATUS[x.status]}</span></button>))}
-          {!abertas.length && <p className="dica">Nada pendente{sel ? ' aqui' : ''}.</p>}
-          <button className="add-l" onClick={() => abrirPend()}><Plus size={16} />Nova pendência</button>
-          {feitas.length > 0 && <details className="feitas"><summary>Feitas nos últimos 30 dias ({feitas.length})</summary>
-            {feitas.map(x => <div key={x.id} className="linha-a pend feito"><span className="corpo-l"><b>{x.nome}</b><small>{nomeComodo(x.comodo_id)}{x.feito_em ? ` · ${dm(x.feito_em)}` : ''}</small></span>
-              <button className="feita-btn" onClick={() => iniciar(async () => { const r = await statusPendencia(x.id, 'afazer'); if (r.erro) avisar(r.erro) })}>Reabrir</button></div>)}</details>}
-        </section>
+        {feitas.length > 0 && <details className="feitas"><summary>Pendências feitas nos últimos 30 dias ({feitas.length})</summary>
+          {feitas.map(x => <div key={x.id} className="linha-a pend feito"><span className="corpo-l"><b>{x.nome}</b><small>{nomeComodo(x.comodo_id)}{x.feito_em ? ` · ${dm(x.feito_em)}` : ''}</small></span>
+            <button className="feita-btn" onClick={() => iniciar(async () => { const r = await statusPendencia(x.id, 'afazer'); if (r.erro) avisar(r.erro) })}>Reabrir</button></div>)}</details>}
       </div>
+      <div className="cs-planta">
+        <PlantaCasa planta={planta} comodos={comodos} rotinas={rotinas} pendencias={pendencias} hoje={hoje} selComodo={sel} selMovel={selMovel}
+          escolher={(c, m) => { setSel(c); setSelMovel(m) }} editar={() => setEditando(true)} />
+        {editando && <EditorPlanta planta={planta} desejos={p.desejos} avisar={avisar} fechar={() => setEditando(false)} />}
+      </div>
+    </div>
+  )
+}
+
+// ---------- Para fazer (lista do dia) e tanques (rotinas que esvaziam) ----------
+type FR = ReturnType<typeof frescor>
+const ONTEM = (hoje: string) => maisDias(hoje, -1)
+const maisDias = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+
+/** Marca rotina ou pendência num dia. Some da lista na hora; se der erro, volta. */
+function useMarcar(avisar: (t: string) => void) {
+  const [feitos, setFeitos] = useState<Record<string, string>>({})
+  const [, iniciar] = useTransition()
+  const marcar = (chave: string, nome: string, acao: (dia: string) => Promise<{ erro?: string }>, dia: string, hoje: string) => {
+    setFeitos(f => ({ ...f, [chave]: dia }))
+    iniciar(async () => {
+      const r = await acao(dia)
+      if (r.erro) { setFeitos(f => { const n = { ...f }; delete n[chave]; return n }); return avisar(r.erro) }
+      avisar(`${nome}: feito ${dia === hoje ? 'hoje' : dia === ONTEM(hoje) ? 'ontem' : `em ${dm(dia)}`}`)
+    })
+  }
+  return { feitos, marcar }
+}
+
+/** Escolher o dia em que fez: hoje, ontem, anteontem ou qualquer outro. */
+function DialogoQuando({ nome, hoje, escolher, fechar }: { nome: string; hoje: string; escolher: (dia: string) => void; fechar: () => void }) {
+  const [outro, setOutro] = useState('')
+  const ir = (d: string) => { escolher(d); fechar() }
+  return (
+    <div className="item-form cs-quando" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
+      <div className="dlg-topo"><span className="tipo-rotulo">Quando você fez?</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <b className="cs-quando-nome">{nome}</b>
+      <div className="cs-quando-dias">
+        {[[hoje, 'Hoje'], [ONTEM(hoje), 'Ontem'], [maisDias(hoje, -2), 'Anteontem']].map(([d, n]) => <button key={d} onClick={() => ir(d)}><b>{n}</b><small>{dm(d)}</small></button>)}
+      </div>
+      <div className="outro-dia"><span className="dica">Outro dia:</span><input type="date" max={hoje} value={outro} onChange={e => setOutro(e.target.value)} />
+        <button className="botao" disabled={!outro} onClick={() => ir(outro)}>Marcar</button></div>
+    </div>
+  )
+}
+
+type PFProps = Ctx & {
+  rot: { r: Rotina; f: FR }[]; abertas: Pendencia[]; sel: string | null
+  nomeComodo: (id: string | null) => string; nomeMovel: (id: string | null | undefined) => string | undefined
+  abrirRotina: (r?: Rotina) => void; abrirPend: (x?: Pendencia) => void
+}
+
+function ParaFazer(p: PFProps) {
+  const { hoje, avisar, abrir, fechar } = p
+  const { feitos, marcar } = useMarcar(avisar)
+  type Linha = { chave: string; nome: string; detalhe: string; tom: 'atrasada' | 'quase' | 'emdia' | 'aguardando'; abrir: () => void; acao: (dia: string) => Promise<{ erro?: string }> }
+  const daRotina = ({ r, f }: { r: Rotina; f: FR }): Linha => ({ chave: `r${r.id}`, nome: r.nome, detalhe: `${p.nomeComodo(r.comodo_id)} · ${f.texto}`, tom: f.estado,
+    abrir: () => p.abrirRotina(r), acao: d => rotinaFeita(r.id, d) })
+  const daPend = (x: Pendencia): Linha => ({ chave: `p${x.id}`, nome: x.nome,
+    detalhe: [[p.nomeComodo(x.comodo_id), p.nomeMovel(x.movel)].filter(Boolean).join(' › '), x.status === 'aguardando' ? `aguardando${x.quem ? ` ${x.quem}` : ''}` : x.quem, x.prazo && `até ${dm(x.prazo)}`].filter(Boolean).join(' · '),
+    tom: x.status === 'aguardando' ? 'aguardando' : x.prazo && x.prazo < hoje ? 'atrasada' : 'quase', abrir: () => p.abrirPend(x), acao: d => statusPendencia(x.id, 'feito', d) })
+  const semana = maisDias(hoje, 7)
+  const grupos: [string, Linha[]][] = [
+    ['Hoje', [...p.rot.filter(x => x.f.resta <= 0).map(daRotina), ...p.abertas.filter(x => x.status === 'afazer' && x.prazo && x.prazo <= hoje).map(daPend)]],
+    ['Esta semana', [...p.rot.filter(x => x.f.resta > 0 && x.f.vence <= semana).map(daRotina), ...p.abertas.filter(x => x.status === 'afazer' && x.prazo && x.prazo > hoje && x.prazo <= semana).map(daPend)]],
+    ['Quando der', p.abertas.filter(x => x.status === 'aguardando' || !x.prazo || x.prazo > semana).map(daPend)],
+  ]
+  const total = grupos.reduce((t, [, l]) => t + l.filter(x => !feitos[x.chave]).length, 0)
+  return (
+    <section className="cs-bloco cs-fazer">
+      <h3>Para fazer<span>{total ? `${total} ${total === 1 ? 'coisa' : 'coisas'}` : 'tudo em dia'}</span></h3>
+      {grupos.map(([nome, linhas]) => linhas.length > 0 && (
+        <div key={nome} className="cs-grupo">
+          <h4>{nome}</h4>
+          {linhas.map(l => {
+            const feito = feitos[l.chave]
+            return (
+              <div key={l.chave} className={`cs-linha ${l.tom}${feito ? ' feito' : ''}`}>
+                <button className="cs-check" aria-label={`Fiz hoje: ${l.nome}`} disabled={Boolean(feito)} onClick={() => marcar(l.chave, l.nome, l.acao, hoje, hoje)}><Check size={16} strokeWidth={3.5} /></button>
+                <button className="cs-corpo" onClick={l.abrir}><b>{l.nome}</b><small>{feito ? `feito ${feito === hoje ? 'hoje' : feito === ONTEM(hoje) ? 'ontem' : dm(feito)}` : l.detalhe}</small></button>
+                {!feito && <button className="cs-ontem" onClick={() => marcar(l.chave, l.nome, l.acao, ONTEM(hoje), hoje)} title="Fiz ontem">Ontem</button>}
+                {!feito && <button className="cs-mais" aria-label="Fiz em outro dia" title="Fiz em outro dia"
+                  onClick={() => abrir(<DialogoQuando nome={l.nome} hoje={hoje} fechar={fechar} escolher={d => marcar(l.chave, l.nome, l.acao, d, hoje)} />)}><CalendarDays size={16} /></button>}
+              </div>)
+          })}
+        </div>))}
+      {!total && <p className="cs-vazio">Nada para fazer{p.sel ? ' neste cômodo' : ''}. Aproveita.</p>}
+      <button className="add-l" onClick={() => p.abrirPend()}><Plus size={16} />Pendência avulsa (consertar, comprar, ligar…)</button>
+    </section>
+  )
+}
+
+function Tanque({ r, f, comodo, hoje, avisar, abrir, fechar, abrirRotina }: Ctx & { r: Rotina; f: FR; comodo: string; abrirRotina: (r?: Rotina) => void }) {
+  const { feitos, marcar } = useMarcar(avisar)
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const segurou = useRef(false)
+  const feito = feitos[r.id]
+  const cheio = feito ? 1 : f.cheio
+  const escolher = () => abrir(<DialogoQuando nome={r.nome} hoje={hoje} fechar={fechar} escolher={d => marcar(r.id, r.nome, x => rotinaFeita(r.id, x), d, hoje)} />)
+  return (
+    <div className={`cs-tanque ${feito ? 'emdia' : f.estado}`} style={{ '--n': cheio } as React.CSSProperties}>
+      <button className="cs-tq-toque" aria-label={`${r.nome}: toque se fez hoje, segure para outro dia`}
+        onPointerDown={() => { segurou.current = false; timer.current = setTimeout(() => { segurou.current = true; navigator.vibrate?.(15); escolher() }, 480) }}
+        onPointerUp={() => { if (timer.current) clearTimeout(timer.current); if (!segurou.current && !feito) marcar(r.id, r.nome, x => rotinaFeita(r.id, x), hoje, hoje) }}
+        onPointerLeave={() => timer.current && clearTimeout(timer.current)}
+        onContextMenu={e => { e.preventDefault(); if (timer.current) clearTimeout(timer.current); if (!segurou.current) escolher(); segurou.current = true }}>
+        <span className="cs-tq-barra"><i /></span>
+        <span className="cs-tq-txt"><b>{r.nome}</b><small>{comodo}</small><em>{feito ? 'feito agora' : f.texto}</em></span>
+      </button>
+      <button className="cs-tq-ed" onClick={() => abrirRotina(r)} aria-label={`Editar ${r.nome}`}><Pencil size={13} /></button>
     </div>
   )
 }
@@ -338,76 +429,88 @@ function DialogoGuardar({ itens, hoje, avisar, fechar }: { itens: ItemMercado[];
   )
 }
 
-// ---------- Estoque: armário e geladeira abertos ----------
+// ---------- Estoque: cartões com +/− no próprio cartão, filtro por lugar e o que vence primeiro ----------
+type Filtro = 'tudo' | Lugar | 'casa'
+const ICONE_LUGAR: Record<Filtro, LucideIcon> = { tudo: ListChecks, geladeira: Refrigerator, congelador: Snowflake, armario: Archive, casa: SprayCan }
+const NOME_FILTRO: Record<Filtro, string> = { tudo: 'Tudo', geladeira: 'Geladeira', congelador: 'Congelador', armario: 'Armário', casa: 'Limpeza e casa' }
+
 function Estoque(p: Ctx) {
   const { hoje, avisar, abrir, fechar } = p
-  const [vista, setVista] = useState<'comida' | 'casa'>(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('tipo') === 'casa' ? 'casa' : 'comida')
-  const estoque = p.estoque.filter(e => (e.tipo ?? 'comida') === 'comida' ? vista === 'comida' : vista === 'casa')
-  const [sel, setSel] = useState<string | null>(null)
+  const [filtro, setFiltro] = useState<Filtro>(() => typeof location !== 'undefined' && new URLSearchParams(location.search).get('tipo') === 'casa' ? 'casa' : 'tudo')
+  const [busca, setBusca] = useState('')
+  const [local, setLocal] = useState<Record<string, Partial<ItemEstoque>>>({})
   const [, iniciar] = useTransition()
-  const item = p.estoque.find(e => e.id === sel)
+  useEffect(() => setLocal({}), [p.estoque])
+  const todos = p.estoque.map(e => ({ ...e, ...local[e.id] }))
   const dias = (e: ItemEstoque) => e.validade ? diasEntre(hoje, e.validade) : 999
-  const vencendo = p.estoque.filter(e => e.tipo === 'comida' && e.quantidade > 0 && dias(e) <= 3).sort((a, b) => dias(a) - dias(b))
-  const pote = (e: ItemEstoque) => (
-    <button key={e.id} className={`pote${e.quantidade > 0 && dias(e) <= 2 ? ' vence' : ''}${e.estado !== 'ok' ? ` ${e.estado}` : ''}${sel === e.id ? ' sel' : ''}`} onClick={() => setSel(sel === e.id ? null : e.id)}>
-      {e.nome}<small>{fmtQtd(e.quantidade, e.unidade)}</small></button>)
-  const de = (l: Lugar) => estoque.filter(e => e.lugar === l)
-  const prateleiras = (lista: ItemEstoque[], n: number) => Array.from({ length: n }, (_, k) => lista.slice(Math.ceil(lista.length / n) * k, Math.ceil(lista.length / n) * (k + 1)))
-  const rodar = (f: () => Promise<{ erro?: string }>, msg?: string) => iniciar(async () => { const r = await f(); if (r.erro) avisar(r.erro); else if (msg) avisar(msg) })
+  const noFiltro = (e: ItemEstoque) => filtro === 'tudo' ? true : filtro === 'casa' ? e.tipo !== 'comida' : e.tipo === 'comida' && e.lugar === filtro
+  const achou = (e: ItemEstoque) => !busca.trim() || normalizar(e.nome).includes(normalizar(busca))
+  const lista = todos.filter(e => noFiltro(e) && achou(e)).sort((a, b) => Number(a.estado === 'acabou') - Number(b.estado === 'acabou') || dias(a) - dias(b) || a.nome.localeCompare(b.nome))
+  const conta = (f: Filtro) => todos.filter(e => f === 'tudo' ? true : f === 'casa' ? e.tipo !== 'comida' : e.tipo === 'comida' && e.lugar === f).length
+  const vencendo = todos.filter(e => e.tipo === 'comida' && e.quantidade > 0 && dias(e) <= 3).sort((a, b) => dias(a) - dias(b))
+  const acabando = todos.filter(e => e.estado !== 'ok').length
+  const rodar = (id: string, m: Partial<ItemEstoque>, f: () => Promise<{ erro?: string }>, msg?: string) => {
+    setLocal(l => ({ ...l, [id]: { ...l[id], ...m } }))
+    iniciar(async () => { const r = await f(); if (r.erro) { setLocal(l => { const n = { ...l }; delete n[id]; return n }); avisar(r.erro) } else if (msg) avisar(msg) })
+  }
   const passo = (e: ItemEstoque) => /^(g|ml)$/.test(e.unidade) ? 100 : 1
-  const mudarQtd = (e: ItemEstoque, d: number) => rodar(() => salvarEstoque({ ...e, quantidade: Math.max(0, e.quantidade + d) }))
-  const novo = () => abrir(<DialogoEstoque hoje={hoje} tipo={vista === 'casa' ? 'limpeza' : 'comida'} avisar={avisar} fechar={fechar} />)
-  const trocarVista = (v: 'comida' | 'casa') => { setVista(v); setSel(null); history.replaceState(null, '', v === 'casa' ? '/compras?aba=estoque&tipo=casa' : '/compras?aba=estoque') }
+  const mudarQtd = (e: ItemEstoque, d: number) => { const q = Math.max(0, e.quantidade + d); rodar(e.id, { quantidade: q }, () => salvarEstoque({ ...e, quantidade: q })) }
+  const naLista = (e: ItemEstoque) => e.estado === 'ok'
+    ? rodar(e.id, { estado: 'acabando' }, () => estadoEstoque(e.id, 'acabando'), `${e.nome} foi para a lista de compras`)
+    : rodar(e.id, { estado: 'ok' }, () => estadoEstoque(e.id, 'ok'), `${e.nome}: tem em casa`)
+  const editar = (e: ItemEstoque) => abrir(<DialogoEstoque item={e} hoje={hoje} avisar={avisar} fechar={fechar} />)
+  const novo = () => abrir(<DialogoEstoque hoje={hoje} tipo={filtro === 'casa' ? 'limpeza' : 'comida'} lugar={filtro === 'geladeira' || filtro === 'congelador' || filtro === 'armario' ? filtro : undefined} avisar={avisar} fechar={fechar} />)
+  const trocar = (f: Filtro) => { setFiltro(f); history.replaceState(null, '', f === 'casa' ? '/compras?aba=estoque&tipo=casa' : '/compras?aba=estoque') }
   const comum = { hoje, avisar, fechar }
+  const selo = (e: ItemEstoque) => {
+    if (e.tipo !== 'comida' || !e.validade) return null
+    const d = dias(e)
+    return <span className={`es-val${d < 0 ? ' venceu' : d <= 2 ? ' perto' : d <= 7 ? ' semana' : ''}`}>{d < 0 ? `venceu ${dm(e.validade)}` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d <= 30 ? `${d} dias` : dm(e.validade)}</span>
+  }
 
   return (<>
-    <div className="es-barra">
-      <div className="segmentos casa-seg"><button aria-pressed={vista === 'comida'} onClick={() => trocarVista('comida')}>Comida</button>
-        <button aria-pressed={vista === 'casa'} onClick={() => trocarVista('casa')}>Limpeza e casa</button></div>
-      <div className="es-entrada">
-        <button onClick={() => abrir(<DialogoNota {...comum} />)}><ReceiptText size={15} />Nota fiscal</button>
-        <button onClick={() => abrir(<DialogoPrateleira {...comum} />)}><Camera size={15} />Foto da prateleira</button>
-        <button onClick={() => abrir(<DialogoInventario {...comum} jaTem={p.estoque.map(e => e.nome)} />)}><ListChecks size={15} />Inventário</button>
-      </div>
+    {vencendo.length > 0 && <div className="es-alerta">
+      <span className="es-alerta-tit"><b>Use logo</b><small>vence em até 3 dias</small></span>
+      <div className="es-alerta-l">{vencendo.map(e => <button key={e.id} onClick={() => editar(e)}><b>{e.nome}</b><small>{dias(e) < 0 ? 'venceu' : dias(e) === 0 ? 'hoje' : dias(e) === 1 ? 'amanhã' : `${dias(e)} dias`}</small></button>)}</div>
+      <Link className="es-alerta-ir" href="/receitas?dapra=1">O que cozinhar<ArrowUpRight size={15} /></Link>
+    </div>}
+    <div className="es-filtros">
+      {(['tudo', 'geladeira', 'congelador', 'armario', 'casa'] as Filtro[]).map(f => { const I = ICONE_LUGAR[f]; return (
+        <button key={f} aria-pressed={filtro === f} onClick={() => trocar(f)}><I size={17} />{NOME_FILTRO[f]}<small>{conta(f)}</small></button>) })}
     </div>
-    <div className={`estoque-a${vista === 'casa' ? ' casa-tipos' : ''}`}>
-      {vista === 'comida' ? <>
-      <section className="movel"><h3><Refrigerator size={18} />Geladeira</h3><div className="caixa-m">
-        <div className="prat cong"><span className="cap">Congelador</span>{de('congelador').map(pote)}</div>
-        {prateleiras(de('geladeira'), 2).map((l, k) => <div key={k} className="prat">{l.map(pote)}</div>)}</div></section>
-      <section className="movel"><h3><Archive size={18} />Armário</h3><div className="caixa-m armario"><span className="porta e" /><span className="porta d" />
-        {prateleiras(de('armario'), 3).map((l, k) => <div key={k} className="prat">{l.map(pote)}</div>)}</div></section>
-      </> : <section className="movel"><h3><SprayCan size={18} />Área de serviço e banheiro</h3><div className="caixa-m armario"><span className="porta e" /><span className="porta d" />
-        {(['limpeza', 'higiene', 'casa'] as const).map(t => <div key={t} className="prat"><span className="cap">{TIPOS_ESTOQUE[t]}</span>{estoque.filter(e => e.tipo === t).map(pote)}</div>)}</div>
-        {!estoque.length && <p className="dica" style={{ marginTop: 10 }}>Vazio. Use &quot;Inventário&quot; para marcar o que já tem, ou leia a nota da próxima compra.</p>}</section>}
-      <aside className="detalhe-a">
-        {item ? <div className="caixa-c">
-          <div className="rot-c"><span>{item.tipo === 'comida' ? LUGARES[item.lugar] : TIPOS_ESTOQUE[item.tipo]}</span><span>{item.tipo !== 'comida' ? '' : item.validade ? `vence ${dm(item.validade)} (${quando(dias(item))})` : 'sem validade'}</span></div>
-          <b className="nome-e">{item.nome}</b>
-          <div className="qtd"><button onClick={() => mudarQtd(item, -passo(item))} aria-label="Menos"><Minus size={18} /></button><b>{fmtQtd(item.quantidade)}</b><span className="dica">{item.unidade}</span>
-            <button onClick={() => mudarQtd(item, passo(item))} aria-label="Mais"><Plus size={18} /></button></div>
-          <div className="acoes-e">
-            <button aria-pressed={item.estado === 'acabando'} onClick={() => rodar(() => estadoEstoque(item.id, 'acabando'), `${item.nome} foi para a lista do mercado`)}>Acabando</button>
-            <button aria-pressed={item.estado === 'acabou'} onClick={() => rodar(() => estadoEstoque(item.id, 'acabou'), `${item.nome} foi para a lista do mercado`)}>Acabou</button>
-            {item.estado !== 'ok' && <button onClick={() => rodar(() => estadoEstoque(item.id, 'ok'))}>Tem</button>}
-            <button onClick={() => abrir(<DialogoEstoque item={item} hoje={hoje} avisar={avisar} fechar={fechar} />)}><Pencil size={14} />Editar</button>
+    <div className="es-ferramentas">
+      <label className="es-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar no estoque" /></label>
+      <button onClick={() => abrir(<DialogoNota {...comum} />)}><ReceiptText size={15} />Nota fiscal</button>
+      <button onClick={() => abrir(<DialogoPrateleira {...comum} />)}><Camera size={15} />Foto</button>
+      <button onClick={() => abrir(<DialogoInventario {...comum} jaTem={p.estoque.map(e => e.nome)} />)}><ListChecks size={15} />Inventário</button>
+      {acabando > 0 && <span className="dica">{acabando} na lista de compras</span>}
+    </div>
+    <div className="es-grade">
+      {lista.map(e => { const I = e.tipo === 'comida' ? ICONE_LUGAR[e.lugar] : SprayCan; return (
+        <div key={e.id} className={`es-card ${e.estado}${e.quantidade === 0 ? ' zero' : ''}`}>
+          <button className="es-card-topo" onClick={() => editar(e)}>
+            <span className={`es-ic ${e.tipo === 'comida' ? e.lugar : 'casa'}`}><I size={16} /></span>
+            <span className="es-nome"><b>{e.nome}</b><small>{e.tipo === 'comida' ? LUGARES[e.lugar] : TIPOS_ESTOQUE[e.tipo]}</small></span>
+            {selo(e)}
+          </button>
+          <div className="es-card-pe">
+            <div className="es-qtd">
+              <button onClick={() => mudarQtd(e, -passo(e))} aria-label={`Menos ${e.nome}`} disabled={e.quantidade === 0}><Minus size={16} /></button>
+              <span><b>{fmtQtd(e.quantidade)}</b><small>{e.unidade}</small></span>
+              <button onClick={() => mudarQtd(e, passo(e))} aria-label={`Mais ${e.nome}`}><Plus size={16} /></button>
+            </div>
+            <button className={`es-lista${e.estado !== 'ok' ? ' on' : ''}`} onClick={() => naLista(e)} title={e.estado !== 'ok' ? 'Está na lista de compras (toque para tirar)' : 'Pôr na lista de compras'}>
+              <ShoppingCart size={15} />{e.estado !== 'ok' ? 'Na lista' : 'Acabando'}</button>
           </div>
-          {item.tipo === 'comida' && <div className="acoes-e" aria-label="Validade">{VALIDADE_RAPIDA.map(([r, n]) =>
-            <button key={r} onClick={() => rodar(() => salvarEstoque({ ...item, validade: somarValidade(item.validade, hoje, n) }), `${item.nome}: vence ${dm(somarValidade(item.validade, hoje, n))}`)}>Validade {r}</button>)}</div>}
-          <p className="dica">Acabando ou acabou manda para a lista do mercado.</p>
-        </div> : <div className="caixa-c"><p className="dica">Toque num item para mudar a quantidade ou avisar que está acabando.</p>
-          <button className="botao" onClick={novo}><Plus size={17} />Item no estoque</button></div>}
-        <div className="caixa-c"><div className="rot-c"><span>Vencendo</span><span>até 3 dias</span></div>
-          {vencendo.length ? <div className="venc-l">{vencendo.map(e => <button key={e.id} onClick={() => setSel(e.id)}><span>{e.nome}</span><span className="dica">{quando(dias(e))}</span></button>)}</div>
-            : <p className="dica">Nada vencendo.</p>}
-          {vencendo.length > 0 && <Link className="botao secundario" href="/receitas?dapra=1">O que fazer com eles</Link>}</div>
-      </aside>
+        </div>) })}
+      <button className="es-card es-novo" onClick={novo}><Plus size={22} /><b>Adicionar</b><small>{filtro === 'tudo' || filtro === 'casa' ? 'ao estoque' : `na ${NOME_FILTRO[filtro].toLowerCase()}`}</small></button>
     </div>
+    {!lista.length && busca && <p className="dica" style={{ marginTop: 12 }}>Nada com “{busca}”.</p>}
   </>)
 }
 
-function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comida' }: { item?: ItemEstoque; hoje: string; avisar: (t: string) => void; fechar: () => void; tipo?: TipoEstoque }) {
-  const [f, setF] = useState({ nome: item?.nome ?? '', quantidade: String(item?.quantidade ?? 1), unidade: item?.unidade ?? 'un', lugar: item?.lugar ?? 'armario' as Lugar, validade: item?.validade ?? '', tipo: item?.tipo ?? tipoInicial })
+function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comida', lugar: lugarInicial }: { item?: ItemEstoque; hoje: string; avisar: (t: string) => void; fechar: () => void; tipo?: TipoEstoque; lugar?: Lugar }) {
+  const [f, setF] = useState({ nome: item?.nome ?? '', quantidade: String(item?.quantidade ?? 1), unidade: item?.unidade ?? 'un', lugar: item?.lugar ?? lugarInicial ?? 'armario' as Lugar, validade: item?.validade ?? '', tipo: item?.tipo ?? tipoInicial })
   const [tocouTipo, setTocouTipo] = useState(Boolean(item))
   const [tocouValidade, setTocou] = useState(Boolean(item))
   const [ocupado, iniciar] = useTransition()
@@ -419,7 +522,7 @@ function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comid
     <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}
       onSubmit={e => { e.preventDefault(); rodar(() => salvarEstoque({ id: item?.id, nome: f.nome, quantidade: Number(f.quantidade.replace(',', '.')), unidade: f.unidade, lugar: f.tipo === 'comida' ? f.lugar : 'armario', tipo: f.tipo, validade: f.tipo === 'comida' ? validade || null : null }), item ? 'Item salvo' : `${f.nome} no estoque`) }}>
       <div className="dlg-topo"><span className="tipo-rotulo">{item ? 'Item do estoque' : 'Novo no estoque'}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <input className="nl-grande" autoFocus={!item} placeholder="Ex.: arroz" value={f.nome} onChange={e => setF({ ...f, nome: e.target.value, lugar: item ? f.lugar : lugarSugerido(e.target.value), tipo: tocouTipo ? f.tipo : tipoSugerido(e.target.value) })} aria-label="Nome" />
+      <input className="nl-grande" autoFocus={!item} placeholder="Ex.: arroz" value={f.nome} onChange={e => setF({ ...f, nome: e.target.value, lugar: item || lugarInicial ? f.lugar : lugarSugerido(e.target.value), tipo: tocouTipo ? f.tipo : tipoSugerido(e.target.value) })} aria-label="Nome" />
       <div className="campos">
         {linha('Quantidade', <span className="g-qtd"><input inputMode="decimal" value={f.quantidade} onChange={e => setF({ ...f, quantidade: e.target.value })} /><input value={f.unidade} onChange={e => setF({ ...f, unidade: e.target.value })} aria-label="Unidade" placeholder="un, g, kg, L" /></span>)}
         {linha('Tipo', <span className="segmentos mini">{(Object.keys(TIPOS_ESTOQUE) as TipoEstoque[]).map(t => <button type="button" key={t} aria-pressed={f.tipo === t} onClick={() => { setTocouTipo(true); setF({ ...f, tipo: t }) }}>{TIPOS_ESTOQUE[t]}</button>)}</span>)}

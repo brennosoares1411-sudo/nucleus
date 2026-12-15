@@ -31,13 +31,58 @@
 .en-outro { display: flex; gap: 8px; margin-top: 12px; }
 .en-outro input { flex: 1; min-width: 0; padding: 9px 12px; border-radius: 10px; border: 0; background: var(--fundo); font: inherit; font-weight: 600; color: inherit; }
 /* Estoque: abas Comida / Limpeza e casa e a barra de entrada. */
-.es-barra { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 14px; }
-.es-barra .segmentos { margin: 0; }
-.es-barra .es-entrada { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
-.es-barra .es-entrada button { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 13px; }
-.es-barra .es-entrada button:hover { background: var(--casa); color: #000; }
-.estoque-a.casa-tipos { grid-template-columns: 1fr 300px; }
-.casa-tipos .movel .prat { min-height: 48px; }
-@media (max-width: 700px) { .es-barra .es-entrada { margin-left: 0; } .estoque-a.casa-tipos { grid-template-columns: 1fr; } }
 .en-segs { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
 .en-segs .segmentos { grid-column: auto; }
+
+/* Estoque (15/12): filtro por lugar, cartões com +/− no próprio cartão e a faixa do que vence. */
+.es-alerta { display: flex; gap: 14px; align-items: center; padding: 12px 14px; border-radius: 18px; background: var(--casa); color: #000; margin-bottom: 14px; flex-wrap: wrap; }
+.es-alerta-tit { display: flex; flex-direction: column; line-height: 1.1; }
+.es-alerta-tit b { font: italic 900 22px/1 var(--archivo); font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.es-alerta-tit small { font-size: 12px; font-weight: 600; }
+.es-alerta-l { display: flex; gap: 6px; flex: 1; overflow-x: auto; scrollbar-width: none; }
+.es-alerta-l button { display: flex; flex-direction: column; align-items: flex-start; padding: 7px 12px; border-radius: 12px; background: #ffffffb3; white-space: nowrap; }
+.es-alerta-l small { font-size: 11px; font-weight: 700; }
+.es-alerta-ir { display: inline-flex; gap: 4px; align-items: center; font-weight: 800; font-size: 13px; padding: 8px 12px; border-radius: 999px; background: #000; color: var(--casa); }
+.es-filtros { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+.es-filtros button { display: inline-flex; gap: 7px; align-items: center; padding: 10px 14px; border-radius: 999px; background: var(--superficie); font-weight: 700; white-space: nowrap; }
+.es-filtros button small { font-size: 12px; color: var(--suave); font-weight: 800; }
+.es-filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.es-filtros button[aria-pressed="true"] small { color: var(--casa); }
+.es-ferramentas { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+.es-ferramentas > button { display: inline-flex; gap: 6px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 13px; }
+.es-ferramentas > button:hover { background: var(--casa); color: #000; }
+.es-busca { display: flex; gap: 8px; align-items: center; padding: 0 12px; border-radius: 10px; background: var(--superficie); color: var(--suave); flex: 1; min-width: 180px; max-width: 320px; }
+.es-busca input { border: 0; background: none; font: inherit; color: var(--tinta); padding: 9px 0; width: 100%; outline: 0; }
+.es-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.es-card { display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 18px; background: var(--superficie); border: 2px solid transparent; transition: border-color .2s, opacity .2s; }
+.es-card.acabando { border-color: var(--casa); }
+.es-card.acabou, .es-card.zero { opacity: .62; }
+.es-card-topo { display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; align-items: center; text-align: left; }
+.es-ic { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--fundo); grid-row: span 2; }
+.es-ic.geladeira { background: color-mix(in srgb, var(--hoje) 18%, var(--superficie)); color: var(--hoje); }
+.es-ic.congelador { background: color-mix(in srgb, var(--mundo) 20%, var(--superficie)); color: var(--mundo); }
+.es-ic.armario { background: color-mix(in srgb, var(--casa) 22%, var(--superficie)); color: #b07400; }
+.es-ic.casa { background: color-mix(in srgb, var(--cultura) 18%, var(--superficie)); color: var(--cultura); }
+.es-nome { display: flex; flex-direction: column; min-width: 0; }
+.es-nome b { font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.es-nome small { font-size: 12px; color: var(--suave); }
+.es-val { grid-column: 2; justify-self: start; font-size: 11px; font-weight: 800; padding: 3px 8px; border-radius: 999px; background: var(--fundo); color: var(--suave); }
+.es-val.semana { background: color-mix(in srgb, var(--casa) 25%, transparent); color: var(--tinta); }
+.es-val.perto { background: var(--casa); color: #000; }
+.es-val.venceu { background: #e5484d; color: #fff; }
+.es-card-pe { display: flex; gap: 8px; align-items: center; justify-content: space-between; margin-top: auto; }
+.es-qtd { display: flex; align-items: center; gap: 4px; background: var(--fundo); border-radius: 12px; padding: 3px; }
+.es-qtd button { width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; }
+.es-qtd button:hover:not(:disabled) { background: var(--superficie); }
+.es-qtd button:active:not(:disabled) { transform: scale(.9); }
+.es-qtd button:disabled { opacity: .3; }
+.es-qtd span { display: flex; gap: 3px; align-items: baseline; min-width: 44px; justify-content: center; }
+.es-qtd b { font: italic 900 22px/1 var(--archivo); font-variation-settings: 'wdth' 62; }
+.es-qtd small { font-size: 11px; color: var(--suave); font-weight: 700; }
+.es-lista { display: inline-flex; gap: 5px; align-items: center; padding: 8px 10px; border-radius: 10px; font-size: 12px; font-weight: 800; color: var(--suave); }
+.es-lista:hover { background: var(--fundo); color: var(--tinta); }
+.es-lista.on { background: var(--casa); color: #000; }
+.es-novo { align-items: flex-start; justify-content: flex-end; min-height: 118px; border: 2px dashed var(--linha); background: none; color: var(--suave); text-align: left; gap: 2px; }
+.es-novo b { color: var(--tinta); }
+.es-novo small { font-size: 12px; }
+@media (max-width: 700px) { .es-grade { grid-template-columns: 1fr 1fr; gap: 8px; } .es-card { padding: 10px; } .es-qtd button { width: 28px; height: 28px; } .es-lista { padding: 8px; font-size: 0; gap: 0; } .es-busca { max-width: none; } }
