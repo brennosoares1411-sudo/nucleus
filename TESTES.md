@@ -516,3 +516,10 @@ Antes de testar: nada para rodar no Supabase. Em Finanças › Contas e cartões
 2. [ ] **Categorias do banco:** pagamento de fatura, aplicação/resgate (Caixinha), rendimento e salário entram já categorizados; com a categoria do Pluggy, mercado, delivery, Uber etc. também. O que já tinha entrado sem categoria ganha a sugestão (o que você escolheu à mão fica como está).
 3. [ ] **Sem salário cadastrado:** o Painel mostra "R$ X por dia" calculado pelo saldo: "R$ 1.195 em conta − R$ Y a pagar = R$ Z até dd/mm", com o aviso para cadastrar o salário em Fixas. Não aparece mais "Passou R$ 2.987".
 4. [ ] **Com salário cadastrado** (Fixas › renda): volta o cálculo do mês inteiro, e embaixo aparece "Em conta hoje: R$ X · a pagar até dd/mm: R$ Y".
+
+## Fase 31: Fatura sem compra repetida e Finanças mais clara
+Antes de testar: nada para rodar no Supabase. Em Bancos, toque em "Buscar histórico (12 meses)" uma vez.
+1. [ ] **Fatura sem repetidas:** em Cartões, a compra que aparecia duas vezes (mesmo nome e valor) aparece uma só; se uma das duas tinha categoria, ela ficou na que sobrou. Duas compras iguais de verdade no mesmo dia continuam as duas.
+2. [ ] **Cinco abas:** Resumo, Gastos, Cartões, Planejar, Bancos. Cada aba tem uma frase dizendo para que serve. Relatórios fica dentro de Planejar.
+3. [ ] **Primeiros passos:** no Resumo, "Para os números ficarem certos" mostra Conectar os bancos, Cadastrar o salário e Revisar sem categoria; cada um leva à aba certa e fica riscado quando feito; o bloco some quando tudo estiver feito.
+4. [ ] **Como chego nesse número?:** abre a conta do "por dia" com os valores do mês.

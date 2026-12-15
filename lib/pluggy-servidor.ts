@@ -80,6 +80,7 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
         const linhas = linhasDoPluggy(txs)
         lidas += linhas.length
         daqui += (await importar(admin, userId, conta, linhas, null, 'pluggy')).novas
+        await limparRepetidas(admin, conta.id, linhas, desde)
         await categorizarAntigas(admin, userId, conta.id, linhas)
       }
       novas += daqui
@@ -91,6 +92,34 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
   await ligarEntreContas(admin, userId, somarDias(hoje, -400)).catch(() => null)
   await guardarItens(admin, userId, itens)
   return novas
+}
+
+/**
+ * O Pluggy às vezes troca o id de uma compra (no Open Finance, quando a fatura fecha): a mesma compra entra de novo com id novo.
+ * Dentro da janela lida, se há mais lançamentos iguais (dia, valor, descrição) no banco do que nesta leitura, os que têm
+ * um id que o Pluggy não manda mais saem; a categoria e as notas que você deu passam para o que fica.
+ * Duas compras iguais de verdade no mesmo dia (dois cafés) vêm com dois ids nesta leitura e ficam as duas.
+ */
+async function limparRepetidas(admin: SupabaseClient, contaId: string, linhas: Linha[], desde: string) {
+  const chave = (d: string, v: number, t: string) => `${d}|${Number(v).toFixed(2)}|${t.trim().toLowerCase()}`
+  const lidos = new Set(linhas.map(l => l.externo_id))
+  const quantos = new Map<string, number>()
+  for (const l of linhas) if (!l.parcela) quantos.set(chave(l.data, l.valor, l.descricao), (quantos.get(chave(l.data, l.valor, l.descricao)) ?? 0) + 1)
+  const { data } = await admin.from('transacoes').select('id, data, valor, descricao, externo_id, categoria_id, notas')
+    .eq('conta_id', contaId).eq('origem', 'pluggy').is('parcela', null).gte('data', desde).limit(5000)
+  const grupos = new Map<string, NonNullable<typeof data>>()
+  for (const t of data ?? []) { const k = chave(t.data, t.valor, t.descricao); grupos.set(k, [...(grupos.get(k) ?? []), t]) }
+  for (const [k, g] of grupos) {
+    const sobra = g.length - (quantos.get(k) ?? g.length)
+    if (sobra <= 0) continue
+    const velhos = g.filter(t => !lidos.has(t.externo_id)).slice(0, sobra)
+    const fica = g.find(t => lidos.has(t.externo_id))
+    if (!velhos.length || !fica) continue
+    const herda = velhos.find(t => t.categoria_id || t.notas)
+    if (herda && (!fica.categoria_id || !fica.notas))
+      await admin.from('transacoes').update({ categoria_id: fica.categoria_id ?? herda.categoria_id, notas: fica.notas ?? herda.notas, revisar: !(fica.categoria_id ?? herda.categoria_id) }).eq('id', fica.id)
+    await admin.from('transacoes').delete().in('id', velhos.map(t => t.id))
+  }
 }
 
 let cacheCats: { userId: string; lista: { id: string; nome: string }[] } | null = null

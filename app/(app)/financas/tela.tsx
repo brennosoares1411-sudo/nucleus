@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronLeft, ChevronRight, FileUp, Landmark, Pencil, Plus, Search, Sparkles, Trash2, Wallet, X } from 'lucide-react'
+import { ChevronLeft, ChevronRight, FileUp, Pencil, Plus, Search, Sparkles, Trash2, Wallet, X } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { somarMeses, type Bloco, type resumoDoMes } from '@/lib/financas'
 import { decodificar, lerArquivo } from '@/lib/importar'
@@ -40,9 +40,21 @@ export type Dados = {
 }
 
 // 4 abas no alto; Cartão fica dentro de Transações, e Orçamento, Fixas, Metas, A receber e Simulador dentro de Planejar. Contas mora no "⋯".
-type Grupo = 'painel' | 'transacoes' | 'planejar' | 'relatorios'
-const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'transacoes', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
-  pessoas: 'planejar', simulador: 'planejar', relatorios: 'relatorios', contas: undefined }
+type Grupo = 'painel' | 'transacoes' | 'cartao' | 'planejar' | 'contas'
+// Cinco abas, cada uma com uma pergunta: quanto posso gastar? onde foi o dinheiro? quanto vem no cartão? e o futuro? onde está o dinheiro?
+const DICA: Partial<Record<Aba, string>> = {
+  transacoes: 'Tudo que entrou e saiu no mês. Os marcados "revisar" precisam de uma categoria: toque e escolha.',
+  cartao: 'O que está em cada fatura. Escolha o cartão e o mês da fatura.',
+  orcamento: 'Quanto você quer gastar no máximo em cada categoria por mês.',
+  fixas: 'O que se repete todo mês: o salário (tipo renda), aluguel, contas e assinaturas. É daqui que sai o "por dia".',
+  metas: 'Quanto quer juntar e para quê, e as dívidas que está pagando.',
+  pessoas: 'Quem te deve e a quem você deve.',
+  simulador: 'Teste uma mudança (um gasto novo, um aumento) e veja como ficam os próximos meses.',
+  relatorios: 'Como os gastos mudaram ao longo dos meses.',
+  contas: 'Seus bancos e cartões. Conecte pelo Meu Pluggy para tudo entrar sozinho.',
+}
+const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'cartao', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
+  pessoas: 'planejar', simulador: 'planejar', relatorios: 'planejar', contas: 'contas' }
 
 function SubAbas({ atual, itens, url }: { atual: Aba; itens: [Aba, string][]; url: (m: Record<string, string | null>) => string }) {
   return <nav className="segmentos fin-sub" aria-label="Seções">{itens.map(([id, nome]) =>
@@ -83,21 +95,19 @@ export function TelaFinancas(p: Dados) {
         acoes={<>
           <MenuMais itens={[
             { nome: 'Importar extrato ou fatura', icone: FileUp, onClick: () => imp.current?.showModal() },
-            { nome: 'Contas e cartões', icone: Landmark, href: url({ aba: 'contas', cat: null, f: null }) },
           ]} />
           <BotaoNovo nome="Lançar" onClick={() => abrir({ tipo: 'gasto' })} />
         </>}
         aba={GRUPO[p.aba]} abas={([
-          ['painel', 'Painel', null, 'painel'], ['transacoes', 'Transações', p.revisar.length || null, 'transacoes'],
-          ['planejar', 'Planejar', null, 'orcamento'], ['relatorios', 'Relatórios', null, 'relatorios'],
+          ['painel', 'Resumo', null, 'painel'], ['transacoes', 'Gastos', p.revisar.length || null, 'transacoes'], ['cartao', 'Cartões', null, 'cartao'],
+          ['planejar', 'Planejar', null, 'orcamento'], ['contas', 'Bancos', null, 'contas'],
         ] as const).map(([id, nome, n, destino]) => ({ id, nome, n, href: url({ aba: destino === 'painel' ? null : destino, cat: null, f: null }) }))} />
 
-      {GRUPO[p.aba] === 'transacoes' && <SubAbas atual={p.aba} url={url} itens={[['transacoes', 'Todas'], ['cartao', 'Fatura do cartão']]} />}
-      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['orcamento', 'Orçamento'], ['fixas', 'Contas fixas'], ['metas', 'Metas e dívidas'], ['pessoas', 'A receber e a pagar'], ['simulador', 'Simulador']]} />}
-      {p.aba === 'contas' && <div className="topo-barra"><Link className="mu-chip" href={url({ aba: null })}>← Voltar ao painel</Link><b>Contas e cartões</b></div>}
+      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['orcamento', 'Limites por categoria'], ['fixas', 'Salário e contas fixas'], ['metas', 'Metas e dívidas'], ['pessoas', 'A receber e a pagar'], ['simulador', 'E se…'], ['relatorios', 'Relatórios']]} />}
+      {DICA[p.aba] && <p className="fin-pergunta">{DICA[p.aba]}</p>}
 
       {p.salario && <Salario {...p.salario} />}
-      {p.contas.length === 0 && p.aba !== 'contas' && (
+      {p.contas.length === 0 && p.aba !== 'contas' && p.aba !== 'painel' && (
         <div className="faixa-aviso"><span>Comece cadastrando suas contas e cartões.</span><button className="botao" onClick={() => ir({ aba: 'contas' })}>Cadastrar</button></div>
       )}
 

@@ -30,6 +30,11 @@ export function Painel(p: Dados & { ir: Ir }) {
   const pelaConta = atual && r.renda <= 0 && temSaldo
   const caixa = emConta - aPagar
   const porDia = pelaConta ? (r.diasRestantes ? Math.max(0, caixa) / r.diasRestantes : 0) : r.porDia
+  const passos: { nome: string; dica: string; feito: boolean; aba: string }[] = [
+    { nome: 'Conectar os bancos', dica: 'Em Bancos, pelo Meu Pluggy: tudo entra sozinho.', feito: contas.length > 0, aba: 'contas' },
+    { nome: 'Cadastrar o salário', dica: 'Em Planejar › Salário e contas fixas, tipo renda.', feito: p.recorrencias.some(x => x.tipo === 'renda' && x.ativa), aba: 'fixas' },
+    { nome: `Revisar ${p.revisar.length || ''} sem categoria`.replace('  ', ' '), dica: 'Em Gastos: toque e escolha. O app aprende para as próximas.', feito: p.revisar.length === 0, aba: 'transacoes' },
+  ]
   const max = Math.max(porDia * 1.6, ...lista.map(gastoDia), 1), px = 130 / max
   const discricionario = r.renda - r.fixas - r.guardado - r.parcelas
   const adiantado = discricionario > 0 && r.variavel / discricionario > r.ritmo + .05
@@ -71,6 +76,20 @@ export function Painel(p: Dados & { ir: Ir }) {
           {temSaldo && <small className="real">Em conta hoje: {brl0(emConta)}{aPagar > 0 ? ` · a pagar até ${dm(fim)}: ${brl0(aPagar)}` : ''}</small>}
         </div>}
       </section>
+
+      {passos.some(x => !x.feito) && <section className="comece">
+        <b>Para os números ficarem certos</b>
+        <ol>{passos.map(x => <li key={x.nome} className={x.feito ? 'feito' : ''}>
+          <button onClick={() => p.ir({ aba: x.aba, cat: null, f: null })}><i>{x.feito ? <CircleCheck size={16} /> : null}</i><span><strong>{x.nome}</strong><small>{x.dica}</small></span></button></li>)}</ol>
+      </section>}
+
+      {atual && <details className="como-conta">
+        <summary>Como chego nesse número?</summary>
+        {pelaConta
+          ? <p>Somo o saldo das contas correntes ({brl(emConta)}), tiro o que ainda vence até {dm(fim)} (faturas e contas fixas: {brl(aPagar)}) e divido pelos {r.diasRestantes} dias que faltam.</p>
+          : <p>Salário do mês ({brl(r.renda)}) − contas fixas ({brl(r.fixas)}) − parcelas ({brl(r.parcelas)}) − guardado ({brl(r.guardado)}) − gastos do dia a dia até agora ({brl(r.variavel)}) = {brl(r.livre)}. Dividido pelos {r.diasRestantes} dias que faltam até {dm(fim)}.</p>}
+        <p>Não contam: transferências entre as suas contas, pagamento de fatura (a compra já contou no cartão) e o VR.</p>
+      </details>}
 
       <section className="painel-fin" style={{ marginBottom: 16 }}>
         <div className="rot-fin"><span>Dia a dia</span><span className="dica-dia">{sel ? 'toque em outro dia para trocar' : 'toque num dia para ver o que teve'}</span></div>
