@@ -1,0 +1,39 @@
+/* Ajustes: crachá no topo e fichas de arquivo com aba colorida */
+.ajustes-v .cracha {
+  position: relative; display: flex; align-items: center; gap: 18px; max-width: 520px; margin: 4px 0 22px; padding: 26px 22px 18px;
+  border-radius: 18px; background: var(--superficie); box-shadow: 0 14px 30px -18px #0008;
+  border-top: 14px solid var(--tinta);
+}
+.ajustes-v .cracha::before { content: ''; position: absolute; top: -9px; left: 50%; translate: -50% 0; width: 54px; height: 6px; border-radius: 3px; background: var(--fundo); }
+.ajustes-v .cracha-foto {
+  flex: none; width: 74px; height: 88px; display: grid; place-items: center; border-radius: 10px; font-size: 40px; font-weight: 900; color: #000;
+  background: linear-gradient(160deg, var(--cultura), var(--eu));
+  box-shadow: inset 0 0 0 3px #ffffff66;
+}
+.ajustes-v .cracha small { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); font-weight: 700; }
+.ajustes-v .cracha h1 { margin: 2px 0 4px; }
+.ajustes-v .cracha p { color: var(--suave); font-weight: 600; overflow-wrap: anywhere; }
+
+.ajustes-v .ajustes { max-width: 1100px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 26px 16px; align-items: start; padding-top: 14px; }
+.ajustes-v .ajustes .cartao { overflow: visible; padding: 20px 20px 18px; border-radius: 4px 16px 16px 16px; box-shadow: 0 1px 2px #0001, 0 14px 26px -20px #0008; }
+.ajustes-v .ajustes .cartao::before {
+  left: 0; top: -14px; bottom: auto; width: 128px; height: 16px; transform: none; border-radius: 10px 14px 0 0;
+  background: color-mix(in srgb, var(--cor) 75%, var(--superficie));
+}
+.ajustes-v .cartao h2 { display: flex; align-items: center; gap: 10px; }
+.ajustes-v .cartao h2 i {
+  flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: #000;
+  background: radial-gradient(circle at 35% 30%, #ffffff80, transparent 60%), var(--cor);
+  box-shadow: 0 2px 0 color-mix(in srgb, var(--cor) 60%, #000), inset 0 -2px 4px #0002;
+}
+/* Tema: interruptor de três posições */
+.ajustes-v .segmentos { padding: 5px; border-radius: 999px; box-shadow: inset 0 2px 5px #0002; }
+.ajustes-v .segmentos button { border-radius: 999px; transition: background .2s var(--mola), color .2s; }
+.ajustes-v .segmentos button[aria-pressed="true"] { background: var(--cultura); color: #000; box-shadow: 0 2px 6px #0003; }
+.ajustes-v .guia { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: var(--fundo); }
+.ajustes-v .guia summary { cursor: pointer; font-weight: 700; }
+.ajustes-v .guia ol { counter-reset: passo; list-style: none; padding: 0; margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.ajustes-v .guia ol > li { counter-increment: passo; position: relative; padding-left: 36px; line-height: 1.5; }
+.ajustes-v .guia ol > li::before { content: counter(passo); position: absolute; left: 0; top: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--hoje); color: #000; font-weight: 800; font-size: 13px; }
+.ajustes-v code { padding: 1px 6px; border-radius: 6px; background: var(--superficie); font-size: .92em; overflow-wrap: anywhere; }
+@media (prefers-reduced-motion: reduce) { .ajustes-v .segmentos button { transition: none; } }

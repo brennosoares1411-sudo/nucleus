@@ -1,0 +1,72 @@
+/* Lugares: mapa de papel dobrado, caderneta de viagem, bilhete de sorteio e passaporte */
+.lugares-v .mapa-dobrado { position: relative; padding: 8px; border-radius: 6px; background: #efe6d2; box-shadow: 0 1px 2px #0002, 0 16px 30px -14px #0006; transform: rotate(-.4deg); }
+:root[data-tema="escuro"] .lugares-v .mapa-dobrado { background: #2a2620; }
+.lugares-v .mapa-dobrado .mapa { border-radius: 2px; }
+/* vincos de papel dobrado em cima do mapa */
+.lugares-v .mapa-dobrado::after {
+  content: ''; position: absolute; inset: 8px; pointer-events: none; z-index: 1; border-radius: 2px;
+  background:
+    linear-gradient(90deg, transparent calc(33.3% - 1px), #0000001c calc(33.3% - 1px), #ffffff33 33.3%, transparent calc(33.3% + 2px)),
+    linear-gradient(90deg, transparent calc(66.6% - 1px), #0000001c calc(66.6% - 1px), #ffffff33 66.6%, transparent calc(66.6% + 2px)),
+    linear-gradient(180deg, transparent calc(50% - 1px), #0000001a calc(50% - 1px), #ffffff2e 50%, transparent calc(50% + 2px)),
+    linear-gradient(90deg, #00000010, transparent 12%, transparent 88%, #00000010);
+}
+.lugares-v .mapa-dobrado > .mu-suave { padding: 8px 4px 0; font-size: 13px; }
+.lugares-v .selo-pino span { box-shadow: 0 3px 8px #0004, inset 0 0 0 3px #ffffff55; }
+
+/* Caderneta de viagem: capa kraft, folhas pautadas */
+.lugares-v .caderneta {
+  position: relative; padding-left: 30px; border-radius: 6px 18px 18px 6px;
+  background: repeating-linear-gradient(180deg, transparent 0 41px, color-mix(in srgb, var(--mundo) 30%, transparent) 41px 42px), var(--superficie);
+  box-shadow: inset 10px 0 0 #b08a5a, inset 13px 0 0 #8a6a42, 0 12px 26px -16px #0007;
+}
+.lugares-v .caderneta::before { content: ''; position: absolute; left: 20px; top: 0; bottom: 0; border-left: 2px solid #e2725b88; }
+.lugares-v .caderneta .mu-linha { border-top: 0; }
+.lugares-v .caderneta .mu-linha:hover { background: color-mix(in srgb, var(--mundo) 14%, transparent); border-radius: 8px; }
+.lugares-v .caderneta .selo-m { box-shadow: 0 0 0 3px var(--superficie), 0 0 0 4px color-mix(in srgb, var(--c) 70%, transparent); }
+
+/* Sorteio: bilhete picotado */
+.lugares-v .sorteio {
+  position: relative; border-radius: 16px; max-width: 760px; margin-inline: auto;
+  background:
+    radial-gradient(circle at 0 50%, var(--fundo) 0 16px, transparent 17px),
+    radial-gradient(circle at 100% 50%, var(--fundo) 0 16px, transparent 17px),
+    var(--superficie);
+  border-top: 8px solid var(--mundo);
+}
+.lugares-v .sorteio::after { content: 'BILHETE · VALE UMA SAÍDA'; position: absolute; top: 10px; right: 18px; font-size: 10px; letter-spacing: .14em; font-weight: 800; color: var(--suave); }
+.lugares-v .sorteio-palco { width: 100%; border-block: 2px dashed var(--linha); }
+.lugares-v .carimbo { mix-blend-mode: multiply; text-transform: uppercase; letter-spacing: .02em; }
+:root[data-tema="escuro"] .lugares-v .carimbo { mix-blend-mode: normal; }
+.lugares-v .carimbo { transform: rotate(var(--r, 0deg)); background-image: radial-gradient(circle at 30% 40%, transparent 0 60%, #ffffff40 61% 63%, transparent 64%); }
+
+/* Passaporte: capa azul com brasão dourado, páginas com guilhoché */
+.lugares-v .pass-capa {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 240px; margin: 0 auto 18px; padding: 22px 18px 20px;
+  border-radius: 6px 14px 14px 6px; color: #e8c66a; text-align: center;
+  background: linear-gradient(90deg, #00000040 0 8px, transparent 14px), radial-gradient(circle at 50% 30%, #1f3f78, #132a55 70%);
+  box-shadow: 0 16px 30px -14px #000a, inset 0 0 0 1px #ffffff14;
+}
+.lugares-v .pass-capa small { font-size: 10px; letter-spacing: .18em; text-transform: uppercase; font-weight: 700; }
+.lugares-v .pass-capa b { font-size: 30px; letter-spacing: .06em; text-transform: uppercase; }
+.lugares-v .pass-brasao { width: 58px; height: 58px; display: grid; place-items: center; border-radius: 50%; border: 2px solid currentColor; font-size: 26px; margin: 8px 0 4px; }
+.lugares-v .mu-placar div { border-bottom: 4px double color-mix(in srgb, var(--mundo) 70%, transparent); }
+.lugares-v .passaporte { gap: 0; border-radius: 10px; box-shadow: 0 16px 30px -18px #0008; }
+.lugares-v .passaporte section {
+  position: relative; min-height: 260px;
+  background:
+    repeating-radial-gradient(circle at 50% 120%, transparent 0 11px, color-mix(in srgb, var(--mundo) 12%, transparent) 11px 12px),
+    repeating-linear-gradient(45deg, transparent 0 16px, color-mix(in srgb, var(--mundo) 6%, transparent) 16px 17px),
+    var(--superficie);
+}
+.lugares-v .passaporte section:nth-child(odd) { box-shadow: inset -14px 0 18px -14px #0004; }
+.lugares-v .passaporte section:nth-child(even) { box-shadow: inset 14px 0 18px -14px #0004; }
+.lugares-v .passaporte section::after { content: counter(pag); counter-increment: pag; position: absolute; bottom: 10px; right: 14px; font-size: 11px; color: var(--suave); font-weight: 700; }
+.lugares-v .passaporte { counter-reset: pag; }
+.lugares-v .passaporte h2 { font-size: 15px; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); border-bottom: 1px solid var(--linha); padding-bottom: 8px; }
+.lugares-v .passaporte .carimbo:hover { transform: rotate(0) scale(1.06); }
+
+@media (max-width: 700px) {
+  .lugares-v .mapa-dobrado { transform: none; padding: 5px; }
+  .lugares-v .sorteio::after { display: none; }
+}

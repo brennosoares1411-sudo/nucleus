@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { ListChecks, Upload, Users } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
+import './visual.css'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
@@ -47,7 +48,7 @@ export function TelaPessoas(props: Props) {
     <button key={p.id} className="mu-linha" onClick={() => setAberta(p.id)}><Retrato p={p} mini /><span className="meio"><b>{p.nome}</b><small>visto {haQuanto(p.visto, hoje)}</small></span><small>{direita}</small></button>)
 
   return (
-    <main style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
+    <main className="pessoas-v" style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
       <Topo icone={Users} titulo="Pessoas" resumo={[`${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`, aniversariantes[0] ? `próximo aniversário: ${curto(aniversariantes[0].p)}, ${aniversariantes[0].faltam === 0 ? 'hoje' : `em ${aniversariantes[0].faltam} ${aniversariantes[0].faltam === 1 ? 'dia' : 'dias'}`}` : ''].filter(Boolean).join(' · ')}
         acoes={<><MenuMais itens={[
           { nome: 'Revisar contatos', n: naoRevisadas || null, icone: ListChecks, onClick: () => setAba('revisar') },
@@ -79,10 +80,10 @@ export function TelaPessoas(props: Props) {
             })}
           </div>
           <div className="mu-pilha">
-            <div className="mu-bloco"><div className="mu-rot">Próximos aniversários<button className="mu-chip" onClick={() => setAba('aniversarios')}>ver o ano</button></div>
+            <div className="mu-bloco folhinha"><div className="mu-rot">Próximos aniversários<button className="mu-chip" onClick={() => setAba('aniversarios')}>ver o ano</button></div>
               {aniversariantes.slice(0, 3).map(a => linha(a.p, a.faltam === 0 ? 'hoje' : `em ${a.faltam} dias`))}
               {!aniversariantes.length && <p className="mu-suave">Nenhum aniversário anotado.</p>}</div>
-            <div className="mu-bloco"><div className="mu-rot">Faz tempo<small>só quem você marcou</small></div>
+            <div className="mu-bloco lembrete"><div className="mu-rot">Faz tempo<small>só quem você marcou</small></div>
               {atrasadas.map(p => linha(p, `a cada ${p.lembrar_dias} dias`))}
               {!atrasadas.length && <p className="mu-suave">Tudo em dia.</p>}</div>
           </div>

@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { MapPin, Upload } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
+import './visual.css'
 import { candidatos, haQuanto, lerTakeout, normal, sortear, type Filtro, type LugarImportado } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { abrirLinkMapa, apagarLugar, apagarVisita, fotoVisita, importarLugares, posicionar, salvarLugar, salvarVisita, type DadosLugar, type DadosVisita } from './acoes'
@@ -43,7 +44,7 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas }: { 
   const chip = (ativo: boolean, nome: string, f: () => void) => <button key={nome} className="mu-filtro" aria-pressed={ativo} onClick={f}>{nome}</button>
 
   return (
-    <main style={estilo({ '--cor': 'var(--mundo)' })}>
+    <main className="lugares-v" style={estilo({ '--cor': 'var(--mundo)' })}>
       <Topo icone={MapPin} titulo="Lugares" resumo={[`${lugares.length} ${lugares.length === 1 ? 'lugar' : 'lugares'}`, `${carimbados} carimbados`, lugares.length - carimbados ? `${lugares.length - carimbados} para conhecer` : ''].filter(Boolean).join(' · ')}
         acoes={<><MenuMais itens={[{ nome: 'Importar do Google Maps', icone: Upload, onClick: () => setAba('importar') }]} /><BotaoNovo nome="Lugar" onClick={() => setEditando('novo')} /></>}
         aba={aba} mudar={setAba} abas={[{ id: 'mapa', nome: 'Mapa', n: lugares.length }, { id: 'sorteio', nome: 'Sorteio' }, { id: 'passaporte', nome: 'Passaporte', n: carimbados || null }]} />
@@ -53,8 +54,8 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas }: { 
         <div className="mu-filtros">{chip(!estado, 'Todos', () => setEstado(''))}{chip(estado === 'fui', 'Já fui', () => setEstado('fui'))}{chip(estado === 'quero', 'Quero ir', () => setEstado('quero'))}
           <select className="mu-filtro mu-tipo" value={tipo} onChange={e => setTipo(e.target.value)} aria-label="Tipo de lugar"><option value="">Todos os tipos</option>{tipos.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
         <div className="mu-duas">
-          <div><Mapa pinos={pinos} aoAbrir={setAberto} /><p className="mu-suave">Selo cheio: já fui. Tracejado: quero ir.</p></div>
-          <div className="mu-bloco">
+          <div className="mapa-dobrado"><Mapa pinos={pinos} aoAbrir={setAberto} /><p className="mu-suave">Selo cheio: já fui. Tracejado: quero ir.</p></div>
+          <div className="mu-bloco caderneta">
             <input className="mu-in" placeholder="Procurar nos meus lugares" value={busca} onChange={e => setBusca(e.target.value)} />
             <div className="mu-rot" style={{ marginTop: 10 }}>{filtrados.length} lugares<small>{lugares.filter(l => dele(l.id).length).length} carimbados</small></div>
             {!lugares.length && <p className="livre">Nenhum lugar ainda. Use "+ Lugar" ou "⋯ › Importar do Google Maps".</p>}
@@ -189,6 +190,7 @@ function Passaporte({ lugares, visitas, pessoas, abrir }: { lugares: Lugar[]; vi
   const meses = [...new Set(visitas.map(v => v.data.slice(0, 7)))]
   const carimbados = [...new Set(visitas.map(v => v.lugar_id))].map(id => porId.get(id)!).filter(Boolean)
   return <>
+    <div className="pass-capa" aria-hidden="true"><small>República dos lugares</small><span className="pass-brasao">✦</span><b className="titulo">Passaporte</b><small>Nucleus</small></div>
     <div className="mu-placar"><div><b className="titulo">{carimbados.length}</b><span>lugares carimbados</span></div><div><b className="titulo">{visitas.length}</b><span>visitas</span></div>
       <div><b className="titulo">{new Set(carimbados.map(l => l.bairro).filter(Boolean)).size}</b><span>bairros</span></div></div>
     {!visitas.length && <p className="livre">O passaporte enche a cada "Fui aqui".</p>}

@@ -494,8 +494,11 @@ Antes de testar: nada para rodar no Supabase.
 3. [ ] **Enquanto o banco atualiza:** se a conexão foi feita com o Meu Pluggy ainda atualizando, as próximas sincronizações (inclusive a automática do dia) continuam buscando 12 meses até o histórico vir inteiro.
 4. [ ] **Total:** no bolso da carteira, "Em conta" (soma de corrente e poupança) e "Faturas abertas".
 
-## Fase 28: Pluggy na rota nova e Diário guardando de novo
+## Fase 28: Pluggy na rota nova, Diário guardando e visual de Pessoas, Lugares e Ajustes
 Antes de testar: nada para rodar no Supabase.
 1. [ ] **Pluggy sem 410:** em Contas e cartões, "Buscar histórico (12 meses)" não mostra mais "Pluggy respondeu 410"; a linha "Última:" mostra os lançamentos lidos e novos.
 2. [ ] **Nome da conexão:** cada conexão do Meu Pluggy aparece como "MeuPluggy · nome do banco".
 3. [ ] **Diário:** abrir o Diário não mostra mais "Este navegador não deixou guardar no aparelho."; escrever, recarregar a página e o texto continua lá.
+4. [ ] **Pessoas:** o mural vira um quadro de cortiça com moldura de madeira, polaroids presas por tachinhas coloridas; "Próximos aniversários" é uma folhinha com argolas e "Faz tempo" um post-it amarelo; o aniversário em destaque tem confete; na ficha, o retrato fica preso com fita.
+5. [ ] **Lugares:** o mapa parece um mapa de papel dobrado (com vincos); a lista ao lado é uma caderneta pautada; o Sorteio é um bilhete picotado; o Passaporte tem capa azul com brasão dourado e páginas com fundo de guilhoché e número da página.
+6. [ ] **Ajustes:** no topo, um crachá com a inicial e o e-mail; cada seção é uma ficha de arquivo com aba colorida e ícone redondo; Tema é um interruptor arredondado; o passo a passo do Atalho tem números em bolinhas. Em tela larga, as fichas ficam em duas colunas.

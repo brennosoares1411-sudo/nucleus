@@ -1,7 +1,8 @@
 import Link from 'next/link'
 import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
-import { CalendarDays, Download, HardDriveUpload, LogOut, RefreshCw } from 'lucide-react'
+import { Bell, CalendarDays, CircleUser, DatabaseBackup, Download, FlaskConical, HardDriveUpload, LogOut, Palette, RefreshCw, Smartphone } from 'lucide-react'
+import './visual.css'
 import { supabaseAdmin, supabaseServidor } from '@/lib/supabase/server'
 import { backupNoDrive } from '@/lib/backup'
 import { dataCurtaSP } from '@/lib/tempo'
@@ -48,12 +49,14 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
   const conectado = Boolean(integ?.google_refresh_token)
 
   return (
-    <main>
-      <p className="data">{data!.claims.email}</p>
-      <h1 className="pagina titulo">Ajustes</h1>
+    <main className="ajustes-v">
+      <div className="cracha">
+        <span className="cracha-foto" aria-hidden="true">{(data!.claims.email ?? '?')[0].toUpperCase()}</span>
+        <div><small>Nucleus · acesso pessoal</small><h1 className="pagina titulo">Ajustes</h1><p>{data!.claims.email}</p></div>
+      </div>
       <div className="ajustes">
         <section className="cartao" style={cor('cultura')}>
-          <h2 className="titulo">Tema</h2>
+          <h2 className="titulo"><i aria-hidden="true"><Palette size={18} /></i>Tema</h2>
           <p>&quot;Sistema&quot; segue o claro ou escuro do aparelho.</p>
           <form action={salvarTema} className="segmentos">
             {TEMAS.map(([v, rotulo]) => <button key={v} name="tema" value={v} aria-pressed={tema === v}>{rotulo}</button>)}
@@ -61,7 +64,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="cartao" style={cor('hoje')}>
-          <h2 className="titulo">Backup</h2>
+          <h2 className="titulo"><i aria-hidden="true"><DatabaseBackup size={18} /></i>Backup</h2>
           <p>
             {conectado
               ? `Cópia semanal automática na pasta "Nucleus backups" do Google Drive. Última: ${integ?.ultimo_backup ? dataCurtaSP(integ.ultimo_backup) : 'ainda nenhuma'}. As fotos do Guarda-roupa vão para a subpasta "guarda-roupa" (o arquivo baixado leva só a lista das peças).`
@@ -81,7 +84,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="cartao" style={cor('hoje')}>
-          <h2 className="titulo">Google Agenda</h2>
+          <h2 className="titulo"><i aria-hidden="true"><CalendarDays size={18} /></i>Google Agenda</h2>
           <p>{integ?.google_escopos?.includes('calendar.events')
             ? `Conectado. Última sincronização: ${integ.agenda_sincronizada_em ? dataCurtaSP(integ.agenda_sincronizada_em) : 'ainda nenhuma'}. Escolha as agendas no ícone de camadas da Agenda.`
             : 'Conecte para ver e criar eventos nos dois sentidos. O Google mostra um aviso de "app não verificado": toque em Avançado e continue.'}</p>
@@ -90,13 +93,13 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="cartao" style={cor('hoje')}>
-          <h2 className="titulo">Notificações</h2>
+          <h2 className="titulo"><i aria-hidden="true"><Bell size={18} /></i>Notificações</h2>
           <p>Compromissos e tarefas com hora. Cada aparelho liga as suas; os tipos ligam e desligam no ícone de camadas da Agenda.</p>
           <Notificacoes />
         </section>
 
         <section className="cartao" style={cor('hoje')}>
-          <h2 className="titulo">Atalho do iPhone</h2>
+          <h2 className="titulo"><i aria-hidden="true"><Smartphone size={18} /></i>Atalho do iPhone</h2>
           <p>Uma chave para os atalhos: links pelo menu Compartilhar, o Atalho &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
           <p className="mensagem">{ultima?.atalho_ultima
@@ -128,13 +131,13 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
         </section>
 
         <section className="cartao" style={cor('hoje')}>
-          <h2 className="titulo">Programas e testes</h2>
+          <h2 className="titulo"><i aria-hidden="true"><FlaskConical size={18} /></i>Programas e testes</h2>
           <p>Atalhos para Lyra e Trilha de Dados (só no PC) e o roteiro passo a passo dos testes.</p>
           <div className="acoes"><Link className="botao secundario" href="/programas">Programas</Link><Link className="botao secundario" href="/testes">Roteiro de testes</Link></div>
         </section>
 
         <section className="cartao" style={cor('eu')}>
-          <h2 className="titulo">Conta</h2>
+          <h2 className="titulo"><i aria-hidden="true"><CircleUser size={18} /></i>Conta</h2>
           <p>Só esta conta Google entra no Nucleus.</p>
           <form action={sair} className="acoes"><button className="botao secundario"><LogOut size={18} />Sair</button></form>
         </section>
