@@ -6,7 +6,7 @@ import { enviarBackup, enviarFotos } from '@/lib/drive'
 const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios',
   'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos',
   'pecas', 'looks', 'looks_usados',
-  'dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes', 'anexos',
+  'dias', 'registros', 'anexos',
   'ligacoes', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos',
   'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'testes_progresso'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta

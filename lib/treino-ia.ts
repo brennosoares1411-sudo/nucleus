@@ -4,6 +4,8 @@
 export type PrefTreino = {
   objetivo: string; dias: string; minutos: string; gosta: string; nao_gosta: string
   cardio: string; prioridade: string; lesoes: string; local: string; divisao: string
+  /** Estado da tela "Montar treino" (semana, músculos, exercícios), para voltar como estava. */
+  montar?: unknown
 }
 /** Divisão padrão do Nucleus: 3 rotinas que giram nos dias de treino (A, B, C, A...). */
 export const DIVISAO_ABC = 'A: peito, ombro e tríceps · B: costas, bíceps e ombro posterior · C: perna completa e abdômen'

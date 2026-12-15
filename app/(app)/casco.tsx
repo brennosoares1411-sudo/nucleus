@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Book, BookOpen, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, StickyNote, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Wallet, Wrench } from 'lucide-react'
+import { Book, BookOpen, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Wallet, Wrench } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -101,11 +101,11 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   )
 }
 
-/** Guarda o Diário e as Notas (página e arquivos do app) para abrirem sem internet, mesmo sem terem sido visitados. Uma vez por hora. */
+/** Guarda o Diário (página e arquivos do app) para abrirem sem internet, mesmo sem terem sido visitados. Uma vez por hora. */
 async function guardarParaOffline() {
   if (!('caches' in window) || !navigator.onLine || Date.now() - Number(localStorage.getItem('nucleus-offline') ?? 0) < 3600_000) return
   const cache = await caches.open('nucleus-v1')
-  for (const pagina of ['/diario', '/anotacoes']) {
+  for (const pagina of ['/diario']) {
     const r = await fetch(pagina)
     if (!r.ok || r.redirected) return
     const html = await r.clone().text()
@@ -120,7 +120,7 @@ async function guardarParaOffline() {
 function BotaoCriar() {
   const { abrir } = useItens()
   const caminho = usePathname()
-  return <button className="mais" onClick={() => abrir(caminho === '/diario' || caminho === '/anotacoes' ? { tipo: 'diario' } : {})} aria-label="Criar"><Plus strokeWidth={3} /></button>
+  return <button className="mais" onClick={() => abrir(caminho === '/diario' ? { tipo: 'diario' } : {})} aria-label="Criar"><Plus strokeWidth={3} /></button>
 }
 
 // A busca encontra módulos e ajustes; com 2+ letras, também tarefas, eventos, transações, receitas, pendências, peças e looks.
@@ -165,7 +165,6 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
       : { chave: `c${n}`, nome: r.nome, rotulo: [{ filmes: 'Filmes e séries', musica: 'Álbum', livros: 'Livro' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
         icone: { filmes: Clapperboard, musica: Music, livros: Book }[r.modulo], area: 'cultura', href: `/${r.modulo}?${{ filmes: 't', musica: 'a', livros: 'l' }[r.modulo]}=${r.id}` })
     : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
-    : r.tipo === 'nota' ? { chave: `n${n}`, nome: r.nome, rotulo: r.artigo ? 'Artigo' : 'Nota', icone: StickyNote, area: 'eu', href: `/anotacoes?${r.artigo ? 'a' : 'n'}=${r.id}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]
   const ir = (i: Resultado) => { fechar(); if (i.href) router.push(i.href); else i.acao?.() }
 

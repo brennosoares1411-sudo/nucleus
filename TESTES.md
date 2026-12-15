@@ -466,15 +466,23 @@ Antes de testar: nada para rodar no Supabase.
 6. [ ] **Contas e cartões:** a lista vira uma grade de cartões; tocar abre a edição.
 7. [ ] **Celular e tema escuro:** tudo legível, cartões rolam de lado na carteira.
 
-## Fase 25: Diário em livro e editor melhor
-Antes de testar: nada para rodar no Supabase.
-1. [ ] **Pluggy pelo app:** Finanças › ⋯ › Contas e cartões › "Conectar banco" abre a janela do Pluggy; escolher **MeuPluggy**, entrar e autorizar; a conexão aparece sozinha, sem copiar ID. "Já tenho o ID" continua funcionando.
-2. [ ] **Barra ao selecionar:** numa nota, selecionar um trecho mostra a barra preta com negrito, itálico, riscado, marca-texto e link. Atalhos: Ctrl+B, Ctrl+I, Ctrl+K (link), Ctrl+Shift+X (riscado), Ctrl+Shift+H (marca-texto).
-3. [ ] **Arrastar blocos:** a alça (⋮⋮) à esquerda do bloco arrasta para cima ou para baixo, no mouse e no dedo; a linha colorida mostra onde vai cair.
-4. [ ] **Contagem:** a barra do editor mostra palavras e minutos de leitura; embaixo da nota, "N palavras · editada…".
-5. [ ] **Modo foco nas notas:** botão de foco esconde menus e barra; a linha em que você escreve fica no meio da tela.
-6. [ ] **Exportar nota:** botão de baixar → Markdown (arquivo .md) ou PDF (impressão só com o texto).
-7. [ ] **Artigo em revista:** "Ler" mostra o artigo com título grande, letra capitular, fonte serifada, duas colunas no computador e referências no fim; "Escrever" volta ao editor.
-8. [ ] **Livro:** Diário › aba Livro mostra a estante com um volume por ano; tocar abre o livro, a capa de couro gira e abre.
-9. [ ] **Folhear:** setas, teclado (← →) ou arrastar viram a página em 3D; no celular, uma página por vez. Os meses embaixo pulam direto.
-10. [ ] **Abrir o dia:** tocar numa página leva ao dia, onde se escreve; trocar de dia na aba Dia tem um leve efeito de folhear.
+## Fase 25: Diário em livro (Notas e Artigos saíram)
+Antes de testar: nada para rodar no Supabase. Opcional: `supabase/avulsos/apagar-notas-artigos.sql` apaga de vez as tabelas de Notas e Artigos.
+1. [ ] **Pluggy pelo app:** Finanças › ⋯ › Contas e cartões › "Conectar banco" abre a janela do Pluggy; escolher **MeuPluggy**, entrar e autorizar; a conexão aparece sozinha. "Já tenho o ID" continua funcionando.
+2. [ ] **Sem Notas:** o menu não tem mais Notas; a busca não mostra notas nem artigos.
+3. [ ] **Livro:** Diário › aba Livro mostra a estante com um volume por ano; tocar abre o livro, a capa de couro gira e abre.
+4. [ ] **Folhear:** setas, teclado (← →) ou arrastar viram a página em 3D; no celular, uma página por vez. Os meses embaixo pulam direto.
+5. [ ] **Abrir o dia:** tocar numa página leva ao dia, onde se escreve; trocar de dia na aba Dia tem um leve efeito de folhear.
+
+## Fase 26: Montar treino com IA (interativo)
+Antes de testar: nada para rodar no Supabase. Hevy ligado e sincronizado.
+1. [ ] **Abrir:** Treino › "Montar o ABC com IA" (ou em Rotinas) abre os 3 passos no alto: Sua semana · Você · A IA monta.
+2. [ ] **Semana:** arrastar um bloco colorido (Peito e tríceps, Pernas…) para um dia; ou tocar no bloco e depois no dia. Arrastar um dia sobre outro troca os dois. O X volta a descanso; o coração liga cardio no fim do dia.
+3. [ ] **Modelos:** ABC, ABCD, Superior/Inferior, Empurrar/Puxar/Pernas e Corpo todo preenchem a semana; as letras A, B, C aparecem nos dias e no resumo.
+4. [ ] **Réguas:** minutos por treino e minutos de cardio.
+5. [ ] **Você:** escolher objetivo (cartões) e onde treina; no mapa do corpo, tocar num músculo gira entre priorizar (cor), poupar (azul) e dor (vermelho); a legenda lista.
+6. [ ] **Exercícios:** "Seus mais feitos" ou a busca; arrastar para Gosto ou Não gosto, ou usar 👍/👎; arrastar de volta tira.
+7. [ ] **Como a IA monta:** o passo 3 mostra os 5 passos com os seus números (divisão, histórico, aparelhos, o que vai ao Gemini).
+8. [ ] **Montar:** o quadro mostra uma coluna por rotina; arrastar um exercício pela alça ⋮⋮ muda a ordem ou leva para outra rotina; −/+ em séries, reps e kg; Trocar abre os substitutos; lixeira tira; "+ Exercício" adiciona.
+9. [ ] **Hevy:** "Mandar pro Hevy" cria a pasta com as rotinas já arrumadas. "Copiar prompt" e "Ler resposta" continuam para quando o Gemini falha.
+10. [ ] **Volta como estava:** sair e voltar: a semana, os músculos e os exercícios escolhidos continuam lá.

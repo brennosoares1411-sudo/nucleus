@@ -9,7 +9,7 @@ import { NOME_ZONA, ZONAS, type Zona } from '@/lib/treino'
 import type { DadosTreino, ExInfo, TreinoResumo } from '@/lib/treino-dados'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import type { PrefTreino } from '@/lib/treino-ia'
-import { NovoTreino } from './novo-treino'
+import { MontarTreino } from './montar'
 import type { ModeloEx, PrefTreinoPlano, Rotina } from '@/lib/treino-plano'
 import { Hoje } from './hoje'
 import { Rotinas } from './rotinas'
@@ -96,7 +96,7 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
           <button className="btn-hoje topo-novo" aria-label="Novo treino com IA" onClick={() => setAba('novo')}><Sparkles size={16} /><span>Novo treino com IA</span></button>
         </>}
         aba={aba} mudar={setAba} abas={[{ id: 'hoje', nome: 'Hoje' }, { id: 'semana', nome: 'Semana', n: dados?.semanas.at(-1)?.treinos || null }, { id: 'rotinas', nome: 'Rotinas', n: rotinas.length || null }, { id: 'hist', nome: 'Histórico', n: treinos.length || null }]} />
-      {(aba === 'ex' || aba === 'novo') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('hoje')}>← Voltar</button><b>{aba === 'ex' ? 'Recordes e cargas' : 'Novo treino com IA'}</b></div>}
+      {(aba === 'ex' || aba === 'novo') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('hoje')}>← Voltar</button><b>{aba === 'ex' ? 'Recordes e cargas' : 'Montar treino com IA'}</b></div>}
 
       {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">O Hevy ainda não está conectado</div><p className="mu-suave">Quando estiver, seus treinos do Hevy aparecem aqui sozinhos. O app só lê; a única coisa que ele grava lá são as rotinas que você criar em "Novo treino com IA".</p></div>}
       {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em ↻ lá em cima para buscar o histórico do Hevy.</p>}
@@ -133,7 +133,7 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
           {dados.exercicios.map(e => <button key={e.nome} className="mu-linha" onClick={() => setEx(e.nome)}><span className="meio"><b>{e.nome}</b><small>{e.musculo ?? ''} · {dm(e.recorde.data)}</small></span><b style={{ font: 'italic 900 26px Archivo', fontVariationSettings: "'wdth' 62" }}>{e.recorde.peso_kg} kg × {e.recorde.reps}</b></button>)}</div>
       </>}
 
-      {aba === 'novo' && (hevy ? <NovoTreino inicial={pref} /> : <p className="livre">Ligue o Hevy primeiro: a IA usa seu histórico e manda o treino para lá.</p>)}
+      {aba === 'novo' && (hevy ? <MontarTreino inicial={pref} catalogo={catalogo} dados={dados} /> : <p className="livre">Ligue o Hevy primeiro: a IA usa seu histórico e manda o treino para lá.</p>)}
 
       {detalhe && <DetalheTreino t={detalhe} fechar={() => setAberto(null)} />}
     </main>

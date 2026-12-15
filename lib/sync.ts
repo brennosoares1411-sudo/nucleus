@@ -1,7 +1,7 @@
-// Sincronização do Diário e das Anotações: o aparelho é a cópia de trabalho; o banco é o ponto de encontro.
+// Sincronização do Diário: o aparelho é a cópia de trabalho; o banco é o ponto de encontro.
 // Regra de conflito (mesma linha mudada nos dois lados): guardar os dois. Sem imports: testado em lib/diario.check.ts.
 
-export const TABELAS_SYNC = ['dias', 'registros', 'cadernos', 'notas', 'artigos', 'versoes'] as const
+export const TABELAS_SYNC = ['dias', 'registros'] as const
 export type Tabela = (typeof TABELAS_SYNC)[number]
 
 /** _rev: atualizado_em do banco em que a edição se baseou (null = nunca subiu). _v: contador de edições no aparelho. */
@@ -57,7 +57,7 @@ async function enviar(local: Local, remoto: Remoto, t: Tabela, l: Linha, novoId:
     return
   }
   if (iguais(l, srv)) return assentar(srv) // já tinha subido (a resposta se perdeu)
-  if (t === 'dias' || t === 'cadernos') { // humor e nome de caderno: vale o último, não há o que duplicar
+  if (t === 'dias') { // humor: vale o último, não há o que duplicar
     const por = await remoto.atualizar(t, l, srv.atualizado_em!)
     if (por) await assentar(por)
     return

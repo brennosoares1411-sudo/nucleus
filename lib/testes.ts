@@ -55,7 +55,7 @@ export const TELAS_DA_FASE: Record<number, [string, string][]> = {
   2: [['Finanças', '/financas']],
   3: [['Casa', '/casa'], ['Receitas', '/receitas']],
   4: [['Guarda-roupa', '/guarda-roupa']],
-  5: [['Diário', '/diario'], ['Notas', '/anotacoes']],
+  5: [['Diário', '/diario']],
   6: [['Pessoas', '/pessoas'], ['Lugares', '/lugares'], ['Wishlist', '/wishlist']],
   7: [['Filmes e séries', '/filmes'], ['Música', '/musica'], ['Livros', '/livros'], ['Treino', '/treino']],
   8: [['Agenda (tela inicial)', '/']],
@@ -74,5 +74,6 @@ export const TELAS_DA_FASE: Record<number, [string, string][]> = {
   22: [['Wishlist', '/wishlist']],
   23: [['Contas e cartões', '/financas?aba=contas']],
   24: [['Painel', '/financas'], ['Transações', '/financas?aba=transacoes'], ['Cartão', '/financas?aba=cartao']],
-  25: [['Notas', '/anotacoes'], ['Livro do Diário', '/diario?aba=livro'], ['Contas e cartões', '/financas?aba=contas']],
+  25: [['Livro do Diário', '/diario?aba=livro'], ['Contas e cartões', '/financas?aba=contas']],
+  26: [['Montar treino', '/treino?aba=novo']],
 }
