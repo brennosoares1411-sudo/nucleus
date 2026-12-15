@@ -2,7 +2,8 @@
 // Devolve linhas com um id estável para não duplicar ao importar o mesmo arquivo (ou um período sobreposto) de novo.
 import { chaveRegra, idParcela, lerParcela } from './financas.ts'
 
-export type Linha = { data: string; descricao: string; valor: number; externo_id: string; parcela?: number; parcelas?: number }
+/** dica: nomes de categoria sugeridos pela fonte (o Pluggy), usados quando nenhuma regra sua bate. */
+export type Linha = { data: string; descricao: string; valor: number; externo_id: string; parcela?: number; parcelas?: number; dica?: string[] }
 
 /** UTF-8 se for válido; senão Windows-1252 (o padrão dos OFX antigos com CHARSET:1252). */
 export function decodificar(bytes: ArrayBuffer | Uint8Array) {

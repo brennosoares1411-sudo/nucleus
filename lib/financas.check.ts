@@ -196,3 +196,16 @@ assert.equal(s5.linhas[0].sai, 1500 + 2500 + 400 + 2000) // entrada no mês 0, p
 assert.equal(s5.linhas[1].fatura, 400 + 800)
 assert.equal(s5.livreLimite![0], 6000 - (400 + 400 + 800 * 10))
 console.log('financas ok')
+
+// Transferência entre contas próprias: mesmo valor, sinal trocado, outra conta, até 2 dias
+{
+  const { paresEntreContas } = await import('./financas.ts')
+  const p = paresEntreContas([
+    { id: 'a', conta_id: 'brad', data: '2026-12-10', valor: -300 },
+    { id: 'b', conta_id: 'nu', data: '2026-12-10', valor: 300 },
+    { id: 'c', conta_id: 'nu', data: '2026-12-20', valor: 300 },   // longe demais
+    { id: 'd', conta_id: 'brad', data: '2026-12-11', valor: 50 },  // mesma conta de nada
+    { id: 'e', conta_id: 'brad', data: '2026-12-12', valor: -50 },
+  ])
+  assert.deepEqual(p, [['a', 'b']])
+}

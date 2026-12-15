@@ -327,3 +327,18 @@ export function simular(a: { renda: number; fixas: number; variavel: number; par
   const veredito = neg >= 0 ? { tipo: 'nao' as const, mes: neg } : aperto >= 0 ? { tipo: 'aperta' as const, mes: aperto } : { tipo: 'cabe' as const, mes: -1 }
   return { linhas, livreLimite, veredito }
 }
+
+/**
+ * Transferências entre as suas próprias contas: saída numa conta e entrada do mesmo valor em outra, até 2 dias de distância.
+ * Cada lançamento entra em no máximo um par; o par mais próximo no tempo ganha. Devolve os ids dos dois lados.
+ */
+export function paresEntreContas(txs: { id: string; conta_id: string; data: string; valor: number }[]) {
+  const saidas = txs.filter(t => t.valor < 0), entradas = txs.filter(t => t.valor > 0)
+  const usados = new Set<string>(), pares: [string, string][] = []
+  const cand = saidas.flatMap(s => entradas
+    .filter(e => e.conta_id !== s.conta_id && Math.abs(e.valor + s.valor) < .005 && Math.abs(dias(s.data, e.data) - 1) <= 2)
+    .map(e => ({ s, e, d: Math.abs(dias(s.data, e.data) - 1) })))
+    .sort((a, b) => a.d - b.d)
+  for (const { s, e } of cand) if (!usados.has(s.id) && !usados.has(e.id)) { usados.add(s.id); usados.add(e.id); pares.push([s.id, e.id]) }
+  return pares
+}

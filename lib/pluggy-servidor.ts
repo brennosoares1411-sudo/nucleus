@@ -2,7 +2,9 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { importar, type Conta } from './financas-banco'
 import { hojeSP, somarDias } from './linguagem'
-import { contaDoPluggy, linhasDoPluggy, type ContaPluggy, type ItemPluggy, type TxPluggy } from './pluggy'
+import { categoriaPorNome, contaDoPluggy, linhasDoPluggy, type ContaPluggy, type ItemPluggy, type TxPluggy } from './pluggy'
+import { paresEntreContas } from './financas'
+import type { Linha } from './importar'
 
 const API = 'https://api.pluggy.ai'
 
@@ -51,6 +53,7 @@ export async function guardarItens(admin: SupabaseClient, userId: string, itens:
 export async function sincronizarPluggy(admin: SupabaseClient, userId: string, tudo = false) {
   const itens = await itensDe(admin, userId)
   if (!itens.length) return 0
+  cacheCats = null
   const k = await chave()
   const hoje = hojeSP().data
   let novas = 0
@@ -77,6 +80,7 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
         const linhas = linhasDoPluggy(txs)
         lidas += linhas.length
         daqui += (await importar(admin, userId, conta, linhas, null, 'pluggy')).novas
+        await categorizarAntigas(admin, userId, conta.id, linhas)
       }
       novas += daqui
       item.sincronizado_em = new Date().toISOString(); item.erro = it.error?.code ?? null
@@ -84,8 +88,39 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
       item.resumo = `${contas.length} ${contas.length === 1 ? 'conta' : 'contas'} · ${lidas} lançamentos lidos · ${daqui} novos`
     } catch (e) { item.erro = (e as Error).message }
   }
+  await ligarEntreContas(admin, userId, somarDias(hoje, -400)).catch(() => null)
   await guardarItens(admin, userId, itens)
   return novas
+}
+
+let cacheCats: { userId: string; lista: { id: string; nome: string }[] } | null = null
+async function categoriasDe(admin: SupabaseClient, userId: string) {
+  if (cacheCats?.userId !== userId) cacheCats = { userId, lista: (await admin.from('categorias').select('id, nome').eq('user_id', userId)).data ?? [] }
+  return cacheCats.lista
+}
+
+/** Lançamentos que já tinham entrado sem categoria: usa a dica do Pluggy (só onde você ainda não escolheu nada). */
+async function categorizarAntigas(admin: SupabaseClient, userId: string, contaId: string, linhas: Linha[]) {
+  const cats = await categoriasDe(admin, userId)
+  const por = new Map<string, string[]>()
+  for (const l of linhas) { const id = categoriaPorNome(l.dica, cats); if (id) por.set(id, [...(por.get(id) ?? []), l.externo_id]) }
+  for (const [categoria_id, ids] of por)
+    for (let i = 0; i < ids.length; i += 200)
+      await admin.from('transacoes').update({ categoria_id, revisar: false }).eq('conta_id', contaId).is('categoria_id', null).in('externo_id', ids.slice(i, i + 200))
+}
+
+/** Pix/TED entre as suas contas (sai de uma, entra na outra) vira "Entre contas" dos dois lados: não é gasto nem renda. */
+async function ligarEntreContas(admin: SupabaseClient, userId: string, desde: string) {
+  const entre = categoriaPorNome(['Entre contas'], await categoriasDe(admin, userId))
+  if (!entre) return
+  const { data: contas } = await admin.from('contas').select('id').eq('user_id', userId).neq('tipo', 'cartao').neq('tipo', 'vr')
+  const ids = (contas ?? []).map(c => c.id)
+  if (ids.length < 2) return
+  const { data } = await admin.from('transacoes').select('id, conta_id, data, valor').in('conta_id', ids).is('categoria_id', null).gte('data', desde).limit(5000)
+  const pares = paresEntreContas((data ?? []).map(t => ({ ...t, valor: Number(t.valor) })))
+  const todos = pares.flat()
+  for (let i = 0; i < todos.length; i += 200)
+    await admin.from('transacoes').update({ categoria_id: entre, revisar: false }).in('id', todos.slice(i, i + 200))
 }
 
 /** Conta já ligada: atualiza só o que vem do banco (o nome que você deu fica). Nova: cria. */

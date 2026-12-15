@@ -533,6 +533,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .topo-d .grande small { font-size: .32em; color: var(--suave); }
 .topo-d .lado { display: flex; flex-direction: column; gap: 8px; padding-bottom: 6px; }
 .topo-d .lado b { font-size: 20px; }
+.topo-d .lado small.real { color: var(--suave); font-weight: 600; font-size: 13px; }
 .pilula { display: inline-flex; gap: 7px; align-items: center; padding: 7px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 14px; align-self: flex-start; }
 .pilula svg { width: 16px; height: 16px; color: var(--casa); }
 .pilula.ok svg { color: var(--dinheiro); }

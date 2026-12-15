@@ -2,6 +2,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
 import type { Linha } from './importar'
+import { categoriaPorNome } from './pluggy'
 import { sugerirCategorias } from './gemini'
 
 export type Conta = { id: string; nome: string; banco: string; tipo: 'corrente' | 'cartao' | 'poupanca' | 'vr'; principal: boolean; fecha: number | null; vence: number | null; limite: number | null; arquivada: boolean }
@@ -90,7 +91,10 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
       } else await db.from('transacoes').update({ externo_id: l.externo_id }).eq('id', par.id)
       ja.add(l.externo_id); r.ligadas++; continue
     }
-    const categoria_id = l.valor !== 0 ? categoriaAuto(l.descricao, regras ?? [], categorias ?? []) : null
+    // Movimento (transferência, fatura, caixinha) que a fonte reconheceu vale antes das regras; o resto, regra primeiro.
+    const dica = categoriaPorNome(l.dica, categorias ?? [])
+    const movimento = dica != null && (categorias ?? []).find(c => c.id === dica)?.grupo === 'movimento'
+    const categoria_id = l.valor === 0 ? null : movimento ? dica : categoriaAuto(l.descricao, regras ?? [], categorias ?? []) ?? dica
     const fatura = conta.tipo === 'cartao' ? (faturaArquivo ?? faturaDe(conta, l.data, l.parcela ?? 1)) : null
     const compra_id = l.parcela ? crypto.randomUUID() : null
     const base = { user_id: userId, conta_id: conta.id, data: l.data, valor: l.valor, categoria_id, revisar: !categoria_id, origem, compra_id, parcelas: l.parcelas ?? null }

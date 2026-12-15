@@ -509,3 +509,10 @@ Antes de testar: nada para rodar no Supabase. Monte os atalhos seguindo Ajustes 
 2. [ ] **O que falta comprar:** o atalho com GET lê os itens ainda não marcados, um por linha; com a lista vazia diz "Lista vazia.".
 3. [ ] **Diário:** "E aí Siri, Diário" → ditar um texto → aparece "Guardado no diário às HH:MM" e, ao abrir o Diário, o registro está no dia de hoje, na hora certa.
 4. [ ] **Chave errada:** sem a chave ou com uma chave velha, os atalhos respondem "Chave ausente/inválida" e nada é gravado.
+
+## Fase 30: Finanças com o dinheiro de verdade
+Antes de testar: nada para rodar no Supabase. Em Finanças › Contas e cartões, toque em "Buscar histórico (12 meses)" uma vez.
+1. [ ] **Entre contas:** um Pix do Bradesco para o Nubank (sai de uma, entra na outra, mesmo valor, até 2 dias) aparece nas Transações como "Entre contas" dos dois lados e não entra no gasto do dia.
+2. [ ] **Categorias do banco:** pagamento de fatura, aplicação/resgate (Caixinha), rendimento e salário entram já categorizados; com a categoria do Pluggy, mercado, delivery, Uber etc. também. O que já tinha entrado sem categoria ganha a sugestão (o que você escolheu à mão fica como está).
+3. [ ] **Sem salário cadastrado:** o Painel mostra "R$ X por dia" calculado pelo saldo: "R$ 1.195 em conta − R$ Y a pagar = R$ Z até dd/mm", com o aviso para cadastrar o salário em Fixas. Não aparece mais "Passou R$ 2.987".
+4. [ ] **Com salário cadastrado** (Fixas › renda): volta o cálculo do mês inteiro, e embaixo aparece "Em conta hoje: R$ X · a pagar até dd/mm: R$ Y".

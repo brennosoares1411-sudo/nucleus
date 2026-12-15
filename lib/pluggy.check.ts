@@ -29,3 +29,17 @@ assert.equal(estadoDoItem('UPDATED'), 'ok')
 assert.equal(estadoDoItem('LOGIN_ERROR'), 'renovar')
 assert.equal(estadoDoItem('OUTDATED', 'USER_AUTHORIZATION_EXPIRED'), 'renovar')
 console.log('pluggy ok')
+
+// Dicas de categoria
+{
+  const { dicaDoPluggy, categoriaPorNome } = await import('./pluggy.ts')
+  const base = { id: 'x', date: '2026-12-10', amount: -10, type: 'DEBIT' as const }
+  assert.deepEqual(dicaDoPluggy({ ...base, description: 'PIX ENVIADO', paymentData: { payer: { documentNumber: { value: '123.456.789-00' } }, receiver: { documentNumber: { value: '12345678900' } } } }), ['Entre contas'])
+  assert.deepEqual(dicaDoPluggy({ ...base, description: 'Pagamento de fatura' }), ['Pagamento de fatura'])
+  assert.deepEqual(dicaDoPluggy({ ...base, description: 'Aplicação RDB' }), ['Caixinha'])
+  assert.deepEqual(dicaDoPluggy({ ...base, description: 'IFD*ALGO', category: 'Food delivery' }), ['Delivery', 'Comer fora'])
+  assert.deepEqual(dicaDoPluggy({ ...base, description: 'Recebido', type: 'CREDIT', operationType: 'FOLHA_PAGAMENTO' }), ['Salário'])
+  assert.equal(dicaDoPluggy({ ...base, description: 'PIX ENVIADO Fulano', category: 'Transfer - PIX' }), null)
+  assert.equal(categoriaPorNome(['Delivery', 'Comer fora'], [{ id: '1', nome: 'Comer fora' }]), '1')
+  assert.equal(categoriaPorNome(['Salario'], [{ id: '2', nome: 'Salário' }]), '2')
+}

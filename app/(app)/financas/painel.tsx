@@ -19,11 +19,20 @@ export function Painel(p: Dados & { ir: Ir }) {
   const gastoDia = (d: string) => -txs.filter(t => t.data === d && t.valor < 0 && tipo.get(t.conta_id) !== 'vr' && !(t.categoria_id && mov.has(raizId(t.categoria_id, categorias)!))
     && !recorrenciaDe({ ...t, valor: Number(t.valor) }, recs)).reduce((s, t) => s + Number(t.valor), 0)
   const lista = Array.from({ length: dias(inicio, fim) }, (_, i) => somarDias(inicio, i))
-  const max = Math.max(r.porDia * 1.6, ...lista.map(gastoDia), 1), px = 130 / max
   const atual = p.mes === p.mesHoje
+  const vem = p.vencimentos ?? []
+  // Dinheiro de verdade: saldo das contas correntes menos o que ainda vence até o salário (faturas e fixas).
+  const correntes = contas.filter(c => c.tipo === 'corrente')
+  const temSaldo = correntes.some(c => p.saldos?.[c.id])
+  const emConta = correntes.reduce((t, c) => t + (p.saldos?.[c.id]?.valor ?? 0), 0)
+  const aPagar = vem.filter(v => v.tipo !== 'renda' && v.data >= hoje).reduce((t, v) => t + v.valor, 0)
+  // Sem salário cadastrado o plano do mês não tem de onde partir: o "por dia" sai do saldo.
+  const pelaConta = atual && r.renda <= 0 && temSaldo
+  const caixa = emConta - aPagar
+  const porDia = pelaConta ? (r.diasRestantes ? Math.max(0, caixa) / r.diasRestantes : 0) : r.porDia
+  const max = Math.max(porDia * 1.6, ...lista.map(gastoDia), 1), px = 130 / max
   const discricionario = r.renda - r.fixas - r.guardado - r.parcelas
   const adiantado = discricionario > 0 && r.variavel / discricionario > r.ritmo + .05
-  const vem = p.vencimentos ?? []
   const cols = lista.map(d => d === sel ? 'minmax(230px, 9fr)' : 'minmax(12px, 1fr)').join(' ')
   useEffect(() => { const s = pista.current?.querySelector<HTMLElement>('.dd.sel'); if (s && pista.current!.scrollWidth > pista.current!.clientWidth) pista.current!.scrollLeft = s.offsetLeft - 20 }, [sel])
 
@@ -50,11 +59,16 @@ export function Painel(p: Dados & { ir: Ir }) {
   return (
     <>
       <section className="topo-d">
-        <span className="titulo grande num">{atual ? <>{brl0(r.porDia)}<small> por dia</small></> : <>{brl0(r.livre)}<small> {r.livre >= 0 ? 'sobraram' : 'passou'}</small></>}</span>
-        {atual && discricionario > 0 && <Cofre nivel={Math.max(0, r.livre) / discricionario} rotulo={r.livre > 0 ? `sobra ${Math.round(Math.max(0, r.livre) / discricionario * 100)}%` : 'vazio'} />}
-        {atual && <div className="lado">
+        <span className="titulo grande num">{atual ? <>{brl0(porDia)}<small> por dia</small></> : <>{brl0(r.livre)}<small> {r.livre >= 0 ? 'sobraram' : 'passou'}</small></>}</span>
+        {pelaConta && <div className="lado">
+          <b>{brl0(emConta)} em conta{aPagar > 0 ? ` − ${brl0(aPagar)} a pagar` : ''} = {brl0(caixa)} até {dm(fim)}</b>
+          <span className="pilula"><Gauge />Sem salário cadastrado: o cálculo sai do saldo. Cadastre em Fixas (tipo renda) para ver o mês inteiro.</span>
+        </div>}
+        {atual && !pelaConta && discricionario > 0 && <Cofre nivel={Math.max(0, r.livre) / discricionario} rotulo={r.livre > 0 ? `sobra ${Math.round(Math.max(0, r.livre) / discricionario * 100)}%` : 'vazio'} />}
+        {atual && !pelaConta && <div className="lado">
           <b>{r.livre >= 0 ? `${brl0(r.livre)} até o salário de ${dm(somarDias(fim, 1))}` : `Passou ${brl0(-r.livre)} do que dava`}</b>
           <span className={`pilula${adiantado || r.livre < 0 ? '' : ' ok'}`}>{adiantado || r.livre < 0 ? <Gauge /> : <CircleCheck />}{r.livre < 0 ? 'Acima do mês' : adiantado ? 'Um pouco acima do ritmo' : 'No ritmo'}</span>
+          {temSaldo && <small className="real">Em conta hoje: {brl0(emConta)}{aPagar > 0 ? ` · a pagar até ${dm(fim)}: ${brl0(aPagar)}` : ''}</small>}
         </div>}
       </section>
 
@@ -63,10 +77,10 @@ export function Painel(p: Dados & { ir: Ir }) {
         <div className="pista-scroll" ref={pista}>
           <div className={`dias-d${sel ? ' aberto' : ''}`} style={{ '--cols': cols } as React.CSSProperties}>
             {lista.map(d => { const g = gastoDia(d), aberto = d === sel, conta = vem.some(v => v.data === d && v.tipo !== 'renda')
-              return <div key={d} className={`dd${d > hoje ? ' futuro' : ''}${d === hoje ? ' hoje' : ''}${atual && g > r.porDia && r.porDia > 0 ? ' acima' : ''}${aberto ? ' sel' : ''}`}
+              return <div key={d} className={`dd${d > hoje ? ' futuro' : ''}${d === hoje ? ' hoje' : ''}${atual && g > porDia && porDia > 0 ? ' acima' : ''}${aberto ? ' sel' : ''}`}
                 onClick={() => !aberto && setSel(d)} title={`${dm(d)}${g ? ` · ${brl(g)}` : ''}`}>
                 {aberto && listaDia(d)}{conta && <span className="conta" />}{g > 0 && <span className="g" style={{ height: Math.min(g, max) * px }} />}</div> })}
-            {atual && r.porDia > 0 && <span className="limite-dia" style={{ bottom: r.porDia * px }}><span>limite {brl0(r.porDia)}</span></span>}
+            {atual && porDia > 0 && <span className="limite-dia" style={{ bottom: porDia * px }}><span>limite {brl0(porDia)}</span></span>}
           </div>
           <div className="eixo-d" style={{ '--cols': cols } as React.CSSProperties}>{lista.map(d => <span key={d} className={d === hoje ? 'marco' : ''}>{d === hoje ? 'hoje' : Number(d.slice(8))}</span>)}</div>
         </div>
