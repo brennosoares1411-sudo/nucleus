@@ -527,3 +527,11 @@ Antes de testar: nada para rodar no Supabase. Em Bancos, toque em "Buscar histó
 ## Fase 32: Parcela repetida com centavos de diferença
 Antes de testar: nada para rodar no Supabase. Em Bancos, toque em "Buscar histórico (12 meses)" uma vez.
 1. [ ] **Parcela única:** "Mp *Emimports 3 de 10" aparece uma vez só na fatura (fica o valor que o banco mandou), e as próximas parcelas que chegarem do banco substituem as previstas em vez de duplicar.
+
+## Fase 33: Finanças no visual novo
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Três áreas:** no alto aparecem só Hoje, Gastos e Planejar. Gastos tem Lista e Faturas; Planejar tem Salário e fixas, Limites, Metas, A receber, E se…, Relatórios e Bancos.
+2. [ ] **Hoje:** a faixa verde mostra a sobra do mês, "Em conta hoje" e "Por dia". Sem salário cadastrado, a sobra sai do saldo e aparece o botão "Cadastrar salário".
+3. [ ] **O mês até aqui:** uma barra por dia; os dias acima do "por dia" ficam laranja; tocar num dia mostra os gastos dele.
+4. [ ] **Próximos 7 dias e contas:** os vencimentos da semana aparecem em faixas, e cada conta é um cartão de uma cor só; tocar num cartão de crédito abre a fatura dele.
+5. [ ] **Sem textos de ajuda:** nenhuma aba mostra mais a frase explicativa embaixo das abas.

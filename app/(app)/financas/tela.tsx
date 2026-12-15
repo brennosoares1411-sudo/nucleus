@@ -39,22 +39,10 @@ export type Dados = {
   pluggy?: { ativo: boolean; itens: ItemPluggy[] }
 }
 
-// 4 abas no alto; Cartão fica dentro de Transações, e Orçamento, Fixas, Metas, A receber e Simulador dentro de Planejar. Contas mora no "⋯".
-type Grupo = 'painel' | 'transacoes' | 'cartao' | 'planejar' | 'contas'
-// Cinco abas, cada uma com uma pergunta: quanto posso gastar? onde foi o dinheiro? quanto vem no cartão? e o futuro? onde está o dinheiro?
-const DICA: Partial<Record<Aba, string>> = {
-  transacoes: 'Tudo que entrou e saiu no mês. Os marcados "revisar" precisam de uma categoria: toque e escolha.',
-  cartao: 'O que está em cada fatura. Escolha o cartão e o mês da fatura.',
-  orcamento: 'Quanto você quer gastar no máximo em cada categoria por mês.',
-  fixas: 'O que se repete todo mês: o salário (tipo renda), aluguel, contas e assinaturas. É daqui que sai o "por dia".',
-  metas: 'Quanto quer juntar e para quê, e as dívidas que está pagando.',
-  pessoas: 'Quem te deve e a quem você deve.',
-  simulador: 'Teste uma mudança (um gasto novo, um aumento) e veja como ficam os próximos meses.',
-  relatorios: 'Como os gastos mudaram ao longo dos meses.',
-  contas: 'Seus bancos e cartões. Conecte pelo Meu Pluggy para tudo entrar sozinho.',
-}
-const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'cartao', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
-  pessoas: 'planejar', simulador: 'planejar', relatorios: 'planejar', contas: 'contas' }
+// 3 áreas: Hoje, Gastos (lista + faturas) e Planejar (inclui Bancos).
+type Grupo = 'painel' | 'transacoes' | 'planejar'
+const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'transacoes', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
+  pessoas: 'planejar', simulador: 'planejar', relatorios: 'planejar', contas: 'planejar' }
 
 function SubAbas({ atual, itens, url }: { atual: Aba; itens: [Aba, string][]; url: (m: Record<string, string | null>) => string }) {
   return <nav className="segmentos fin-sub" aria-label="Seções">{itens.map(([id, nome]) =>
@@ -99,12 +87,11 @@ export function TelaFinancas(p: Dados) {
           <BotaoNovo nome="Lançar" onClick={() => abrir({ tipo: 'gasto' })} />
         </>}
         aba={GRUPO[p.aba]} abas={([
-          ['painel', 'Resumo', null, 'painel'], ['transacoes', 'Gastos', p.revisar.length || null, 'transacoes'], ['cartao', 'Cartões', null, 'cartao'],
-          ['planejar', 'Planejar', null, 'orcamento'], ['contas', 'Bancos', null, 'contas'],
+          ['painel', 'Hoje', null, 'painel'], ['transacoes', 'Gastos', p.revisar.length || null, 'transacoes'], ['planejar', 'Planejar', null, 'fixas'],
         ] as const).map(([id, nome, n, destino]) => ({ id, nome, n, href: url({ aba: destino === 'painel' ? null : destino, cat: null, f: null }) }))} />
 
-      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['orcamento', 'Limites por categoria'], ['fixas', 'Salário e contas fixas'], ['metas', 'Metas e dívidas'], ['pessoas', 'A receber e a pagar'], ['simulador', 'E se…'], ['relatorios', 'Relatórios']]} />}
-      {DICA[p.aba] && <p className="fin-pergunta">{DICA[p.aba]}</p>}
+      {GRUPO[p.aba] === 'transacoes' && <SubAbas atual={p.aba} url={url} itens={[['transacoes', 'Lista'], ['cartao', 'Faturas']]} />}
+      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['fixas', 'Salário e fixas'], ['orcamento', 'Limites'], ['metas', 'Metas'], ['pessoas', 'A receber'], ['simulador', 'E se…'], ['relatorios', 'Relatórios'], ['contas', 'Bancos']]} />}
 
       {p.salario && <Salario {...p.salario} />}
       {p.contas.length === 0 && p.aba !== 'contas' && p.aba !== 'painel' && (

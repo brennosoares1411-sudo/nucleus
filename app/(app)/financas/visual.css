@@ -1,11 +1,8 @@
-/* Finanças com cara de objeto: carteira com cartões, cofre de vidro, extrato em cupom, fatura em boleto, orçamento em potes. */
-:root { --papel: light-dark(#fffdf6, #24221d); --papel-tinta: light-dark(#2b2925, #ebe6da); --couro: light-dark(#7a4a2a, #4a2d1a); }
-
+/* Finanças no padrão do Nucleus (protótipo aprovado em 15/12): faixa verde chapada, títulos condensados, barras inclinadas, superfícies brancas. Só os cartões de banco têm cara de cartão. */
 /* ---------- Cartão do banco ---------- */
 .cb { --bc: #6b6b70; position: relative; display: grid; grid-template-rows: auto auto 1fr auto auto; gap: 2px; width: 100%; aspect-ratio: 1.586; min-height: 0;
   padding: 14px 16px; border-radius: 14px; color: #fff; text-align: left; overflow: hidden; isolation: isolate;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--bc) 82%, #fff) 0%, var(--bc) 45%, color-mix(in srgb, var(--bc) 70%, #000) 100%);
-  box-shadow: 0 1px 0 #ffffff40 inset, 0 10px 24px -12px color-mix(in srgb, var(--bc) 70%, #000); }
+  background: var(--bc); }
 .cb::before { content: ''; position: absolute; inset: -40% -20% auto auto; width: 70%; aspect-ratio: 1; border-radius: 50%; background: #ffffff1c; z-index: -1; }
 .cb::after { content: ''; position: absolute; inset: auto auto -55% -25%; width: 80%; aspect-ratio: 1; border-radius: 50%; background: #0000001a; z-index: -1; }
 .cb-topo { display: flex; justify-content: space-between; align-items: center; }
@@ -19,82 +16,83 @@
 .cb-sub { font-size: 11px; opacity: .8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cb-sub.velho { opacity: 1; color: #ffe08a; }
 
-/* ---------- Carteira (Painel) ---------- */
-.carteira { position: relative; border-radius: 22px; padding: 18px 18px 0; background: var(--couro);
-  background-image: radial-gradient(#ffffff0d 1px, transparent 1.5px), linear-gradient(160deg, #ffffff14, transparent 50%); background-size: 6px 6px, auto;
-  box-shadow: inset 0 0 0 6px var(--couro), inset 0 0 0 7.5px #ffffff30, 0 16px 30px -18px #000; display: flex; flex-direction: column; overflow: hidden; }
-.cart-cartoes { display: flex; padding: 4px 4px 0; overflow-x: auto; scrollbar-width: none; position: relative; z-index: 1; }
-.cart-cartoes > button { flex: 0 0 min(230px, 70%); margin-right: -34px; transition: transform .35s var(--mola); }
-.cart-cartoes > button:last-child { margin-right: 0; }
-.cart-cartoes > button:nth-child(odd) { transform: rotate(-1.5deg); }
-.cart-cartoes > button:nth-child(even) { transform: rotate(1.5deg) translateY(4px); }
-.cart-cartoes > button:hover, .cart-cartoes > button:focus-visible { transform: translateY(-14px) rotate(0); z-index: 2; }
-.cart-bolso { position: relative; z-index: 2; margin: -46px -18px 0; height: 70px; background: var(--couro);
-  background-image: linear-gradient(180deg, #ffffff1f, transparent 30%); border-top: 1px solid #0004; box-shadow: 0 -8px 16px -10px #000a;
-  display: flex; align-items: center; justify-content: center; }
-.cart-bolso::before { content: ''; position: absolute; inset: 8px 14px; border: 1.5px dashed #ffffff40; border-radius: 10px; }
-.cart-bolso span { font-style: italic; font-weight: 900; font-size: 13px; letter-spacing: .25em; text-transform: uppercase; color: #ffffff55; padding-top: 18px; }
-.cart-dica { position: relative; z-index: 3; color: #fffc; background: #0004; margin: 0 -18px; padding: 8px 18px; }
+.cb::before, .cb::after, .cb-chip { display: none; }
 
-/* ---------- Cofre (posso gastar) ---------- */
-.cofre { display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 6px; }
-.cofre-tampa { width: 58px; height: 12px; border-radius: 5px 5px 2px 2px; background: linear-gradient(var(--tinta), color-mix(in srgb, var(--tinta) 70%, var(--fundo))); }
-.cofre-vidro { position: relative; width: 74px; height: 96px; border-radius: 14px 14px 22px 22px; overflow: hidden;
-  background: color-mix(in srgb, var(--superficie) 70%, transparent); box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--tinta) 25%, transparent), inset 10px 0 0 -6px #ffffff40; }
-.cofre-agua { position: absolute; left: 0; right: 0; bottom: 0; background: var(--dinheiro); transition: height .8s var(--mola); }
-.cofre-agua.pouco { background: var(--casa); }
-.cofre-agua::before { content: ''; position: absolute; left: -10%; right: -10%; top: -6px; height: 12px; border-radius: 50%; background: inherit; filter: brightness(1.15); }
-.cofre-agua i { position: absolute; bottom: 8px; width: 18px; height: 6px; border-radius: 50%; background: #0000002a; box-shadow: 0 -6px 0 #0000001c, 0 -12px 0 #00000014; }
-.cofre-agua i:nth-child(1) { left: 10px; } .cofre-agua i:nth-child(2) { left: 30px; bottom: 4px; } .cofre-agua i:nth-child(3) { right: 8px; bottom: 10px; }
-.cofre small { font-size: 12px; font-weight: 800; color: var(--suave); }
+/* ---------- Hoje ---------- */
+.hoje-fin { display: flex; flex-direction: column; gap: 26px; max-width: 760px; }
+.h-faixa { background: var(--dinheiro); color: #000; border-radius: 14px; padding: 20px 20px 18px; }
+.h-rot { font-size: 13px; font-weight: 800; font-style: italic; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .04em; }
+.h-grande { display: block; font-size: clamp(76px, 14vw, 128px); line-height: .84; margin-top: 8px; }
+.h-pares { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 16px; max-width: 460px; }
+.h-pares > div { background: #000; color: #fff; border-radius: 10px; padding: 10px 14px; transform: skewX(-8deg); }
+.h-pares > div > * { transform: skewX(8deg); display: block; }
+.h-pares small { font-size: 12px; color: #b9b9bf; }
+.h-pares b { font-size: 30px; line-height: .9; margin-top: 4px; }
+.h-nota { margin-top: 12px; font-size: 13px; line-height: 1.45; }
+.h-nota button { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.h-cab { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+.hoje-fin h2.titulo { font-size: 24px; }
+.h-tit { margin-bottom: 10px; }
+.h-cab > span { font-size: 13px; color: var(--suave); }
+.h-cab > span b { color: var(--tinta); }
+.h-pista { background: var(--superficie); border-radius: 14px; padding: 16px 14px 12px; }
+.h-barras { position: relative; display: flex; align-items: flex-end; gap: 3px; height: 96px; }
+.h-b { flex: 1; min-width: 0; padding: 0; border-radius: 3px; transform: skewX(-12deg); background: var(--dinheiro); }
+.h-b.acima { background: var(--eu); }
+.h-b.hoje { background: var(--tinta); }
+.h-b.futuro { background: repeating-linear-gradient(-45deg, var(--linha) 0 3px, transparent 3px 6px); }
+.h-b.sel { outline: 2px solid var(--tinta); outline-offset: 2px; }
+.h-limite { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--tinta); opacity: .35; pointer-events: none; }
+.h-eixo { display: flex; justify-content: space-between; font-size: 11px; color: var(--suave); margin-top: 8px; }
+.h-eixo b { color: var(--tinta); }
+.h-dia { margin-top: 14px; border-top: 1px solid var(--linha); padding-top: 10px; }
+.h-dia header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.h-dia header button { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; }
+.h-li { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--linha); }
+.h-li > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.h-li > span b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-li small { font-size: 12px; color: var(--suave); }
+.h-li .pos { color: var(--dinheiro); }
+.h-faixas { display: flex; flex-direction: column; gap: 6px; }
+.h-f { position: relative; display: flex; align-items: center; gap: 12px; background: var(--superficie); border-radius: 12px; padding: 12px 14px 12px 24px; }
+.h-f::before { content: ''; position: absolute; left: 9px; top: 10px; bottom: 10px; width: 6px; background: var(--c); transform: skewX(-12deg); }
+.h-f > span { width: 46px; font-size: 12px; font-weight: 800; color: var(--suave); }
+.h-f > b:nth-of-type(1) { flex: 1; font-weight: 600; }
+.h-cartoes { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; padding-bottom: 4px; }
+.h-cartao { flex: none; width: 172px; height: 108px; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; justify-content: space-between; text-align: left; transition: transform .25s var(--mola); }
+.h-cartao:hover { transform: translateY(-3px); }
+.h-ct { display: flex; justify-content: space-between; gap: 8px; font-size: 12px; }
+.h-ct b { font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.h-ct small { opacity: .75; font-weight: 600; }
+.h-cartao > span:last-child small { display: block; font-size: 11px; opacity: .8; }
+.h-cartao > span:last-child b { font-size: 26px; line-height: .9; }
+.h-revisar { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 12px; background: var(--superficie); border: 2px dashed var(--linha); font-weight: 700; text-align: left; width: 100%; max-width: 760px; }
+.h-revisar b { background: var(--tinta); color: var(--fundo); padding: 6px 12px; border-radius: 10px; font-size: 13px; }
 
-/* ---------- Extrato em cupom ---------- */
-.cupom { position: relative; gap: 0 !important; background: var(--papel); color: var(--papel-tinta); padding: 22px 18px 34px; margin-top: 8px;
-  box-shadow: 0 14px 30px -22px #000; filter: drop-shadow(0 2px 2px #0000000d);
-  --dente: 10px; mask: conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) 50% / var(--dente) 100%,
-    linear-gradient(#000 0 0) top / 100% calc(100% - var(--dente) / 2) no-repeat; mask-composite: add; }
-.cupom-cab { text-align: center; font-family: ui-monospace, 'SF Mono', Menlo, monospace; padding-bottom: 14px; margin-bottom: 6px; border-bottom: 2px dashed color-mix(in srgb, var(--papel-tinta) 30%, transparent); }
-.cupom-cab b { display: block; letter-spacing: .2em; font-size: 14px; }
-.cupom-cab span { font-size: 12px; opacity: .7; text-transform: uppercase; }
-.cupom .tx-dia { padding: 10px 0 6px; border-bottom: 1px dashed color-mix(in srgb, var(--papel-tinta) 22%, transparent); }
-.cupom .tx-dia h3 { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 11.5px; color: color-mix(in srgb, var(--papel-tinta) 60%, transparent); }
-.cupom .tx { background: transparent; color: inherit; margin: 0; padding: 8px 6px; border-radius: 10px; }
-.cupom .tx:hover { outline: 0; background: color-mix(in srgb, var(--papel-tinta) 6%, transparent); }
-.cupom .tx .valor { font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 14.5px; font-weight: 700; }
-.cupom .tx small { color: color-mix(in srgb, var(--papel-tinta) 60%, transparent); }
-.cupom-pe { display: grid; gap: 6px; padding-top: 14px; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 13px; text-transform: uppercase; }
+/* ---------- Gastos e faturas: superfícies brancas, sem papel ---------- */
+.cupom { background: var(--superficie); border-radius: 14px; padding: 6px 16px 12px; margin-top: 8px; }
+.cupom-cab { display: none; }
+.cupom .tx-dia { padding: 10px 0 4px; border-bottom: 1px solid var(--linha); }
+.cupom .tx-dia h3 { font-size: 12px; font-weight: 800; font-style: italic; font-variation-settings: 'wdth' 70; text-transform: uppercase; letter-spacing: .04em; color: var(--suave); }
+.cupom .tx { background: transparent; margin: 0; padding: 8px 4px; border-radius: 10px; }
+.cupom .tx:hover { outline: 0; background: var(--fundo); }
+.cupom .tx .valor { font-weight: 700; font-variant-numeric: tabular-nums; }
+.cupom-pe { display: grid; gap: 6px; padding-top: 12px; font-size: 14px; }
 .cupom-pe span { display: flex; justify-content: space-between; }
-.cupom-pe span b { font-size: 15px; }
-.cupom-pe span:nth-child(2) { border-top: 3px double color-mix(in srgb, var(--papel-tinta) 50%, transparent); padding-top: 6px; }
-.cupom-fim { justify-content: center !important; font-size: 11px; opacity: .5; letter-spacing: .15em; margin-top: 8px; }
-
-/* ---------- Fatura em boleto ---------- */
-.boleto { --bc: #6b6b70; background: var(--papel); color: var(--papel-tinta); border-radius: 6px; padding: 0 20px 18px; box-shadow: 0 14px 30px -22px #000;
-  border-top: 8px solid var(--bc); position: relative; }
-.boleto-cab { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 2px solid var(--papel-tinta); }
-.boleto-cab b { font-weight: 900; font-size: 18px; }
-.boleto-cod { margin-left: auto; font-family: ui-monospace, 'SF Mono', Menlo, monospace; font-size: 12px; opacity: .6; }
-.boleto-campos { display: grid; grid-template-columns: 1fr 1fr 1.4fr; border-bottom: 1px solid color-mix(in srgb, var(--papel-tinta) 30%, transparent); }
-.boleto-campos span { padding: 8px 10px; border-left: 1px solid color-mix(in srgb, var(--papel-tinta) 30%, transparent); display: flex; flex-direction: column; }
-.boleto-campos span:first-child { border-left: 0; padding-left: 0; }
-.boleto-campos small { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; opacity: .6; }
+.cupom-pe span:nth-child(2) { border-top: 1px solid var(--linha); padding-top: 6px; font-weight: 800; }
+.cupom-fim { display: none !important; }
+.boleto { --bc: #6b6b70; background: var(--superficie); border-radius: 14px; padding: 0 18px 16px; position: relative; }
+.boleto-cab { display: flex; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--linha); }
+.boleto-cab b { font-weight: 800; font-size: 17px; }
+.boleto-cod, .boleto-barras { display: none; }
+.boleto-campos { display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; padding: 12px 0; }
+.boleto-campos span { display: flex; flex-direction: column; }
+.boleto-campos small { font-size: 12px; color: var(--suave); }
 .boleto-campos b { font-weight: 800; font-size: 16px; text-transform: capitalize; }
-.boleto-campos .valor-doc { background: color-mix(in srgb, var(--bc) 10%, transparent); }
-.boleto-campos .valor-doc b { font-style: italic; font-weight: 900; font-size: clamp(28px, 4vw, 44px); line-height: 1; font-variation-settings: 'wdth' 62; }
-.boleto-estado { font-weight: 700; font-size: 13px; opacity: .7; margin: 8px 0 16px; }
-.boleto .rot-fin { color: color-mix(in srgb, var(--papel-tinta) 60%, transparent); }
-.boleto .it .pont { border-color: color-mix(in srgb, var(--papel-tinta) 22%, transparent); }
-.boleto .total-l { border-color: var(--papel-tinta); }
-.boleto-barras { height: 46px; margin-top: 18px; opacity: .85;
-  background: repeating-linear-gradient(90deg, var(--papel-tinta) 0 2px, transparent 2px 4px, var(--papel-tinta) 4px 5px, transparent 5px 8px, var(--papel-tinta) 8px 11px, transparent 11px 12px, var(--papel-tinta) 12px 13px, transparent 13px 17px); }
-
-/* ---------- Orçamento em potes ---------- */
-.eq .tubo { transform: none; border-radius: 12px 12px 26px 26px; background: color-mix(in srgb, var(--superficie) 70%, transparent);
-  box-shadow: inset 0 0 0 2.5px color-mix(in srgb, var(--tinta) 18%, transparent), inset 12px 0 0 -8px #ffffff40; margin-top: 12px; overflow: visible; }
-.eq .tubo::before { content: ''; position: absolute; left: 14%; right: 14%; top: -12px; height: 12px; border-radius: 5px 5px 2px 2px; background: color-mix(in srgb, var(--cor) 70%, var(--tinta)); }
-.eq .tubo .cheio { border-radius: 0 0 24px 24px; opacity: .9; }
-.eq .tubo .cheio::before { content: ''; position: absolute; left: 0; right: 0; top: -5px; height: 10px; border-radius: 50%; background: var(--cor); filter: brightness(1.15); }
-.eq .col.passou .tubo { outline: 0; box-shadow: inset 0 0 0 3px var(--casa); }
+.boleto-campos .valor-doc { background: var(--dinheiro); color: #000; border-radius: 10px; padding: 8px 12px; }
+.boleto-campos .valor-doc small { color: #000; opacity: .7; }
+.boleto-campos .valor-doc b { font-style: italic; font-weight: 900; font-size: clamp(28px, 4vw, 40px); line-height: .9; font-variation-settings: 'wdth' 62; }
+.boleto-estado { font-weight: 700; font-size: 13px; color: var(--suave); margin: 0 0 12px; }
 
 /* ---------- Contas e cartões ---------- */
 .contas-d.contas-cartoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 14px; }
@@ -103,33 +101,7 @@
 .contas-cartoes > .botao { grid-column: 1 / -1; }
 
 @media (max-width: 700px) {
-  .cofre-vidro { width: 54px; height: 70px; } .cofre-tampa { width: 42px; height: 9px; }
   .boleto-campos { grid-template-columns: 1fr 1fr; }
-  .boleto-campos .valor-doc { grid-column: 1 / -1; border-left: 0; border-top: 1px solid color-mix(in srgb, var(--papel-tinta) 30%, transparent); }
-  .boleto-cod { display: none; }
-  .cupom { margin-left: -4px; margin-right: -4px; padding-inline: 12px; }
+  .boleto-campos .valor-doc { grid-column: 1 / -1; }
+  .h-pares b { font-size: 26px; }
 }
-.cart-bolso { justify-content: space-between; padding: 0 26px; }
-.cart-total { position: relative; display: grid; grid-template-columns: auto auto; gap: 0 10px; align-items: baseline; padding-top: 18px; color: #f3e3c4; }
-.cart-total small { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; opacity: .7; text-align: right; }
-.cart-total b { font-style: italic; font-weight: 900; font-size: 18px; }
-.cart-bolso > span:first-child { padding-top: 18px; }
-.cart-bolso .cart-total { font-style: normal; letter-spacing: normal; text-transform: none; font-size: inherit; color: #f3e3c4; }
-
-/* Uma frase dizendo para que serve cada aba */
-.financas .fin-pergunta { color: var(--suave); font-size: 14px; margin: -4px 0 14px; max-width: 760px; }
-
-/* Primeiros passos no Resumo: some quando tudo estiver feito */
-.financas .comece { background: var(--superficie); border-radius: 16px; padding: 14px 16px; margin-bottom: 16px; border-left: 6px solid var(--dinheiro); }
-.financas .comece ol { list-style: none; padding: 0; margin-top: 10px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
-.financas .comece button { width: 100%; display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px 12px; border-radius: 12px; background: var(--fundo); }
-.financas .comece i { flex: none; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--linha); display: grid; place-items: center; margin-top: 1px; }
-.financas .comece .feito i { background: var(--dinheiro); border-color: var(--dinheiro); color: #000; }
-.financas .comece .feito strong { text-decoration: line-through; color: var(--suave); }
-.financas .comece span { display: flex; flex-direction: column; gap: 2px; }
-.financas .comece small { color: var(--suave); font-size: 12px; }
-
-/* "Como chego nesse número?" */
-.financas .como-conta { margin: -6px 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--superficie); }
-.financas .como-conta summary { cursor: pointer; font-weight: 700; font-size: 14px; }
-.financas .como-conta p { margin-top: 8px; color: var(--suave); line-height: 1.5; font-size: 14px; }
