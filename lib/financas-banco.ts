@@ -68,11 +68,22 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
     db.from('categorias').select('id, nome, pai_id, grupo').eq('user_id', userId),
   ])
   const ja = new Set((existentes ?? []).map(e => e.externo_id))
+  // Parcelas já na conta (as que o Nucleus previu a partir da 1ª): o banco pode mandar a mesma com centavos de diferença.
+  const nomeBase = (d: string) => d.replace(/\s*[-–]?\s*\(?parc(?:ela)?\.?\s*\d+\s*(?:\/|de)\s*\d+\)?\s*$/i, '').trim().toLowerCase()
+  const { data: previstas } = await db.from('transacoes').select('id, descricao, valor, parcela, parcelas').eq('conta_id', conta.id).not('parcela', 'is', null)
+  const parcelasJa = (previstas ?? []).map(t => ({ ...t, valor: Number(t.valor), nome: nomeBase(t.descricao) }))
   const livres = (manuais ?? []).filter(m => !m.externo_id || m.externo_id.startsWith('parc:'))
   const inserir: Record<string, unknown>[] = []
 
   for (const l of linhas) {
     if (ja.has(l.externo_id)) { r.repetidas++; continue }
+    if (l.parcela && l.parcelas) {
+      const mesma = parcelasJa.find(t => t.parcela === l.parcela && t.parcelas === l.parcelas && t.nome === nomeBase(l.descricao) && Math.abs(t.valor - l.valor) <= .1)
+      if (mesma) {
+        await db.from('transacoes').update({ externo_id: l.externo_id, valor: l.valor }).eq('id', mesma.id)
+        parcelasJa.splice(parcelasJa.indexOf(mesma), 1); ja.add(l.externo_id); r.repetidas++; continue
+      }
+    }
     // Lançamento à mão que é esta mesma compra
     const par = l.parcela
       ? livres.find(m => m.parcela === l.parcela && m.parcelas === l.parcelas && Math.abs(m.valor - l.valor) < .02 && !ja.has(`ligada:${m.id}`))

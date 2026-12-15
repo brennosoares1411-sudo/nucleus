@@ -523,3 +523,7 @@ Antes de testar: nada para rodar no Supabase. Em Bancos, toque em "Buscar histó
 2. [ ] **Cinco abas:** Resumo, Gastos, Cartões, Planejar, Bancos. Cada aba tem uma frase dizendo para que serve. Relatórios fica dentro de Planejar.
 3. [ ] **Primeiros passos:** no Resumo, "Para os números ficarem certos" mostra Conectar os bancos, Cadastrar o salário e Revisar sem categoria; cada um leva à aba certa e fica riscado quando feito; o bloco some quando tudo estiver feito.
 4. [ ] **Como chego nesse número?:** abre a conta do "por dia" com os valores do mês.
+
+## Fase 32: Parcela repetida com centavos de diferença
+Antes de testar: nada para rodar no Supabase. Em Bancos, toque em "Buscar histórico (12 meses)" uma vez.
+1. [ ] **Parcela única:** "Mp *Emimports 3 de 10" aparece uma vez só na fatura (fica o valor que o banco mandou), e as próximas parcelas que chegarem do banco substituem as previstas em vez de duplicar.

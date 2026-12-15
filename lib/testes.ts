@@ -81,4 +81,5 @@ export const TELAS_DA_FASE: Record<number, [string, string][]> = {
   29: [['Ajustes', '/ajustes'], ['Compras', '/compras'], ['Diário', '/diario']],
   30: [['Painel', '/financas'], ['Transações', '/financas?aba=transacoes'], ['Contas e cartões', '/financas?aba=contas']],
   31: [['Resumo', '/financas'], ['Cartões', '/financas?aba=cartao'], ['Bancos', '/financas?aba=contas']],
+  32: [['Cartões', '/financas?aba=cartao']],
 }

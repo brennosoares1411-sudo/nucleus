@@ -81,6 +81,7 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
         lidas += linhas.length
         daqui += (await importar(admin, userId, conta, linhas, null, 'pluggy')).novas
         await limparRepetidas(admin, conta.id, linhas, desde)
+        await limparParcelasRepetidas(admin, conta.id, linhas)
         await categorizarAntigas(admin, userId, conta.id, linhas)
       }
       novas += daqui
@@ -119,6 +120,24 @@ async function limparRepetidas(admin: SupabaseClient, contaId: string, linhas: L
     if (herda && (!fica.categoria_id || !fica.notas))
       await admin.from('transacoes').update({ categoria_id: fica.categoria_id ?? herda.categoria_id, notas: fica.notas ?? herda.notas, revisar: !(fica.categoria_id ?? herda.categoria_id) }).eq('id', fica.id)
     await admin.from('transacoes').delete().in('id', velhos.map(t => t.id))
+  }
+}
+
+/** A mesma parcela duas vezes (mesma compra, mesma fatura, centavos de diferença): fica a que o banco mandou. */
+async function limparParcelasRepetidas(admin: SupabaseClient, contaId: string, linhas: Linha[]) {
+  const lidos = new Set(linhas.map(l => l.externo_id))
+  const base = (d: string) => d.replace(/\s*[-–]?\s*\(?parc(?:ela)?\.?\s*\d+\s*(?:\/|de)\s*\d+\)?\s*$/i, '').trim().toLowerCase()
+  const { data } = await admin.from('transacoes').select('id, descricao, valor, parcela, parcelas, fatura, externo_id, categoria_id').eq('conta_id', contaId).not('parcela', 'is', null).limit(5000)
+  const grupos = new Map<string, NonNullable<typeof data>>()
+  for (const t of data ?? []) { const k = `${base(t.descricao)}|${t.parcela}/${t.parcelas}|${t.fatura}`; grupos.set(k, [...(grupos.get(k) ?? []), t]) }
+  for (const g of grupos.values()) {
+    if (g.length < 2) continue
+    const fica = g.find(t => lidos.has(t.externo_id)) ?? g[0]
+    const sair = g.filter(t => t !== fica && Math.abs(Number(t.valor) - Number(fica.valor)) <= .1)
+    if (!sair.length) continue
+    const cat = fica.categoria_id ?? sair.find(t => t.categoria_id)?.categoria_id
+    if (cat && !fica.categoria_id) await admin.from('transacoes').update({ categoria_id: cat, revisar: false }).eq('id', fica.id)
+    await admin.from('transacoes').delete().in('id', sair.map(t => t.id))
   }
 }
 
