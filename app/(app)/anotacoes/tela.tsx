@@ -1,13 +1,13 @@
 'use client'
 // Notas: cadernos, fixadas, busca no texto, nota aberta e a aba Artigos. Estado no endereço (?n=, ?a=, ?aba=), sem ir ao servidor.
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useSearchParams } from 'next/navigation'
-import { ArrowLeft, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react'
+import { ArrowLeft, Download, Focus, Pin, Plus, Search, StickyNote, Trash2 } from 'lucide-react'
 import { Topo } from '../topo'
-import { semAcento, textoDosBlocos, trecho, type Bloco } from '@/lib/diario'
+import { contar, markdown, semAcento, textoDosBlocos, trecho, type Bloco } from '@/lib/diario'
 import { apagar, linha, linhas, novoId, salvar, useLoja } from '@/lib/loja'
 import { Caderno, Selo } from '../diario/comum'
-import { Editor } from './editor'
+import { Editor, Impresso, baixar } from './editor'
 import { Artigos, TelaArtigo, novoArtigo } from './artigos'
 import '../caderno.css'
 
@@ -96,21 +96,29 @@ function Cadernos({ aberto, abrir }: { aberto: string | null; abrir: (id: string
 function TelaNota({ id }: { id: string }) {
   const n = linha<Nota>('notas', id)
   const cads = linhas<Cad>('cadernos')
+  const [foco, setFoco] = useState(false)
+  useEffect(() => { document.documentElement.classList.toggle('modo-foco', foco); return () => document.documentElement.classList.remove('modo-foco') }, [foco])
   if (!n) return <p className="oculta">Esta nota não está neste aparelho. <button className="pill" onClick={() => irPara('')}>Voltar</button></p>
   const mudar = (d: Partial<Nota>) => salvar('notas', id, { ...d, ...(d.blocos && { texto: textoDosBlocos(d.blocos) }), editada_em: new Date().toISOString() })
-  return (
+  return (<>
     <div className="editor">
       <div className="ed-topo">
         <button className="voltar" onClick={() => irPara('')}><ArrowLeft size={18} />Cadernos</button>
         <select value={cads.some(c => c.id === n.caderno_id) ? n.caderno_id! : ''} onChange={e => mudar({ caderno_id: e.target.value || null })} aria-label="Caderno">
           <option value="">Sem caderno</option>{cads.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select>
         <button className="btn-ic" aria-pressed={n.fixada} aria-label={n.fixada ? 'Soltar a nota' : 'Fixar a nota'} onClick={() => mudar({ fixada: !n.fixada })}><Pin size={18} /></button>
+        <button className="btn-ic" aria-pressed={foco} aria-label={foco ? 'Sair do modo foco' : 'Modo foco'} title="Modo foco" onClick={() => setFoco(!foco)}><Focus size={18} /></button>
+        <details className="exportar-nota"><summary className="btn-ic" aria-label="Exportar"><Download size={18} /></summary>
+          <div><button onClick={() => baixar(`${(n.titulo || 'nota').replace(/[\\/:*?"<>|]/g, '').slice(0, 80) || 'nota'}.md`, markdown(n.titulo || 'Sem título', n.blocos), 'text/markdown;charset=utf-8')}>Markdown</button>
+            <button onClick={() => window.print()}>PDF</button></div></details>
         <button className="btn-ic" aria-label="Apagar a nota" onClick={() => { if (confirm('Apagar esta nota?')) { apagar('notas', id); irPara('') } }}><Trash2 size={18} /></button>
       </div>
       <Caderno><section className="folha">
         <input className="titulo ed-titulo" value={n.titulo} onChange={e => mudar({ titulo: e.target.value })} placeholder="Título" aria-label="Título" />
         <Editor blocos={n.blocos} mudar={blocos => mudar({ blocos })} />
       </section></Caderno>
+      <small className="suave nota-conta">{contar(n.blocos).palavras} palavras · editada {quando(n.editada_em)}</small>
     </div>
-  )
+    <Impresso titulo={n.titulo} blocos={n.blocos} />
+  </>)
 }

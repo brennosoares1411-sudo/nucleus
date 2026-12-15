@@ -465,3 +465,16 @@ Antes de testar: nada para rodar no Supabase.
 5. [ ] **Potes:** em Planejar › Orçamento, cada categoria é um pote com tampa que enche com o gasto; passou do limite, contorno laranja.
 6. [ ] **Contas e cartões:** a lista vira uma grade de cartões; tocar abre a edição.
 7. [ ] **Celular e tema escuro:** tudo legível, cartões rolam de lado na carteira.
+
+## Fase 25: Diário em livro e editor melhor
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Pluggy pelo app:** Finanças › ⋯ › Contas e cartões › "Conectar banco" abre a janela do Pluggy; escolher **MeuPluggy**, entrar e autorizar; a conexão aparece sozinha, sem copiar ID. "Já tenho o ID" continua funcionando.
+2. [ ] **Barra ao selecionar:** numa nota, selecionar um trecho mostra a barra preta com negrito, itálico, riscado, marca-texto e link. Atalhos: Ctrl+B, Ctrl+I, Ctrl+K (link), Ctrl+Shift+X (riscado), Ctrl+Shift+H (marca-texto).
+3. [ ] **Arrastar blocos:** a alça (⋮⋮) à esquerda do bloco arrasta para cima ou para baixo, no mouse e no dedo; a linha colorida mostra onde vai cair.
+4. [ ] **Contagem:** a barra do editor mostra palavras e minutos de leitura; embaixo da nota, "N palavras · editada…".
+5. [ ] **Modo foco nas notas:** botão de foco esconde menus e barra; a linha em que você escreve fica no meio da tela.
+6. [ ] **Exportar nota:** botão de baixar → Markdown (arquivo .md) ou PDF (impressão só com o texto).
+7. [ ] **Artigo em revista:** "Ler" mostra o artigo com título grande, letra capitular, fonte serifada, duas colunas no computador e referências no fim; "Escrever" volta ao editor.
+8. [ ] **Livro:** Diário › aba Livro mostra a estante com um volume por ano; tocar abre o livro, a capa de couro gira e abre.
+9. [ ] **Folhear:** setas, teclado (← →) ou arrastar viram a página em 3D; no celular, uma página por vez. Os meses embaixo pulam direto.
+10. [ ] **Abrir o dia:** tocar numa página leva ao dia, onde se escreve; trocar de dia na aba Dia tem um leve efeito de folhear.

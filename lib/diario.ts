@@ -31,15 +31,15 @@ export function trecho(texto: string, termo: string, folga = 50) {
   return `${i > folga ? '…' : ''}${texto.slice(Math.max(0, i - folga), i + termo.length + folga).replace(/\s+/g, ' ')}${i + termo.length + folga < texto.length ? '…' : ''}`
 }
 
-// ---------- Texto com formatação: **negrito**, *itálico* e @[citação](/destino) ----------
-export type Pedaco = { x: string; b?: boolean; i?: boolean; href?: string }
+// ---------- Texto com formatação: **negrito**, *itálico*, ~~riscado~~, ==marca-texto==, [link](https://…) e @[citação](/destino) ----------
+export type Pedaco = { x: string; b?: boolean; i?: boolean; s?: boolean; m?: boolean; href?: string; url?: string }
 export function pedacos(texto: string): Pedaco[] {
   const saida: Pedaco[] = []
-  const re = /@\[([^\]]+)\]\((\/[^)\s]*)\)|\*\*([^*]+)\*\*|\*([^*\s](?:[^*]*[^*\s])?)\*/g
+  const re = /@\[([^\]]+)\]\((\/[^)\s]*)\)|\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*|~~([^~]+)~~|==([^=]+)==|\*([^*\s](?:[^*]*[^*\s])?)\*/g
   let fim = 0
   for (const m of texto.matchAll(re)) {
     if (m.index > fim) saida.push({ x: texto.slice(fim, m.index) })
-    saida.push(m[1] ? { x: m[1], href: m[2] } : m[3] ? { x: m[3], b: true } : { x: m[4], i: true })
+    saida.push(m[1] ? { x: m[1], href: m[2] } : m[3] ? { x: m[3], url: m[4] } : m[5] ? { x: m[5], b: true } : m[6] ? { x: m[6], s: true } : m[7] ? { x: m[7], m: true } : { x: m[8], i: true })
     fim = m.index + m[0].length
   }
   if (fim < texto.length) saida.push({ x: texto.slice(fim) })
@@ -118,7 +118,7 @@ export function zip(arquivos: [string, string][]) {
 }
 
 const xml = (x: string) => x.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f]/g, '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]!)
-const corrida = (p: Pedaco) => p.x.split('\n').map(l => `<w:r>${p.b || p.i ? `<w:rPr>${p.b ? '<w:b/>' : ''}${p.i ? '<w:i/>' : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(l)}</w:t></w:r>`).join('<w:r><w:br/></w:r>')
+const corrida = (p: Pedaco) => p.x.split('\n').map(l => `<w:r>${p.b || p.i || p.s || p.m ? `<w:rPr>${p.b ? '<w:b/>' : ''}${p.i ? '<w:i/>' : ''}${p.s ? '<w:strike/>' : ''}${p.m ? '<w:highlight w:val="yellow"/>' : ''}</w:rPr>` : ''}<w:t xml:space="preserve">${xml(l)}</w:t></w:r>`).join('<w:r><w:br/></w:r>')
 const paragrafo = (texto: string, estilo = '') => `<w:p>${estilo ? `<w:pPr><w:pStyle w:val="${estilo}"/></w:pPr>` : ''}${pedacos(texto).map(corrida).join('')}</w:p>`
 
 export function docx(titulo: string, blocos: Bloco[], refs: Ref[] = []) {

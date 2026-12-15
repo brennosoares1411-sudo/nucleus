@@ -11,6 +11,7 @@ assert.equal(umAnoAntes('2028-02-29'), '2027-02-28')
 assert.equal(trecho('Fui à praça cedo', 'praca'), 'Fui à praça cedo')
 assert.equal(trecho('nada', 'x'), null)
 
+assert.deepEqual(pedacos('~~r~~ ==m== [site](https://a.com/x)'), [{ x: 'r', s: true }, { x: ' ' }, { x: 'm', m: true }, { x: ' ' }, { x: 'site', url: 'https://a.com/x' }])
 assert.deepEqual(pedacos('a **b** *c* @[Nota](/anotacoes?n=1) 2*3'), [{ x: 'a ' }, { x: 'b', b: true }, { x: ' ' }, { x: 'c', i: true }, { x: ' ' }, { x: 'Nota', href: '/anotacoes?n=1' }, { x: ' 2*3' }])
 assert.deepEqual(atalhoDeBloco('[] pão'), { t: 'todo', x: 'pão' })
 assert.deepEqual(atalhoDeBloco('## Medidas'), { t: 'h', x: 'Medidas' })

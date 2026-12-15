@@ -268,6 +268,15 @@ export async function adicionarPluggy(id: string) {
   })
 }
 
+export async function abrirPluggy() {
+  return tentar(async () => {
+    await usuario()
+    const { tokenConnect, temPluggy } = await import('@/lib/pluggy-servidor')
+    if (!temPluggy()) throw new Error('Faltam as chaves do Pluggy na Vercel.')
+    return tokenConnect()
+  })
+}
+
 export async function removerPluggy(id: string) {
   return tentar(async () => {
     const { userId } = await usuario()

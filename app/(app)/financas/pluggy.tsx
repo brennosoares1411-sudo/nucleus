@@ -1,10 +1,10 @@
 'use client'
 // Contas e cartões › Bancos pelo Meu Pluggy: cole o ID de cada conexão; o resto vem sozinho todo dia.
 import { useState, useTransition } from 'react'
-import { Link2, RefreshCw, Trash2 } from 'lucide-react'
+import { Landmark, Link2, RefreshCw, Trash2 } from 'lucide-react'
 import { estadoDoItem, type ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
-import { adicionarPluggy, removerPluggy, sincronizarAgora } from './acoes'
+import { abrirPluggy, adicionarPluggy, removerPluggy, sincronizarAgora } from './acoes'
 
 const ROTULO = { ok: 'Em dia', atualizando: 'Atualizando no banco', renovar: 'Renove a autorização', erro: 'Com erro' } as const
 const quando = (iso: string | null) => iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' }) : 'nunca'
@@ -17,6 +17,19 @@ export function BancosPluggy({ ativo, itens }: { ativo: boolean; itens: ItemPlug
   const rodar = (f: () => Promise<{ erro?: string; dados?: unknown }>, ok: (d: unknown) => string) =>
     iniciar(async () => { const r = await f(); avisar(r.erro ?? ok(r.dados)) })
   const novas = (n: unknown) => n ? `${n} transações novas` : 'Nada novo por enquanto'
+  const [manual, setManual] = useState(false)
+  // Abre a janela oficial do Pluggy; escolhendo "MeuPluggy" lá, o ID da conexão volta sozinho.
+  const conectar = () => iniciar(async () => {
+    const t = await abrirPluggy()
+    if (t.erro || !t.dados) return avisar(t.erro ?? 'Não abriu')
+    const { PluggyConnect } = await import('pluggy-connect-sdk')
+    const janela = new PluggyConnect({
+      connectToken: t.dados as string, includeSandbox: false,
+      onSuccess: (d: { item: { id: string } }) => iniciar(async () => { const r = await adicionarPluggy(d.item.id); avisar(r.erro ?? `Conectado · ${novas(r.dados)}`) }),
+      onError: (e: { message?: string }) => avisar(e?.message ?? 'O Pluggy deu erro'),
+    })
+    await janela.init()
+  })
 
   return (
     <div className="painel-fin pg-bancos">
@@ -35,12 +48,13 @@ export function BancosPluggy({ ativo, itens }: { ativo: boolean; itens: ItemPlug
           </div>
         )
       })}
-      <form className="pg-novo" onSubmit={ev => { ev.preventDefault(); if (id.trim()) rodar(() => adicionarPluggy(id), n => { setId(''); return `Conectado · ${novas(n)}` }) }}>
+      <button className="botao pg-conectar" disabled={!ativo || ocupado} onClick={conectar}><Landmark size={17} />Conectar banco</button>
+      {manual ? <form className="pg-novo" onSubmit={ev => { ev.preventDefault(); if (id.trim()) rodar(() => adicionarPluggy(id), n => { setId(''); return `Conectado · ${novas(n)}` }) }}>
         <Link2 size={16} />
         <input value={id} onChange={e => setId(e.target.value)} placeholder="Cole o ID da conexão (item id)" disabled={!ativo || ocupado} />
         <button className="botao" disabled={!ativo || ocupado || !id.trim()}>Conectar</button>
-      </form>
-      <p className="dica">No painel do Pluggy: Applications › seu app › Demo › Connect Account › <b>MeuPluggy</b>. Cada banco vira uma conexão; copie o ID de cada uma. A sincronização roda sozinha todo dia; a autorização vale 1 ano.</p>
+      </form> : <button className="mu-chip pg-manual" onClick={() => setManual(true)}>Já tenho o ID</button>}
+      <p className="dica">Em "Conectar banco", procure <b>MeuPluggy</b> na lista (não o seu banco) e entre com sua conta do Meu Pluggy. Cada banco do Meu Pluggy vira uma conexão. A sincronização roda sozinha todo dia; a autorização vale 1 ano.</p>
     </div>
   )
 }

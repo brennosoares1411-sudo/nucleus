@@ -22,6 +22,13 @@ async function pegar<T>(k: string, caminho: string): Promise<T> {
   return r.json() as Promise<T>
 }
 
+/** Token de 30 min para abrir a janela do Pluggy Connect no navegador. */
+export async function tokenConnect() {
+  const r = await fetch(`${API}/connect_token`, { method: 'POST', headers: { 'X-API-KEY': await chave(), 'content-type': 'application/json' }, body: '{}', cache: 'no-store' })
+  if (!r.ok) throw new Error(`Pluggy recusou abrir a conexão (${r.status}).`)
+  return (await r.json() as { accessToken: string }).accessToken
+}
+
 type ItemApi = { id: string; status: string; connector?: { name?: string }; consentExpiresAt?: string | null; error?: { code?: string; message?: string } | null }
 
 /** Confere um itemId novo e devolve o registro para guardar. */

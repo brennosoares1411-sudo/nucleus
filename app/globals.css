@@ -1286,3 +1286,5 @@ main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
 .pg-novo { display: flex; align-items: center; gap: 8px; margin-top: 12px; padding: 6px 6px 6px 12px; border: 1px solid var(--linha); border-radius: 14px; background: var(--superficie); }
 .pg-novo input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; color: var(--tinta); outline: none; }
 .pg-bancos .dica { margin-top: 10px; }
+.pg-conectar { margin-top: 12px; }
+.pg-manual { margin: 10px 0 0 8px; }

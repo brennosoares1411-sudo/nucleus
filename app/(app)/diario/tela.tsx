@@ -11,6 +11,7 @@ import { useItens } from '../itens'
 import { BotaoFoto, Caderno, Foto, Humor, Selo } from './comum'
 import { useNovoRegistro } from './dialogos'
 import { Aconteceu } from './aconteceu'
+import { Livro } from './livro'
 import '../caderno.css'
 
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
@@ -26,16 +27,17 @@ export function TelaDiario() {
   const [busca, setBusca] = useState<string | null>(null)
   const hoje = agoraDoDiario().data
   const dia = /^\d{4}-\d{2}-\d{2}$/.test(q.get('d') ?? '') ? q.get('d')! : hoje
-  const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' ? q.get('aba')! : 'dia'
+  const aba = q.get('aba') === 'calendario' || q.get('aba') === 'retro' || q.get('aba') === 'livro' ? q.get('aba')! : 'dia'
 
   return (
-    <main className="diario" style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
+    <main className="diario" data-aba={busca == null ? aba : 'busca'} style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
       <Topo icone={BookOpen} titulo="Diário" resumo={<Selo />}
         acoes={<button className="btn-ic" aria-label="Buscar no diário" aria-pressed={busca != null} onClick={() => setBusca(busca == null ? '' : null)}><Search size={18} /></button>}
         aba={busca == null ? aba : undefined} mudar={id => { setBusca(null); irPara(id === 'dia' ? '' : `?aba=${id}`) }}
-        abas={[{ id: 'dia', nome: 'Dia' }, { id: 'calendario', nome: 'Calendário' }, { id: 'retro', nome: 'Retrospectiva' }]} />
+        abas={[{ id: 'dia', nome: 'Dia' }, { id: 'livro', nome: 'Livro' }, { id: 'calendario', nome: 'Calendário' }, { id: 'retro', nome: 'Retrospectiva' }]} />
       {!pronto ? <p className="oculta">Abrindo o caderno…</p>
         : busca != null ? <Busca q={busca} mudar={setBusca} abrir={d => { setBusca(null); irPara(`?d=${d}`) }} />
+        : aba === 'livro' ? <Livro hoje={hoje} />
         : aba === 'calendario' ? <Calendario hoje={hoje} />
         : aba === 'retro' ? <Retro hoje={hoje} />
         : <PaginaDoDia key={dia} dia={dia} hoje={hoje} />}
