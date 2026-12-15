@@ -8,6 +8,8 @@ import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/l
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
 import { Sala } from './sala'
+import { Cartucho, PedirSugestoes } from '../cultura-ia'
+import { sugerirJogos } from '../cultura-ia-acoes'
 import { adicionarJogo, alterarJogo, apagarJogo, buscarNoIgdb } from './acoes'
 
 export type Jogo = {
@@ -48,8 +50,10 @@ export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { a
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
       </div>
 
+      <div className="mu-acoes"><PedirSugestoes rotulo="Jogos parecidos (IA)" dica="Ex.: curtos, para jogar à noite, estilo Zelda" pedir={sugerirJogos} /></div>
       <Sala key={`${aba}${onde ?? ''}`} lista={lista} abrir={setAberto} />
 
+      {lista.length > 0 && <div className="fila-peca" aria-label="Cartuchos">{lista.slice(0, 24).map(j => <Cartucho key={j.id} titulo={j.titulo} ano={j.ano} onde={j.onde} cor={COR[j.estado]} aoAbrir={() => setAberto(j.id)} />)}</div>}
       <div className="cu-lobby jg-estante">
         {!lista.length && <p className="livre">{jogos.length ? 'Nada aqui.' : '"+ Jogo": procure no IGDB pelo nome. Cada jogo vira um canal da TV.'}</p>}
         <div className="cu-grade">{lista.map(j => (

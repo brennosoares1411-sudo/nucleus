@@ -12,6 +12,8 @@ import { Dialogo, EscolherFoto, fotoMundo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
 import { CapaLivro, urlDaCapa, useCores } from './capas'
 import { Estante2D } from './estante2d'
+import { PedirSugestoes } from '../cultura-ia'
+import { sugerirLivros } from '../cultura-ia-acoes'
 
 const Estante3D = dynamic(() => import('./estante3d'), { ssr: false, loading: () => <div className="lv-3d carregando">Montando a estante…</div> })
 import { adicionarLivro, alterarLivro, apagarCitacao, apagarLivro, capaDoLivro, lerTextoDaFoto, procurarLivro, salvarCitacao } from './acoes'
@@ -63,6 +65,7 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
               <button className="botao" onClick={() => setAberto(escolhido.id)}><BookOpen size={16} /> Abrir</button></div>
           </div> : <p className="lv-dica">{tresD ? 'Toque num livro para puxar da estante; toque de novo para abrir. Arraste para olhar de lado.' : 'Toque numa lombada; toque de novo para abrir.'}</p>}
         </div>}
+        <div className="mu-acoes"><PedirSugestoes rotulo="Próximo livro (IA)" dica="Ex.: curto, ficção, algo que prenda" pedir={sugerirLivros} /></div>
         {por('lendo').length > 0 && <section className="lv-lendo"><div className="cu-rot-f"><h3 className="titulo">Lendo agora</h3><small>{por('lendo').length}</small></div>
           <div className="cu-lendo">{por('lendo').map(l => (
           <button key={l.id} className="cu-lendo-c" onClick={() => setAberto(l.id)}>

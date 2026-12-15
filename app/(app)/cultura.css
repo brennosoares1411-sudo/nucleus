@@ -226,3 +226,23 @@
 @media (max-width: 420px) { .jg-ctrl { gap: 10px; padding: 14px; } .jg-cruz { grid-template: 26px 26px 26px / 26px 26px 26px; } .jg-ab button { width: 40px; height: 40px; } .jg-gab { grid-template-columns: 1fr 46px; padding: 12px; } }
 @media (prefers-reduced-motion: reduce) { .jg-tela canvas { display: none; } }
 .lv-palco + .lv-lendo, .lv-palco + .cu-fila { margin-top: 26px; } .lv-lendo { margin-bottom: 24px; } .lv-lendo .cu-rot-f { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; } .lv-lendo .cu-rot-f h3 { font-size: 26px; } .lv-lendo .cu-rot-f small { color: var(--suave); font-weight: 700; }
+
+/* IA e peças novas da Cultura */
+.ia-sug .mu-acoes input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--linha, #0002); background: var(--fundo); color: inherit; font: inherit; }
+.ia-sug .mu-linha p { margin: 2px 0 0; opacity: .8; font-size: .9em; }
+.capa-pl { aspect-ratio: 1; width: 140px; border-radius: 10px; display: grid; align-content: end; padding: 12px; color: #fff; font: italic 900 20px/1 var(--f-titulo, inherit); text-transform: uppercase; text-shadow: 0 2px 8px #0006; position: relative; overflow: hidden; }
+.capa-pl i { position: absolute; right: -30px; top: -30px; width: 100px; height: 100px; border-radius: 50%; background: #fff3; }
+.pl-corpo { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
+.pl-corpo ol { margin: 0; padding-left: 20px; flex: 1; min-width: 200px; }
+.ingresso { display: flex; align-items: stretch; min-width: 260px; border: 0; padding: 0; cursor: pointer; text-align: left; color: #2a2620; background: #f2d98b; border-radius: 8px; filter: drop-shadow(0 6px 8px #0004); }
+.ing-corpo { flex: 1; padding: 10px 12px; display: grid; gap: 2px; }
+.ing-corpo b { font: italic 900 16px/1.1 var(--f-titulo, inherit); text-transform: uppercase; }
+.ing-corpo small, .ing-corpo em { font-size: 11px; opacity: .75; }
+.ing-pic { width: 0; border-left: 2px dashed #2a262066; margin: 6px 0; }
+.ing-canhoto { display: grid; place-items: center; width: 56px; font-weight: 900; }
+.cartucho { border: 0; cursor: pointer; width: 140px; padding: 12px 10px 18px; background: #6b6b72; color: #111; border-radius: 6px 6px 2px 2px; position: relative; clip-path: polygon(0 0, 100% 0, 100% 86%, 92% 100%, 8% 100%, 0 86%); }
+.cart-etq { display: grid; gap: 4px; background: #f4efe4; border-top: 6px solid var(--e); padding: 8px; min-height: 84px; text-align: left; align-content: start; }
+.cart-etq b { font: italic 900 14px/1.1 var(--f-titulo, inherit); text-transform: uppercase; }
+.cart-etq small { font-size: 10px; opacity: .7; }
+.cart-pinos { display: block; height: 6px; margin-top: 8px; background: repeating-linear-gradient(90deg, #c9a94a 0 4px, transparent 4px 7px); }
+.fila-peca { display: flex; gap: 14px; overflow-x: auto; padding: 8px 2px 16px; }

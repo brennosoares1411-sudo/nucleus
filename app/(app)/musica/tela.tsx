@@ -9,6 +9,7 @@ import { mmss, posAgora, usePlayer } from './player'
 import type { AlbumSp, FaixaSp } from '@/lib/spotify'
 import { Dialogo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
+import { PlaylistPorHumor } from '../cultura-ia'
 import { TrocasDono, type RecDono } from './trocas-dono'
 import type { Amigo } from '@/lib/trocas'
 import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca, procurarMusica } from './acoes'
@@ -103,6 +104,8 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
             <div className="cu-tabua" />
           </section>) })}
       </>}
+
+      {aba === 'prateleira' && <PlaylistPorHumor />}
 
       {aba === 'trocas' && <TrocasDono amigos={trocas.amigos} recs={trocas.recs} />}
 

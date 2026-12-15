@@ -10,6 +10,8 @@ import type { Detalhe, Resultado } from '@/lib/tmdb'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, imagemDe, imagemTmdb, nomeDe, type PessoaMin } from '../cultura-comum'
 import { Cinema } from './cinema'
+import { Ingresso, PedirSugestoes, SemSpoiler } from '../cultura-ia'
+import { sugerirTitulos } from '../cultura-ia-acoes'
 import { alterarTitulo, adicionarTitulo, apagarTitulo, buscarNoTmdb, casarLetterboxd, detalhesDoTmdb, importarLetterboxd } from './acoes'
 
 export type Titulo = {
@@ -56,6 +58,8 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
       </div>
 
+      <div className="mu-acoes"><PedirSugestoes rotulo="O que ver a seguir (IA)" dica="Ex.: algo leve para o fim de semana, ficção científica curta" pedir={sugerirTitulos} /></div>
+      {aba === 'parede' && lista.length > 0 && <div className="fila-peca" aria-label="Ingressos">{lista.slice(0, 30).map(t => <Ingresso key={t.id} titulo={t.titulo} data={t.visto_em} nota={t.nota} onde={t.streaming} aoAbrir={() => setAberto(t.id)} />)}</div>}
       <Cinema key={aba} lista={lista} todos={titulos} letreiro={nomes[aba]} hoje={hoje} abrir={setAberto} />
 
       <div className="cu-lobby">
@@ -89,6 +93,7 @@ function DetalheTitulo({ t, pessoas, hoje, tmdb, fechar }: { t: Titulo; pessoas:
   const eps = temp?.episodios ?? 0
   return (
     <Dialogo titulo={t.titulo} fechar={fechar}>
+      {t.tipo === 'serie' && t.estado === 'vendo' && (t.temporada || t.episodio) ? <SemSpoiler titulo={t.titulo} ate={`temporada ${t.temporada ?? 1}, episódio ${t.episodio ?? 0}`} /> : null}
       <div className="cu-det">
         <Capa img={capaDe(t)} titulo={t.titulo} sub={String(t.ano ?? '')} />
         <div>
