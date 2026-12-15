@@ -1,0 +1,65 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><title>Widget A — na cara do Nucleus</title>
+<style>
+:root{--fundo:#000;--sup:#141416;--tx:#fff;--su:#8e8e94;--hoje:#5b8cff;--casa:#ffb51f;--din:#34d27f;--eu:#ff6d4d;--cul:#d38bff;--mun:#2dd2bf}
+*{box-sizing:border-box;margin:0}
+body{background:#2a2a2e;display:flex;gap:36px;justify-content:center;padding:30px;font:13px/1.2 system-ui,sans-serif;flex-wrap:wrap}
+.t{font-family:"Archivo Narrow","Arial Narrow",Impact,sans-serif;font-style:italic;font-weight:900;text-transform:uppercase;letter-spacing:-.01em;line-height:.86}
+.w{width:338px;height:354px;border-radius:24px;background:var(--fundo);padding:12px;color:var(--tx);display:flex;flex-direction:column;gap:7px;box-shadow:0 12px 30px #000a;overflow:hidden}
+.w.claro{--fundo:#f4f4f5;--sup:#fff;--tx:#000;--su:#6b6b70}
+.topo{display:flex;align-items:flex-end;justify-content:space-between}
+.topo .t{font-size:30px}.topo small{color:var(--su);font-size:11px;text-align:right;line-height:1.3}
+.marca{display:flex;gap:3px;margin-bottom:3px}.marca i{width:12px;height:6px;transform:skewX(-20deg);display:block}
+.linha{display:grid;gap:7px}
+.f{border-radius:12px;padding:8px 11px;color:#000;position:relative;overflow:hidden;min-width:0}
+.f .r{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;opacity:.7;margin-bottom:3px}
+.f .g{font-size:26px}
+.f .p{font-size:11.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.f .p small{font-weight:600;opacity:.65;margin-right:4px}
+.n{background:var(--sup);color:var(--tx);border-radius:12px;padding:7px 11px;position:relative;min-width:0}
+.n .r{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--su);margin-bottom:4px;display:flex;align-items:center;gap:6px}
+.n .r:before{content:'';width:14px;height:5px;background:var(--c);transform:skewX(-20deg)}
+.ev{display:flex;gap:7px;align-items:center;margin:3px 0;font-size:12px;font-weight:600}
+.ev b{width:38px;font-variant-numeric:tabular-nums;color:var(--c)}
+.ev.passou{opacity:.4;text-decoration:line-through}
+.ev.prox{outline:1.5px solid var(--c);outline-offset:2px;border-radius:5px;padding-left:4px}
+.chips{display:flex;gap:4px;flex-wrap:wrap}.chips span{background:#ffffff14;border-radius:99px;padding:2px 8px;font-size:10.5px;font-weight:600}
+.claro .chips span{background:#0000000d}
+.roupa{display:flex;gap:4px}.roupa span{flex:1;height:24px;border-radius:6px}
+.hach{background:repeating-linear-gradient(135deg,#ffffff14 0 3px,transparent 3px 6px)}
+</style>
+
+<div>
+<div class="w">
+  <div class="topo"><div><div class="marca"><i style="background:var(--hoje)"></i><i style="background:var(--casa)"></i><i style="background:var(--din)"></i><i style="background:var(--eu)"></i><i style="background:var(--cul)"></i><i style="background:var(--mun)"></i></div><div class="t">Terça, 16</div></div><small>☀ 28° · chuva 17h<br>dezembro</small></div>
+  <div class="linha" style="grid-template-columns:1.1fr 1fr">
+    <div class="f" style="background:var(--din)"><div class="r">Banco</div><div class="g t">R$ 3.482</div><div class="p"><small>VR</small>R$ 412</div></div>
+    <div class="f" style="background:var(--eu)"><div class="r">Treino</div><div class="g t" style="font-size:20px;line-height:.95;margin:3px 0 4px">Peito + tríceps</div><div class="p"><small>6 exerc.</small>~55 min</div></div>
+  </div>
+  <div class="n" style="--c:var(--hoje)"><div class="r">Hoje</div>
+    <div class="ev passou"><b>09:30</b>Dentista</div>
+    <div class="ev prox"><b>14:00</b>Reunião Lyra</div>
+    <div class="ev"><b>19:00</b>Aniversário da Ana</div></div>
+  <div class="linha" style="grid-template-columns:1fr 1fr">
+    <div class="n" style="--c:var(--casa)"><div class="r">Cardápio</div><div class="ev" style="margin:2px 0"><b style="width:auto;color:var(--su);font-weight:600">Alm.</b>Strogonoff</div><div class="ev" style="margin:2px 0"><b style="width:auto;color:var(--su);font-weight:600">Jan.</b>Omelete</div></div>
+    <div class="n" style="--c:var(--eu)"><div class="r">Look</div><div class="roupa"><span style="background:#e8e4da"></span><span style="background:#3b4a6b"></span><span style="background:#aaa"></span></div><div style="font-size:10.5px;color:var(--su);margin-top:4px">Linho · jeans · tênis</div></div>
+  </div>
+  <div class="n" style="--c:var(--casa)"><div class="r">Compras · 7</div><div class="chips"><span>Leite</span><span>Ovos</span><span>Tomate</span><span>Arroz</span><span>Café</span><span>+2</span></div></div>
+</div>
+<p style="color:#bbb;text-align:center;margin-top:8px">Escuro</p></div>
+
+<div>
+<div class="w claro">
+  <div class="topo"><div><div class="marca"><i style="background:var(--hoje)"></i><i style="background:var(--casa)"></i><i style="background:var(--din)"></i><i style="background:var(--eu)"></i><i style="background:var(--cul)"></i><i style="background:var(--mun)"></i></div><div class="t">Terça, 16</div></div><small>☀ 28° · chuva 17h<br>dezembro</small></div>
+  <div class="linha" style="grid-template-columns:1.1fr 1fr">
+    <div class="f" style="background:var(--din)"><div class="r">Banco</div><div class="g t">R$ 3.482</div><div class="p"><small>VR</small>R$ 412</div></div>
+    <div class="f" style="background:var(--eu)"><div class="r">Treino</div><div class="g t" style="font-size:20px;line-height:.95;margin:3px 0 4px">Peito + tríceps</div><div class="p"><small>6 exerc.</small>~55 min</div></div>
+  </div>
+  <div class="n" style="--c:var(--hoje)"><div class="r">Hoje</div>
+    <div class="ev passou"><b>09:30</b>Dentista</div><div class="ev prox"><b>14:00</b>Reunião Lyra</div><div class="ev"><b>19:00</b>Aniversário da Ana</div></div>
+  <div class="linha" style="grid-template-columns:1fr 1fr">
+    <div class="n" style="--c:var(--casa)"><div class="r">Cardápio</div><div class="ev" style="margin:2px 0"><b style="width:auto;color:var(--su);font-weight:600">Alm.</b>Strogonoff</div><div class="ev" style="margin:2px 0"><b style="width:auto;color:var(--su);font-weight:600">Jan.</b>Omelete</div></div>
+    <div class="n" style="--c:var(--eu)"><div class="r">Look</div><div class="roupa"><span style="background:#e8e4da;box-shadow:inset 0 0 0 1px #0002"></span><span style="background:#3b4a6b"></span><span style="background:#aaa"></span></div><div style="font-size:10.5px;color:var(--su);margin-top:4px">Linho · jeans · tênis</div></div>
+  </div>
+  <div class="n" style="--c:var(--casa)"><div class="r">Compras · 7</div><div class="chips"><span>Leite</span><span>Ovos</span><span>Tomate</span><span>Arroz</span><span>Café</span><span>+2</span></div></div>
+</div>
+<p style="color:#bbb;text-align:center;margin-top:8px">Claro (segue o iPhone)</p></div>
