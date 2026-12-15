@@ -35,14 +35,21 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
         aba={aba} mudar={setAba} abas={[{ id: 'lista', nome: 'Lista', n: quero.length }, { id: 'arquivo', nome: 'Arquivo', n: arquivo.length || null }]} />
 
       {aba === 'lista' && <>
-        {categorias.length > 0 && <div className="mu-filtros">{['', ...categorias].map(c => <button key={c} className="mu-filtro" aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{c || 'Tudo'}</button>)}</div>}
-        {!quero.length && <p className="livre">Nada pendurado. "+ Item": cole o link da loja ou escreva o nome. Só coisas que não acabam (consumíveis vão na lista do mercado).</p>}
-        <div className="varal">{lista.map(i => {
-          const p = menorPreco(i.lojas), q = queda(i.precos)
-          return <button key={i.id} className="pend" onClick={() => setAberto(i.id)}><span className={`tag${q ? ' baixou' : ''}`}><span className="furo" /><Foto i={i} />
-            <small>{i.nome}</small><b className="titulo">{p == null ? '—' : brl(p)}</b>{q && <s>{brl(q.de)}</s>}
-            <em>{perguntar(i.criado_em, i.confirmado_em, hoje) ? 'ainda quero?' : `${PRIORIDADES[i.prioridade]} · ${diasNaLista(i, hoje)} dias`}</em></span></button>
-        })}</div>
+        {categorias.length > 0 && <div className="wl-filtros">{['', ...categorias].map(c => <button key={c} aria-pressed={categoria === c} onClick={() => setCategoria(c)}>{c || 'Tudo'}</button>)}</div>}
+        {!quero.length && <div className="wl-vazio"><Gift size={34} /><b>Nada na lista ainda</b><span>Cole o link da loja em “+ Item” ou escreva o nome. Só coisas que duram (o que acaba vai na lista de compras).</span><button className="botao" onClick={() => setCriando(true)}>Primeiro item</button></div>}
+        {quero.length > 0 && <Resumo quero={quero} caixinha={caixinha} />}
+        {([1, 2, 3] as const).map(pr => { const doNivel = lista.filter(i => i.prioridade === pr); return doNivel.length > 0 && (
+          <section key={pr} className={`wl-nivel n${pr}`}>
+            <h2 className="sub-t">{PRIORIDADES[pr]}<small>{doNivel.length} · {brl(doNivel.reduce((t, i) => t + (menorPreco(i.lojas) ?? 0), 0))}</small></h2>
+            {pr === 1 ? <div className="varal">{doNivel.map(i => {
+              const p = menorPreco(i.lojas), q = queda(i.precos)
+              return <button key={i.id} className="pend" onClick={() => setAberto(i.id)}><span className={`tag${q ? ' baixou' : ''}`}><span className="furo" /><Foto i={i} />
+                <small>{i.nome}</small><b className="titulo">{p == null ? '—' : brl(p)}</b>{q && <s>{brl(q.de)}</s>}
+                <em>{q ? `baixou ${q.pct}%` : `${diasNaLista(i, hoje)} dias na lista`}</em></span></button>
+            })}</div>
+            : <div className="wl-grade">{doNivel.map(i => <Cartao key={i.id} i={i} hoje={hoje} abrir={() => setAberto(i.id)} />)}</div>}
+          </section>) })}
+        <AindaQuero itens={quero.filter(i => perguntar(i.criado_em, i.confirmado_em, hoje))} />
       </>}
 
       {aba === 'arquivo' && <div className="mu-bloco">
@@ -53,6 +60,51 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
       {item && <Ficha key={item.id} i={item} hoje={hoje} caixinha={caixinha} categorias={categorias} fechar={() => setAberto(null)} />}
       {criando && <Novo categorias={categorias} fechar={() => setCriando(false)} criado={id => { setCriando(false); setAberto(id) }} />}
     </main>
+  )
+}
+
+/** Quanto custa a lista e quanto a caixinha já cobre. */
+function Resumo({ quero, caixinha }: { quero: Item[]; caixinha: number | null }) {
+  const total = quero.reduce((t, i) => t + (menorPreco(i.lojas) ?? 0), 0)
+  const muito = quero.filter(i => i.prioridade === 1).reduce((t, i) => t + (menorPreco(i.lojas) ?? 0), 0)
+  const cobre = caixinha != null && total > 0 ? Math.min(1, caixinha / total) : null
+  const baixaram = quero.filter(i => queda(i.precos))
+  return (
+    <div className="wl-resumo">
+      <div className="wl-num"><small>A lista toda</small><b className="titulo">{brl(total)}</b><span>{quero.length} {quero.length === 1 ? 'item' : 'itens'} · “quero muito” {brl(muito)}</span></div>
+      {cobre != null ? <div className="wl-num"><small>Caixinha</small><b className="titulo">{brl(caixinha!)}</b>
+        <span className="wl-barra"><i style={{ width: `${cobre * 100}%` }} /></span><span>{cobre >= 1 ? 'dá para comprar tudo' : `cobre ${Math.round(cobre * 100)}% da lista`}</span></div>
+        : <div className="wl-num suave"><small>Caixinha</small><span>Sem caixinha ligada. <Link href="/financas?aba=metas">Ligar uma caixinha</Link></span></div>}
+      {baixaram.length > 0 && <div className="wl-num verde"><small>Baixou de preço</small><b className="titulo">{baixaram.length}</b><span>{baixaram.slice(0, 2).map(i => i.nome).join(', ')}{baixaram.length > 2 ? '…' : ''}</span></div>}
+    </div>
+  )
+}
+
+function Cartao({ i, hoje, abrir }: { i: Item; hoje: string; abrir: () => void }) {
+  const p = menorPreco(i.lojas), q = queda(i.precos)
+  return (
+    <button className="wl-card" onClick={abrir}>
+      <span className="wl-foto">{i.foto ? <img src={fotoMundo(i.foto)} alt="" loading="lazy" /> : <Gift size={28} />}{q && <em>-{q.pct}%</em>}</span>
+      <span className="wl-txt"><b>{i.nome}</b>
+        <span className="wl-preco"><b className="titulo">{p == null ? 'sem preço' : brl(p)}</b>{q && <s>{brl(q.de)}</s>}</span>
+        <small>{[i.categoria, i.lojas.length ? `${i.lojas.length} ${i.lojas.length === 1 ? 'loja' : 'lojas'}` : '', `${diasNaLista(i, hoje)} dias`].filter(Boolean).join(' · ')}</small></span>
+    </button>
+  )
+}
+
+/** "Ainda quero?" de uma vez, com Sim e Não na própria linha. */
+function AindaQuero({ itens }: { itens: Item[] }) {
+  const { rodar } = useRodar()
+  const [feitos, setFeitos] = useState<string[]>([])
+  const resta = itens.filter(i => !feitos.includes(i.id))
+  if (!resta.length) return null
+  const responder = (i: Item, sim: boolean) => { setFeitos(f => [...f, i.id]); rodar(() => ainda(i.id, sim), sim ? `${i.nome}: continua na lista` : `${i.nome}: foi para o arquivo`) }
+  return (
+    <section className="wl-ainda">
+      <h2 className="sub-t">Ainda quer?<small>itens parados há um tempo</small></h2>
+      {resta.map(i => <div key={i.id} className="wl-ainda-l"><b>{i.nome}</b>
+        <button onClick={() => responder(i, true)}>Sim</button><button className="nao" onClick={() => responder(i, false)}>Não quero mais</button></div>)}
+    </section>
   )
 }
 

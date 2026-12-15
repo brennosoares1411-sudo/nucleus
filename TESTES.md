@@ -435,3 +435,10 @@ Antes de testar: nada para rodar no Supabase.
 5. [ ] **Cardápio no PC:** 7 colunas (uma por dia), hoje com contorno amarelo; cada refeição é um cartão com a foto da receita; sobra verde, delivery laranja, fora azul; comido fica riscado com ✓. A barra amarela mostra quantas refeições já estão planejadas.
 6. [ ] **Cardápio no iPhone:** seletor de dias no alto (pontinhos = refeições planejadas) e só o dia escolhido embaixo, abrindo em hoje.
 7. [ ] **Continua igual:** "+" num espaço vazio, extras, "Faltantes para a lista" e "Montar minha semana" funcionam como antes.
+
+## Fase 22: Wishlist mais clara
+Antes de testar: nada para rodar no Supabase.
+1. [ ] **Resumo:** no alto, o cartão verde com o total da lista (e quanto é "Quero muito"), a caixinha com a barra de quanto ela cobre (sem caixinha: link "Ligar uma caixinha") e, se houver, quantos itens baixaram de preço.
+2. [ ] **Por prioridade:** "Quero muito" continua no varal de etiquetas; "Quero" e "Um dia" viram cartões com foto em fundo branco, preço grande, preço antigo riscado e o selo verde "-N%" quando baixou.
+3. [ ] **Ainda quer?:** itens parados aparecem embaixo com "Sim" (continua) e "Não quero mais" (vai para o Arquivo), sem precisar abrir o item.
+4. [ ] **Continua igual:** tocar num item abre a ficha com lojas, histórico, "Comprei"; filtros por categoria; aba Arquivo.

@@ -181,3 +181,44 @@ dialog.mu-dlg .mu-bloco .mu-chip, dialog.mu-dlg .mu-bloco .botao.secundario { ba
 .rv-cartao .mu-filtro { background: var(--fundo); }
 .rv-cartao .mu-filtro[aria-pressed="true"] { background: var(--cor); }
 .mu-tipo { appearance: none; padding-right: 26px; background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(-45deg, transparent 50%, currentColor 50%); background-position: right 13px center, right 9px center; background-size: 4px 4px; background-repeat: no-repeat; border: 0; font: inherit; font-weight: 700; font-size: 13px; }
+
+/* Wishlist (15/12): resumo da lista e da caixinha, "Quero muito" no varal, o resto em cartões de produto. */
+.wl-filtros { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-bottom: 12px; }
+.wl-filtros button { padding: 8px 14px; border-radius: 999px; background: var(--superficie); font-weight: 700; white-space: nowrap; font-size: 14px; }
+.wl-filtros button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.wl-resumo { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; margin-bottom: 8px; }
+.wl-num { display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; border-radius: 20px; background: var(--superficie); }
+.wl-num:first-child { background: var(--dinheiro); color: #000; }
+.wl-num small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; opacity: .7; }
+.wl-num b { font-size: 40px; line-height: .9; }
+.wl-num span { font-size: 13px; font-weight: 600; }
+.wl-num.suave span { color: var(--suave); } .wl-num.suave a { color: var(--tinta); font-weight: 800; text-decoration: underline; }
+.wl-num.verde b { color: var(--dinheiro); }
+.wl-barra { display: block; height: 8px; border-radius: 4px; background: var(--fundo); overflow: hidden; }
+.wl-barra i { display: block; height: 100%; background: var(--dinheiro); border-radius: 4px; transition: width .6s var(--mola); }
+.wl-nivel { margin-top: 22px; }
+.wl-nivel .sub-t small { margin-left: 8px; font: 700 13px/1 var(--archivo); color: var(--suave); text-transform: none; font-style: normal; font-variation-settings: normal; }
+.wl-nivel .varal { margin-top: 6px; }
+.wl-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; margin-top: 10px; }
+.wl-card { display: flex; flex-direction: column; text-align: left; border-radius: 20px; overflow: hidden; background: var(--superficie); transition: transform .25s var(--mola), box-shadow .25s; }
+.wl-card:hover { transform: translateY(-3px); box-shadow: 0 14px 30px #0002; }
+.wl-foto { position: relative; aspect-ratio: 1; display: grid; place-items: center; background: #fff; color: #bbb; overflow: hidden; }
+.wl-foto img { width: 86%; height: 86%; object-fit: contain; transition: transform .4s var(--mola); }
+.wl-card:hover .wl-foto img { transform: scale(1.06); }
+.wl-foto em { position: absolute; left: 10px; top: 10px; font-style: normal; font-weight: 900; font-size: 12px; padding: 4px 8px; border-radius: 999px; background: var(--dinheiro); color: #000; }
+.wl-txt { display: flex; flex-direction: column; gap: 4px; padding: 12px 14px 14px; border-top: 1px solid var(--linha); }
+.wl-txt > b { font-weight: 700; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.wl-preco { display: flex; gap: 8px; align-items: baseline; }
+.wl-preco b { font-size: 26px; }
+.wl-preco s { color: var(--suave); font-size: 13px; }
+.wl-txt small { font-size: 12px; color: var(--suave); }
+.wl-nivel.n3 .wl-card { opacity: .85; }
+.wl-ainda { margin-top: 26px; padding: 16px; border-radius: 20px; background: var(--superficie); border-top: 6px solid var(--dinheiro); }
+.wl-ainda-l { display: flex; gap: 8px; align-items: center; padding: 8px 0; border-top: 1px solid var(--linha); }
+.wl-ainda-l b { flex: 1; min-width: 0; }
+.wl-ainda-l button { padding: 8px 14px; border-radius: 999px; background: var(--dinheiro); color: #000; font-weight: 800; font-size: 13px; }
+.wl-ainda-l button.nao { background: var(--fundo); color: var(--suave); }
+.wl-vazio { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; padding: 48px 20px; border-radius: 22px; border: 2px dashed var(--linha); color: var(--suave); }
+.wl-vazio b { color: var(--tinta); font-size: 18px; }
+.wl-vazio span { max-width: 420px; }
+@media (max-width: 700px) { .wl-grade { grid-template-columns: 1fr 1fr; gap: 8px; } .wl-num b { font-size: 32px; } .wl-preco b { font-size: 22px; } }
