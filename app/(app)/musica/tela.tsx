@@ -5,7 +5,8 @@
 // O Spotify toca pelo som global (som.tsx): a música continua quando você sai da página.
 import { useEffect, useMemo, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Disc3, ExternalLink, Library, Link2, ListMusic, Music, Pause, Play, Plus, Repeat2, Search, SkipBack, SkipForward, Smartphone, Speaker, Laptop, Volume2 } from 'lucide-react'
+import { Disc3, ExternalLink, Library, Link2, ListMusic, Music, Pause, Play, Plus, Repeat2, Search, SkipBack, Sparkles, SkipForward, Smartphone, Speaker, Laptop, Volume2 } from 'lucide-react'
+import { Sugestoes } from '../sugestoes'
 import { BotaoNovo, MenuMais } from '../topo'
 import { useSom, useRelogio, mmss, type Aparelho, type ItemSp } from './som'
 import type { AlbumSp, FaixaSp } from '@/lib/spotify'
@@ -24,7 +25,7 @@ const Vitrola3D = dynamic(() => import('./vitrola3d'), { ssr: false, loading: ()
 export type Album = { id: string; spotify_id: string | null; titulo: string; artista: string; ano: number | null; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null; estado: 'ouvir' | 'ouvindo' | 'ouvi'; nota: number | null; indicou_id: string | null; indicado_para: string[]; ouvido_em?: string | null }
 export type Faixa = { id: string; spotify_id?: string | null; titulo: string; artista: string; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null }
 type Sp = { chave: boolean; conectado: boolean; dias: number | null; retorno: string | null }
-type Modo = 'sala' | 'trocas' | 'busca'
+type Modo = 'sala' | 'sug' | 'trocas' | 'busca'
 const ESTADOS: [Album['estado'], string, string][] = [['ouvir', 'Para ouvir', '#5b8cff'], ['ouvindo', 'Ouvindo', '#d38bff'], ['ouvi', 'Ouvi', '#34d27f']]
 const NOME_SERVICO = { spotify: 'Spotify', ytmusic: 'YouTube Music' }
 export const linkMusica = (x: { servico: 'spotify' | 'ytmusic'; link: string | null; titulo: string; artista: string }) =>
@@ -76,7 +77,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
           <div>
             <h1 className="titulo ms-tit">Música</h1>
             <nav className="ms-modos" aria-label="Modos">
-              {([['sala', 'Sala', Disc3], ['trocas', 'Trocas', Repeat2], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
+              {([['sala', 'Sala', Disc3], ['sug', 'Sugestões', Sparkles], ['trocas', 'Trocas', Repeat2], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
                 <button key={id} aria-pressed={modo === id} onClick={() => setModo(id)}><I size={17} />{nome}{id === 'trocas' && novas > 0 && <em>{novas}</em>}</button>)}
             </nav>
           </div>
@@ -122,6 +123,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
           </div>
         </div>}
 
+        {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="musica" /></section>}
         {modo === 'trocas' && <section className="ms-vidro ms-central"><TrocasDono amigos={trocas.amigos} recs={trocas.recs} /></section>}
         {modo === 'busca' && <section className="ms-vidro ms-central"><BuscaMusica albuns={albuns} conectado={spotify.conectado} chave={spotify.chave} /></section>}
       </div>

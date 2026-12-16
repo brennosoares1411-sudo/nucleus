@@ -2,14 +2,14 @@
 // Jogos: a TV de tubo no alto (um jogo por canal, o controle troca) e, embaixo, a estante de capas.
 // Abas: Jogando, Quero jogar, Zerei, Abandonei. Dados do IGDB; o resto (horas, onde, nota) é seu.
 import { useState } from 'react'
-import { Gamepad2, Search } from 'lucide-react'
+import { Gamepad2, Search, Sparkles } from 'lucide-react'
+import { Sugestoes } from '../sugestoes'
 import { BotaoNovo, Topo } from '../topo'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
 import { Sala } from './sala'
-import { Cartucho, PedirSugestoes } from '../cultura-ia'
-import { sugerirJogos } from '../cultura-ia-acoes'
+import { Cartucho } from '../cultura-ia'
 import { adicionarJogo, alterarJogo, apagarJogo, buscarNoIgdb } from './acoes'
 
 export type Jogo = {
@@ -25,6 +25,7 @@ export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { a
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
   const [busca, setBusca] = useState('')
+  const [sug, setSug] = useState(false)
   const [onde, setOnde] = useState<string | null>(null)
   const por = (e: EstadoJogo) => jogos.filter(j => j.estado === e)
   const base = aba === 'zerei' ? por('zerei').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0) || (b.zerado_em ?? '').localeCompare(a.zerado_em ?? '')) : por(aba)
@@ -40,7 +41,7 @@ export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { a
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <Topo icone={Gamepad2} titulo="Jogos" resumo={`${sub[aba]}${total > 0 ? ` · ${h(total)} h jogadas no total` : ''}`}
-        acoes={<BotaoNovo nome="Jogo" onClick={() => setCriando(true)} />}
+        acoes={<><button className="btn-hoje topo-novo" onClick={() => setSug(true)} aria-label="Sugestões"><Sparkles size={16} /><span>Sugestões</span></button><BotaoNovo nome="Jogo" onClick={() => setCriando(true)} /></>}
         aba={aba} mudar={setAba} abas={ESTADOS_JOGO.map(([id, nome]) => ({ id, nome, n: por(id).length || (id === 'aband' ? null : 0) }))} />
 
       <div className="cu-barra-l">
@@ -50,7 +51,7 @@ export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { a
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
       </div>
 
-      <div className="mu-acoes"><PedirSugestoes rotulo="Jogos parecidos (IA)" dica="Ex.: curtos, para jogar à noite, estilo Zelda" pedir={sugerirJogos} /></div>
+      {sug && <Sugestoes tipo="jogo" fechar={() => setSug(false)} />}
       <Sala key={`${aba}${onde ?? ''}`} lista={lista} abrir={setAberto} />
 
       {lista.length > 0 && <div className="fila-peca" aria-label="Cartuchos">{lista.slice(0, 24).map(j => <Cartucho key={j.id} titulo={j.titulo} ano={j.ano} onde={j.onde} cor={COR[j.estado]} aoAbrir={() => setAberto(j.id)} />)}</div>}

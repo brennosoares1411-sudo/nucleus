@@ -65,3 +65,6 @@ export async function buscarSp(q: string, tipos: ItemSp['tipo'][], offset: numbe
   const lista = (k: string) => (j[k]?.items ?? []).map(itemSp).filter((x): x is ItemSp => Boolean(x))
   return { albuns: lista('albums'), faixas: lista('tracks'), artistas: lista('artists'), playlists: lista('playlists'), mais: Object.values(j).some(v => Boolean(v?.next)) }
 }
+
+/** Pedido cru ao Spotify com o acesso do app (sugestões: lançamentos e busca). */
+export const spotifyApp = async <T,>(caminho: string, params: Record<string, string> = {}) => get<T>(await acessoDoApp(), caminho, params)

@@ -3,7 +3,8 @@
 // Sem capa real, o livro ganha uma capa desenhada (cor e estilo escolhidos no livro).
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Book, BookOpen, Camera, Search } from 'lucide-react'
+import { Book, BookOpen, Camera, Search, Sparkles } from 'lucide-react'
+import { Sugestoes } from '../sugestoes'
 import { BotaoNovo, Topo } from '../topo'
 import { CORES_CAPA, ESTILOS, arrumar, desenhoDe } from '@/lib/estante'
 import { progresso } from '@/lib/cultura'
@@ -12,8 +13,6 @@ import { Dialogo, EscolherFoto, fotoMundo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
 import { CapaLivro, urlDaCapa, useCores } from './capas'
 import { Estante2D } from './estante2d'
-import { PedirSugestoes } from '../cultura-ia'
-import { sugerirLivros } from '../cultura-ia-acoes'
 
 const Estante3D = dynamic(() => import('./estante3d'), { ssr: false, loading: () => <div className="lv-3d carregando">Montando a estante…</div> })
 import { adicionarLivro, alterarLivro, apagarCitacao, apagarLivro, capaDoLivro, lerTextoDaFoto, procurarLivro, salvarCitacao } from './acoes'
@@ -28,6 +27,7 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
   const [busca, setBusca] = useState('')
+  const [sug, setSug] = useState(false)
   const por = (e: Livro['estado']) => livros.filter(l => l.estado === e)
   const filtra = (l: Livro) => !busca || `${l.titulo} ${l.autor}`.toLowerCase().includes(busca.toLowerCase())
   const livro = livros.find(l => l.id === aberto)
@@ -45,7 +45,7 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <Topo icone={Book} titulo="Livros" resumo={resumo}
-        acoes={<BotaoNovo nome="Livro" onClick={() => setCriando(true)} />}
+        acoes={<><button className="btn-hoje topo-novo" onClick={() => setSug(true)} aria-label="Sugestões"><Sparkles size={16} /><span>Sugestões</span></button><BotaoNovo nome="Livro" onClick={() => setCriando(true)} /></>}
         aba={aba} mudar={setAba} abas={[{ id: 'estante', nome: 'Estante', n: livros.length }, { id: 'citacoes', nome: 'Citações', n: citacoes.length }]} />
 
       {aba === 'estante' && <>
@@ -65,7 +65,7 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
               <button className="botao" onClick={() => setAberto(escolhido.id)}><BookOpen size={16} /> Abrir</button></div>
           </div> : <p className="lv-dica">{tresD ? 'Toque num livro para puxar da estante; toque de novo para abrir. Arraste para olhar de lado.' : 'Toque numa lombada; toque de novo para abrir.'}</p>}
         </div>}
-        <div className="mu-acoes"><PedirSugestoes rotulo="Próximo livro (IA)" dica="Ex.: curto, ficção, algo que prenda" pedir={sugerirLivros} /></div>
+        {sug && <Sugestoes tipo="livro" fechar={() => setSug(false)} />}
         {por('lendo').length > 0 && <section className="lv-lendo"><div className="cu-rot-f"><h3 className="titulo">Lendo agora</h3><small>{por('lendo').length}</small></div>
           <div className="cu-lendo">{por('lendo').map(l => (
           <button key={l.id} className="cu-lendo-c" onClick={() => setAberto(l.id)}>

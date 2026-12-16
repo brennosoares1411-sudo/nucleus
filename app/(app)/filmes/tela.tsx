@@ -2,7 +2,8 @@
 // Filmes e séries: sala de cinema no alto (tela com o fundo do TMDB, cortina, letreiro e bilheteria com a lista da aba)
 // e, embaixo, a parede de pôsteres. Abas: Em cartaz, Quero ver, Vi, Abandonei.
 import { useEffect, useState } from 'react'
-import { Clapperboard, Search, Upload } from 'lucide-react'
+import { Clapperboard, Search, Sparkles, Upload } from 'lucide-react'
+import { Sugestoes } from '../sugestoes'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
 import { lerZip } from '@/lib/zip'
@@ -10,8 +11,7 @@ import type { Detalhe, Resultado } from '@/lib/tmdb'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, imagemDe, imagemTmdb, nomeDe, type PessoaMin } from '../cultura-comum'
 import { Cinema } from './cinema'
-import { Ingresso, PedirSugestoes, SemSpoiler } from '../cultura-ia'
-import { sugerirTitulos } from '../cultura-ia-acoes'
+import { Ingresso, SemSpoiler } from '../cultura-ia'
 import { alterarTitulo, adicionarTitulo, apagarTitulo, buscarNoTmdb, casarLetterboxd, detalhesDoTmdb, importarLetterboxd } from './acoes'
 
 export type Titulo = {
@@ -30,6 +30,7 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
   const [importando, setImportando] = useState(false)
+  const [sug, setSug] = useState(false)
   const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<'todos' | 'filme' | 'serie'>('todos')
   const por = (e: Titulo['estado']) => titulos.filter(t => t.estado === e)
@@ -44,7 +45,7 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
   return (
     <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <Topo icone={Clapperboard} titulo="Filmes e séries" resumo={sub[aba]}
-        acoes={<><MenuMais itens={[{ nome: 'Importar do Letterboxd', icone: Upload, onClick: () => setImportando(true) }]} /><BotaoNovo nome="Filme ou série" onClick={() => setCriando(true)} /></>}
+        acoes={<><MenuMais itens={[{ nome: 'Importar do Letterboxd', icone: Upload, onClick: () => setImportando(true) }]} /><button className="btn-hoje topo-novo" onClick={() => setSug(true)} aria-label="Sugestões"><Sparkles size={16} /><span>Sugestões</span></button><BotaoNovo nome="Filme ou série" onClick={() => setCriando(true)} /></>}
         aba={aba} mudar={setAba} abas={[{ id: 'cartaz', nome: 'Em cartaz', n: vendo.length }, { id: 'quero', nome: 'Quero ver', n: por('quero').length }, { id: 'parede', nome: 'Vi', n: por('vi').length }, { id: 'aband', nome: 'Abandonei', n: por('aband').length || null }]} />
 
       {aba === 'cartaz' && proximo && <div className="cu-aviso-ep">
@@ -58,7 +59,6 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
         <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
       </div>
 
-      <div className="mu-acoes"><PedirSugestoes rotulo="O que ver a seguir (IA)" dica="Ex.: algo leve para o fim de semana, ficção científica curta" pedir={sugerirTitulos} /></div>
       {aba === 'parede' && lista.length > 0 && <div className="fila-peca" aria-label="Ingressos">{lista.slice(0, 30).map(t => <Ingresso key={t.id} titulo={t.titulo} data={t.visto_em} nota={t.nota} onde={t.streaming} aoAbrir={() => setAberto(t.id)} />)}</div>}
       <Cinema key={aba} lista={lista} todos={titulos} letreiro={nomes[aba]} hoje={hoje} abrir={setAberto} />
 
@@ -78,6 +78,7 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
       {titulo && <DetalheTitulo key={titulo.id} t={titulo} pessoas={pessoas} hoje={hoje} tmdb={tmdb} fechar={() => setAberto(null)} />}
       {criando && <Adicionar tmdb={tmdb} fechar={() => setCriando(false)} aoImportar={() => { setCriando(false); setImportando(true) }} />}
       {importando && <ImportarLetterboxd fechar={() => setImportando(false)} />}
+      {sug && <Sugestoes tipo="filme" fechar={() => setSug(false)} />}
     </main>
   )
 }

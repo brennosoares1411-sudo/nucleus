@@ -24,3 +24,6 @@ async function igdb(caminho: string, corpo: string, tentou = false): Promise<unk
 }
 
 export async function buscarJogos(q: string): Promise<JogoIgdb[]> { return lerJogos(await igdb('games', consultaBusca(q))) }
+
+/** Pedido cru ao IGDB (sugestões). */
+export const igdbPost = (caminho: string, corpo: string) => igdb(caminho, corpo)

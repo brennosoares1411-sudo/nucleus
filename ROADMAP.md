@@ -213,7 +213,7 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 3. [x] Diário: Dias (uma página por dia, rolando para trás: frase do dia montada sem IA, linha das horas, fichas com treino, refeições, lugares, pessoas, cultura e gasto do dia, fotos, humor, texto) e Linha do tempo (Neste dia, faixa dos meses pelo humor, um capítulo por mês com texto dos números, melhores fotos, calendário e destaques). Rolo, Retrospectiva e Livro no menu "…".
 4. [x] Receita aberta, Mercado e Estoque.
 5. [x] Treino: treino de hoje em lista aberta (série com um toque, carga sugerida, descanso com cronômetro, termina e grava no Hevy). Semana, rotinas, histórico, recordes e IA no menu "⋯"; academia 3D, água e anilhas no botão do cubo.
-6. [ ] Cultura: sugestões com fontes reais, filtros, texto livre, fileiras e rolagem sem fim.
+6. [x] Cultura: sugestões dentro de cada sala (Filmes, Jogos e Livros pelo botão Sugestões; Música como modo da sala), com fontes reais (TMDB, IGDB, Open Library, Spotify), destaque no alto com o porquê, pedido em texto livre (IA vê só títulos e notas), filtros, fileiras e rolagem sem fim. Guardar manda para Quero ver/jogar/ler ou Ouvir; "Não quero" some.
 7. [ ] Pessoas e Lugares: lista, ficha completa e cadastro rápido.
 8. [ ] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço.
 

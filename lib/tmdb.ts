@@ -51,3 +51,6 @@ export async function proximoDaSerie(id: number) { return proximoEpisodio(await 
 export async function fundoDe(tipo: 'filme' | 'serie', id: number) {
   return (await pegar<{ backdrop_path?: string | null }>(`/${tipo === 'filme' ? 'movie' : 'tv'}/${id}`)).backdrop_path ?? null
 }
+
+/** Pedido cru ao TMDB (sugestões: recomendações, em alta, descobrir). */
+export const tmdbGet = <T,>(caminho: string, params: Record<string, string> = {}) => pegar<T>(caminho, params)
