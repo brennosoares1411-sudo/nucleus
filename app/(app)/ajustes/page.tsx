@@ -155,6 +155,11 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
             <p>O registro aparece no Diário na próxima vez que você abrir (o app busca o que chegou do servidor).</p>
           </details>
           <details className="guia">
+            <summary>Atalho &quot;Guardar na Wishlist&quot;: lojas que bloqueiam (Mercado Livre, Shopee)</summary>
+            <p>No Safari, na página do produto: Compartilhar › <b>Guardar na Wishlist</b>. O Atalho lê nome, preço e foto da página que você abriu e manda para <code>https://nucleus-sv1r.vercel.app/api/atalho/wishlist</code> com esta chave.</p>
+            <p>O passo a passo com o código para colar está na Wishlist, em <b>⋯ › Atalho do iPhone</b>.</p>
+          </details>
+          <details className="guia">
             <summary>Como criar a automação da Carteira (passo a passo)</summary>
             <p>Dispara só em pagamento por <b>aproximação com Apple Pay</b> (iPhone ou relógio). Cartão físico, compra online e Pix não disparam.</p>
             <ol>

@@ -91,3 +91,32 @@ export async function voltarParaLista(id: string) {
     ok(await supabase.from('desejos').update({ estado: 'quero', pago: null, resolvido_em: null }).eq('id', id))
   })
 }
+
+// ---------- Print da loja (Gemini) ----------
+export type LidoDoPrint = { nome: string | null; preco: number | null; loja: string | null; foto: [number, number, number, number] | null }
+/** Só o print vai ao Gemini. Ele devolve nome, preço, loja e onde está a foto do produto (0–1000). */
+export async function lerPrint(dataUrl: string) {
+  return tentar<LidoDoPrint>(async () => {
+    await usuario()
+    const m = dataUrl.match(/^data:(image\/(?:png|jpeg|webp|heic|heif));base64,(.+)$/)
+    if (!m) throw new Error('Mande uma imagem (print da tela).')
+    if (m[2].length > 9_000_000) throw new Error('Print grande demais.')
+    const { geminiJSON } = await import('@/lib/gemini')
+    const r = await geminiJSON<{ nome?: string; preco?: number | string; loja?: string; foto?: number[] }>([
+      { text: 'Este é um print de um produto numa loja online brasileira. Responda só JSON: {"nome": nome curto do produto, "preco": preço à vista atual em reais como número (o preço em destaque, não o riscado nem a parcela), "loja": nome da loja ou marketplace, "foto": [ymin, xmin, ymax, xmax] da foto principal do produto em escala 0-1000}. Use null no que não der para ler.' },
+      { inline_data: { mime_type: m[1], data: m[2] } }], 30000)
+    const f = Array.isArray(r.foto) && r.foto.length === 4 && r.foto.every(n => typeof n === 'number' && n >= 0 && n <= 1000) && r.foto[2] > r.foto[0] + 30 && r.foto[3] > r.foto[1] + 30 ? r.foto as LidoDoPrint['foto'] : null
+    return { nome: texto(r.nome ?? '', 120) ?? null, preco: numeroPreco(r.preco ?? null), loja: texto(r.loja ?? '', 60) ?? null, foto: f }
+  })
+}
+
+// ---------- Comparar preços pelo nome ----------
+export async function comparar(nome: string) {
+  return tentar<import('@/lib/comparar').Comparacao>(async () => {
+    await usuario()
+    const n = texto(nome, 120)
+    if (!n) throw new Error('Item sem nome.')
+    const { compararNome } = await import('@/lib/comparar')
+    return compararNome(n)
+  })
+}

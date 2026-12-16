@@ -1,8 +1,10 @@
 'use client'
 // Wishlist: etiquetas penduradas, item com lojas e histórico, adicionar e arquivo.
+// Lojas que bloqueiam: Atalho do Compartilhar, print lido pelo Gemini e comparar preços pelo nome (captura.tsx).
 import { useState } from 'react'
-import { Gift } from 'lucide-react'
-import { BotaoNovo, Topo } from '../topo'
+import { Gift, ImageUp, Smartphone } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
+import { Comparar, GuiaAtalho, LerPrint } from './captura'
 import Link from 'next/link'
 import { menorPreco, perguntar, queda } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, brl, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
@@ -20,6 +22,7 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
   const [aba, setAba] = useState<'lista' | 'arquivo'>('lista')
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
+  const [guia, setGuia] = useState(false)
   const [categoria, setCategoria] = useState('')
   const quero = itens.filter(i => i.estado === 'quero')
   const arquivo = itens.filter(i => i.estado !== 'quero').sort((a, b) => (b.resolvido_em ?? '').localeCompare(a.resolvido_em ?? ''))
@@ -31,7 +34,10 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
   return (
     <main style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
       <Topo icone={Gift} titulo="Wishlist" resumo={[`${quero.length} na lista`, caixinha != null ? `${brl(caixinha)} na caixinha` : '', baixou ? `${baixou} ${baixou === 1 ? 'baixou' : 'baixaram'} de preço` : ''].filter(Boolean).join(' · ')}
-        acoes={<BotaoNovo nome="Item" onClick={() => setCriando(true)} />}
+        acoes={<><MenuMais itens={[
+          { nome: 'Mandar print da loja', icone: ImageUp, onClick: () => setCriando(true) },
+          { nome: 'Atalho do iPhone (lojas que bloqueiam)', icone: Smartphone, onClick: () => setGuia(true) },
+        ]} /><BotaoNovo nome="Item" onClick={() => setCriando(true)} /></>}
         aba={aba} mudar={setAba} abas={[{ id: 'lista', nome: 'Lista', n: quero.length }, { id: 'arquivo', nome: 'Arquivo', n: arquivo.length || null }]} />
 
       {aba === 'lista' && <>
@@ -58,6 +64,7 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
       </div>}
 
       {item && <Ficha key={item.id} i={item} hoje={hoje} caixinha={caixinha} categorias={categorias} fechar={() => setAberto(null)} />}
+      {guia && <GuiaAtalho fechar={() => setGuia(false)} />}
       {criando && <Novo categorias={categorias} fechar={() => setCriando(false)} criado={id => { setCriando(false); setAberto(id) }} />}
     </main>
   )
@@ -142,6 +149,12 @@ function Novo({ categorias, fechar, criado }: { categorias: string[]; fechar: ()
   }
   return (
     <Dialogo titulo="Quero" fechar={fechar}>
+      <LerPrint aoLer={r => {
+        setF(x => ({ ...x, nome: r.nome ?? x.nome }))
+        setLoja(l => ({ ...l, nome: r.loja ?? l.nome, preco: r.preco != null ? String(r.preco).replace('.', ',') : l.preco }))
+        if (r.fotoRecortada) setFoto(r.fotoRecortada)
+        setLendo(r.preco == null ? 'Não achei o preço no print: escreva à mão.' : 'Lido do print. Confira antes de guardar.')
+      }} />
       <form onSubmit={e => { e.preventDefault(); let id = ''; rodar(async () => {
         const r = await salvarItem(f, loja); id = r.id ?? ''
         if (id && foto) { const rf = await fotoItem(id, foto); if (rf.erro) avisar(rf.erro) }
@@ -227,6 +240,8 @@ function Ficha({ i, hoje, caixinha, categorias, fechar }: { i: Item; hoje: strin
             {loja.id && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarLoja(loja.id!, i.id), 'Loja tirada', () => setLoja(null))}>Tirar loja</button>}</div>
         </form>}
       </div>
+
+      {quero && <Comparar desejoId={i.id} nome={i.nome} atual={preco} />}
 
       <div className="mu-bloco"><div className="mu-rot">Histórico do menor preço</div><Historico precos={i.precos} /></div>
 

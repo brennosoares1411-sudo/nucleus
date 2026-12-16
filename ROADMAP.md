@@ -215,7 +215,7 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 5. [x] Treino: treino de hoje em lista aberta (série com um toque, carga sugerida, descanso com cronômetro, termina e grava no Hevy). Semana, rotinas, histórico, recordes e IA no menu "⋯"; academia 3D, água e anilhas no botão do cubo.
 6. [x] Cultura: sugestões dentro de cada sala (Filmes, Jogos e Livros pelo botão Sugestões; Música como modo da sala), com fontes reais (TMDB, IGDB, Open Library, Spotify), destaque no alto com o porquê, pedido em texto livre (IA vê só títulos e notas), filtros, fileiras e rolagem sem fim. Guardar manda para Quero ver/jogar/ler ou Ouvir; "Não quero" some.
 7. [x] Pessoas e Lugares: lista, ficha completa e cadastro rápido. Precisa da migração 0023 (categorias e casas).
-8. [ ] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço.
+8. [x] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço (Zoom e Buscapé, a pedido; falta testar do servidor da Vercel).
 
 Fora: widget do iPhone fica como está (limite do iOS).
 Riscos a validar na implementação: Google Shopping, Zoom e Buscapé podem bloquear o servidor também (testar antes; sem fonte grátis e estável, o caminho 3 cai); o Spotify em modo de desenvolvimento limita a busca a 10 por tipo; tocar no navegador só no PC.
