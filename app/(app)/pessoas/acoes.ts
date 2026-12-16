@@ -251,7 +251,8 @@ export async function ligarSoltos(lista: { origem: Solto['origem']; ids: string[
 
 /** Revisar (estilo Tinder): manter marca como revisada (gravando o que foi editado no cartão); não manter apaga.
  *  Sem revalidar: a fila fica no aparelho e não recarrega a lista de mil pessoas a cada deslize. */
-export type MudancaRevisao = Partial<Record<'nome' | 'aniversario' | 'cidade' | 'instagram' | 'sexo', string>> & { grupos?: string[] }
+export type MudancaRevisao = Partial<Record<'nome' | 'apelido' | 'aniversario' | 'cidade' | 'instagram' | 'sexo' | 'telefone' | 'email' | 'como_conheci' | 'gostos' | 'lembrar_dias', string>>
+  & { grupos?: string[]; datas?: { nome: string; data: string }[] }
 export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevisao): Promise<{ erro?: string }> {
   try {
     const { supabase } = await usuario()
@@ -264,6 +265,13 @@ export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevi
       if ('aniversario' in m) linha.aniversario = dataOuNull(m.aniversario)
       if ('cidade' in m) linha.cidade = texto(m.cidade, 60)
       if ('instagram' in m) linha.instagram = texto(m.instagram?.replace(/^@/, ''), 60)
+      if ('apelido' in m) linha.apelido = texto(m.apelido, 40)
+      if ('telefone' in m) linha.telefone = texto(m.telefone, 40)
+      if ('email' in m) linha.email = texto(m.email)
+      if ('como_conheci' in m) linha.como_conheci = texto(m.como_conheci, 1000)
+      if ('gostos' in m) linha.gostos = texto(m.gostos, 1000)
+      if ('lembrar_dias' in m) { const d = Math.round(Number(m.lembrar_dias)); linha.lembrar_dias = d >= 1 && d <= 730 ? d : null }
+      if ('datas' in m) linha.datas = (m.datas ?? []).filter(d => dataOuNull(d.data) && texto(d.nome)).slice(0, 20)
     }
     ok(await supabase.from('pessoas').update(linha).eq('id', id))
     return {}

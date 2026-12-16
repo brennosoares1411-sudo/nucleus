@@ -550,3 +550,4 @@ Antes de testar: rodar `supabase/migrations/0024_pessoas_grupos.sql` no Supabase
 10. [ ] **Árvore:** os pares e os filhos aparecem juntos na Árvore.
 11. [ ] **Sem foto e notas:** nenhuma tela de Pessoas (ficha, editar, Revisar) tem foto ou notas; o mural e a árvore mostram as iniciais coloridas.
 12. [ ] **Revisar:** o cartão tem Grupos (vários) e Ele/Ela; salvar e seguir grava os dois.
+13. [ ] **Revisar com tudo:** "Todos os campos" tem apelido, aniversário, telefone, e-mail, Instagram, cidade, lembrete, como conheci, gostos e outras datas, e salvar e seguir grava tudo. "Família" liga parentes na hora; ligar uma mãe e depois salvar o cartão não desfaz o Família nem o Ele/Ela.

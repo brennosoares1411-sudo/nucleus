@@ -153,7 +153,7 @@ dialog.mu-dlg .mu-bloco .mu-chip, dialog.mu-dlg .mu-bloco .botao.secundario { ba
 .rv-cartao.manter .rv-marca { color: var(--dinheiro); } .rv-cartao.apagar .rv-marca { color: var(--eu); }
 .rv-botoes { display: flex; gap: 10px; }
 
-/* Revisar: cartão editável (nome, grupo, vínculos, mais campos). */
+/* Revisar: cartão editável (nome, grupos, ele/ela, família, todos os campos). */
 .rv-filtros { justify-content: center; max-width: 720px; }
 .rv-filtros small { opacity: .6; font-weight: 600; margin-left: 2px; }
 .rv-cartao { width: min(440px, 100%); }
