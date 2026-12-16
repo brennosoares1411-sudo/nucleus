@@ -5,7 +5,9 @@ import { doLink, normal, type LugarImportado } from '@/lib/mundo'
 import { abrirLink } from '@/lib/preco'
 import { apagarCom, dataOuNull, ok, subirFoto, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
-export type DadosLugar = { id?: string; nome: string; tipo: string; endereco: string; bairro: string; lat: number | null; lng: number | null; preco: number | null; indicou_id: string; indicou: string; link: string; notas: string }
+export type DadosLugar = { id?: string; nome: string; tipo: string; endereco: string; bairro: string; lat: number | null; lng: number | null; preco: number | null; indicou_id: string; indicou: string; link: string; notas: string
+  /** Casa de alguém. undefined = não mexe (funciona mesmo antes da migração 0023). */
+  pessoa_id?: string | null }
 const coord = (v: unknown, max: number) => typeof v === 'number' && Math.abs(v) <= max ? v : null
 
 export async function salvarLugar(l: DadosLugar) {
@@ -17,6 +19,7 @@ export async function salvarLugar(l: DadosLugar) {
       nome, tipo: texto(l.tipo, 40) ?? 'Restaurante', endereco: texto(l.endereco, 300), bairro: texto(l.bairro, 60), lat: coord(l.lat, 90), lng: coord(l.lng, 180),
       preco: l.preco != null && l.preco >= 0 && l.preco <= 4 ? l.preco : null, indicou_id: uuidOuNull(l.indicou_id), indicou: texto(l.indicou, 80),
       link: texto(l.link, 600)?.match(/^https?:\/\//) ? texto(l.link, 600) : null, notas: texto(l.notas, 2000),
+      ...(l.pessoa_id !== undefined ? { pessoa_id: uuidOuNull(l.pessoa_id ?? '') } : {}),
     }
     const r = ok<{ id: string }>(l.id ? await supabase.from('lugares').update(linha).eq('id', l.id).select('id').single() : await supabase.from('lugares').insert(linha).select('id').single())
     return { id: r.id }
@@ -72,3 +75,17 @@ export async function posicionar(lista: { id: string; lat: number; lng: number; 
     }
   })
 }
+
+// ---------- Categorias livres ----------
+const COR = /^#[0-9a-fA-F]{6}$/
+export async function salvarCategoria(c: { id?: string; nome: string; icone: string; cor: string }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const nome = texto(c.nome, 40)
+    if (!nome) throw new Error('Dê um nome à categoria.')
+    const linha = { nome, icone: (texto(c.icone, 30) ?? 'map-pin').replace(/[^a-z-]/g, ''), cor: COR.test(c.cor) ? c.cor : '#2dd2bf' }
+    if (c.id) ok(await supabase.from('lugar_categorias').update(linha).eq('id', c.id))
+    else ok(await supabase.from('lugar_categorias').upsert(linha, { onConflict: 'user_id,nome' }))
+  })
+}
+export const apagarCategoria = async (id: string) => tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('lugar_categorias').delete().eq('id', id)) })

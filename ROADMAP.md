@@ -214,7 +214,7 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 4. [x] Receita aberta, Mercado e Estoque.
 5. [x] Treino: treino de hoje em lista aberta (série com um toque, carga sugerida, descanso com cronômetro, termina e grava no Hevy). Semana, rotinas, histórico, recordes e IA no menu "⋯"; academia 3D, água e anilhas no botão do cubo.
 6. [x] Cultura: sugestões dentro de cada sala (Filmes, Jogos e Livros pelo botão Sugestões; Música como modo da sala), com fontes reais (TMDB, IGDB, Open Library, Spotify), destaque no alto com o porquê, pedido em texto livre (IA vê só títulos e notas), filtros, fileiras e rolagem sem fim. Guardar manda para Quero ver/jogar/ler ou Ouvir; "Não quero" some.
-7. [ ] Pessoas e Lugares: lista, ficha completa e cadastro rápido.
+7. [x] Pessoas e Lugares: lista, ficha completa e cadastro rápido. Precisa da migração 0023 (categorias e casas).
 8. [ ] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço.
 
 Fora: widget do iPhone fica como está (limite do iOS).
