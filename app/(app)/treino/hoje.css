@@ -1,0 +1,93 @@
+/* Treino de hoje (fase 12, lista aberta). Prefixo th-. */
+.th { max-width: 780px; margin: 0 auto; }
+
+.th-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 14px; }
+.th-semana > div { background: var(--superficie); border-radius: 12px; padding: 8px 4px; text-align: center; font-size: 12px; color: var(--suave); }
+.th-semana b { display: block; font: italic 900 15px/1.2 var(--archivo); font-variation-settings: 'wdth' 62; color: var(--tinta); text-transform: uppercase; }
+.th-semana .th-lg { display: inline-flex; gap: 3px; align-items: center; }
+.th-semana .th-ct { display: none; }
+.th-semana > div.th-fz { background: color-mix(in srgb, var(--eu) 25%, var(--superficie)); color: var(--tinta); }
+.th-semana > div.th-hj { background: var(--eu); color: #000; }
+.th-semana > div.th-hj b { color: #000; }
+
+.th-faixa { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: center; background: var(--eu); color: #000; border-radius: 22px; padding: 20px 22px; margin-bottom: 14px; }
+.th-faixa small { font-weight: 800; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; opacity: .65; }
+.th-faixa h2 { margin: 2px 0 0; font: italic 900 clamp(40px, 7vw, 72px)/.95 var(--archivo); font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.th-faixa p { margin: 6px 0 0; font-weight: 700; text-transform: capitalize; }
+.th-nums { display: flex; gap: 22px; margin-top: 12px; font-size: 12px; font-weight: 700; }
+.th-nums b { display: block; font: italic 900 28px/1 var(--archivo); font-variation-settings: 'wdth' 62; }
+.th-faixa-lado { display: grid; gap: 10px; justify-items: center; }
+.th-anel { --p: 0; width: 96px; height: 96px; border-radius: 50%; background: conic-gradient(#000 calc(var(--p) * 1%), #0002 0); display: grid; place-items: center; }
+.th-anel span { width: 74px; height: 74px; border-radius: 50%; background: var(--eu); display: grid; place-items: center; font: italic 900 26px/1 var(--archivo); font-variation-settings: 'wdth' 62; }
+.th-letras { display: flex; gap: 3px; background: #0002; border-radius: 10px; padding: 3px; }
+.th-letras button { width: 30px; height: 28px; border-radius: 8px; font-weight: 900; color: #000; }
+.th-letras button[aria-pressed="true"] { background: #000; color: var(--eu); }
+
+.th-ex { background: var(--superficie); border-radius: 18px; padding: 14px 16px; margin-bottom: 10px; border-left: 4px solid var(--linha); scroll-margin-top: 16px; transition: opacity .3s, border-color .3s; }
+.th-ex.th-agora { border-left-color: var(--eu); }
+.th-ex.th-pronto { border-left-color: var(--dinheiro); opacity: .72; }
+.th-ex-cab { display: grid; grid-template-columns: 34px 1fr auto auto; gap: 10px; align-items: center; }
+.th-bol { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; box-shadow: inset 0 0 0 2px var(--linha); }
+.th-ex.th-agora .th-bol { background: var(--eu); box-shadow: none; color: #000; }
+.th-ex.th-pronto .th-bol { background: var(--dinheiro); box-shadow: none; color: #000; }
+.th-ex-nome { min-width: 0; }
+.th-ex-nome > button { font-size: 17px; font-weight: 800; text-align: left; }
+.th-ex-nome > button:hover { text-decoration: underline; }
+.th-ex-nome small { display: block; color: var(--suave); font-size: 12px; }
+.th-bt { height: 34px; min-width: 34px; border-radius: 10px; background: var(--fundo); display: inline-flex; gap: 5px; align-items: center; justify-content: center; padding: 0 9px; font-size: 12px; font-weight: 800; }
+.th-bt:hover { background: var(--linha); }
+.th-dica { display: flex; gap: 8px; align-items: center; border-radius: 10px; padding: 8px 12px; font-size: 13px; margin: 12px 0 6px; background: var(--fundo); color: var(--suave); }
+.th-dica.sobe { background: color-mix(in srgb, var(--dinheiro) 18%, transparent); color: var(--tinta); }
+.th-dica.sobe svg { color: var(--dinheiro); }
+
+.th-cabs, .th-serie { display: grid; grid-template-columns: 32px 1fr 1fr 74px 54px; gap: 8px; align-items: center; }
+.th-cabs { font-size: 11px; font-weight: 800; color: var(--suave); text-transform: uppercase; text-align: center; margin-top: 10px; padding: 0 6px; }
+.th-serie { padding: 5px 6px; border-radius: 12px; margin-top: 4px; transition: background .25s; }
+.th-k { font: italic 900 20px/1 var(--archivo); color: var(--suave); text-align: center; }
+.th-serie input { width: 100%; min-width: 0; text-align: center; font: 800 20px/1 var(--archivo); padding: 10px 4px; border-radius: 10px; border: 0; background: var(--fundo); color: var(--tinta); }
+.th-serie input:focus { outline: 2px solid var(--eu); }
+.th-antes { font-size: 12px; color: var(--suave); text-align: center; }
+.th-ok { width: 54px; height: 44px; border-radius: 12px; background: var(--fundo); display: grid; place-items: center; color: var(--suave); transition: transform .2s cubic-bezier(.3, 1.4, .5, 1), background .2s; }
+.th-ok:active { transform: scale(.9); }
+.th-serie.th-vez { box-shadow: inset 0 0 0 2px var(--eu); }
+.th-serie.th-ok-on { background: color-mix(in srgb, var(--dinheiro) 16%, transparent); }
+.th-serie.th-ok-on input { background: transparent; }
+.th-serie.th-ok-on .th-ok { background: var(--dinheiro); color: #000; }
+.th-mais { display: flex; gap: 4px; align-items: center; justify-content: center; width: 100%; padding: 8px; margin-top: 4px; color: var(--suave); font-weight: 800; font-size: 13px; border-radius: 10px; }
+.th-mais:hover { background: var(--fundo); }
+
+.th-fim { position: sticky; bottom: 16px; z-index: 4; margin-top: 8px; text-align: center; }
+.th-fim p { display: inline-flex; gap: 6px; align-items: center; padding: 10px 16px; border-radius: 99px; background: var(--dinheiro); color: #000; font-weight: 800; margin: 0; }
+.th-fim > small { display: block; color: var(--suave); margin-top: 6px; }
+.th-terminar { width: 100%; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 16px; border-radius: 16px; background: var(--tinta); color: var(--fundo); font-weight: 900; font-size: 16px; box-shadow: 0 10px 30px #0004; }
+.th-terminar small { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--fundo) 20%, transparent); }
+.th-terminar:disabled { opacity: .5; }
+
+.th-descanso { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 60; width: min(440px, 92vw); display: flex; gap: 14px; align-items: center; background: #111; color: #fff; border-radius: 22px; padding: 12px 14px 12px 20px; box-shadow: 0 20px 40px #0006; animation: th-sobe .4s cubic-bezier(.3, 1.4, .5, 1); }
+.th-descanso > b { font: italic 900 44px/1 var(--archivo); font-variation-settings: 'wdth' 62; min-width: 88px; }
+.th-descanso > div { flex: 1; min-width: 0; }
+.th-descanso small { display: block; font-size: 12px; opacity: .7; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.th-barra { display: block; height: 6px; border-radius: 3px; background: #ffffff2a; overflow: hidden; }
+.th-barra i { display: block; height: 100%; background: var(--eu); transition: width .25s linear; }
+.th-descanso button { background: #ffffff1f; color: #fff; border-radius: 10px; padding: 8px 10px; font-weight: 800; font-size: 13px; }
+@keyframes th-sobe { from { transform: translate(-50%, 140%); } }
+
+@media (max-width: 700px) {
+  .th-semana { gap: 3px; }
+  .th-semana .th-lg { display: none; }
+  .th-semana .th-ct { display: block; font-weight: 900; color: var(--tinta); }
+  .th-semana > div.th-hj .th-ct { color: #000; }
+  .th-semana b { font-size: 12px; }
+  .th-faixa { padding: 16px; gap: 10px; }
+  .th-nums { gap: 14px; }
+  .th-nums b { font-size: 22px; }
+  .th-anel { width: 74px; height: 74px; }
+  .th-anel span { width: 56px; height: 56px; font-size: 20px; }
+  .th-ex { padding: 12px; }
+  .th-trocar span { display: none; }
+  .th-cabs, .th-serie { grid-template-columns: 26px 1fr 1fr 50px; }
+  .th-antes { display: none; }
+  .th-fim { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .th-descanso { bottom: calc(164px + env(safe-area-inset-bottom)); padding-left: 16px; gap: 10px; }
+  .th-descanso > b { font-size: 38px; min-width: 70px; }
+}

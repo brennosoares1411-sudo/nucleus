@@ -3,7 +3,7 @@
 // Histórico: calendário, volume e lista; Exercício: carga e recorde.
 import { useEffect, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { ChevronLeft, ChevronRight, Dumbbell, RefreshCw, Sparkles, Trophy } from 'lucide-react'
+import { Box, CalendarDays, ChevronLeft, ChevronRight, Dumbbell, History, List, RefreshCw, Scale, Sparkles, Trophy } from 'lucide-react'
 import { MenuMais, Topo } from '../topo'
 import { NOME_ZONA, ZONAS, type Zona } from '@/lib/treino'
 import type { DadosTreino, ExInfo, TreinoResumo } from '@/lib/treino-dados'
@@ -11,7 +11,7 @@ import { Dialogo, dm, useRodar } from '../mundo-comum'
 import type { PrefTreino } from '@/lib/treino-ia'
 import { MontarTreino } from './montar'
 import type { ModeloEx, PrefTreinoPlano, Rotina } from '@/lib/treino-plano'
-import { Hoje } from './hoje'
+import { Ferramentas, Hoje } from './hoje'
 import { Rotinas } from './rotinas'
 import { Metas, Peso } from './corpo'
 import { detalheDoTreino, sincronizar, type SerieDoTreino } from './acoes'
@@ -58,14 +58,15 @@ function Grafico({ pontos }: { pontos: { semana: string; peso_kg: number }[] }) 
   )
 }
 
-type Aba = 'hoje' | 'semana' | 'rotinas' | 'hist' | 'ex' | 'novo'
+type Aba = 'hoje' | 'semana' | 'rotinas' | 'hist' | 'ex' | 'novo' | 'academia'
+const TITULO_ABA: Record<Aba, string> = { hoje: 'Hoje', semana: 'Semana e músculos', rotinas: 'Rotinas', hist: 'Histórico', ex: 'Recordes e cargas', novo: 'Montar treino com IA', academia: 'Academia e ferramentas' }
 export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas, peso, catalogo, abaInicial }: {
   hoje: string; dados: DadosTreino | null; hevy: boolean; abrir: string | null; exercicio: string | null; pref: Partial<PrefTreino> & PrefTreinoPlano
   rotinas: Rotina[]; peso: { id: string; data: string; kg: number }[]; catalogo: ModeloEx[]; abaInicial: string | null
 }) {
   const router = useRouter()
   const { rodar, ocupado } = useRodar()
-  const [aba, setAba] = useState<Aba>(exercicio ? 'ex' : (['hoje', 'semana', 'rotinas', 'hist', 'ex', 'novo'].includes(abaInicial ?? '') ? abaInicial as Aba : 'hoje'))
+  const [aba, setAba] = useState<Aba>(exercicio ? 'ex' : (['hoje', 'semana', 'rotinas', 'hist', 'ex', 'novo', 'academia'].includes(abaInicial ?? '') ? abaInicial as Aba : 'hoje'))
   const [i, setI] = useState((dados?.semanas.length ?? 1) - 1)
   const [mes, setMes] = useState(hoje.slice(0, 7))
   const [ex, setEx] = useState(exercicio ?? dados?.exercicios[0]?.nome ?? '')
@@ -91,17 +92,24 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
     <main style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
       <Topo icone={Dumbbell} titulo="Treino" resumo={resumo}
         acoes={<>
-          {hevy && <button className="btn-ic" disabled={ocupado} onClick={() => sync()} aria-label="Buscar treinos novos no Hevy" title="Buscar treinos novos no Hevy"><RefreshCw size={18} className={ocupado ? 'girando' : ''} /></button>}
-          {dados?.tem && <MenuMais itens={[{ nome: 'Recordes e cargas', icone: Trophy, onClick: () => setAba('ex') }]} />}
-          <button className="btn-hoje topo-novo" aria-label="Novo treino com IA" onClick={() => setAba('novo')}><Sparkles size={16} /><span>Novo treino com IA</span></button>
-        </>}
-        aba={aba} mudar={setAba} abas={[{ id: 'hoje', nome: 'Hoje' }, { id: 'semana', nome: 'Semana', n: dados?.semanas.at(-1)?.treinos || null }, { id: 'rotinas', nome: 'Rotinas', n: rotinas.length || null }, { id: 'hist', nome: 'Histórico', n: treinos.length || null }]} />
-      {(aba === 'ex' || aba === 'novo') && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('hoje')}>← Voltar</button><b>{aba === 'ex' ? 'Recordes e cargas' : 'Montar treino com IA'}</b></div>}
+          <button className="btn-ic" onClick={() => setAba(aba === 'academia' ? 'hoje' : 'academia')} aria-label="Academia 3D" title="Academia 3D"><Box size={18} /></button>
+          <MenuMais itens={[
+            { nome: 'Semana e músculos', icone: CalendarDays, onClick: () => setAba('semana') },
+            { nome: 'Rotinas (ABC)', icone: List, n: rotinas.length || null, onClick: () => setAba('rotinas') },
+            { nome: 'Histórico', icone: History, n: treinos.length || null, onClick: () => setAba('hist') },
+            ...(dados?.tem ? [{ nome: 'Recordes e cargas', icone: Trophy, onClick: () => setAba('ex') }] : []),
+            { nome: 'Academia, água e anilhas', icone: Scale, onClick: () => setAba('academia') },
+            { nome: 'Novo treino com IA', icone: Sparkles, onClick: () => setAba('novo') },
+            ...(hevy ? [{ nome: ocupado ? 'Sincronizando…' : 'Sincronizar Hevy', icone: RefreshCw, onClick: () => sync() }] : []),
+          ]} />
+        </>} />
+      {aba !== 'hoje' && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('hoje')}>← Treino de hoje</button><b>{TITULO_ABA[aba]}</b></div>}
 
       {!hevy && <div className="mu-bloco" style={{ marginBottom: 16 }}><div className="mu-rot">O Hevy ainda não está conectado</div><p className="mu-suave">Quando estiver, seus treinos do Hevy aparecem aqui sozinhos. O app só lê; a única coisa que ele grava lá são as rotinas que você criar em "Novo treino com IA".</p></div>}
       {hevy && !dados?.tem && <p className="livre">Nenhum treino ainda. Toque em ↻ lá em cima para buscar o histórico do Hevy.</p>}
 
-      {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} irNovo={() => setAba('novo')} />}
+      {aba === 'hoje' && <Hoje hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} hevy={hevy} abrirExercicio={n => { setEx(n); setAba('ex') }} irRotinas={() => setAba('rotinas')} irNovo={() => setAba('novo')} />}
+      {aba === 'academia' && <Ferramentas hoje={hoje} rotinas={rotinas} pref={pref} dados={dados} abrirExercicio={n => { setEx(n); setAba('ex') }} />}
       {aba === 'rotinas' && <Rotinas rotinas={rotinas} pref={pref} dados={dados} catalogo={catalogo} irNovo={() => setAba('novo')} />}
       {aba === 'semana' && !dados?.tem && <div className="mu-pilha"><Peso pesos={peso} hoje={hoje} /></div>}
 

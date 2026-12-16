@@ -1,20 +1,22 @@
 'use client'
-// Hoje: o treino do dia (A, B ou C, girando nos dias escolhidos), com a carga sugerida e a troca só de hoje.
-// Embaixo, a academia em 3D com os aparelhos do treino acesos; tocar num aparelho mostra o que se faz nele.
-import { useMemo, useState } from 'react'
+// Hoje: o treino do dia (A, B ou C, girando nos dias escolhidos), lista aberta: séries marcadas com um toque, carga sugerida,
+// descanso com cronômetro e, no fim, o treino vai para o Hevy. A academia 3D e as ferramentas ficam em Ferramentas.
+import { useEffect, useMemo, useState } from 'react'
+import { useRouter } from 'next/navigation'
 import dynamic from 'next/dynamic'
-import Link from 'next/link'
-import { Check, HelpCircle, Repeat, Sparkles, TrendingUp, Undo2 } from 'lucide-react'
+import { Check, Flag, HelpCircle, Plus, Repeat, Sparkles, TrendingUp, Undo2 } from 'lucide-react'
+import { NOME_ZONA, zonaDe, type Zona } from '@/lib/treino'
 import { DIVISAO_ABC } from '@/lib/treino-ia'
 import {
-  APARELHOS, DIAS_CURTOS, LETRAS, aparelhoDe, comTrocas, diaSemana, equipDe, inventarioDe, planoEfetivo, progressao, proximosTreinos,
-  type ExRot, type Feito, type Letra, type ModeloEx, type PrefTreinoPlano, type Rotina,
+  APARELHOS, DIAS_CURTOS, LETRAS, aparelhoDe, comTrocas, diaSemana, equipDe, inventarioDe, letraDoTreino, planoEfetivo, progressao, proximosTreinos, somarDia,
+  type ExRot, type SerieRot, type Feito, type Letra, type ModeloEx, type PrefTreinoPlano, type Rotina,
 } from '@/lib/treino-plano'
 import type { DadosTreino, ExInfo } from '@/lib/treino-dados'
 import { dm, useRodar } from '../mundo-comum'
-import { trocarHoje } from './acoes'
+import { terminarTreino, trocarHoje } from './acoes'
 import { DialogoTrocar } from './trocar'
 import { AguaDia, Anilhas, ExplicarExecucao, PlanoCorridaIA } from './extras'
+import './hoje.css'
 
 const Academia3D = dynamic(() => import('./academia3d'), { ssr: false, loading: () => <div className="ac3d carregando">Montando a academia…</div> })
 
@@ -29,9 +31,16 @@ export function resumoSeries(e: ExRot) {
   return `${tr.length || e.series.length} × ${reps}${pesos.length ? ` · ${pesos.map(fmt).join('/')} kg` : ''}`
 }
 
-type Props = { hoje: string; rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[]; abrirExercicio: (nome: string) => void; irRotinas: () => void; irNovo: () => void }
+type Props = { hoje: string; rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; catalogo: ModeloEx[]; hevy: boolean; abrirExercicio: (nome: string) => void; irRotinas: () => void; irNovo: () => void }
+type SerieH = { kg: string; reps: string; feita: boolean }
+type Estado = { inicio: string | null; ex: Record<string, SerieH[]>; enviado?: boolean }
+const SEMANA = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S']
+const num = (t: string) => { const n = Number(t.replace(',', '.')); return t.trim() && Number.isFinite(n) ? n : null }
+const bipe = () => { try { const a = new AudioContext(), o = a.createOscillator(); o.frequency.value = 880; o.connect(a.destination); o.start(); o.stop(a.currentTime + .5) } catch {} navigator.vibrate?.([200, 100, 200]) }
 
-export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irRotinas, irNovo }: Props) {
+/** Treino de hoje, lista aberta: cada série marca com um toque (fica no aparelho, funciona sem internet); no fim, vai para o Hevy. */
+export function Hoje({ hoje, rotinas, pref, dados, catalogo, hevy, abrirExercicio, irRotinas, irNovo }: Props) {
+  const router = useRouter()
   const { rodar, ocupado } = useRodar()
   const plano = useMemo(() => planoEfetivo(pref, rotinas), [pref, rotinas])
   const proximos = useMemo(() => proximosTreinos(hoje, plano, rotinas, (dados?.treinos ?? []).map(t => ({ dia: t.dia, titulo: t.titulo }))), [hoje, plano, rotinas, dados])
@@ -43,78 +52,162 @@ export function Hoje({ hoje, rotinas, pref, dados, catalogo, abrirExercicio, irR
   const feitos = useMemo(() => feitosDe(dados), [dados])
   const inventario = useMemo(() => inventarioDe(pref), [pref])
   const [trocando, setTrocando] = useState<(ExRot & { trocadoDe?: string; original: string }) | null>(null)
-  const [aparelho, setAparelho] = useState<string | null>(null)
   const [explicando, setExplicando] = useState<string | null>(null)
   const modelo = (id: string, nome: string): ModeloEx => catalogo.find(m => m.template_id === id) ?? { template_id: id, nome, musculo: null }
 
-  // Aparelhos acesos: quantos exercícios do treino mostrado usam cada um.
-  const acesos = useMemo(() => { const a: Record<string, number> = {}; for (const e of exs) { const k = aparelhoDe(e.nome) ?? 'maquinas'; a[k] = (a[k] ?? 0) + 1 } return a }, [exs])
-  const marcados = pref.aparelhos ?? APARELHOS.map(a => a.key)
-  const doAparelho = (key: string) => (dados?.exercicios ?? []).filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === key)
+  // Séries de cada exercício: carga sugerida pela última vez; o que você marca fica no aparelho.
+  const chave = `nucleus-treino-${hoje}-${letra}`
+  const base = useMemo(() => Object.fromEntries(exs.map((e, i) => {
+    const ex = info.get(e.nome), trab = e.series.filter(s => s.tipo !== 'warmup'), lista = trab.length ? trab : e.series
+    const sug = progressao(ex?.sessao?.series ?? null, { reps: lista[0]?.reps ?? null, reps_max: lista[0]?.reps_max ?? null }, equipDe(modelo(e.template_id, e.nome)))
+    return [`${i}:${e.template_id}`, (lista.length ? lista : [{ peso_kg: null, reps: null } as SerieRot]).map(s => {
+      const kg = sug.kg ?? s.peso_kg, reps = s.reps ?? s.reps_max ?? sug.reps
+      return { kg: kg != null ? String(kg).replace('.', ',') : '', reps: reps != null ? String(reps) : '', feita: false }
+    })]
+  })), [exs, info]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [est, setEst] = useState<Estado>({ inicio: null, ex: {} })
+  useEffect(() => { try { setEst(JSON.parse(localStorage.getItem(chave) ?? '') as Estado) } catch { setEst({ inicio: null, ex: {} }) } }, [chave])
+  const guardar = (n: Estado) => { setEst(n); localStorage.setItem(chave, JSON.stringify(n)) }
+  const series = (k: string) => est.ex[k] ?? base[k] ?? []
+  const mudarSerie = (k: string, j: number, m: Partial<SerieH>) => guardar({ ...est, ex: { ...est.ex, [k]: series(k).map((s, x) => x === j ? { ...s, ...m } : s) } })
+  const maisSerie = (k: string) => { const l = series(k); guardar({ ...est, ex: { ...est.ex, [k]: [...l, { ...(l.at(-1) ?? { kg: '', reps: '' }), feita: false }] } }) }
+  const [descanso, setDescanso] = useState<{ fim: number; total: number; prox: string } | null>(null)
+  const marcar = (i: number, k: string, j: number) => {
+    const s = series(k)[j], feita = !s.feita
+    const n: Estado = { ...est, inicio: est.inicio ?? new Date().toISOString(), ex: { ...est.ex, [k]: series(k).map((x, y) => y === j ? { ...x, feita } : x) } }
+    guardar(n)
+    if (!feita) return
+    const resta = n.ex[k].findIndex(x => !x.feita)
+    const prox = resta >= 0 ? `série ${resta + 1}` : exs[i + 1] ? exs[i + 1].nome : 'fim do treino'
+    const t = exs[i].descanso_s || 90
+    if (resta >= 0 || exs[i + 1]) setDescanso({ fim: Date.now() + t * 1000, total: t, prox })
+    if (resta < 0 && exs[i + 1]) setTimeout(() => document.getElementById(`th-ex-${i + 1}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 500)
+  }
 
-  if (!rotinas.length || !LETRAS.some(l => plano.letras[l])) return <><CriarAbc irNovo={irNovo} irRotinas={irRotinas} temRotinas={rotinas.length > 0} /><AguaDia /></>
-  const feitoHoje = deHoje?.feito
+  const chaves = exs.map((e, i) => `${i}:${e.template_id}`)
+  const todas = chaves.flatMap(k => series(k)), feitas = todas.filter(s => s.feita)
+  const volume = feitas.reduce((v, s) => v + (num(s.kg) ?? 0) * (num(s.reps) ?? 0), 0)
+  const pct = todas.length ? Math.round(feitas.length / todas.length * 100) : 0
+  const atual = chaves.findIndex(k => series(k).some(s => !s.feita))
+  const musculos = [...new Set(exs.map(e => zonaDe(modelo(e.template_id, e.nome).musculo)).filter((z): z is Zona => Boolean(z)).map(z => NOME_ZONA[z].toLowerCase()))].slice(0, 4)
+  const terminar = () => rodar(() => terminarTreino({
+    titulo: rotina?.titulo ?? `Treino ${letra}`, inicio: est.inicio ?? new Date().toISOString(), fim: new Date().toISOString(),
+    exercicios: exs.map((e, i) => ({ template_id: e.template_id, series: series(chaves[i]).filter(s => s.feita).map(s => ({ peso_kg: num(s.kg), reps: num(s.reps) })) })),
+  }), `Treino no Hevy: ${feitas.length} séries`, () => { guardar({ ...est, enviado: true }); router.refresh() })
+
+  // Semana de domingo a sábado: feito, planejado ou descanso.
+  const domingo = somarDia(hoje, -diaSemana(hoje))
+  const semana = Array.from({ length: 7 }, (_, k) => { const d = somarDia(domingo, k), p = proximos.find(x => x.data === d), t = (dados?.treinos ?? []).find(x => x.dia === d)
+    return { d, letra: p?.letra ?? (t ? letraDoTreino(t.titulo, plano, rotinas) : null), feito: Boolean(t) || Boolean(p?.feito) } })
+
+  if (!rotinas.length || !LETRAS.some(l => plano.letras[l])) return <CriarAbc irNovo={irNovo} irRotinas={irRotinas} temRotinas={rotinas.length > 0} />
   return (
-    <div className="tr-hoje">
-      <div className="tr-dia">
-        {letra && <span className="tr-letra" aria-hidden>{letra}</span>}
-        <div className="tr-dia-txt">
-          <small>{feitoHoje ? 'Feito hoje' : deHoje ? 'Treino de hoje' : 'Hoje é descanso'}{!deHoje && proximos[0] ? ` · próximo: ${proximos[0].letra} ${DIAS_CURTOS[diaSemana(proximos[0].data)].toLowerCase()} ${dm(proximos[0].data)}` : ''}</small>
-          <b>{rotina?.titulo ?? (letra ? `Treino ${letra}` : 'Escolha as rotinas')}</b>
+    <div className="th">
+      <div className="th-semana">{semana.map((x, k) => (
+        <div key={x.d} className={`${x.d === hoje ? 'th-hj' : ''}${x.feito ? ' th-fz' : ''}`}>
+          <b>{SEMANA[k]} {Number(x.d.slice(8))}</b><span className="th-lg">{x.feito ? <><Check size={12} strokeWidth={3} /> {x.letra ?? 'feito'}</> : x.letra ? `Treino ${x.letra}` : 'descanso'}</span>
+          <span className="th-ct">{x.feito ? '✓' : x.letra ?? '·'}</span></div>))}</div>
+
+      <div className="th-faixa">
+        <div className="th-faixa-txt">
+          <small>{deHoje?.feito ? 'Feito hoje' : deHoje ? `Hoje · ${DIAS_CURTOS[diaSemana(hoje)].toLowerCase()}` : `Hoje é descanso${proximos[0] ? ` · próximo: ${proximos[0].letra} ${DIAS_CURTOS[diaSemana(proximos[0].data)].toLowerCase()}` : ''}`}</small>
+          <h2>{rotina?.titulo ?? `Treino ${letra}`}</h2>
+          {musculos.length > 0 && <p>{musculos.join(' · ')}</p>}
+          <div className="th-nums"><div><b>{feitas.length}/{todas.length}</b>séries</div><div><b>~{Math.round(todas.length * 2.5 + 5)}</b>min</div><div><b>{volume >= 1000 ? `${(volume / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} t` : `${Math.round(volume)} kg`}</b>volume</div></div>
         </div>
-        <div className="segmentos tr-letras">{(['A', 'B', 'C'] as Letra[]).filter(l => plano.letras[l]).map(l => <button key={l} aria-pressed={letra === l} onClick={() => setLetra(l)}>{l}</button>)}</div>
+        <div className="th-faixa-lado">
+          <div className="th-anel" style={{ '--p': pct } as React.CSSProperties}><span>{pct}%</span></div>
+          <div className="th-letras">{LETRAS.filter(l => plano.letras[l]).map(l => <button key={l} aria-pressed={letra === l} onClick={() => setLetra(l)}>{l}</button>)}</div>
+        </div>
       </div>
       {plano.adivinhado && <p className="tr-aviso">Liguei A, B e C pelos títulos das rotinas. <button onClick={irRotinas}>Conferir em Rotinas</button></p>}
 
-      <div className="tr-proximos">{proximos.slice(0, 7).map(p => <div key={p.data} className={`${p.data === hoje ? 'hoje' : ''}${p.feito ? ' feito' : ''}`}><small>{DIAS_CURTOS[diaSemana(p.data)]} {Number(p.data.slice(8))}</small><b>{p.feito ? <Check size={18} /> : p.letra}</b></div>)}</div>
+      {exs.map((e, i) => {
+        const k = chaves[i], ex: ExInfo | undefined = info.get(e.nome), ls = series(k), ok = ls.length > 0 && ls.every(s => s.feita)
+        const alvo = e.series.find(s => s.tipo !== 'warmup') ?? e.series[0]
+        const sug = progressao(ex?.sessao?.series ?? null, { reps: alvo?.reps ?? null, reps_max: alvo?.reps_max ?? null }, equipDe(modelo(e.template_id, e.nome)))
+        const original = rotina!.exercicios[i]?.template_id ?? e.template_id
+        const mu = zonaDe(modelo(e.template_id, e.nome).musculo), prox = ls.findIndex(s => !s.feita)
+        return (
+          <section key={k} id={`th-ex-${i}`} className={`th-ex${ok ? ' th-pronto' : i === atual ? ' th-agora' : ''}`}>
+            <div className="th-ex-cab">
+              <span className="th-bol">{ok ? <Check size={16} strokeWidth={3} /> : i + 1}</span>
+              <div className="th-ex-nome"><button onClick={() => abrirExercicio(e.nome)}>{e.nome}</button>
+                <small>{[mu ? NOME_ZONA[mu] : null, `${ls.filter(s => s.feita).length}/${ls.length} séries`, e.descanso_s ? `descanso ${e.descanso_s >= 60 ? `${Math.floor(e.descanso_s / 60)}:${String(e.descanso_s % 60).padStart(2, '0')}` : `${e.descanso_s}s`}` : null].filter(Boolean).join(' · ')}</small>
+                {e.trocadoDe && <small className="tr-trocado">no lugar de {e.trocadoDe} · só hoje</small>}</div>
+              <button className="th-bt" onClick={() => setExplicando(e.nome)} aria-label={`Como fazer ${e.nome}`}><HelpCircle size={16} /></button>
+              {e.trocadoDe
+                ? <button className="th-bt" disabled={ocupado} onClick={() => rodar(() => trocarHoje(original, null), 'Voltou ao original')} aria-label="Desfazer troca"><Undo2 size={16} /></button>
+                : <button className="th-bt th-trocar" onClick={() => setTrocando({ ...e, original })}><Repeat size={15} /><span>Trocar</span></button>}
+            </div>
+            <div className={`th-dica${sug.sobe ? ' sobe' : ''}`}><TrendingUp size={15} />{sug.texto}</div>
+            <div className="th-cabs"><span>#</span><span>kg</span><span>reps</span><span className="th-antes">antes</span><span /></div>
+            {ls.map((s, j) => { const a = ex?.sessao?.series[j]; return (
+              <div key={j} className={`th-serie${s.feita ? ' th-ok-on' : i === atual && j === prox ? ' th-vez' : ''}`}>
+                <span className="th-k">{j + 1}</span>
+                <input inputMode="decimal" value={s.kg} onChange={x => mudarSerie(k, j, { kg: x.target.value })} aria-label={`Carga da série ${j + 1}`} placeholder="—" />
+                <input inputMode="numeric" value={s.reps} onChange={x => mudarSerie(k, j, { reps: x.target.value })} aria-label={`Repetições da série ${j + 1}`} placeholder="—" />
+                <span className="th-antes">{a ? `${fmt(a.peso_kg ?? 0)}×${a.reps ?? '—'}` : '—'}</span>
+                <button className="th-ok" onClick={() => marcar(i, k, j)} aria-pressed={s.feita} aria-label={s.feita ? 'Desmarcar série' : 'Série feita'}><Check size={20} strokeWidth={3} /></button>
+              </div>) })}
+            <button className="th-mais" onClick={() => maisSerie(k)}><Plus size={14} />série</button>
+          </section>)
+      })}
+      {!exs.length && <p className="mu-suave">Essa rotina não tem exercícios no Hevy.</p>}
 
-      <div className="mu-duas tr-hoje-grade">
-        <div className="mu-bloco">
-          <div className="mu-rot">Exercícios<small>{exs.length} · carga sugerida pela última vez</small></div>
-          {exs.map((e, i) => {
-            const ex: ExInfo | undefined = info.get(e.nome), alvo = e.series.find(s => s.tipo !== 'warmup') ?? e.series[0]
-            const sug = progressao(ex?.sessao?.series ?? null, { reps: alvo?.reps ?? null, reps_max: alvo?.reps_max ?? null }, equipDe(modelo(e.template_id, e.nome)))
-            const original = rotina!.exercicios[i]?.template_id ?? e.template_id
-            return (
-              <div key={`${e.template_id}${i}`} className="tr-ex">
-                <span className="tr-ex-n">{i + 1}</span>
-                <div className="tr-ex-corpo">
-                  <button className="tr-ex-nome" onClick={() => abrirExercicio(e.nome)}>{e.nome}</button>
-                  {e.trocadoDe && <small className="tr-trocado">no lugar de {e.trocadoDe} · só hoje (troque também no Hevy ao começar)</small>}
-                  <small>{resumoSeries(e)}{ex?.sessao ? ` · última ${dm(ex.sessao.data)}: ${ex.sessao.series.map(s => `${s.peso_kg ?? 0}×${s.reps}`).join(', ')}` : ''}</small>
-                  <span className={`tr-sug${sug.sobe ? ' sobe' : ''}`}><TrendingUp size={14} />{sug.texto}</span>
-                </div>
-                <button className="tr-ex-bt" onClick={() => setExplicando(e.nome)} aria-label={`Como fazer ${e.nome}`}><HelpCircle size={16} /></button>
-                {e.trocadoDe
-                  ? <button className="tr-ex-bt" disabled={ocupado} onClick={() => rodar(() => trocarHoje(original, null), 'Voltou ao original')} aria-label="Desfazer troca"><Undo2 size={16} /></button>
-                  : <button className="tr-ex-bt" onClick={() => setTrocando({ ...e, original })} aria-label={`Trocar ${e.nome}`}><Repeat size={16} /></button>}
-              </div>
-            )
-          })}
-          {!exs.length && <p className="mu-suave">Essa rotina não tem exercícios no Hevy.</p>}
-        </div>
+      {feitas.length > 0 && <div className="th-fim">
+        {est.enviado ? <p><Check size={16} /> Este treino já foi para o Hevy.</p>
+          : <button className="th-terminar" disabled={ocupado || !hevy} onClick={terminar}><Flag size={18} />{ocupado ? 'Mandando…' : 'Terminar e mandar ao Hevy'}<small>{feitas.length} séries</small></button>}
+        {!hevy && <small>Ligue o Hevy para gravar lá.</small>}
+      </div>}
 
-        <div className="mu-pilha">
-          <AguaDia />
-          <Anilhas inicial={60} />
-          <div className="mu-bloco tr-acad">
-            <div className="mu-rot">Academia<small>os de hoje acendem · toque num aparelho</small></div>
-            <Academia3D aparelhos={marcados} acesos={acesos} sel={aparelho} tocar={setAparelho} altura={420} />
-          </div>
-          {aparelho && <div className="mu-bloco">
-            <div className="mu-rot">{APARELHOS.find(a => a.key === aparelho)?.nome}<small>{doAparelho(aparelho).length} exercícios já feitos aqui</small></div>
-            {exs.filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === aparelho).map(e => <div key={e.nome} className="mu-linha"><span className="meio"><b>{e.nome}</b><small>no treino de hoje · {resumoSeries(e)}</small></span></div>)}
-            {doAparelho(aparelho).map(e => <button key={e.nome} className="mu-linha" onClick={() => abrirExercicio(e.nome)}>
-              <span className="meio"><b>{e.nome}</b><small>{e.vezes}x · recorde {fmt(e.recorde.peso_kg)} kg × {e.recorde.reps}{e.evolucao.length > 1 ? ` · ${e.evolucao.at(-1)!.peso_kg >= e.evolucao[0].peso_kg ? '↑' : '↓'} de ${fmt(e.evolucao[0].peso_kg)} para ${fmt(e.evolucao.at(-1)!.peso_kg)} kg` : ''}</small></span></button>)}
-            {!doAparelho(aparelho).length && <p className="mu-suave">Nenhum exercício feito neste aparelho ainda.</p>}
-          </div>}
-        </div>
-      </div>
-
-      <PlanoCorridaIA />
+      {descanso && <Descanso {...descanso} fechar={() => setDescanso(null)} mais={() => setDescanso(d => d && { ...d, fim: d.fim + 15000, total: d.total + 15 })} />}
       {explicando && <ExplicarExecucao exercicio={explicando} fechar={() => setExplicando(null)} />}
       {trocando && <DialogoTrocar alvo={modelo(trocando.template_id, trocando.nome)} catalogo={catalogo} feitos={feitos} inventario={inventario}
         titulo="Trocar só hoje" fechar={() => setTrocando(null)} escolher={m => rodar(() => trocarHoje(trocando.original, { template_id: m.template_id, nome: m.nome }), `Hoje: ${m.nome}`)} />}
+    </div>
+  )
+}
+
+function Descanso({ fim, total, prox, fechar, mais }: { fim: number; total: number; prox: string; fechar: () => void; mais: () => void }) {
+  const [agora, setAgora] = useState(() => Date.now())
+  useEffect(() => { const t = setInterval(() => setAgora(Date.now()), 250); return () => clearInterval(t) }, [])
+  const resta = Math.max(0, Math.ceil((fim - agora) / 1000))
+  useEffect(() => { if (resta === 0) { bipe(); const t = setTimeout(fechar, 1500); return () => clearTimeout(t) } }, [resta === 0]) // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <div className="th-descanso" role="timer" aria-live="off">
+      <b>{Math.floor(resta / 60)}:{String(resta % 60).padStart(2, '0')}</b>
+      <div><small>Descanso · próxima: {prox}</small><span className="th-barra"><i style={{ width: `${resta / total * 100}%` }} /></span></div>
+      <button onClick={mais}>+15s</button><button onClick={fechar}>Pular</button>
+    </div>
+  )
+}
+
+/** O que saiu da tela do treino de hoje: academia 3D com os aparelhos acesos, água, anilhas e plano de corrida. */
+export function Ferramentas({ hoje, rotinas, pref, dados, abrirExercicio }: { hoje: string; rotinas: Rotina[]; pref: PrefTreinoPlano; dados: DadosTreino | null; abrirExercicio: (nome: string) => void }) {
+  const plano = useMemo(() => planoEfetivo(pref, rotinas), [pref, rotinas])
+  const proximos = useMemo(() => proximosTreinos(hoje, plano, rotinas, (dados?.treinos ?? []).map(t => ({ dia: t.dia, titulo: t.titulo }))), [hoje, plano, rotinas, dados])
+  const l = proximos[0]?.letra, rotina = rotinas.find(r => r.id === (l ? plano.letras[l] : null))
+  const exs = rotina ? comTrocas(rotina.exercicios, pref.trocas ?? [], hoje) : []
+  const [aparelho, setAparelho] = useState<string | null>(null)
+  const acesos: Record<string, number> = {}; for (const e of exs) { const k = aparelhoDe(e.nome) ?? 'maquinas'; acesos[k] = (acesos[k] ?? 0) + 1 }
+  const doAparelho = (key: string) => (dados?.exercicios ?? []).filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === key)
+  return (
+    <div className="mu-duas">
+      <div className="mu-pilha">
+        <div className="mu-bloco tr-acad">
+          <div className="mu-rot">Academia<small>{rotina ? `os do ${rotina.titulo} acendem` : 'toque num aparelho'}</small></div>
+          <Academia3D aparelhos={pref.aparelhos ?? APARELHOS.map(a => a.key)} acesos={acesos} sel={aparelho} tocar={setAparelho} altura={460} />
+        </div>
+        {aparelho && <div className="mu-bloco">
+          <div className="mu-rot">{APARELHOS.find(a => a.key === aparelho)?.nome}<small>{doAparelho(aparelho).length} exercícios já feitos aqui</small></div>
+          {exs.filter(e => (aparelhoDe(e.nome) ?? 'maquinas') === aparelho).map(e => <div key={e.nome} className="mu-linha"><span className="meio"><b>{e.nome}</b><small>no próximo treino · {resumoSeries(e)}</small></span></div>)}
+          {doAparelho(aparelho).map(e => <button key={e.nome} className="mu-linha" onClick={() => abrirExercicio(e.nome)}>
+            <span className="meio"><b>{e.nome}</b><small>{e.vezes}x · recorde {fmt(e.recorde.peso_kg)} kg × {e.recorde.reps}</small></span></button>)}
+          {!doAparelho(aparelho).length && <p className="mu-suave">Nenhum exercício feito neste aparelho ainda.</p>}
+        </div>}
+      </div>
+      <div className="mu-pilha"><AguaDia /><Anilhas inicial={60} /><PlanoCorridaIA /></div>
     </div>
   )
 }

@@ -212,7 +212,7 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 2. [x] Música: sala como fundo (3D no PC, sala 2D no celular), painel do Spotify (playlists, álbuns, fila, aparelhos), disco na vitrola, coleção ao lado, busca com melhor resultado e rolagem sem fim, player global com mini-player e janela flutuante em todas as páginas (tocar no navegador só no PC com Premium; no celular controla o app). Sugestões na sala ficam para o passo 6. Pendente: Jogos e Livros com a sala como fundo.
 3. [x] Diário: Dias (uma página por dia, rolando para trás: frase do dia montada sem IA, linha das horas, fichas com treino, refeições, lugares, pessoas, cultura e gasto do dia, fotos, humor, texto) e Linha do tempo (Neste dia, faixa dos meses pelo humor, um capítulo por mês com texto dos números, melhores fotos, calendário e destaques). Rolo, Retrospectiva e Livro no menu "…".
 4. [x] Receita aberta, Mercado e Estoque.
-5. [ ] Treino: treino de hoje interativo (escolher A um exercício por vez ou B lista aberta).
+5. [x] Treino: treino de hoje em lista aberta (série com um toque, carga sugerida, descanso com cronômetro, termina e grava no Hevy). Semana, rotinas, histórico, recordes e IA no menu "⋯"; academia 3D, água e anilhas no botão do cubo.
 6. [ ] Cultura: sugestões com fontes reais, filtros, texto livre, fileiras e rolagem sem fim.
 7. [ ] Pessoas e Lugares: lista, ficha completa e cadastro rápido.
 8. [ ] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço.

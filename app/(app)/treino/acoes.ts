@@ -1,7 +1,7 @@
 'use server'
 // Treino: lê do Hevy (a chave fica no servidor). Escreve no Hevy: rotinas editadas aqui e a pasta do Treino com IA.
 import { revalidatePath } from 'next/cache'
-import { criarRotinasHevy, gravarRotinaHevy, sincronizarHevy, sincronizarRotinas, temHevy } from '@/lib/hevy'
+import { criarTreinoHevy, criarRotinasHevy, gravarRotinaHevy, sincronizarHevy, sincronizarRotinas, temHevy } from '@/lib/hevy'
 import { tentar, ok, usuario, dataOuNull } from '@/lib/mundo-banco'
 import { geminiJSON } from '@/lib/gemini'
 import { hojeSP } from '@/lib/linguagem'
@@ -176,4 +176,21 @@ export async function sugerirOutros(templateId: string): Promise<{ erro?: string
     const validos = new Set(opcoes.map(m => m.template_id))
     return { ids: (j.ids ?? []).filter(id => validos.has(id)).slice(0, 5) }
   } catch (e) { return erro(e) }
+}
+
+/** Fim do treino de hoje: manda as séries marcadas ao Hevy e já espelha de volta. */
+export async function terminarTreino(t: { titulo: string; inicio: string; fim: string; exercicios: { template_id: string; series: { peso_kg: number | null; reps: number | null }[] }[] }) {
+  return tentar<{ series: number }>(async () => {
+    const { supabase, userId } = await usuario()
+    if (!temHevy()) throw new Error('Ligue o Hevy primeiro (HEVY_API_KEY).')
+    const num = (x: unknown) => { const n = Number(x); return Number.isFinite(n) && n >= 0 && n < 2000 ? Math.round(n * 100) / 100 : null }
+    const exercicios = (Array.isArray(t.exercicios) ? t.exercicios : []).slice(0, 40).map(e => ({ template_id: String(e.template_id).slice(0, 60),
+      series: (Array.isArray(e.series) ? e.series : []).slice(0, 30).map(s => ({ peso_kg: num(s.peso_kg), reps: num(s.reps) == null ? null : Math.round(num(s.reps)!) })) })).filter(e => e.series.length)
+    const series = exercicios.reduce((n, e) => n + e.series.length, 0)
+    if (!series) throw new Error('Marque pelo menos uma série.')
+    const data = (x: string) => { const d = new Date(x); if (Number.isNaN(+d)) throw new Error('Hora inválida.'); return d.toISOString() }
+    await criarTreinoHevy({ titulo: String(t.titulo), inicio: data(t.inicio), fim: data(t.fim), exercicios })
+    await sincronizarHevy(supabase, userId).catch(() => null)
+    return { series }
+  })
 }

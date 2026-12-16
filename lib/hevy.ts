@@ -126,3 +126,21 @@ export async function gravarRotinaHevy(supabase: SupabaseClient, userId: string,
   const linha = volta?.id ? { ...lerRotinaHevy(volta), pasta: (atual?.pasta as string | null) ?? null } : { hevy_id: hevyId, titulo: rotina.titulo, exercicios: rotina.exercicios, atualizado_em: new Date().toISOString(), pasta: (atual?.pasta as string | null) ?? null }
   ok(await supabase.from('hevy_rotinas').upsert({ ...linha, user_id: userId }, { onConflict: 'user_id,hevy_id' }))
 }
+
+export type TreinoParaHevy = { titulo: string; inicio: string; fim: string; exercicios: { template_id: string; series: { peso_kg: number | null; reps: number | null }[] }[] }
+/** Grava no Hevy o treino marcado no Nucleus (só as séries feitas). Devolve o id criado. */
+export async function criarTreinoHevy(t: TreinoParaHevy) {
+  if (!process.env.HEVY_API_KEY) throw new Error('Falta a chave do Hevy no servidor (HEVY_API_KEY).')
+  const corpo = { workout: {
+    title: t.titulo.slice(0, 100) || 'Treino', description: 'Registrado no Nucleus', start_time: t.inicio, end_time: t.fim, is_private: false,
+    exercises: t.exercicios.filter(e => e.template_id && e.series.length).map(e => ({ exercise_template_id: e.template_id, superset_id: null, notes: null,
+      sets: e.series.map(s => ({ type: 'normal', weight_kg: s.peso_kg, reps: s.reps, distance_meters: null, duration_seconds: null })) })),
+  } }
+  const r = await fetch(`${BASE}/workouts`, { method: 'POST', headers: { 'api-key': process.env.HEVY_API_KEY, 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(corpo), cache: 'no-store' })
+  if (r.status === 401 || r.status === 403) throw new Error('O Hevy recusou a chave para gravar o treino (confira se a conta é Pro).')
+  if (r.status === 429) throw new Error('O Hevy pediu para esperar; tente de novo em instantes.')
+  if (!r.ok) throw new Error(`Hevy respondeu ${r.status}: ${(await r.text()).slice(0, 200)}`)
+  const j = await r.json() as { workout?: { id?: string } | { id?: string }[] }
+  const w = Array.isArray(j.workout) ? j.workout[0] : j.workout
+  return w?.id ?? null
+}
