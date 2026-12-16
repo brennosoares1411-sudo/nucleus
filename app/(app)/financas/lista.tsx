@@ -168,6 +168,8 @@ function Revisar({ itens, contas, categorias }: { itens: Transacao[]; contas: Co
 
 const COMUNS = ['Mercado', 'Comer fora', 'Transporte', 'Compras', 'Lazer', 'Casa', 'Saúde', 'Outros']
 
+export const NAO_LEMBRA = 'Feito nesta. Não dá para lembrar: o banco manda essa descrição igual para qualquer compra.'
+
 function CartaoRevisar({ x, contas, categorias, feito, desfeito }: { x: Transacao; contas: Conta[]; categorias: Categoria[]; feito: () => void; desfeito: () => void }) {
   const { avisar } = useItens()
   const [nome, setNome] = useState(nomeDe(x))
@@ -184,7 +186,8 @@ function CartaoRevisar({ x, contas, categorias, feito, desfeito }: { x: Transaca
       if (nome.trim() && nome.trim() !== nomeDe(x)) { const r = await renomear(x.id, nome, lembrar); if (r.erro) avisar(r.erro) }
       const r = await categorizar(x.id, cat, lembrar)
       if (r.erro) { desfeito(); return avisar(r.erro) }
-      if (r.dados) avisar(`Regra criada: mais ${r.dados} ${r.dados === 1 ? 'categorizada' : 'categorizadas'}`)
+      if (r.dados === -1) avisar(NAO_LEMBRA)
+      else if (r.dados) avisar(`Lembrado: mais ${r.dados} ${r.dados === 1 ? 'compra igual mudou' : 'compras iguais mudaram'}`)
     })
   }
   return (

@@ -2,7 +2,7 @@
 import assert from 'node:assert'
 import {
   salarioPrevisto, mesFinanceiro, limitesDoMes, vencimentoDaCompra, periodoDaFatura, parcelar, lerParcela, idParcela,
-  chaveRegra, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
+  chaveRegra, generica, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
   resumoDoMes, contraMedia, previsaoSaldo, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
 } from './financas.ts'
 import { lerOFX, lerCSV, lerArquivo, lerValor, lerData, decodificar } from './importar.ts'
@@ -48,6 +48,12 @@ assert.equal(idParcela('AMAZON MKTPLC', -129.9, 2, 3), idParcela('Amazon Mktplc'
 
 // Regras
 assert.equal(categorizar('CARTAO VISA ELECTRON', [{ trecho: 'CARTAO VISA ELECTRON', categoria_id: 'x' }]), null) // genérica não categoriza
+assert.equal(generica('CARTAO VISA ELECTRON'), true)
+assert.equal(generica('PIX ENVIADO'), true)
+assert.equal(generica('COMPRA NO DEBITO 1234'), true)
+assert.equal(generica('PIX ENVIADO MARIA SILVA'), false)
+assert.equal(generica('PAGAMENTO RECEBIDO'), false)
+assert.equal(generica('PADARIA BELA'), false)
 assert.equal(chaveRegra('MP *MERCADOLIVRE'), 'MERCADOLIVRE')
 assert.equal(chaveRegra('UBER *TRIP'), 'UBER')
 assert.equal(chaveRegra('PAO DE ACUCAR 1290'), 'PAO DE ACUCAR')

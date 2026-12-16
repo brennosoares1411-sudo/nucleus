@@ -10,7 +10,7 @@ import { decodificar, lerArquivo } from '@/lib/importar'
 import type { Categoria, Conta, ResultadoImportacao, Transacao } from '@/lib/financas-banco'
 import type { ContaSaldo, Recorrencia, Vencimento } from '@/lib/financas-dados'
 import { Painel } from './painel'
-import { Extrato } from './lista'
+import { Extrato, NAO_LEMBRA } from './lista'
 import { Fixas, Metas, Orcamento, Pessoas } from './planos'
 import { Relatorios } from './relatorios'
 import { Simulador } from './simulador'
@@ -18,7 +18,7 @@ import { BancosPluggy } from './pluggy'
 import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
 import './visual.css'
-import { apagarConta, apagarTransacao, aplicarSugestoes, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, renomear, salvarConta, sugerirLote, type DadosConta } from './acoes'
+import { apagarConta, apagarTransacao, aplicarSugestoes, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, renomear, salvarConta, sugerirLote, type DadosConta } from './acoes'
 import { BANCOS, CartaoBanco, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
@@ -200,14 +200,28 @@ export function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; cont
   const grupos = ['despesa', 'entrada', 'movimento'] as const
   return (
     <form className="item-form" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties} onSubmit={e => { e.preventDefault()
-      rodar(async () => {
-        if (nome.trim() !== nomeDe(t) || lembrarNome) { const r = await renomear(t.id, nome.trim() === nomeLimpo(d.descricao) && !lembrarNome ? '' : nome, lembrarNome); if (r.erro) return r }
-        return editarTransacao(t.id, { descricao: d.descricao, categoria_id: d.categoria_id || null, notas: d.notas, data: d.data, valor: Math.sign(t.valor) * Number(d.valor) })
-      }, 'Salvo') }}>
+      iniciar(async () => {
+        let mudou = 0, generico = false
+        if (nome.trim() !== nomeDe(t) || lembrarNome) {
+          const r = await renomear(t.id, nome.trim() === nomeLimpo(d.descricao) && !lembrarNome ? '' : nome, lembrarNome)
+          if (r.erro) return avisar(r.erro)
+          if (r.dados === -1) generico = true; else mudou = Math.max(mudou, r.dados ?? 0)
+        }
+        const e = await editarTransacao(t.id, { descricao: d.descricao, categoria_id: d.categoria_id || null, notas: d.notas, data: d.data, valor: Math.sign(t.valor) * Number(d.valor) })
+        if (e.erro) return avisar(e.erro)
+        // Com "lembrar", a categoria também vale para as outras iguais e para as próximas.
+        if (lembrarNome && d.categoria_id && !generico) {
+          const c = await categorizar(t.id, d.categoria_id, true)
+          if (c.erro) return avisar(c.erro)
+          if (c.dados === -1) generico = true; else mudou = Math.max(mudou, c.dados ?? 0)
+        }
+        avisar(generico ? NAO_LEMBRA : mudou ? `Salvo. Mais ${mudou} ${mudou === 1 ? 'compra igual mudou' : 'compras iguais mudaram'}` : 'Salvo')
+        fechar()
+      }) }}>
       <div className="dlg-topo"><span className="tipo-rotulo"><Logo conta={cn} t={20} /> {cn?.nome}{t.parcela ? ` · parcela ${t.parcela}/${t.parcelas}` : ''}</span>
         <button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
       <input className="nl-grande" value={nome} onChange={e => setNome(e.target.value)} aria-label="Nome" />
-      <label className="regra lembrar-nome"><input type="checkbox" checked={lembrarNome} onChange={e => setLembrarNome(e.target.checked)} />Usar este nome nas próximas compras iguais</label>
+      <label className="regra lembrar-nome"><input type="checkbox" checked={lembrarNome} onChange={e => setLembrarNome(e.target.checked)} />Lembrar nome e categoria para todas as compras iguais</label>
       <div className="campos">
         {linha('No banco', <input value={d.descricao} onChange={e => setD({ ...d, descricao: e.target.value })} />)}
         {linha('Valor', <span className="quando">{t.valor > 0 ? '+' : '−'}<input type="number" step="0.01" min="0.01" value={d.valor} onChange={e => setD({ ...d, valor: e.target.value })} /></span>)}

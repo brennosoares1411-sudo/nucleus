@@ -150,7 +150,18 @@ export function nomeLimpo(descricao: string) {
 export const nomeDe = (t: { nome?: string | null; descricao: string }) => t.nome?.trim() || nomeLimpo(t.descricao)
 
 /** Descrição igual para qualquer compra (extrato do Bradesco: "CARTAO VISA ELECTRON"): não diz onde foi, então nunca vira regra. */
-export const generica = (trecho: string) => /^(CARTAO (VISA|MASTER|ELO)|COMPRA (NO )?(DEBITO|CARTAO)|DEBITO|SAQUE|TARIFA|PAGAMENTO|TRANSFERENCIA|PIX|TED|DOC|TRANSF)(\s|$)/.test(trecho)
+const GEN = /^(CARTAO|VISA|MASTER(CARD)?|ELO|ELECTRON|COMPRA|NO|DEBITO|CREDITO|SAQUE|TARIFA|PAGAMENTO|TRANSFERENCIA|TRANSF|PIX|TED|DOC|QR|CODE|BANCARIA)$/
+const DIRECAO = /^(ENVIADO|ENVIADA|RECEBIDO|RECEBIDA|ENV|REC|ENVIO|PARA|DE|EMITIDO|EMITIDA)$/
+/** Só palavras de meio de pagamento ("CARTAO VISA ELECTRON", "PIX ENVIADO"): não diz onde nem para quem, então não vira regra.
+ *  Com nome depois ("PIX ENVIADO MARIA SILVA", "PAGAMENTO RECEBIDO") já é específico e pode virar regra. */
+export const generica = (trecho: string) => {
+  const p = trecho.split(/\s+/).filter(Boolean)
+  let i = 0
+  while (i < p.length && GEN.test(p[i])) i++
+  if (!i) return false
+  const resto = p.slice(i).filter(w => !/^\d+$/.test(w))
+  return !resto.length || (/^(PIX|TED|DOC|TRANSF|TRANSFERENCIA)$/.test(p[0]) && resto.every(w => DIRECAO.test(w)))
+}
 
 /** Categoria pela regra cujo trecho aparece na descrição; a regra mais longa (mais específica) vence. */
 export function categorizar(descricao: string, regras: { trecho: string; categoria_id: string | null }[]) {
