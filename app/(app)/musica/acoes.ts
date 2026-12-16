@@ -2,7 +2,8 @@
 // Música: Spotify (principal) e YouTube Music (pouco usado). Álbuns para ouvir, com nota; músicas avulsas; abrir no serviço. Sem podcasts.
 import { hojeSP } from '@/lib/linguagem'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { albunsSalvos, buscarMusica, podeTocar, renovarSpotify, temSpotify, type AlbumSp, type FaixaSp } from '@/lib/spotify'
+import { albunsSalvos, buscarMusica, buscarSp, podeTocar, renovarSpotify, temPlaylists, temSpotify, type AlbumSp, type FaixaSp } from '@/lib/spotify'
+import type { ItemSp } from '@/lib/spotify-itens'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const ESTADOS = ['ouvir', 'ouvindo', 'ouvi']
@@ -14,6 +15,18 @@ export async function procurarMusica(q: string) {
     if (!temSpotify()) throw new Error('Falta ligar o Spotify no servidor (SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET). Cadastre à mão enquanto isso.')
     return q.trim().length < 2 ? { albuns: [], faixas: [] } : buscarMusica(q.trim().slice(0, 80))
   })
+}
+
+export async function buscarNoSpotify(q: string, tipos: ItemSp['tipo'][], offset: number) {
+  // Sem tentar(): uma busca não muda dados, então não deve revalidar o layout a cada página.
+  type R = Awaited<ReturnType<typeof buscarSp>>
+  try {
+    await usuario()
+    if (!temSpotify()) throw new Error('A busca do Spotify ainda não está ligada no servidor.')
+    const validos = tipos.filter(t => ['album', 'track', 'artist', 'playlist'].includes(t))
+    if (q.trim().length < 2 || !validos.length) return { albuns: [], faixas: [], artistas: [], playlists: [], mais: false } as R
+    return await buscarSp(q.trim().slice(0, 100), validos, Math.max(0, Math.min(990, Math.floor(offset) || 0)))
+  } catch (e) { return { erro: (e as Error).message } as Partial<R> & { erro?: string } }
 }
 
 export async function adicionarAlbum(a: { spotify_id: string | null; titulo: string; artista: string; ano: number | null; capa: string | null; link: string | null; servico: 'spotify' | 'ytmusic'; estado: string }) {
@@ -77,7 +90,7 @@ export async function importarBiblioteca(albuns: AlbumSp[], estado: string) {
  * Acesso curto (1 h) para o player do Spotify no navegador (Web Playback SDK). Não revalida a página (é chamado a cada hora).
  * Se a conexão antiga não tem permissão de tocar, pede para conectar de novo.
  */
-export async function tokenDoPlayer(): Promise<{ erro?: string; reconectar?: boolean; acesso?: string; expira?: number }> {
+export async function tokenDoPlayer(): Promise<{ erro?: string; reconectar?: boolean; acesso?: string; expira?: number; playlists?: boolean }> {
   try {
     const { userId } = await usuario()
     const admin = supabaseAdmin()
@@ -86,6 +99,6 @@ export async function tokenDoPlayer(): Promise<{ erro?: string; reconectar?: boo
     const j = await renovarSpotify(integ.spotify_refresh_token)
     if (j.refresh_token && j.refresh_token !== integ.spotify_refresh_token) await admin.from('integracoes').update({ spotify_refresh_token: j.refresh_token }).eq('user_id', userId)
     if (!podeTocar(j.scope)) return { erro: 'A conexão com o Spotify é antiga (só lia a biblioteca). Conecte de novo para tocar aqui.', reconectar: true }
-    return { acesso: j.access_token, expira: Date.now() + ((j.expires_in ?? 3600) - 120) * 1000 }
+    return { acesso: j.access_token, expira: Date.now() + ((j.expires_in ?? 3600) - 120) * 1000, playlists: temPlaylists(j.scope) }
   } catch (e) { return { erro: (e as Error).message, reconectar: (e as { codigo?: string }).codigo === 'invalid_grant' } }
 }

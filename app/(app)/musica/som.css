@@ -1,0 +1,36 @@
+/* Mini-player e janela flutuante (fase 12): aparecem em qualquer página fora da Música enquanto toca algo no Spotify. */
+.som-mini { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 300px; display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px 12px 8px 8px;
+  border-radius: 18px; background: #141416e6; color: #fff; border: 1px solid #ffffff1f; backdrop-filter: blur(18px); box-shadow: 0 14px 40px #0006; text-align: left; overflow: hidden; animation: sobe .35s var(--mola); }
+.som-cp { width: 44px; height: 44px; border-radius: 50%; overflow: hidden; background: repeating-radial-gradient(circle, #111 0 2px, #222 2px 4px); display: grid; place-items: center; }
+.som-cp img { width: 56%; height: 56%; border-radius: 50%; object-fit: cover; }
+.som-cp.gira { animation: som-gira 4s linear infinite; }
+@keyframes som-gira { to { transform: rotate(360deg); } }
+.som-txt { min-width: 0; display: grid; }
+.som-txt b, .som-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.som-txt b { font-size: 14px; } .som-txt small { font-size: 12px; opacity: .65; }
+.som-eq { display: flex; gap: 2px; align-items: end; height: 14px; }
+.som-eq i { width: 3px; background: #1ed760; animation: som-eq .9s ease-in-out infinite alternate; }
+.som-eq i:nth-child(2) { animation-delay: -.3s; } .som-eq i:nth-child(3) { animation-delay: -.6s; }
+@keyframes som-eq { from { height: 3px; } to { height: 14px; } }
+.som-prog { position: absolute; left: 0; bottom: 0; height: 2px; background: #1ed760; }
+.som-flutua { position: fixed; right: 20px; bottom: 20px; z-index: 41; width: 320px; padding: 16px; border-radius: 22px; background: #141416f2; color: #fff; border: 1px solid #ffffff1f;
+  backdrop-filter: blur(20px); box-shadow: 0 24px 60px #0008; display: flex; flex-direction: column; animation: sobe .35s var(--mola); }
+.som-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .04em; color: #fff9; }
+.som-cab button { color: #fff; width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; }
+.som-capa { aspect-ratio: 1; border-radius: 12px; overflow: hidden; background: #ffffff10; display: grid; place-items: center; margin-bottom: 12px; color: #fff5; }
+.som-capa img { width: 100%; height: 100%; object-fit: cover; }
+.som-faixa { font-size: 18px; } .som-art { color: #fff9; font-size: 13px; }
+.som-tempo { display: grid; grid-template-columns: auto 1fr auto; gap: 8px; align-items: center; margin-top: 12px; font-variant-numeric: tabular-nums; }
+.som-tempo small { font-size: 11px; opacity: .7; }
+.som-tempo input, .ms-agora input[type='range'] { appearance: none; height: 4px; border-radius: 2px; background: linear-gradient(90deg, #1ed760 var(--p, 0%), #ffffff33 0); cursor: pointer; width: 100%; }
+.som-tempo input::-webkit-slider-thumb, .ms-agora input[type='range']::-webkit-slider-thumb { appearance: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; }
+.som-ctl { display: flex; justify-content: center; gap: 14px; margin-top: 10px; }
+.som-ctl button { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; color: #fff; }
+.som-ctl .g { width: 54px; height: 54px; background: #fff; color: #000; }
+.som-erro { font-size: 12px; color: #ffb4b4; margin-top: 8px; }
+.som-ir { margin-top: 12px; text-align: center; font-size: 13px; font-weight: 700; color: #fff; padding: 9px; border-radius: 12px; background: #ffffff14; }
+@media (max-width: 760px) {
+  .som-mini { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  .som-flutua { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 120px); overflow: auto; }
+  .som-capa { max-width: 220px; align-self: center; width: 100%; }
+}

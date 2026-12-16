@@ -13,11 +13,11 @@ export default async function LayoutApp({ children }: { children: React.ReactNod
   const recolhida = (await cookies()).get('menu')?.value === 'recolhido'
   const [{ listas, agendas }, { data: integ }, { data: contas }, { data: categorias }, { data: comodos }] = await Promise.all([
     carregarBase(supabase),
-    supabaseAdmin().from('integracoes').select('google_escopos').eq('user_id', data.claims.sub).maybeSingle(),
+    supabaseAdmin().from('integracoes').select('google_escopos, spotify_refresh_token').eq('user_id', data.claims.sub).maybeSingle(),
     supabase.from('contas').select('*').eq('arquivada', false).order('criado_em'),
     supabase.from('categorias').select('id, nome, pai_id, grupo, icone, cor, fixa, ordem').order('ordem'),
     supabase.from('comodos').select('id, nome, x, y, w, h, icone').order('criado_em'),
   ])
-  const base = { listas, agendas, googleAgenda: Boolean(integ?.google_escopos?.includes('calendar.events')), contas: contas ?? [], categorias: categorias ?? [], comodos: comodos ?? [] }
+  const base = { listas, agendas, googleAgenda: Boolean(integ?.google_escopos?.includes('calendar.events')), spotify: Boolean(integ?.spotify_refresh_token), contas: contas ?? [], categorias: categorias ?? [], comodos: comodos ?? [] }
   return <Casco usuario={{ nome, foto: meta.avatar_url }} recolhidaInicial={recolhida} base={base}>{children}</Casco>
 }

@@ -1,8 +1,11 @@
 // Spotify (Web API). Segredos só no servidor: SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET.
+import { itemSp, type ItemSp } from './spotify-itens'
 // Modo de desenvolvimento (2026): o dono do app precisa de Premium; a busca devolve no máximo 10 resultados; o login vale 6 meses.
 const TOKEN = 'https://accounts.spotify.com/api/token'
 // Ler a biblioteca e tocar no PC pelo Nucleus (Web Playback SDK: streaming + e-mail/perfil + controlar o player).
-export const ESCOPO_SPOTIFY = 'user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state'
+export const ESCOPO_SPOTIFY = 'user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative'
+/** A conexão tem as permissões da fase 12 (playlists)? Senão, pede para conectar de novo. */
+export const temPlaylists = (escopo: string | undefined) => (escopo ?? '').split(' ').includes('playlist-read-private')
 export const podeTocar = (escopo: string | undefined) => (escopo ?? '').split(' ').includes('streaming')
 export const temSpotify = () => Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET)
 const basico = () => `Basic ${Buffer.from(`${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`).toString('base64')}`
@@ -52,4 +55,13 @@ export async function albunsSalvos(refresh: string): Promise<AlbumSp[]> {
     if (!j.next) break
   }
   return saida
+}
+
+/** Busca da página Música (fase 12): por tipo e com páginas (offset), sem login. O modo de desenvolvimento devolve até 10 por tipo e página. */
+export async function buscarSp(q: string, tipos: ItemSp['tipo'][], offset: number) {
+  const tipo = tipos.join(',')
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const j = await get<Record<string, { items: any[]; next: string | null } | undefined>>(await acessoDoApp(), '/search', { q, type: tipo, limit: '10', offset: String(offset), market: 'BR' })
+  const lista = (k: string) => (j[k]?.items ?? []).map(itemSp).filter((x): x is ItemSp => Boolean(x))
+  return { albuns: lista('albums'), faixas: lista('tracks'), artistas: lista('artists'), playlists: lista('playlists'), mais: Object.values(j).some(v => Boolean(v?.next)) }
 }

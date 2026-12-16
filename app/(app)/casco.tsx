@@ -10,6 +10,8 @@ import { buscarRegistros, type Achado } from './acoes-busca'
 import type { Categoria, Conta } from '@/lib/financas-banco'
 import type { Comodo } from './casa/dialogos'
 import { ProvedorItens, useItens } from './itens'
+import { ProvedorSom } from './musica/som'
+import './musica/som.css'
 
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
@@ -19,7 +21,7 @@ const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tar
   l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
-type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
+type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[]; spotify: boolean }
 
 export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: Usuario; recolhidaInicial: boolean; base: Base; children: React.ReactNode }) {
   const caminho = usePathname()
@@ -70,6 +72,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
 
   return (
     <ProvedorItens {...base} avisar={setAviso}>
+    <ProvedorSom conectado={base.spotify}>
     <dialog className="busca ajuda-teclas" ref={ajuda} onClick={e => e.target === ajuda.current && ajuda.current?.close()}>
       <h2 className="titulo">Atalhos do teclado</h2>
       <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> busca em tudo · <kbd>?</kbd> esta lista</p>
@@ -117,6 +120,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
 
       <div className={`aviso${aviso ? ' visivel' : ''}`} role="status">{aviso}</div>
     </div>
+    </ProvedorSom>
     </ProvedorItens>
   )
 }

@@ -209,7 +209,7 @@ Pendências do usuário (no momento de cada etapa):
 Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes, tema e visualização iPhone). O usuário escolhe; depois implementa um módulo por vez, cada um publicado e testado antes do próximo.
 
 1. [x] Finanças do zero (protótipo da 4ª rodada). Início (tenho agora, fatura em cupom, gastei hoje, limites, próximas, para onde foi), Extrato (entrou/saiu/sobrou, gasto por dia, "Para revisar" em cartões, filtros, rosca, maiores, o que repete), Planejar (E se com a conta aberta + saldo até o salário + cenários de 12 meses; salário e fixas, faturas, limites, metas, bancos) e Relatórios. Nomes limpos automáticos e editáveis, "lembrar" guarda nome e categoria (migração 0022). Conexão Meu Pluggy mantida; "A receber" sai do menu (a rota continua).
-2. [ ] Música: sala como fundo, Spotify (playlists, álbuns, busca, fila, dispositivos), player global com mini-player e janela flutuante. Jogos e Livros com a sala como fundo.
+2. [x] Música: sala como fundo (3D no PC, sala 2D no celular), painel do Spotify (playlists, álbuns, fila, aparelhos), disco na vitrola, coleção ao lado, busca com melhor resultado e rolagem sem fim, player global com mini-player e janela flutuante em todas as páginas (tocar no navegador só no PC com Premium; no celular controla o app). Sugestões na sala ficam para o passo 6. Pendente: Jogos e Livros com a sala como fundo.
 3. [ ] Diário: um dia por página + Linha do tempo (escolher A Linha do dia ou B Mosaico).
 4. [ ] Receita aberta, Mercado e Estoque.
 5. [ ] Treino: treino de hoje interativo (escolher A um exercício por vez ou B lista aberta).

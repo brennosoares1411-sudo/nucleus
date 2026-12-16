@@ -18,6 +18,6 @@ export default async function Musica({ searchParams }: { searchParams: Promise<{
   ])
   const desde = integ?.spotify_em ? Math.floor((Date.now() - new Date(integ.spotify_em).getTime()) / 864e5) : null
   return <TelaMusica key={`${q.a ?? ''}${q.novo ?? ''}`} abrir={q.a ?? null} novo={Boolean(q.novo)} albuns={(albuns.data ?? []) as Album[]} faixas={(faixas.data ?? []) as Faixa[]} pessoas={pessoas.data ?? []}
-    trocas={{ amigos: (amigos.data ?? []) as Amigo[], recs: (recs.data ?? []) as RecDono[] }} abaInicial={q.aba === 'trocas' ? 'trocas' : 'prateleira'}
+    trocas={{ amigos: (amigos.data ?? []) as Amigo[], recs: (recs.data ?? []) as RecDono[] }} abaInicial={q.aba === 'trocas' ? 'trocas' : q.aba === 'busca' ? 'busca' : 'sala'}
     spotify={{ chave: temSpotify(), conectado: Boolean(integ?.spotify_refresh_token), dias: desde, retorno: q.spotify ?? null }} />
 }
