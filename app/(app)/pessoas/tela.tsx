@@ -295,7 +295,7 @@ function Ficha({ p, pessoas, presentes, grupos, desejos, hoje, lugares, visitasL
 const PAPEIS: [Papel, string][] = [['pai', 'Pai'], ['mae', 'Mãe'], ['filho', 'Filho(a)'], ['irmao', 'Irmão(ã)'], ['par', 'Par (namoro, casamento)']]
 
 /** Parentes: grava só pai, mãe e par; o resto aparece sozinho. Só os vínculos gravados têm "×". */
-function Familia({ p, pessoas, irPara }: { p: Pessoa; pessoas: Pessoa[]; irPara: (id: string) => void }) {
+export function Familia({ p, pessoas, irPara }: { p: Pessoa; pessoas: Pessoa[]; irPara?: (id: string) => void }) {
   const { ocupado, rodar } = useRodar()
   const [novo, setNovo] = useState<{ papel: Papel | ''; id: string; sexo: '' | 'm' | 'f' } | null>(null)
   const parentes = parentesDe(p.id, pessoas)
@@ -304,7 +304,7 @@ function Familia({ p, pessoas, irPara }: { p: Pessoa; pessoas: Pessoa[]; irPara:
   const precisaSexo = novo?.papel === 'filho' && !p.sexo
   return <div className="pv-box"><h3 className="pv-sec">Família</h3>
     <div className="pv-arvore">{parentes.map(x => { const o = porId.get(x.id)!
-      return <span key={x.id}><button onClick={() => irPara(o.id)}><Av p={o} />{curto(o)} · {x.rotulo}</button>
+      return <span key={x.id}><button type="button" onClick={() => irPara?.(o.id)}><Av p={o} />{curto(o)} · {x.rotulo}</button>
         {x.papel && <button className="pv-x" disabled={ocupado} onClick={() => rodar(() => tirarParente(p.id, x.papel!, o.id), 'Desfeito')} aria-label={`Desfazer: ${o.nome} ${x.rotulo}`}>×</button>}</span> })}
       {!novo && <button className="pv-chip pv-trac" onClick={() => setNovo({ papel: '', id: '', sexo: '' })}><Plus size={14} />Adicionar parente</button>}</div>
     {!parentes.length && !novo && <p className="pv-suave pv-peq">Ligue pai, mãe, filhos, irmãos ou o par. Avós, tios, primos, sobrinhos, sogros e cunhados aparecem sozinhos.</p>}
