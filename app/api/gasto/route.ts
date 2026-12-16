@@ -1,6 +1,6 @@
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { donoDaChave, texto } from '@/lib/atalho'
-import { categoriaAuto, interpretarGasto } from '@/lib/financas'
+import { categoriaAuto, categoriaFixa, regraFixa, interpretarGasto } from '@/lib/financas'
 import { lancar, type Conta } from '@/lib/financas-banco'
 import { lerValor } from '@/lib/importar'
 import { hojeSP } from '@/lib/linguagem'
@@ -46,7 +46,8 @@ export async function POST(req: Request) {
     db.from('regras').select('trecho, categoria_id').eq('user_id', userId),
     db.from('categorias').select('id, nome, pai_id, grupo').eq('user_id', userId),
   ])
-  const categoria_id = categoriaAuto(g.descricao, regras ?? [], (cats ?? []).filter(c => c.grupo === (g.entrada ? 'entrada' : 'despesa')))
+  const fixa = regraFixa(g.descricao, (g.entrada ? 1 : -1) * g.valor)
+  const categoria_id = (fixa && categoriaFixa(fixa.categoria, cats ?? [])) || categoriaAuto(g.descricao, regras ?? [], (cats ?? []).filter(c => c.grupo === (g.entrada ? 'entrada' : 'despesa')))
   try {
     await lancar(db, userId, conta, { data: g.data, descricao: g.descricao || 'Gasto', valor: (g.entrada ? 1 : -1) * g.valor, parcelas: conta.tipo === 'cartao' ? g.parcelas : 1, categoria_id, origem: 'atalho', notas: `Recebido: ${bruto}` })
   } catch (e) { return texto(`Não salvou: ${(e as Error).message}`, 500) }

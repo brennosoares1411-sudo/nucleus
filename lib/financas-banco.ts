@@ -1,6 +1,6 @@
 // Gravação de Finanças, usada pelas ações da tela, pelo Atalho e pela importação. Recebe o cliente (RLS ou admin) e o dono.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, nomePorRegra, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
+import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, categoriaFixa, nomeLimpo, nomePorRegra, regraFixa, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
 import type { Linha } from './importar'
 import { categoriaPorNome } from './pluggy'
 import { sugerirCategorias } from './gemini'
@@ -105,11 +105,12 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
     // Movimento (transferência, fatura, caixinha) que a fonte reconheceu vale antes das regras; o resto, regra primeiro.
     const dica = categoriaPorNome(l.dica, categorias ?? [])
     const movimento = dica != null && (categorias ?? []).find(c => c.id === dica)?.grupo === 'movimento'
-    const categoria_id = l.valor === 0 ? null : movimento ? dica : categoriaAuto(l.descricao, regras ?? [], categorias ?? []) ?? dica
+    const fixa = regraFixa(l.descricao, l.valor), idFixa = fixa && categoriaFixa(fixa.categoria, categorias ?? [])
+    const categoria_id = l.valor === 0 ? null : idFixa ? idFixa : movimento ? dica : categoriaAuto(l.descricao, regras ?? [], categorias ?? []) ?? dica
     const fatura = conta.tipo === 'cartao' ? (faturaArquivo ?? faturaDe(conta, l.data, l.parcela ?? 1)) : null
     const compra_id = l.parcela ? crypto.randomUUID() : null
     const base = { user_id: userId, conta_id: conta.id, data: l.data, valor: l.valor, categoria_id, revisar: !categoria_id, origem, compra_id, parcelas: l.parcelas ?? null }
-    inserir.push({ ...base, descricao: l.descricao, nome: nomePorRegra(l.descricao, regras ?? []), fatura, parcela: l.parcela ?? null, externo_id: l.externo_id })
+    inserir.push({ ...base, descricao: l.descricao, nome: fixa ? fixa.nome ?? nomeLimpo(l.descricao) : nomePorRegra(l.descricao, regras ?? []), fatura, parcela: l.parcela ?? null, externo_id: l.externo_id })
     ja.add(l.externo_id); r.novas++
     if (!categoria_id) r.revisar++
     // Parcelas futuras desta compra (as passadas já foram pagas em faturas antigas: não entram).
@@ -150,4 +151,20 @@ function somarMesesData(d: string, n: number) {
   const [a, m, dia] = d.split('-').map(Number)
   const ultimo = new Date(Date.UTC(a, m - 1 + n + 1, 0)).getUTCDate()
   return new Date(Date.UTC(a, m - 1 + n, Math.min(dia, ultimo))).toISOString().slice(0, 10)
+}
+
+/**
+ * Aplica as regras fixas (Metrô, Pix do Brenno) ao que já está na conta. Só mexe em quem ainda não tem nome:
+ * ao aplicar, grava o nome, então cada transação é corrigida uma vez e uma troca feita à mão depois é respeitada.
+ */
+export async function aplicarRegrasFixas(db: SupabaseClient, userId: string) {
+  const [{ data: txs }, { data: categorias }] = await Promise.all([
+    db.from('transacoes').select('id, descricao, valor').eq('user_id', userId).is('nome', null).or('valor.eq.-5.4,descricao.ilike.%metr%,descricao.ilike.%brenno%').limit(2000),
+    db.from('categorias').select('id, nome, pai_id').eq('user_id', userId),
+  ])
+  for (const t of txs ?? []) {
+    const fixa = regraFixa(t.descricao, Number(t.valor)), categoria_id = fixa && categoriaFixa(fixa.categoria, categorias ?? [])
+    if (!fixa || !categoria_id) continue
+    await db.from('transacoes').update({ nome: fixa.nome ?? nomeLimpo(t.descricao), categoria_id, revisar: false, sugestao_id: null }).eq('id', t.id)
+  }
 }

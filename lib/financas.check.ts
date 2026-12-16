@@ -241,3 +241,16 @@ assert.equal(nomePorRegra('PAG*JOSIASDASILVAPADAR', [{ trecho: 'JOSIASDASILVAPAD
 assert.equal(nomeDe({ nome: 'Padaria', descricao: 'X' }), 'Padaria')
 assert.equal(nomeDe({ nome: null, descricao: 'SPOTIFY P1B9' }), 'Spotify')
 console.log('nomes ok')
+
+// Regras fixas: Metrô e Pix do Brenno
+import { regraFixa } from './financas.ts'
+assert.deepEqual(regraFixa('VISA - - EMV Metrô 149829489 - DOCTO:', -4.4), { nome: 'Metrô', categoria: 'Transporte' })
+assert.deepEqual(regraFixa('Visa - - Metro 1t261005-a8zc - Docto:', -5), { nome: 'Metrô', categoria: 'Transporte' })
+assert.deepEqual(regraFixa('Padaria Qualquer', -5.4), { nome: 'Metrô', categoria: 'Transporte' })
+assert.equal(regraFixa('Padaria Qualquer', -5.41), null)
+assert.equal(regraFixa('Metropole Shopping', -30), null)
+assert.equal(regraFixa('VISA - - EMV Metrô 1', 5), null) // estorno não
+assert.deepEqual(regraFixa('Transferência recebida pelo Pix - BRENNO SOARES - •••.123.456-•• - NU PAGAMENTOS', 500), { nome: null, categoria: 'Entre contas' })
+assert.deepEqual(regraFixa('PIX RECEBIDO BRENNO S', 50), { nome: null, categoria: 'Entre contas' })
+assert.equal(regraFixa('PIX ENVIADO BRENNO S', -50), null)
+assert.equal(regraFixa('PIX RECEBIDO MARIA', 50), null)

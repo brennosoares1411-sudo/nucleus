@@ -2,7 +2,7 @@
 // Ações de Finanças. Tudo pelo cliente do usuário (RLS).
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
-import { categoriaAuto, chaveRegra, generica } from '@/lib/financas'
+import { categoriaAuto, categoriaFixa, regraFixa, chaveRegra, generica } from '@/lib/financas'
 import { sugerirCategorias } from '@/lib/gemini'
 import { podeIrAoGemini } from '@/lib/financas'
 import { importar as importarLinhas, lancar as lancarNoBanco, type Conta, type ResultadoImportacao } from '@/lib/financas-banco'
@@ -74,7 +74,8 @@ export async function lancar(d: DadosLancamento) {
     let categoria_id = d.categoria_id
     if (!categoria_id) {
       const [{ data: regras }, { data: cats }] = await Promise.all([supabase.from('regras').select('trecho, categoria_id'), supabase.from('categorias').select('id, nome, pai_id, grupo')])
-      categoria_id = categoriaAuto(d.descricao, regras ?? [], (cats ?? []).filter(c => c.grupo === (d.valor > 0 ? 'entrada' : 'despesa')))
+      const fixa = regraFixa(d.descricao, d.valor)
+      categoria_id = (fixa && categoriaFixa(fixa.categoria, cats ?? [])) || categoriaAuto(d.descricao, regras ?? [], (cats ?? []).filter(c => c.grupo === (d.valor > 0 ? 'entrada' : 'despesa')))
     }
     return lancarNoBanco(supabase, userId, conta, { ...d, categoria_id, origem: 'manual' })
   })

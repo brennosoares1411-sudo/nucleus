@@ -2,7 +2,7 @@ import { menorPreco } from '@/lib/mundo'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { dataQueConta, limitesDoMes, mesFinanceiro, recorrenciaDe, resumoDoMes, salarioPrevisto, somarMeses, vencimentoDaCompra } from '@/lib/financas'
-import { garantirCategorias, type Conta, type Transacao } from '@/lib/financas-banco'
+import { aplicarRegrasFixas, garantirCategorias, type Conta, type Transacao } from '@/lib/financas-banco'
 import { CAMPOS_TX, carregarMes, queContam, saldos, todas, vencimentos, type Recorrencia } from '@/lib/financas-dados'
 import { TelaFinancas, type Dados } from './tela'
 import { ABAS, type Aba } from './comum'
@@ -17,6 +17,7 @@ export default async function Financas({ searchParams }: { searchParams: Promise
 
   // Tudo que não depende do resto sai junto: cada ida ao banco custa uma viagem de rede.
   const buscarRevisar = () => supabase.from('transacoes').select(CAMPOS_TX).eq('revisar', true).order('data', { ascending: false }).limit(200)
+  await aplicarRegrasFixas(supabase, userId).catch(() => {})
   let [ctx, { data: revisar }] = await Promise.all([carregarMes(supabase, userId, hoje, q.m), buscarRevisar()])
   if (!ctx.categorias.length) { await garantirCategorias(supabase, userId); ctx = await carregarMes(supabase, userId, hoje, q.m) }
   const { contas, categorias, salarios, mes, mesHoje, inicio, fim } = ctx

@@ -178,6 +178,22 @@ export function categoriaAuto(descricao: string, regras: { trecho: string; categ
   return categorias.filter(c => palavras.includes(so(c.nome))).sort((a, b) => Number(Boolean(b.pai_id)) - Number(Boolean(a.pai_id)) || b.nome.length - a.nome.length)[0]?.id ?? null
 }
 
+/**
+ * Regras fixas, pedidas pelo dono, que valem antes de qualquer outra:
+ * - Metrô: gasto "VISA - - EMV Metrô 149829489 - DOCTO:" / "Visa - - Metro 1t261005-a8zc - Docto:", ou qualquer gasto de R$ 5,40 → nome Metrô, categoria Transporte.
+ * - Pix (ou transferência) recebido de conta com o nome Brenno → Entre contas (é dinheiro dele mesmo).
+ */
+export function regraFixa(descricao: string, valor: number): { nome: string | null; categoria: 'Transporte' | 'Entre contas' } | null {
+  const d = semAcento(descricao).toUpperCase()
+  if (valor < 0 && (Math.abs(Math.abs(valor) - 5.4) < .005 || (/\bMETRO\b/.test(d) && /\b(VISA|EMV|DOCTO)\b/.test(d)))) return { nome: 'Metrô', categoria: 'Transporte' }
+  if (valor > 0 && /\bBRENNO\b/.test(d) && /\b(PIX|TED|DOC|TRANSF\w*)\b/.test(d)) return { nome: null, categoria: 'Entre contas' }
+  return null
+}
+
+/** Id da categoria que a regra fixa pede (a principal com esse nome). */
+export const categoriaFixa = (categoria: string, categorias: { id: string; nome: string; pai_id: string | null }[]) =>
+  categorias.find(c => !c.pai_id && semAcento(c.nome).toLowerCase() === semAcento(categoria).toLowerCase())?.id ?? null
+
 /** O Gemini só recebe descrição de estabelecimento. Pix/TED/transferência costumam ter nome de pessoa: não vão. */
 export const podeIrAoGemini = (descricao: string) =>
   !/\b(PIX|TED|DOC|TRANSF|TRANSFERENCIA|DEPOSITO|SAQUE|RESGATE|APLICACAO|SALARIO|PAGTO|PAGAMENTO)\b/.test(semAcento(descricao).toUpperCase())
