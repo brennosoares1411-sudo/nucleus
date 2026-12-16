@@ -13,7 +13,7 @@ import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type
 import { lembrarEm, lerRapido, nomesDe, parentesDe, type Grupo, type Papel } from '@/lib/familia'
 import { Campo, Dialogo, MESES, brl, dm, dma, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
-import { AgendaAbas, GalhosPorGrupo, Grupos, MapaPessoas, type EncontroGrupo } from './extras'
+import { AgendaAbas, GalhosPorGrupo, Grupos, MapaPessoas, NovoGrupo, type EncontroGrupo } from './extras'
 import { adicionarParente, anotarEncontro, apagarDe, apagarPessoa, importarPessoas, ligarInstagram, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, tirarParente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
@@ -339,7 +339,7 @@ function Editar({ p, grupos, fechar, salvo, apagado }: { p: Pessoa | null; grupo
   const escolhas = <>
     <Campo nome="Grupos"><span className="mu-chips">{grupos.map(g => <button key={g.id} type="button" className="pv-chip" aria-pressed={f.grupos.includes(g.id)} onClick={() => alternar(g.id)}>
       <i className="pv-pt" style={{ background: g.cor }} />{g.nome}</button>)}
-      {!grupos.length && <small className="mu-suave">Nenhum grupo. Crie em Grupos e encontros.</small>}</span></Campo>
+      <NovoGrupo grupos={grupos} aoCriar={id => setF(x => ({ ...x, grupos: x.grupos.includes(id) ? x.grupos : [...x.grupos, id] }))} /></span></Campo>
     <Campo nome="Ele ou ela (opcional)"><span className="mu-chips">{([['m', 'Ele'], ['f', 'Ela']] as const).map(([v, n]) =>
       <button key={v} type="button" className="pv-chip" aria-pressed={f.sexo === v} onClick={() => setF({ ...f, sexo: f.sexo === v ? '' : v })}>{n}</button>)}</span></Campo>
   </>
