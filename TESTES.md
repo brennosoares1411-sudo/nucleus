@@ -551,3 +551,4 @@ Antes de testar: rodar `supabase/migrations/0024_pessoas_grupos.sql` no Supabase
 11. [ ] **Sem foto e notas:** nenhuma tela de Pessoas (ficha, editar, Revisar) tem foto ou notas; o mural e a árvore mostram as iniciais coloridas.
 12. [ ] **Revisar:** o cartão tem Grupos (vários) e Ele/Ela; salvar e seguir grava os dois.
 13. [ ] **Revisar com tudo:** "Todos os campos" tem apelido, aniversário, telefone, e-mail, Instagram, cidade, lembrete, como conheci, gostos e outras datas, e salvar e seguir grava tudo. "Família" liga parentes na hora; ligar uma mãe e depois salvar o cartão não desfaz o Família nem o Ele/Ela.
+14. [ ] **+ grupo na hora:** no cartão do Revisar e no "+ Pessoa"/Editar, "+ grupo" abre um campo; escrever "Vôlei" e Enter cria o grupo e já deixa marcado. Escrever o nome de um grupo que já existe só marca esse.

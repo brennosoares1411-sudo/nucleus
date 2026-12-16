@@ -37,15 +37,15 @@ export const apagarPessoa = async (id: string) => tentar(() => apagarCom('pessoa
 // ---------- Grupos ----------
 
 export async function salvarGrupo(g: { id?: string; nome: string; cor: string; lembrar_dias: number | null; discreto: boolean }) {
-  return tentar(async () => {
+  return tentar<{ id: string }>(async () => {
     const { supabase } = await usuario()
     const nome = texto(g.nome, 40)
     if (!nome) throw new Error('Escreva o nome do grupo.')
     const dias = Math.round(Number(g.lembrar_dias))
     const linha = { nome, cor: /^#[0-9a-f]{6}$/i.test(g.cor) ? g.cor : '#7fe0cf', lembrar_dias: dias >= 1 && dias <= 730 ? dias : null, discreto: Boolean(g.discreto) }
-    const r = g.id ? await supabase.from('grupos_pessoas').update(linha).eq('id', g.id) : await supabase.from('grupos_pessoas').insert(linha)
+    const r = g.id ? await supabase.from('grupos_pessoas').update(linha).eq('id', g.id).select('id').single() : await supabase.from('grupos_pessoas').insert(linha).select('id').single()
     if (r.error?.code === '23505') throw new Error(`Já existe um grupo “${nome}”.`)
-    ok(r)
+    return { id: ok<{ id: string }>(r).id }
   })
 }
 /** Apaga o grupo; ele sai de todo mundo (gatilho no banco) e os encontros dele vão junto. */

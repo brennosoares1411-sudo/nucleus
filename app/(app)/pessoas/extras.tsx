@@ -145,3 +145,22 @@ function EditarGrupo({ g, n, cor }: { g: Grupo | null; n: number; cor?: string }
     {g && <button type="button" className="mu-chip" disabled={ocupado} onClick={() => confirm(`Apagar o grupo “${g.nome}”? Ninguém é apagado; o grupo sai de ${n} ${n === 1 ? 'pessoa' : 'pessoas'} e os encontros dele vão junto.`) && rodar(() => apagarGrupo(g.id), 'Grupo apagado')}>apagar</button>}
   </form>
 }
+
+/** "+ grupo" no meio de uma escolha de grupos: cria na hora e devolve o id para já ficar marcado. Se o nome já existe, marca esse. */
+export function NovoGrupo({ grupos, aoCriar, classe = 'pv-chip pv-trac' }: { grupos: Grupo[]; aoCriar: (id: string) => void; classe?: string }) {
+  const { ocupado, rodar } = useRodar()
+  const [nome, setNome] = useState<string | null>(null)
+  const criar = () => {
+    const n = nome?.trim()
+    if (!n) return setNome(null)
+    const ja = grupos.find(g => g.nome.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase() === n.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase())
+    if (ja) { aoCriar(ja.id); return setNome(null) }
+    let id = ''
+    rodar(async () => { const r = await salvarGrupo({ nome: n, cor: CORES_GRUPO[grupos.length % CORES_GRUPO.length], lembrar_dias: null, discreto: false }); id = r.id ?? ''; return r },
+      `Grupo “${n}” criado`, () => { if (id) aoCriar(id); setNome(null) })
+  }
+  if (nome == null) return <button type="button" className={classe} onClick={() => setNome('')}>+ grupo</button>
+  return <input className="mu-in" style={{ width: 150, padding: '6px 10px' }} autoFocus disabled={ocupado} placeholder="Nome do grupo" value={nome} aria-label="Nome do novo grupo"
+    onChange={e => setNome(e.target.value)} onBlur={criar}
+    onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur() } if (e.key === 'Escape') setNome(null) }} />
+}

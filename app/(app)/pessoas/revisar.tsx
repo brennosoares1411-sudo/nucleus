@@ -10,6 +10,7 @@ import type { Grupo } from '@/lib/familia'
 import { dm } from '../mundo-comum'
 import { revisarPessoa, type MudancaRevisao } from './acoes'
 import { Familia, type Pessoa } from './tela'
+import { NovoGrupo } from './extras'
 
 // Quem tem mais coisa anotada vem por último: as primeiras centenas são decisões rápidas.
 const peso = (p: Pessoa) => [p.aniversario, p.gostos, p.como_conheci, p.visto, p.grupos.length, p.sexo, p.apelido, p.datas.length ? 1 : null, p.lembrar_dias].filter(Boolean).length
@@ -173,7 +174,7 @@ function Cartao({ p, hoje, grupos, todas, tem, decidir, voltar }: PropsCartao) {
         <span className="rv-rot">Grupos</span>
         <div className="mu-chips">
           {grupos.map(g => <button key={g.id} className="mu-filtro" aria-pressed={f.grupos.includes(g.id)} onClick={() => alternar(g.id)}>{g.nome}</button>)}
-          {!grupos.length && <small className="mu-suave">Nenhum grupo. Crie em Grupos e encontros.</small>}
+          <NovoGrupo grupos={grupos} classe="mu-filtro rv-novo" aoCriar={id => setF(x => ({ ...x, grupos: x.grupos.includes(id) ? x.grupos : [...x.grupos, id] }))} />
         </div>
       </div>
       <div className="rv-secao" data-sem-arrastar>
