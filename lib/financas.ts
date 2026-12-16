@@ -101,17 +101,65 @@ export function chaveRegra(descricao: string) {
     .replace(/[\s\d#.-]+$/, '').replace(/\s+/g, ' ').trim()
 }
 
+/** Nome que a regra dá para esta descrição (a regra de trecho mais longo que tiver nome). */
+export function nomePorRegra(descricao: string, regras: { trecho: string; nome?: string | null }[]) {
+  const d = semAcento(descricao).toUpperCase()
+  return regras.filter(r => r.nome && r.trecho && !generica(r.trecho) && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.nome ?? null
+}
+
+const MARCAS: Record<string, string> = {
+  IFOOD: 'iFood', IFD: 'iFood', UBER: 'Uber', '99APP': '99', '99 APP': '99', '99POP': '99', SPOTIFY: 'Spotify', NETFLIX: 'Netflix', AMAZON: 'Amazon', AMAZONPRIME: 'Amazon Prime',
+  MERCADOLIVRE: 'Mercado Livre', 'MERCADO LIVRE': 'Mercado Livre', MERCADOPAGO: 'Mercado Pago', RAPPI: 'Rappi', DROGASIL: 'Drogasil', 'DROGA RAIA': 'Droga Raia', RAIA: 'Droga Raia',
+  SHELL: 'Shell', IPIRANGA: 'Ipiranga', APPLE: 'Apple', 'APPLE.COM': 'Apple', GOOGLE: 'Google', STEAM: 'Steam', STEAMGAMES: 'Steam', ENEL: 'Enel (luz)', SABESP: 'Sabesp (água)',
+  VIVO: 'Vivo', CLARO: 'Claro', TIM: 'TIM', SHOPEE: 'Shopee', SHEIN: 'Shein', ALIEXPRESS: 'AliExpress', PAYPAL: 'PayPal', DISNEY: 'Disney+', HBOMAX: 'Max', YOUTUBE: 'YouTube',
+  SMARTFIT: 'Smart Fit', 'SMART FIT': 'Smart Fit', STARBUCKS: 'Starbucks', MCDONALDS: "McDonald's", 'MC DONALDS': "McDonald's", BURGERKING: 'Burger King', 'BURGER KING': 'Burger King',
+}
+const MINUSC = new Set(['da', 'de', 'do', 'das', 'dos', 'e', 'na', 'no', 'em'])
+const titulo = (s: string) => s.toLowerCase().split(/\s+/).filter(Boolean).map((w, i) => i && MINUSC.has(w) ? w : w[0].toUpperCase() + w.slice(1)).join(' ')
+
+/**
+ * Nome legível tirado da descrição do banco, sem IA: tira intermediadora (PAG*, IFD*), códigos, cidade, domínio e número;
+ * separa palavras coladas; reconhece marcas; Pix e TED viram "Pix · Nome".
+ */
+export function nomeLimpo(descricao: string) {
+  let s = descricao.replace(/\s*[-–]?\s*\(?parc(?:ela)?\.?\s*\d+\s*(?:\/|de)\s*\d+\)?\s*$/i, '').trim()
+  const pessoa = s.match(/^(?:PIX|TED|DOC|TRANSF(?:ERENCIA)?)(?:\s+(?:PIX|TRANSF|ENVIAD[OA]|RECEBID[OA]|REC|ENV|ENVIO|PARA|DE))*\s+(.+)$/i)
+  if (pessoa) {
+    const quem = pessoa[1].replace(/\b(LTDA|EIRELI|S\/?A|ME|EPP)\b\.?/gi, ' ').replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, '').replace(/[\d*.\-/]+/g, ' ').replace(/\s+/g, ' ').trim()
+    const tipo = /^TED/i.test(s) ? 'TED' : /^DOC/i.test(s) ? 'DOC' : 'Pix'
+    return quem ? `${tipo} · ${titulo(quem)}` : tipo
+  }
+  // Intermediadora antes do "*" sai; senão fica só o que vem antes dele ("UBER *TRIP" → UBER).
+  s = s.replace(/^\s*([A-Za-z0-9]+)\s?\*\s?(.*)$/, (_, a: string, b: string) => INTERMEDIARIAS.includes(a.toUpperCase()) ? b : a)
+  const acharMarca = (x: string) => { const k = semAcento(x).toUpperCase().replace(/\.(COM|NET)(\.BR)?\b.*$/, '').trim()
+    const m = Object.keys(MARCAS).sort((a, b) => b.length - a.length).find(c => k === c || k.startsWith(c + ' ') || k.replace(/\s/g, '') === c)
+    return m ? MARCAS[m] : null }
+  s = s.replace(/^(COMPRA\s+(NO\s+)?(CARTAO|DEBITO|CREDITO)(\s+\d+)?|DEB(ITO)?\s+AUT(OMATICO)?|PAGAMENTO\s+(DE\s+)?|PAG\s+|CARTAO\s+\d+)\s*/i, '')
+  const cedo = acharMarca(s); if (cedo) return cedo
+  s = s.replace(/\b\S+\.(com|net|org)(\.br)?\S*/gi, ' ').replace(/\bhttps?:\S+/gi, ' ')
+  s = s.replace(/\b\d{1,2}\/\d{1,2}(\/\d{2,4})?\b/g, ' ').replace(/\b(LTDA|EIRELI|S\/?A|ME|EPP|AGENCIA DE|BR|BRA)\b\.?/gi, ' ')
+  const colado = /[a-zà-ú][A-ZÀ-Ú]/.test(s)
+  s = s.replace(/([a-zà-ú])([A-ZÀ-Ú])/g, '$1 $2') // "JosiasDaSilva" → "Josias da Silva"
+  s = s.replace(/[_#*]+/g, ' ').replace(/(\s+[A-Z]{2})+\s*$/, '').replace(/[\s\d.\-/]+$/, '').replace(/^[\s\d.\-/]+/, '').replace(/\s+/g, ' ').trim()
+  if (!s) return descricao.trim()
+  const marca = acharMarca(s); if (marca) return marca
+  return colado || s === s.toUpperCase() || s === s.toLowerCase() ? titulo(s) : s
+}
+
+/** O nome que aparece na tela: o que você deu (ou a regra deu); senão o limpo automático. */
+export const nomeDe = (t: { nome?: string | null; descricao: string }) => t.nome?.trim() || nomeLimpo(t.descricao)
+
 /** Descrição igual para qualquer compra (extrato do Bradesco: "CARTAO VISA ELECTRON"): não diz onde foi, então nunca vira regra. */
 export const generica = (trecho: string) => /^(CARTAO (VISA|MASTER|ELO)|COMPRA (NO )?(DEBITO|CARTAO)|DEBITO|SAQUE|TARIFA|PAGAMENTO|TRANSFERENCIA|PIX|TED|DOC|TRANSF)(\s|$)/.test(trecho)
 
 /** Categoria pela regra cujo trecho aparece na descrição; a regra mais longa (mais específica) vence. */
-export function categorizar(descricao: string, regras: { trecho: string; categoria_id: string }[]) {
+export function categorizar(descricao: string, regras: { trecho: string; categoria_id: string | null }[]) {
   const d = semAcento(descricao).toUpperCase()
-  return regras.filter(r => r.trecho && !generica(r.trecho) && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.categoria_id ?? null
+  return regras.filter(r => r.categoria_id && r.trecho && !generica(r.trecho) && d.includes(r.trecho)).sort((a, b) => b.trecho.length - a.trecho.length)[0]?.categoria_id ?? null
 }
 
 /** Categoria automática: regra; senão o nome de uma categoria escrito na descrição ("mercado 87,50"). */
-export function categoriaAuto(descricao: string, regras: { trecho: string; categoria_id: string }[], categorias: { id: string; nome: string; pai_id: string | null }[]) {
+export function categoriaAuto(descricao: string, regras: { trecho: string; categoria_id: string | null }[], categorias: { id: string; nome: string; pai_id: string | null }[]) {
   const porRegra = categorizar(descricao, regras)
   if (porRegra) return porRegra
   const so = (x: string) => ` ${semAcento(x).toLowerCase().replace(/[^a-z0-9]+/g, ' ')} `

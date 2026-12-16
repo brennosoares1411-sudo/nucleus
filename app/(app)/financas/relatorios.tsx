@@ -2,7 +2,7 @@
 // Relatórios dos últimos 12 meses: mês a mês, categorias, maiores gastos, estabelecimentos, retrospectiva e CSV. Sem Sankey (recusado).
 import { useState } from 'react'
 import { Download } from 'lucide-react'
-import { chaveRegra, contraMedia } from '@/lib/financas'
+import { chaveRegra, contraMedia, nomeDe } from '@/lib/financas'
 import { Logo, brl, brl0, corCat, dm, nomeMes } from './comum'
 import { raizId, type Dados, type Ir } from './tela'
 
@@ -72,7 +72,7 @@ export function Relatorios({ historico = [], categorias, contas, mesHoje, ir }: 
               <span>{c?.nome ?? 'Sem categoria'}</span><span className="trilho-cat"><i style={{ width: `${(v / maxCat) * 100}%` }} /></span><b className="num">{brl0(v)}{(() => { const k = contra(id, v); return k && <small className={`vs-media${k.pct == null || k.pct > .1 ? ' acima' : k.pct < -.1 ? ' abaixo' : ''}`} title={`Média dos ${anteriores.length} meses anteriores: ${brl0(k.media)}`}>{k.pct == null ? 'novo' : `${k.pct > 0 ? '+' : '−'}${Math.round(Math.abs(k.pct) * 100)}%`}</small> })()}</b></button> })}
         </div>
         <div className="painel-fin"><div className="rot-fin"><span>Maiores gastos · {nomeMes(mes)}</span></div>
-          {maiores.map(t => <div key={t.id} className="it"><Logo conta={contas.find(c => c.id === t.conta_id)} t={18} /><span className="data-f">{dm(t.data)}</span>{t.descricao}<span className="pont" /><b>{brl(-Number(t.valor))}</b></div>)}
+          {maiores.map(t => <div key={t.id} className="it"><Logo conta={contas.find(c => c.id === t.conta_id)} t={18} /><span className="data-f">{dm(t.data)}</span>{nomeDe(t)}<span className="pont" /><b>{brl(-Number(t.valor))}</b></div>)}
         </div>
       </section>
 

@@ -222,3 +222,16 @@ const pv = previsaoSaldo({ saldo: 1000, hoje: '2026-12-01', fim: '2026-12-05', p
 assert.deepEqual(pv.pontos.map(x => x.saldo), [1000, 900, 500, 400, 300])
 assert.equal(pv.zera, null)
 assert.equal(previsaoSaldo({ saldo: 250, hoje: '2026-12-01', fim: '2026-12-05', pagamentos: [], ritmo: 100 }).zera, '2026-12-04') // 250, 150, 50, -50
+
+// Nome limpo (sem IA) e nome por regra.
+import { nomeLimpo, nomePorRegra, nomeDe } from './financas.ts'
+assert.equal(nomeLimpo('IFD*IFOOD.COM AGENCIA DE'), 'iFood')
+assert.equal(nomeLimpo('UBER *TRIP HELP.UBER.COM'), 'Uber')
+assert.equal(nomeLimpo('PAG*JosiasDaSilvaPadar'), 'Josias da Silva Padar')
+assert.equal(nomeLimpo('PIX TRANSF JOAO S 15/12'), 'Pix · Joao S')
+assert.equal(nomeLimpo('BAR ESQUINA LTDA'), 'Bar Esquina')
+assert.equal(nomeLimpo('Loja X - Parcela 2/3'), 'Loja X')
+assert.equal(nomePorRegra('PAG*JOSIASDASILVAPADAR', [{ trecho: 'JOSIASDASILVAPADAR', nome: 'Padaria do Josias' }, { trecho: 'JOSIAS', nome: null }]), 'Padaria do Josias')
+assert.equal(nomeDe({ nome: 'Padaria', descricao: 'X' }), 'Padaria')
+assert.equal(nomeDe({ nome: null, descricao: 'SPOTIFY P1B9' }), 'Spotify')
+console.log('nomes ok')

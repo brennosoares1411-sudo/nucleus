@@ -208,7 +208,7 @@ Pendências do usuário (no momento de cada etapa):
 ## Fase 12: Revisão de 16/12 (decisões em PLANO.md, "Revisão de 16/12/2026")
 Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes, tema e visualização iPhone). O usuário escolhe; depois implementa um módulo por vez, cada um publicado e testado antes do próximo.
 
-1. [ ] Finanças do zero (escolher A Carteira ou B Placar). Mantém a conexão Meu Pluggy; sai "A receber".
+1. [x] Finanças do zero (protótipo da 4ª rodada). Início (tenho agora, fatura em cupom, gastei hoje, limites, próximas, para onde foi), Extrato (entrou/saiu/sobrou, gasto por dia, "Para revisar" em cartões, filtros, rosca, maiores, o que repete), Planejar (E se com a conta aberta + saldo até o salário + cenários de 12 meses; salário e fixas, faturas, limites, metas, bancos) e Relatórios. Nomes limpos automáticos e editáveis, "lembrar" guarda nome e categoria (migração 0022). Conexão Meu Pluggy mantida; "A receber" sai do menu (a rota continua).
 2. [ ] Música: sala como fundo, Spotify (playlists, álbuns, busca, fila, dispositivos), player global com mini-player e janela flutuante. Jogos e Livros com a sala como fundo.
 3. [ ] Diário: um dia por página + Linha do tempo (escolher A Linha do dia ou B Mosaico).
 4. [ ] Receita aberta, Mercado e Estoque.

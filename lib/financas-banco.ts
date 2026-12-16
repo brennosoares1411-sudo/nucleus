@@ -1,15 +1,15 @@
 // Gravação de Finanças, usada pelas ações da tela, pelo Atalho e pela importação. Recebe o cliente (RLS ou admin) e o dono.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
+import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, nomePorRegra, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
 import type { Linha } from './importar'
 import { categoriaPorNome } from './pluggy'
 import { sugerirCategorias } from './gemini'
 
 export type Conta = { id: string; nome: string; banco: string; tipo: 'corrente' | 'cartao' | 'poupanca' | 'vr'; principal: boolean; fecha: number | null; vence: number | null; limite: number | null; arquivada: boolean }
 export type Categoria = { id: string; nome: string; pai_id: string | null; grupo: 'despesa' | 'entrada' | 'movimento'; icone: string | null; cor: string | null; fixa: boolean; ordem: number }
-export type Regra = { trecho: string; categoria_id: string }
+export type Regra = { trecho: string; categoria_id: string | null; nome?: string | null }
 export type Transacao = {
-  id: string; conta_id: string; data: string; descricao: string; valor: number; categoria_id: string | null; revisar: boolean; sugestao_id: string | null
+  id: string; conta_id: string; data: string; descricao: string; nome?: string | null; valor: number; categoria_id: string | null; revisar: boolean; sugestao_id: string | null
   fatura: string | null; compra_id: string | null; parcela: number | null; parcelas: number | null; origem: string; notas: string | null; criado_em: string
 }
 
@@ -64,7 +64,7 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
     db.from('transacoes').select('externo_id').eq('conta_id', conta.id).not('externo_id', 'is', null),
     db.from('transacoes').select('id, data, valor, parcela, parcelas, compra_id, externo_id').eq('conta_id', conta.id).in('origem', ['manual', 'atalho'])
       .gte('data', somar(datas[0], -40)).lte('data', somar(datas.at(-1)!, 3)),
-    db.from('regras').select('trecho, categoria_id').eq('user_id', userId),
+    db.from('regras').select('trecho, categoria_id, nome').eq('user_id', userId),
     db.from('categorias').select('id, nome, pai_id, grupo').eq('user_id', userId),
   ])
   const ja = new Set((existentes ?? []).map(e => e.externo_id))
@@ -109,7 +109,7 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
     const fatura = conta.tipo === 'cartao' ? (faturaArquivo ?? faturaDe(conta, l.data, l.parcela ?? 1)) : null
     const compra_id = l.parcela ? crypto.randomUUID() : null
     const base = { user_id: userId, conta_id: conta.id, data: l.data, valor: l.valor, categoria_id, revisar: !categoria_id, origem, compra_id, parcelas: l.parcelas ?? null }
-    inserir.push({ ...base, descricao: l.descricao, fatura, parcela: l.parcela ?? null, externo_id: l.externo_id })
+    inserir.push({ ...base, descricao: l.descricao, nome: nomePorRegra(l.descricao, regras ?? []), fatura, parcela: l.parcela ?? null, externo_id: l.externo_id })
     ja.add(l.externo_id); r.novas++
     if (!categoria_id) r.revisar++
     // Parcelas futuras desta compra (as passadas já foram pagas em faturas antigas: não entram).
@@ -118,7 +118,7 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
       for (let k = l.parcela + 1; k <= l.parcelas; k++) {
         const id = idParcela(nome, l.valor, k, l.parcelas)
         if (ja.has(id)) continue
-        inserir.push({ ...base, descricao: `${nome} - Parcela ${k}/${l.parcelas}`, fatura: somarMesesData(fatura, k - l.parcela), parcela: k, externo_id: id })
+        inserir.push({ ...base, descricao: `${nome} - Parcela ${k}/${l.parcelas}`, nome: nomePorRegra(l.descricao, regras ?? []), fatura: somarMesesData(fatura, k - l.parcela), parcela: k, externo_id: id })
         ja.add(id)
       }
     }

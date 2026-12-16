@@ -2,6 +2,7 @@
 // Extrato em papel térmico (ideia E2): o mês filtrado sai de uma maquininha. Só para ver; a lista de Gastos continua a de sempre.
 import { useEffect, useState } from 'react'
 import { Printer, X } from 'lucide-react'
+import { nomeDe } from '@/lib/financas'
 import type { Categoria, Conta, Transacao } from '@/lib/financas-banco'
 import { brl, dm, nomeMes } from './comum'
 
@@ -22,7 +23,7 @@ export function ExtratoTermico({ mes, itens, contas, categorias, fechar }: { mes
         <div className="t-centro"><b>NUCLEUS · EXTRATO</b></div>
         <div className="t-centro">{nomeMes(mes).toUpperCase()} · {itens.length} LANÇ.</div>
         <hr />
-        {ordem.map(t => <div key={t.id} className="t-linha"><span>{dm(t.data)} {largura(t.descricao, 20)}</span><span>{t.valor > 0 ? '+' : '-'}{brl(Math.abs(Number(t.valor))).replace('R$', '').trim()}</span></div>)}
+        {ordem.map(t => <div key={t.id} className="t-linha"><span>{dm(t.data)} {largura(nomeDe(t), 20)}</span><span>{t.valor > 0 ? '+' : '-'}{brl(Math.abs(Number(t.valor))).replace('R$', '').trim()}</span></div>)}
         <hr />
         <div className="t-linha"><span>ENTROU</span><span>{brl(entrou).replace('R$', '').trim()}</span></div>
         <div className="t-linha"><b>SAIU</b><b>{brl(saiu).replace('R$', '').trim()}</b></div>

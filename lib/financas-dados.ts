@@ -3,7 +3,7 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 import { dataQueConta, limitesDoMes, mesFinanceiro, resumoDoMes, saldoAtual, salarioPrevisto, somarMeses, vencimentoDaCompra, diaNoMes, type RecR } from './financas'
 import type { Categoria, Conta, Transacao } from './financas-banco'
 
-export const CAMPOS_TX = 'id, conta_id, data, descricao, valor, categoria_id, revisar, sugestao_id, fatura, compra_id, parcela, parcelas, origem, notas, criado_em'
+export const CAMPOS_TX = 'id, conta_id, data, descricao, nome, valor, categoria_id, revisar, sugestao_id, fatura, compra_id, parcela, parcelas, origem, notas, criado_em'
 export type Recorrencia = RecR & { conta_id: string | null }
 export type ContaSaldo = Conta & { saldo: number | null; saldo_em: string | null; recarga: number | null; recarga_dia: number | null }
 

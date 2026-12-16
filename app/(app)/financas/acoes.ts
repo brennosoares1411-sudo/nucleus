@@ -98,16 +98,40 @@ export async function importarArquivo(conta_id: string, nome: string, linhas: Li
 export async function categorizar(id: string, categoria_id: string, lembrar: boolean) {
   return tentar(async () => {
     const { supabase, userId } = await usuario()
-    const { data: t, error } = await supabase.from('transacoes').update({ categoria_id, revisar: false, sugestao_id: null }).eq('id', id).select('descricao, compra_id').single()
+    const { data: t, error } = await supabase.from('transacoes').update({ categoria_id, revisar: false, sugestao_id: null }).eq('id', id).select('descricao, nome, compra_id').single()
     if (error) throw new Error(error.message)
     if (t.compra_id) await supabase.from('transacoes').update({ categoria_id, revisar: false }).eq('compra_id', t.compra_id)
     if (!lembrar) return 0
     const trecho = chaveRegra(t.descricao)
     if (trecho.length < 2 || generica(trecho)) return 0 // nome de pessoa ou descrição igual para toda compra não vira regra
-    await supabase.from('regras').upsert({ user_id: userId, trecho, categoria_id }, { onConflict: 'user_id,trecho' })
-    const { data: outras } = await supabase.from('transacoes').select('id, descricao').eq('revisar', true)
+    // O nome que você deu vai junto na regra: as próximas já chegam com ele.
+    await supabase.from('regras').upsert({ user_id: userId, trecho, categoria_id, ...(t.nome && { nome: t.nome }) }, { onConflict: 'user_id,trecho' })
+    const { data: outras } = await supabase.from('transacoes').select('id, descricao, nome').eq('revisar', true)
+    const iguais = (outras ?? []).filter(o => chaveRegra(o.descricao).includes(trecho))
+    if (iguais.length) await supabase.from('transacoes').update({ categoria_id, revisar: false, sugestao_id: null }).in('id', iguais.map(o => o.id))
+    const semNome = iguais.filter(o => !o.nome).map(o => o.id)
+    if (t.nome && semNome.length) await supabase.from('transacoes').update({ nome: t.nome }).in('id', semNome)
+    return iguais.length
+  })
+}
+
+/** Troca o nome que aparece (o texto do banco fica guardado). Com "lembrar", as próximas com o mesmo trecho chegam com este nome. */
+export async function renomear(id: string, nome: string, lembrar: boolean) {
+  return tentar(async () => {
+    const { supabase, userId } = await usuario()
+    const limpo = nome.trim().slice(0, 80) || null
+    const { data: t, error } = await supabase.from('transacoes').update({ nome: limpo }).eq('id', id).select('descricao, compra_id, categoria_id').single()
+    if (error) throw new Error(error.message)
+    if (t.compra_id) await supabase.from('transacoes').update({ nome: limpo }).eq('compra_id', t.compra_id)
+    if (!lembrar || !limpo) return 0
+    const trecho = chaveRegra(t.descricao)
+    if (trecho.length < 2 || generica(trecho)) return 0
+    const { data: ja } = await supabase.from('regras').select('id').eq('trecho', trecho).maybeSingle()
+    if (ja) await supabase.from('regras').update({ nome: limpo }).eq('id', ja.id)
+    else await supabase.from('regras').insert({ user_id: userId, trecho, nome: limpo, categoria_id: null })
+    const { data: outras } = await supabase.from('transacoes').select('id, descricao').is('nome', null).neq('id', id).limit(2000)
     const iguais = (outras ?? []).filter(o => chaveRegra(o.descricao).includes(trecho)).map(o => o.id)
-    if (iguais.length) await supabase.from('transacoes').update({ categoria_id, revisar: false, sugestao_id: null }).in('id', iguais)
+    if (iguais.length) await supabase.from('transacoes').update({ nome: limpo }).in('id', iguais)
     return iguais.length
   })
 }

@@ -8,6 +8,7 @@ import type { ContaSaldo } from '@/lib/financas-dados'
 import { useItens } from '../itens'
 import { apagarCenario, salvarCenario, salvarColchao } from './acoes'
 import { brl, brl0, nomeMes } from './comum'
+import { Ese, SaldoAteSalario } from './ese'
 import type { BaseSimulador, Cenario, Saldos } from './tela'
 
 type Local = Omit<Cenario, 'id'> & { id?: string; chave: string; mudou?: boolean }
@@ -19,8 +20,19 @@ const NOVOS: Record<Bloco['tipo'], [string, () => Bloco]> = {
   cancelar: ['Cancelar fixa', () => ({ tipo: 'cancelar', nome: '', valor: 0, mes: 0 })],
 }
 
-export function Simulador(p: { base: BaseSimulador; categorias: Categoria[]; saldos: Saldos; contas: ContaSaldo[] }) {
-  return <Tela key={p.base.cenarios.map(c => c.id + c.nome).join()} {...p} />
+export function Simulador(p: { base: BaseSimulador; categorias: Categoria[]; saldos: Saldos; contas: ContaSaldo[]; hoje: string; mesHoje: string }) {
+  const b = p.base
+  const variavel = Object.values(b.media).reduce((s, v) => s + v, 0) + b.semCategoria
+  // O que costuma sobrar por mês: renda − fixas − dia a dia médio (3 meses) − parcelas que já existem no mês que vem.
+  const sobraMes = b.renda - b.fixas - variavel - (b.parcelasExistentes[1] ?? 0)
+  return <>
+    <Ese e={b.ese} hoje={p.hoje} mesHoje={p.mesHoje} reserva={b.colchao} sobraMes={sobraMes} compra={b.compra} />
+    <SaldoAteSalario e={b.ese} hoje={p.hoje} />
+    <details className="sim-avancado" open={b.cenarios.length > 0 && !b.compra}>
+      <summary>Cenários de 12 meses <small>compare compras, novo salário, fixas novas ou canceladas</small></summary>
+      <Tela key={b.cenarios.map(c => c.id + c.nome).join()} {...p} />
+    </details>
+  </>
 }
 
 function Tela({ base, categorias, saldos, contas }: { base: BaseSimulador; categorias: Categoria[]; saldos: Saldos; contas: ContaSaldo[] }) {
@@ -34,7 +46,7 @@ function Tela({ base, categorias, saldos, contas }: { base: BaseSimulador; categ
     if (item) return [{ nome: item.nome.slice(0, 40), blocos: [{ ...NOVOS.compra[1](), nome: item.nome, valor: item.valor } as Bloco], ajustes: {}, ordem: salvos.length, chave: 'item', mudou: true }, ...salvos.slice(0, 2)]
     return salvos.length ? salvos : [{ nome: 'Cenário 1', blocos: [NOVOS.compra[1]()], ajustes: {}, ordem: 0, chave: 'novo0', mudou: true }]
   })
-  const saldoInicial = contas.filter(c => c.tipo === 'corrente').reduce((s, c) => s + (saldos[c.id]?.valor ?? 0), 0)
+  const saldoInicial = contas.filter(c => c.tipo === 'corrente' || c.tipo === 'poupanca').reduce((s, c) => s + (saldos[c.id]?.valor ?? 0), 0)
   const cats = categorias.filter(c => !c.pai_id && base.media[c.id] > 0)
   const variavel = (aj: Record<string, number>) => cats.reduce((s, c) => s + (aj[c.id] ?? base.media[c.id]), 0) + base.semCategoria
   const mudar = (i: number, f: (c: Local) => Local) => setCens(xs => xs.map((c, j) => j === i ? { ...f(c), mudou: true } : c))
