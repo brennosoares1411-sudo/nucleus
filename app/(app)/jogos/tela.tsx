@@ -1,16 +1,17 @@
 'use client'
-// Jogos: a TV de tubo no alto (um jogo por canal, o controle troca) e, embaixo, a estante de capas.
-// Abas: Jogando, Quero jogar, Zerei, Abandonei. Dados do IGDB; o resto (horas, onde, nota) é seu.
-import { useState } from 'react'
-import { Gamepad2, Search, Sparkles } from 'lucide-react'
+// Jogos (fase 12): a sala é o fundo da página inteira (TV de tubo: 3D no PC, 2D no iPhone) e as funções ficam por cima,
+// em painéis de vidro, como na Música. Modos: Sala (abas por estado, plataforma, grade de capas, canal e guia), Sugestões e Buscar.
+import { useEffect, useState } from 'react'
+import { Gamepad2, Search, Sparkles, Tv } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
-import { BotaoNovo, Topo } from '../topo'
+import { BotaoNovo } from '../topo'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
-import { Sala } from './sala'
-import { Cartucho } from '../cultura-ia'
+import { TVDaSala, numCanal, useCanais } from './sala'
 import { adicionarJogo, alterarJogo, apagarJogo, buscarNoIgdb } from './acoes'
+import '../musica/sala.css'
+import './sala-vidro.css'
 
 export type Jogo = {
   id: string; igdb_id: number | null; titulo: string; ano: number | null; capa: string | null; fundo: string | null; generos: string[]; estudio: string | null; resumo: string | null
@@ -19,53 +20,101 @@ export type Jogo = {
 const COR = Object.fromEntries(ESTADOS_JOGO.map(([id, , c]) => [id, c]))
 const NOMES: Record<EstadoJogo, string> = { jogando: 'Jogando', quero: 'Quero jogar', zerei: 'Zerei', aband: 'Abandonei' }
 const h = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+type Modo = 'sala' | 'sug' | 'busca'
 
 export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { abrir: string | null; novo: boolean; abaInicial: EstadoJogo; jogos: Jogo[]; pessoas: PessoaMin[]; igdb: boolean }) {
+  const [modo, setModo] = useState<Modo>('sala')
   const [aba, setAba] = useState<EstadoJogo>(abaInicial)
   const [aberto, setAberto] = useState(abrir)
   const [criando, setCriando] = useState(novo)
   const [busca, setBusca] = useState('')
-  const [sug, setSug] = useState(false)
   const [onde, setOnde] = useState<string | null>(null)
+  const [tresD, setTresD] = useState(false)
+  useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   const por = (e: EstadoJogo) => jogos.filter(j => j.estado === e)
   const base = aba === 'zerei' ? por('zerei').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0) || (b.zerado_em ?? '').localeCompare(a.zerado_em ?? '')) : por(aba)
   const lista = base.filter(j => (!onde || j.onde === onde) && (!busca || j.titulo.toLowerCase().includes(busca.toLowerCase())))
   const lugares = ONDE.filter(o => jogos.some(j => j.onde === o))
   const total = jogos.reduce((t, j) => t + (Number(j.horas) || 0), 0)
+  const ano = new Date().getFullYear()
+  const zeradosAno = jogos.filter(j => j.estado === 'zerei' && j.zerado_em?.startsWith(String(ano))).length
   const jogo = jogos.find(j => j.id === aberto)
-  const sub: Record<EstadoJogo, string> = {
-    jogando: `${por('jogando').length} em andamento`, quero: `${por('quero').length} na fila`,
-    zerei: `${por('zerei').length} zerados · melhores primeiro`, aband: 'sem culpa',
-  }
+  const { idx, ir, noCanal, aoBotao } = useCanais(modo === 'sala' ? lista : [], setAberto)
+  const noAr = lista[idx]
+  const porOnde = ONDE.map(o => [o, jogos.filter(j => j.onde === o).reduce((t, j) => t + (Number(j.horas) || 0), 0)] as const).filter(([, n]) => n > 0)
+  const maxH = Math.max(1, ...porOnde.map(([, n]) => n))
 
   return (
-    <main style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <Topo icone={Gamepad2} titulo="Jogos" resumo={`${sub[aba]}${total > 0 ? ` · ${h(total)} h jogadas no total` : ''}`}
-        acoes={<><button className="btn-hoje topo-novo" onClick={() => setSug(true)} aria-label="Sugestões"><Sparkles size={16} /><span>Sugestões</span></button><BotaoNovo nome="Jogo" onClick={() => setCriando(true)} /></>}
-        aba={aba} mudar={setAba} abas={ESTADOS_JOGO.map(([id, nome]) => ({ id, nome, n: por(id).length || (id === 'aband' ? null : 0) }))} />
-
-      <div className="cu-barra-l">
-        {lugares.length > 1 && <div className="mu-filtros" style={{ margin: 0 }}>
-          <button className="mu-filtro" aria-pressed={!onde} onClick={() => setOnde(null)}>Tudo</button>
-          {lugares.map(o => <button key={o} className="mu-filtro" aria-pressed={onde === o} onClick={() => setOnde(o)}>{o}</button>)}</div>}
-        <label className="cu-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
+    <main className={`ms ms-${modo} jv`} style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
+      <div className="ms-fundo jv-fundo">
+        <TVDaSala noCanal={noCanal} aoBotao={aoBotao} tresD={tresD} />
+        <div className={`ms-sombra${modo === 'sala' ? '' : ' forte'}`} />
       </div>
 
-      {sug && <Sugestoes tipo="jogo" fechar={() => setSug(false)} />}
-      <Sala key={`${aba}${onde ?? ''}`} lista={lista} abrir={setAberto} />
+      <div className="ms-cima">
+        <header className="ms-cab">
+          <div>
+            <h1 className="titulo ms-tit">Jogos</h1>
+            <nav className="ms-modos" aria-label="Modos">
+              {([['sala', 'Sala', Tv], ['sug', 'Sugestões', Sparkles], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
+                <button key={id} aria-pressed={modo === id} onClick={() => setModo(id)}><I size={17} />{nome}</button>)}
+            </nav>
+          </div>
+          <div className="ms-placar">
+            <span><b>{por('jogando').length}</b>jogando</span>
+            <span><b>{zeradosAno}</b>zerados em {ano}</span>
+            <span><b>{h(total)}</b>horas</span>
+          </div>
+          <div className="ms-acoes"><BotaoNovo nome="Jogo" onClick={() => setCriando(true)} /></div>
+        </header>
 
-      {lista.length > 0 && <div className="fila-peca" aria-label="Cartuchos">{lista.slice(0, 24).map(j => <Cartucho key={j.id} titulo={j.titulo} ano={j.ano} onde={j.onde} cor={COR[j.estado]} aoAbrir={() => setAberto(j.id)} />)}</div>}
-      <div className="cu-lobby jg-estante">
-        {!lista.length && <p className="livre">{jogos.length ? 'Nada aqui.' : '"+ Jogo": procure no IGDB pelo nome. Cada jogo vira um canal da TV.'}</p>}
-        <div className="cu-grade">{lista.map(j => (
-          <button key={j.id} className="cu-item" style={{ '--e': COR[j.estado] } as React.CSSProperties} onClick={() => setAberto(j.id)}>
-            <Capa img={imgIgdb(j.capa)} titulo={j.titulo} sub={j.ano ? String(j.ano) : undefined} selo={aba === 'zerei' && j.nota ? <em className="cu-selo">{j.nota}★</em> : j.horas ? <em className="cu-selo">{h(j.horas)} h</em> : undefined} />
-            <b>{j.titulo}</b>
-            <small>{[j.ano, j.onde].filter(Boolean).join(' · ')}</small>
-            {j.estado === 'zerei' && <Estrelas nota={j.nota} />}
-          </button>))}</div>
+        {modo === 'sala' && <div className="ms-grade">
+          <section className="ms-vidro ms-esq">
+            <div className="ms-abas">{ESTADOS_JOGO.map(([id, nome]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{nome} <b className="jv-n">{por(id).length}</b></button>)}</div>
+            {lugares.length > 1 && <div className="ms-abas jv-plat">
+              <button aria-pressed={!onde} onClick={() => setOnde(null)}>Todas</button>
+              {lugares.map(o => <button key={o} aria-pressed={onde === o} onClick={() => setOnde(onde === o ? null : o)}>{o}</button>)}</div>}
+            <label className="ms-q jv-q"><Search size={14} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
+            <div className="ms-rolar">
+              {!lista.length && <p className="ms-suave">{jogos.length ? 'Nada aqui.' : '“+ Jogo” ou “Buscar”: procure no IGDB pelo nome. Cada jogo vira um canal da TV.'}</p>}
+              <div className="ms-capas">{lista.map((j, k) => <button key={j.id} className={k === idx ? 'sel' : ''} onClick={() => k === idx ? setAberto(j.id) : ir(k)} title={j.titulo}>
+                <Capa img={imgIgdb(j.capa)} titulo={j.titulo} />
+                {j.estado === 'zerei' && j.nota ? <small>{'★'.repeat(j.nota)}</small> : j.horas ? <em>{h(j.horas)} h</em> : j.onde ? <em>{j.onde.split(' ')[0]}</em> : null}
+              </button>)}</div>
+            </div>
+          </section>
+
+          <div className="ms-meio">
+            {noAr && <div className="ms-vidro jv-canal">
+              <span className="jv-cp"><Capa img={imgIgdb(noAr.capa)} titulo={noAr.titulo} /></span>
+              <span className="ms-pt"><small>No canal {numCanal(idx + 1)} · {NOMES[noAr.estado]}</small><b>{noAr.titulo}</b><small>{[noAr.ano, noAr.onde, noAr.horas ? `${h(noAr.horas)} h` : null].filter(Boolean).join(' · ')}</small></span>
+              <span className="jv-ctl">
+                <button onClick={() => aoBotao('esq')} aria-label="Canal anterior">◀</button>
+                <button className="g" onClick={() => aoBotao('a')} aria-label="Abrir o jogo">A</button>
+                <button onClick={() => aoBotao('dir')} aria-label="Próximo canal">▶</button>
+                <button onClick={() => aoBotao('b')} aria-label="Canal aleatório" title="Sortear">B</button>
+              </span>
+            </div>}
+          </div>
+
+          <div className="ms-dir">
+            <section className="ms-vidro ms-col">
+              <div className="ms-col-cab"><Tv size={18} /><h2 className="titulo">Guia de canais</h2></div>
+              <div className="ms-rolar">{lista.slice(0, 99).map((x, k) => <button key={x.id} className={`ms-it jv-guia${k === idx ? ' on' : ''}`} onClick={() => k === idx ? setAberto(x.id) : ir(k)}>
+                <span className="n">{numCanal(k + 1)}</span><span className="ms-tx"><b>{x.titulo}</b><small>{[x.ano, x.onde].filter(Boolean).join(' · ') || '—'}</small></span>
+                {x.estado === 'zerei' && x.nota ? <small className="jv-nota">{x.nota}★</small> : <span />}</button>)}</div>
+            </section>
+            {porOnde.length > 0 && <section className="ms-vidro">
+              <div className="ms-col-cab"><Gamepad2 size={18} /><h2 className="titulo">Horas por onde</h2></div>
+              {porOnde.map(([o, n]) => <div key={o} className="jv-barra"><span>{o}</span><i style={{ width: `${n / maxH * 100}%` }} /><b>{h(n)} h</b></div>)}
+            </section>}
+          </div>
+        </div>}
+
+        {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="jogo" /></section>}
+        {modo === 'busca' && <section className="ms-vidro ms-central"><PainelAdicionar igdb={igdb} /></section>}
+        <p className="cu-credito jv-cred">Dados de jogos: IGDB.com.</p>
       </div>
-      <p className="cu-credito">Dados de jogos: IGDB.com.</p>
 
       {jogo && <DetalheJogo key={jogo.id} j={jogo} pessoas={pessoas} fechar={() => setAberto(null)} />}
       {criando && <Adicionar igdb={igdb} fechar={() => setCriando(false)} />}
@@ -109,6 +158,10 @@ function DetalheJogo({ j, pessoas, fechar }: { j: Jogo; pessoas: PessoaMin[]; fe
 }
 
 function Adicionar({ igdb, fechar }: { igdb: boolean; fechar: () => void }) {
+  return <Dialogo titulo="Adicionar jogo" fechar={fechar}><PainelAdicionar igdb={igdb} fechar={fechar} /></Dialogo>
+}
+
+function PainelAdicionar({ igdb, fechar }: { igdb: boolean; fechar?: () => void }) {
   const { rodar, ocupado, avisar } = useRodar()
   const [q, setQ] = useState('')
   const [achados, setAchados] = useState<JogoIgdb[] | null>(null)
@@ -121,7 +174,7 @@ function Adicionar({ igdb, fechar }: { igdb: boolean; fechar: () => void }) {
   }
   const por = (r: JogoIgdb, estado: EstadoJogo) => rodar(() => adicionarJogo({ igdb_id: r.igdb_id, titulo: r.titulo, ano: r.ano, capa: r.capa, fundo: r.fundo, generos: r.generos, estudio: r.estudio, resumo: r.resumo, estado, onde }), `${r.titulo} entrou na lista.`)
   return (
-    <Dialogo titulo="Adicionar jogo" fechar={fechar}>
+    <div className="jv-add">
       <div className="cu-rot">Onde vai jogar (opcional)</div>
       <div className="mu-chips">{ONDE.map(o => <button key={o} className="mu-chip" aria-pressed={onde === o} onClick={() => setOnde(onde === o ? null : o)}>{o}</button>)}</div>
       {!manual ? <>
@@ -133,10 +186,10 @@ function Adicionar({ igdb, fechar }: { igdb: boolean; fechar: () => void }) {
       </> : <Manual onde={onde} fechar={fechar} />}
       <div className="mu-acoes"><button className="botao secundario" onClick={() => setManual(!manual)}>{manual && igdb ? 'Buscar no IGDB' : 'Cadastrar à mão'}</button></div>
       {!igdb && <p className="mu-suave">A busca de jogos ainda não está ligada. Por enquanto, cadastre à mão.</p>}
-    </Dialogo>
+    </div>
   )
 }
-function Manual({ onde, fechar }: { onde: string | null; fechar: () => void }) {
+function Manual({ onde, fechar }: { onde: string | null; fechar?: () => void }) {
   const { rodar, ocupado } = useRodar()
   const [nome, setNome] = useState(''), [ano, setAno] = useState(''), [estado, setEstado] = useState<EstadoJogo>('quero')
   return <div className="mu-bloco">

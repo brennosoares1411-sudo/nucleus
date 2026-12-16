@@ -3,7 +3,6 @@
 // Setas (do controle ou do teclado) trocam o canal, A ou Enter abre o jogo, B sorteia um canal.
 import { useEffect, useRef, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { Gamepad2, Tv } from 'lucide-react'
 import { canal, ESTADOS_JOGO, imgIgdb } from '@/lib/jogos'
 import type { Botao, NoCanal } from './tv3d'
 import type { Jogo } from './tela'
@@ -74,13 +73,11 @@ function Controle({ aoBotao }: { aoBotao: (b: Botao) => void }) {
   )
 }
 
-export function Sala({ lista, abrir }: { lista: Jogo[]; abrir: (id: string) => void }) {
+/** Canal da TV: um jogo por canal. Setas (do controle ou do teclado) trocam, A ou Enter abre, B sorteia. */
+export function useCanais(lista: Jogo[], abrir: (id: string) => void) {
   const [i, setI] = useState(0)
-  const [tresD, setTresD] = useState(false)
-  useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   const n = lista.length, idx = Math.min(i, Math.max(0, n - 1)), j = lista[idx]
   const noCanal: NoCanal | null = j ? { id: j.id, num: idx + 1, titulo: j.titulo, fundo: j.fundo, capa: j.capa, sub: [NOME[j.estado], j.onde, horas(j.horas)].filter(Boolean).join(' · ') } : null
-
   const botao = useRef<(b: Botao) => void>(() => {})
   botao.current = b => {
     if (!n) return
@@ -99,22 +96,11 @@ export function Sala({ lista, abrir }: { lista: Jogo[]; abrir: (id: string) => v
     }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [])
-
-  if (!n) return null
-  const aoBotao = (b: Botao) => botao.current(b)
-  return (
-    <div className="jg">
-      <div className="jg-palco">
-        {tresD ? <TV3D noCanal={noCanal} aoBotao={aoBotao} /> : <TV2D noCanal={noCanal} aoBotao={aoBotao} />}
-        {tresD && <p className="jg-dica"><Gamepad2 size={14} /> Clique no controle ou use ← → · Enter abre · B sorteia</p>}
-      </div>
-      <div className="jg-guia">
-        <div className="jg-guia-topo"><Tv size={16} /> Guia de canais<small>{n}</small></div>
-        <ol>{lista.slice(0, 99).map((x, k) => (
-          <li key={x.id}><button aria-pressed={k === idx} onClick={() => k === idx ? abrir(x.id) : setI(k)}>
-            <span className="h">{num(k + 1)}</span><span className="n">{x.titulo}</span><span className="tp">{x.onde ? x.onde.split(' ')[0].slice(0, 5).toUpperCase() : x.ano ?? '—'}</span>
-          </button></li>))}</ol>
-      </div>
-    </div>
-  )
+  return { idx, ir: setI, noCanal, aoBotao: (b: Botao) => botao.current(b) }
 }
+
+/** A TV como fundo da página: 3D no PC, 2D leve no iPhone. */
+export function TVDaSala({ noCanal, aoBotao, tresD }: { noCanal: NoCanal | null; aoBotao: (b: Botao) => void; tresD: boolean }) {
+  return tresD ? <TV3D noCanal={noCanal} aoBotao={aoBotao} /> : <TV2D noCanal={noCanal} aoBotao={aoBotao} />
+}
+export const numCanal = num

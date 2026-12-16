@@ -1,0 +1,36 @@
+/* Jogos como sala (fase 12): a TV ocupa o fundo da página; os painéis de vidro da Música (ms-*) ficam por cima. */
+.jv-fundo { background: #1b1424; }
+.jv-fundo .jg-3d { height: 100%; border-radius: 0; }
+.jv-fundo .jg-dica { display: none; }
+.jv-fundo .jg-2d { height: 100%; align-content: center; padding: 40px 16px 16px; }
+.jv-fundo .jg-2d .jg-tv { width: min(56%, 620px); }
+.jv-fundo .jg-ctrl { display: none; }
+.jv .ms-abas b.jv-n { font-weight: 800; opacity: .6; margin-left: 2px; }
+.jv-plat { margin-top: -4px; }
+.jv-plat button { font-size: 12px; padding: 5px 10px; }
+.jv-q { margin: 4px 0 10px; } .jv-q input { width: 100%; }
+.jv-canal { display: flex; align-items: center; gap: 12px; padding: 12px; margin-top: auto; }
+.jv-cp { width: 56px; flex: none; border-radius: 8px; overflow: hidden; }
+.jv-canal .ms-pt { flex: 1; min-width: 0; display: grid; }
+.jv-canal .ms-pt b { font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jv-canal .ms-pt small { font-size: 12px; color: #fff9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.jv-ctl { display: flex; gap: 6px; flex: none; }
+.jv-ctl button { width: 38px; height: 38px; border-radius: 50%; background: #fff2; color: #fff; font-weight: 800; transition: transform .15s; }
+.jv-ctl button:hover { background: #fff3; }
+.jv-ctl button:active { transform: scale(.92); }
+.jv-ctl button.g { background: var(--cultura); color: #fff; }
+.ms-it.jv-guia { display: grid; grid-template-columns: 30px 1fr auto; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.jv-guia .n { font: 800 12px ui-monospace, monospace; color: #62ff62; }
+.ms-it.jv-guia.on { background: #fff2; }
+.jv-nota { color: #ffd84d; font-weight: 800; }
+.jv-barra { display: grid; grid-template-columns: 90px 1fr auto; align-items: center; gap: 8px; font-size: 13px; margin: 6px 0; }
+.jv-barra i { display: block; height: 8px; border-radius: 4px; background: var(--cultura); min-width: 4px; }
+.jv-cred { margin-top: 14px; opacity: .6; color: #fff; }
+@media (max-width: 760px) {
+  .jv-fundo .jg-2d { align-content: end; padding: 0 16px 5dvh; }
+  .jv-fundo .jg-2d .jg-tv { width: min(66%, 340px); }
+  .jv .ms-grade { padding-top: 30dvh; }
+  .jv-canal { justify-content: center; padding: 8px; background: none; border: 0; box-shadow: none; backdrop-filter: none; }
+  .jv-canal .jv-cp, .jv-canal .ms-pt { display: none; }
+  .jv-ctl button { width: 46px; height: 46px; background: #000a; }
+}

@@ -1,0 +1,29 @@
+/* Filmes como sala (fase 12): o cinema ocupa o fundo da página; os painéis de vidro da Música (ms-*) ficam por cima. */
+.fvs-fundo { background: #0c0709; }
+.fvs-fundo .cn-3d { height: 100%; }
+.fvs-fundo .cn-2d { height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 20px 6% 0; }
+.fvs-fundo .cn-2d .cn-boca { width: min(100%, 980px); margin: 0 auto; }
+.fvs-fundo .cn-poltronas { margin-top: auto; height: 90px; }
+.fvs .ms-capas { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.fvs-sel .ms-pt small:first-child { color: #ffd88a; }
+.fvs-ep { display: grid; grid-template-columns: 46px minmax(0, 1fr) auto; gap: 10px; align-items: center; width: 100%; text-align: left; padding: 6px; border-radius: 12px; color: #fff; }
+.fvs-ep:hover { background: #ffffff0d; }
+.fvs-ep .d { display: grid; place-items: center; background: #ffd88a; color: #1b0f05; border-radius: 10px; padding: 4px 0; line-height: 1; }
+.fvs-ep .d b { font-size: 20px; } .fvs-ep .d small { font-size: 10px; font-weight: 800; text-transform: uppercase; }
+.fvs-ep em { font-style: normal; font-size: 11px; font-weight: 800; background: #ffffff1a; border-radius: 99px; padding: 2px 8px; }
+.fvs-bil ol { list-style: none; margin: 0; padding: 0; }
+.fvs-bil li button { width: 100%; display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; align-items: center; text-align: left; padding: 8px; border-radius: 10px; color: #fff; }
+.fvs-bil li button:hover { background: #ffffff10; }
+.fvs-bil .h { font: 800 12px ui-monospace, monospace; color: #ffd88a; }
+.fvs-bil .n { font-weight: 700; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fvs-bil .tp { font: 800 10px ui-monospace, monospace; padding: 2px 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px currentColor; opacity: .75; }
+@media (max-width: 760px) {
+  .fvs-fundo .cn-2d { justify-content: flex-end; padding: 0 12px; }
+  .fvs-fundo .cn-poltronas { margin-top: 8px; height: 50px; }
+  .fvs-fundo .cn-letreiro { display: none; }
+  .fvs .ms-grade { padding-top: 26dvh; }
+  .fvs-sel { flex-wrap: wrap; } .fvs-sel .botao { width: 100%; justify-content: center; }
+}
+.fvs-ep .ms-tx { display: grid; min-width: 0; }
+.fvs-ep .ms-tx b { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fvs-ep .ms-tx small { font-size: 12px; color: #fff9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
