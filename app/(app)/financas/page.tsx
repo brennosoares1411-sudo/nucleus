@@ -2,7 +2,7 @@ import { menorPreco } from '@/lib/mundo'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { dataQueConta, limitesDoMes, mesFinanceiro, recorrenciaDe, resumoDoMes, salarioPrevisto, somarMeses, vencimentoDaCompra } from '@/lib/financas'
-import { aplicarRegrasFixas, garantirCategorias, type Conta, type Transacao } from '@/lib/financas-banco'
+import { aplicarRegrasFixas, garantirCategorias, tirarParcelasSemMarca, type Conta, type Transacao } from '@/lib/financas-banco'
 import { CAMPOS_TX, carregarMes, queContam, saldos, todas, vencimentos, type Recorrencia } from '@/lib/financas-dados'
 import { TelaFinancas, type Dados } from './tela'
 import { ABAS, type Aba } from './comum'
@@ -17,7 +17,7 @@ export default async function Financas({ searchParams }: { searchParams: Promise
 
   // Tudo que não depende do resto sai junto: cada ida ao banco custa uma viagem de rede.
   const buscarRevisar = () => supabase.from('transacoes').select(CAMPOS_TX).eq('revisar', true).order('data', { ascending: false }).limit(200)
-  await aplicarRegrasFixas(supabase, userId).catch(() => {})
+  await Promise.all([aplicarRegrasFixas(supabase, userId).catch(() => {}), tirarParcelasSemMarca(supabase, userId, somarDias(hoje, -75)).catch(() => {})])
   let [ctx, { data: revisar }] = await Promise.all([carregarMes(supabase, userId, hoje, q.m), buscarRevisar()])
   if (!ctx.categorias.length) { await garantirCategorias(supabase, userId); ctx = await carregarMes(supabase, userId, hoje, q.m) }
   const { contas, categorias, salarios, mes, mesHoje, inicio, fim } = ctx
@@ -58,6 +58,8 @@ export default async function Financas({ searchParams }: { searchParams: Promise
     aba === 'painel' ? vencimentos(supabase, userId, hoje, somarDias(hoje, 35), ctx).then(v => { dados.vencimentos = v }) : null,
     aba === 'painel' ? inicio_() : null,
     aba === 'fixas' ? vencimentos(supabase, userId, hoje, somarDias(hoje, 60), ctx).then(v => { dados.vencimentos = v }) : null,
+    // Fixas: o extrato dos últimos 7 meses, para achar o que se repete e para escolher de lá.
+    aba === 'fixas' ? todas<Transacao>((a, b) => supabase.from('transacoes').select(CAMPOS_TX).gte('data', somarDias(hoje, -215)).or('parcelas.is.null,parcelas.eq.1').order('data', { ascending: false }).range(a, b)).then(v => { dados.extrato = v }) : null,
   ])
 
   if (aba === 'cartao') {

@@ -194,6 +194,21 @@ export function regraFixa(descricao: string, valor: number): { nome: string | nu
 export const categoriaFixa = (categoria: string, categorias: { id: string; nome: string; pai_id: string | null }[]) =>
   categorias.find(c => !c.pai_id && semAcento(c.nome).toLowerCase() === semAcento(categoria).toLowerCase())?.id ?? null
 
+/** Nome de compra sem a parcela ("Redvision 10/10", "Casas Bahia - Parcela 9/10", "MP *EMIMPORTS PARC 03/10"): só letras e números. */
+export const nomeDaCompra = (d: string) => semAcento(d).toUpperCase()
+  .replace(/\s*[-–]?\s*\(?(PARC(ELA)?\.?)?\s*\d{1,2}\s*(\/|DE)\s*\d{1,2}\)?\s*$/, '').replace(/[^A-Z0-9]+/g, '')
+
+/**
+ * A mesma parcela que o banco lançou sem dizer que é parcela: mesmo nome (um pode ser o começo do outro, o banco corta),
+ * mesmo valor (centavos de diferença) e a mesma fatura (até 20 dias de diferença entre os vencimentos).
+ */
+export function mesmaParcela(a: { descricao: string; valor: number; fatura: string | null }, b: { descricao: string; valor: number; fatura: string | null }) {
+  const x = nomeDaCompra(a.descricao), y = nomeDaCompra(b.descricao)
+  if (Math.min(x.length, y.length) < 4 || !(x.startsWith(y) || y.startsWith(x))) return false
+  if (Math.abs(Math.abs(a.valor) - Math.abs(b.valor)) > .1 || Math.sign(a.valor) !== Math.sign(b.valor)) return false
+  return !!a.fatura && !!b.fatura && Math.abs(Date.parse(a.fatura) - Date.parse(b.fatura)) <= 20 * 864e5
+}
+
 /** O Gemini só recebe descrição de estabelecimento. Pix/TED/transferência costumam ter nome de pessoa: não vão. */
 export const podeIrAoGemini = (descricao: string) =>
   !/\b(PIX|TED|DOC|TRANSF|TRANSFERENCIA|DEPOSITO|SAQUE|RESGATE|APLICACAO|SALARIO|PAGTO|PAGAMENTO)\b/.test(semAcento(descricao).toUpperCase())
@@ -289,6 +304,41 @@ export function recorrenciaDe(t: Pick<TxR, 'descricao' | 'valor' | 'categoria_id
   return recs.find(r => r.ativa && (r.tipo === 'renda') === (t.valor > 0) && (r.trecho
     ? chave.includes(r.trecho)
     : r.categoria_id != null && r.categoria_id === t.categoria_id && Math.abs(Math.abs(t.valor) - r.valor) <= r.valor * .15)) ?? null
+}
+
+/** Achado no extrato: algo que se repete todo mês e ainda não é renda, fixa nem assinatura. */
+export type Achado = { chave: string; nome: string; tipo: RecR['tipo']; valor: number; dia: number; meses: number; transacao_id: string; categoria_id: string | null; conta_id: string }
+
+/**
+ * Procura no extrato o que se repete mês a mês (mesmo trecho, valor parecido): salário, aluguel, Netflix...
+ * Fica de fora: movimento (entre contas, fatura, caixinha), parcelas, o que já é recorrência e o que aparece muitas vezes no mês (iFood, Uber).
+ */
+export function acharRecorrentes(txs: (Pick<TxR, 'conta_id' | 'data' | 'descricao' | 'valor' | 'categoria_id' | 'parcelas'> & { id: string; nome?: string | null })[], cats: CatR[], recs: RecR[]): Achado[] {
+  const mov = new Set(cats.filter(c => c.grupo === 'movimento').map(c => c.id))
+  const assin = cats.find(c => !c.pai_id && semAcento(c.nome).toLowerCase() === 'assinaturas')
+  const ehAssin = (id: string | null) => !!assin && !!id && (id === assin.id || cats.some(c => c.id === id && c.pai_id === assin.id))
+  const grupos = new Map<string, typeof txs>()
+  for (const t of txs) {
+    if (!t.valor || (t.parcelas ?? 1) > 1 || (t.categoria_id && mov.has(t.categoria_id))) continue
+    const chave = chaveRegra(t.descricao)
+    if (chave.length < 3 || generica(chave)) continue
+    const k = `${t.valor > 0 ? '+' : '-'}${chave}`
+    grupos.set(k, [...(grupos.get(k) ?? []), t])
+  }
+  const achados: Achado[] = []
+  for (const [k, g] of grupos) {
+    g.sort((a, b) => b.data.localeCompare(a.data))
+    const ult = g[0], v = Math.abs(Number(ult.valor))
+    const parecidos = g.filter(t => Math.abs(Math.abs(Number(t.valor)) - v) <= Math.max(v * .2, 1))
+    const meses = new Set(parecidos.map(t => t.data.slice(0, 7))).size
+    if (meses < 2 || g.length > meses * 1.5 + 1) continue
+    if (recorrenciaDe({ descricao: ult.descricao, valor: Number(ult.valor), categoria_id: ult.categoria_id }, recs)) continue
+    const ds = parecidos.map(t => Number(t.data.slice(8, 10))).sort((a, b) => a - b)
+    const tipo = ult.valor > 0 ? 'renda' : ehAssin(ult.categoria_id) || /NETFLIX|SPOTIFY|DISNEY|HBO|MAX|PRIME|YOUTUBE|APPLE|ICLOUD|GOOGLE|DEEZER|GLOBOPLAY|PARAMOUNT|CRUNCHYROLL|CHATGPT|OPENAI|CLAUDE|ANTHROPIC|MICROSOFT|ADOBE|CANVA|NOTION|DROPBOX|XBOX|PLAYSTATION|STEAM|NINTENDO|GYMPASS|WELLHUB|SMART ?FIT|TOTALPASS|AUDIBLE|KINDLE|DUOLINGO/.test(k) ? 'assinatura' : 'fixa'
+    achados.push({ chave: k, nome: ult.nome?.trim() || nomeLimpo(ult.descricao), tipo, valor: v, dia: ds[Math.floor(ds.length / 2)], meses, transacao_id: ult.id, categoria_id: ult.categoria_id, conta_id: ult.conta_id })
+  }
+  const ordem = { renda: 0, fixa: 1, assinatura: 2 }
+  return achados.sort((a, b) => ordem[a.tipo] - ordem[b.tipo] || b.meses - a.meses || b.valor - a.valor).slice(0, 30)
 }
 
 export const dias = (de: string, ate: string) => Math.round((Date.parse(ate) - Date.parse(de)) / 864e5) + 1

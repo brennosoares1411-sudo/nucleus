@@ -1,11 +1,11 @@
 'use client'
 // Orçamento, Fixas (com fluxo previsto), Metas e dívidas, Pessoas.
-import { useState, useTransition } from 'react'
-import { Check, CircleAlert, CircleCheck, Gauge, Plus, Trash2, Undo2 } from 'lucide-react'
-import { quitarAntes, seloOrcamento } from '@/lib/financas'
+import { useEffect, useMemo, useState, useTransition } from 'react'
+import { Check, CircleAlert, CircleCheck, Gauge, Plus, Repeat, Search, Trash2, Undo2, X } from 'lucide-react'
+import { acharRecorrentes, nomeDe, quitarAntes, seloOrcamento, type Achado } from '@/lib/financas'
 import { useItens } from '../itens'
 import {
-  apagarAcerto, apagarDivida, apagarMeta, apagarRecorrencia, quitarAcerto, salvarAcerto, salvarDivida, salvarMeta, salvarOrcamento, salvarRecorrencia, type DadosRecorrencia,
+  apagarAcerto, apagarDivida, apagarMeta, apagarRecorrencia, marcarRecorrencia, quitarAcerto, salvarAcerto, salvarDivida, salvarMeta, salvarOrcamento, salvarRecorrencia, type DadosRecorrencia,
 } from './acoes'
 import { Logo, brl, brl0, corCat, dm, nomeMes } from './comum'
 import type { Acerto, Dados, Divida, Ir } from './tela'
@@ -68,7 +68,7 @@ export function Orcamento({ categorias, resumo: r, mes, ir }: Dados & { ir: Ir }
 
 const NOVA: DadosRecorrencia = { nome: '', tipo: 'fixa', valor: 0, dia: 10, trecho: null, categoria_id: null, conta_id: null, ativa: true }
 
-export function Fixas({ recorrencias, resumo, categorias, contas, vencimentos = [], saldos = {}, hoje }: Dados) {
+export function Fixas({ recorrencias, resumo, categorias, contas, vencimentos = [], saldos = {}, hoje, extrato = [] }: Dados) {
   const { ocupado, rodar } = useRodar()
   const [edit, setEdit] = useState<DadosRecorrencia | null>(null)
   const pendentes = new Set(resumo.fixasPendentes.map(r => r.id))
@@ -81,10 +81,11 @@ export function Fixas({ recorrencias, resumo, categorias, contas, vencimentos = 
   return (
     <div className="contas-tela">
       <div>
+        <DoExtrato extrato={extrato} categorias={categorias} recorrencias={recorrencias} contas={contas} />
         {grupos.map(([t, nome]) => { const xs = recorrencias.filter(r => r.tipo === t)
           return <section key={t} className="painel-fin" style={{ marginBottom: 16 }}>
             <div className="rot-fin"><span>{nome}</span><span>{brl0(total(t))}/mês</span></div>
-            {xs.length === 0 && <p className="dica">{t === 'renda' ? 'Cadastre o salário para o "posso gastar" funcionar antes de ele cair.' : 'Nada ainda. Também dá para marcar numa transação: "É conta fixa".'}</p>}
+            {xs.length === 0 && <p className="dica">{t === 'renda' ? 'Cadastre o salário para o "posso gastar" funcionar antes de ele cair.' : 'Nada ainda. Pegue do extrato acima, ou marque numa transação: "É conta fixa".'}</p>}
             {xs.map(r => { const c = categorias.find(x => x.id === r.categoria_id), cn = contas.find(x => x.id === r.conta_id)
               return <button key={r.id} className={`conta-d${r.ativa ? '' : ' suave'}`} onClick={() => setEdit({ ...r, valor: Number(r.valor) })}>
                 {cn ? <Logo conta={cn} t={32} /> : <span className="ic-cat" style={{ '--cor': corCat(c, categorias) } as React.CSSProperties} />}
@@ -93,7 +94,7 @@ export function Fixas({ recorrencias, resumo, categorias, contas, vencimentos = 
                   {r.ativa && t !== 'renda' && <small className={pendentes.has(r.id) ? 'suave' : 'pos'}>{pendentes.has(r.id) ? 'a pagar' : 'paga este mês'}</small>}</span>
               </button> })}
           </section> })}
-        {!edit && <button className="botao secundario" onClick={() => setEdit(NOVA)}><Plus size={17} />Nova fixa, assinatura ou renda</button>}
+        {!edit && <button className="botao secundario" onClick={() => setEdit(NOVA)}><Plus size={17} />Cadastrar à mão</button>}
       </div>
       <div>
         {edit && <form className="painel-fin" style={{ marginBottom: 16 }} onSubmit={e => { e.preventDefault(); rodar(() => salvarRecorrencia(edit), 'Salvo', () => setEdit(null)) }}>
@@ -234,3 +235,57 @@ export function Pessoas({ acertos }: { acertos: Acerto[] }) {
 }
 
 
+
+// ---------- Fixas: pegar do extrato (o que veio do banco) em vez de cadastrar ----------
+
+const NOME_TIPO = { renda: 'Renda', fixa: 'Fixa', assinatura: 'Assinatura' } as const
+const IGNORADAS = 'nucleus:fixas-ignoradas'
+
+/** O que se repete todo mês no extrato (salário, aluguel, Netflix) com um toque para virar renda, fixa ou assinatura; e a busca no extrato. */
+function DoExtrato({ extrato, categorias, recorrencias, contas }: Pick<Dados, 'categorias' | 'recorrencias' | 'contas'> & { extrato: Dados['extrato'] & object }) {
+  const { ocupado, rodar } = useRodar()
+  const [ignoradas, setIgnoradas] = useState<string[]>([])
+  useEffect(() => { try { setIgnoradas(JSON.parse(localStorage.getItem(IGNORADAS) ?? '[]')) } catch { /* nada guardado */ } }, [])
+  const ignorar = (k: string) => { const n = [...ignoradas, k]; setIgnoradas(n); localStorage.setItem(IGNORADAS, JSON.stringify(n)) }
+  const recs = useMemo(() => recorrencias.map(r => ({ ...r, valor: Number(r.valor) })), [recorrencias])
+  const achados = useMemo(() => acharRecorrentes(extrato.map(t => ({ ...t, valor: Number(t.valor) })), categorias, recs), [extrato, categorias, recs]).filter(a => !ignoradas.includes(a.chave))
+  const [buscando, setBuscando] = useState(false)
+  const [q, setQ] = useState('')
+  const [escolhida, setEscolhida] = useState<string | null>(null)
+  const achar = q.trim().toLowerCase()
+  const lista = buscando ? extrato.filter(t => !achar || `${nomeDe(t)} ${t.descricao}`.toLowerCase().includes(achar)).slice(0, 60) : []
+  const marcar = (id: string, tipo: Achado['tipo'], extra?: { nome: string; valor: number; dia: number }) =>
+    rodar(() => marcarRecorrencia(id, tipo, extra), `${NOME_TIPO[tipo]} cadastrada. As próximas do banco já ficam ligadas.`, () => setEscolhida(null))
+  const botoes = (marcarComo: (t: Achado['tipo']) => void, sugerido?: Achado['tipo']) => <span className="fx-tipos">
+    {(['renda', 'fixa', 'assinatura'] as const).map(t => <button key={t} type="button" className={`mu-chip${t === sugerido ? ' fx-sug' : ''}`} disabled={ocupado} onClick={() => marcarComo(t)}>{NOME_TIPO[t]}</button>)}</span>
+
+  return (
+    <section className="painel-fin fx-extrato" style={{ marginBottom: 16 }}>
+      <div className="rot-fin"><span><Repeat size={14} /> Achadas no extrato</span>
+        <button type="button" className="mu-chip" onClick={() => { setBuscando(!buscando); setEscolhida(null) }}>{buscando ? <><X size={14} />Fechar</> : <><Search size={14} />Escolher do extrato</>}</button></div>
+      {buscando ? <>
+        <label className="fx-busca"><Search size={15} /><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar no extrato: aluguel, salário, Netflix…" /></label>
+        {!lista.length && <p className="dica">Nada nos últimos 7 meses com esse nome.</p>}
+        {lista.map(t => { const cn = contas.find(c => c.id === t.conta_id)
+          return <div key={t.id} className={`fx-it${escolhida === t.id ? ' on' : ''}`}>
+            <button type="button" className="fx-linha" onClick={() => setEscolhida(escolhida === t.id ? null : t.id)}>
+              <span><b>{nomeDe(t)}</b><small className="suave">{dm(t.data)}{cn ? ` · ${cn.nome}` : ''}</small></span>
+              <b className={`num${t.valor > 0 ? ' pos' : ''}`}>{brl(Number(t.valor))}</b></button>
+            {escolhida === t.id && botoes(tipo => marcar(t.id, tipo), t.valor > 0 ? 'renda' : 'fixa')}
+          </div> })}
+      </> : <>
+        {!extrato.length && <p className="dica">Ainda não há extrato. Conecte o banco em Contas (Meu Pluggy) ou importe um arquivo.</p>}
+        {extrato.length > 0 && !achados.length && <p className="dica">Nada novo se repetindo todo mês. Use “Escolher do extrato” para marcar uma transação.</p>}
+        {achados.map(a => { const cn = contas.find(c => c.id === a.conta_id)
+          return <div key={a.chave} className="fx-it">
+            <div className="fx-linha">
+              <span><b>{a.nome}</b><small className="suave">{a.tipo === 'renda' ? 'entra' : 'sai'} todo dia {a.dia} · visto em {a.meses} meses{cn ? ` · ${cn.nome}` : ''}</small></span>
+              <b className={`num${a.tipo === 'renda' ? ' pos' : ''}`}>{brl(a.valor)}</b></div>
+            <span className="fx-acoes">{botoes(t => marcar(a.transacao_id, t, { nome: a.nome, valor: a.valor, dia: a.dia }), a.tipo)}
+              <button type="button" className="btn-ic" aria-label="Não é recorrente" title="Não é recorrente" onClick={() => ignorar(a.chave)}><X size={15} /></button></span>
+          </div> })}
+        {achados.length > 0 && <p className="dica">Toque no tipo para cadastrar com o nome, o valor e o dia do extrato. Os próximos lançamentos do banco já ficam ligados (“paga este mês”).</p>}
+      </>}
+    </section>
+  )
+}

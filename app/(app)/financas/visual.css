@@ -380,3 +380,17 @@
   .ese { grid-template-columns: 1fr; padding: 16px; gap: 16px; }
   .ese-meses { grid-template-columns: 1fr 1fr; }
 }
+
+/* Fixas: pegar do extrato */
+.fx-extrato .rot-fin > span:first-child { display: inline-flex; gap: 6px; align-items: center; }
+.fx-it { border-top: 1px solid var(--linha); padding: 10px 0; display: grid; gap: 8px; }
+.fx-it:first-of-type { border-top: 0; }
+.fx-linha { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; color: inherit; }
+.fx-linha > span { flex: 1; min-width: 0; display: grid; }
+.fx-linha > span b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fx-acoes { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+.fx-tipos { display: flex; gap: 6px; flex-wrap: wrap; }
+.fx-tipos .fx-sug { background: var(--tinta); color: var(--fundo); }
+.fx-busca { display: flex; align-items: center; gap: 8px; background: var(--fundo); border-radius: 12px; padding: 8px 12px; margin-bottom: 8px; }
+.fx-busca input { flex: 1; border: 0; background: none; font: inherit; color: inherit; outline: 0; }
+.fx-it.on { background: color-mix(in srgb, var(--cor, var(--tinta)) 6%, transparent); border-radius: 12px; padding: 10px; }

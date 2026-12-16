@@ -1,6 +1,6 @@
 // Gravação de Finanças, usada pelas ações da tela, pelo Atalho e pela importação. Recebe o cliente (RLS ou admin) e o dono.
 import type { SupabaseClient } from '@supabase/supabase-js'
-import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, categoriaFixa, nomeLimpo, nomePorRegra, regraFixa, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
+import { CATEGORIAS_INICIAIS, REGRAS_INICIAIS, categoriaAuto, categoriaFixa, mesmaParcela, nomeLimpo, nomePorRegra, regraFixa, idParcela, parcelar, podeIrAoGemini, vencimentoDaCompra } from './financas'
 import type { Linha } from './importar'
 import { categoriaPorNome } from './pluggy'
 import { sugerirCategorias } from './gemini'
@@ -70,7 +70,7 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
   const ja = new Set((existentes ?? []).map(e => e.externo_id))
   // Parcelas já na conta (as que o Nucleus previu a partir da 1ª): o banco pode mandar a mesma com centavos de diferença.
   const nomeBase = (d: string) => d.replace(/\s*[-–]?\s*\(?parc(?:ela)?\.?\s*\d+\s*(?:\/|de)\s*\d+\)?\s*$/i, '').trim().toLowerCase()
-  const { data: previstas } = await db.from('transacoes').select('id, descricao, valor, parcela, parcelas').eq('conta_id', conta.id).not('parcela', 'is', null)
+  const { data: previstas } = await db.from('transacoes').select('id, descricao, valor, parcela, parcelas, fatura').eq('conta_id', conta.id).not('parcela', 'is', null)
   const parcelasJa = (previstas ?? []).map(t => ({ ...t, valor: Number(t.valor), nome: nomeBase(t.descricao) }))
   const livres = (manuais ?? []).filter(m => !m.externo_id || m.externo_id.startsWith('parc:'))
   const inserir: Record<string, unknown>[] = []
@@ -83,6 +83,12 @@ export async function importar(db: SupabaseClient, userId: string, conta: Conta,
         await db.from('transacoes').update({ externo_id: l.externo_id, valor: l.valor }).eq('id', mesma.id)
         parcelasJa.splice(parcelasJa.indexOf(mesma), 1); ja.add(l.externo_id); r.repetidas++; continue
       }
+    }
+    // Parcela que o banco mandou sem dizer que é parcela ("Redvision 10/10", ou só "Casas Bahia"), já prevista pelo Nucleus: é a mesma.
+    if (!l.parcela && conta.tipo === 'cartao') {
+      const f = faturaArquivo ?? faturaDe(conta, l.data, 1)
+      const mesma = parcelasJa.find(t => mesmaParcela({ descricao: l.descricao, valor: l.valor, fatura: f }, t))
+      if (mesma) { parcelasJa.splice(parcelasJa.indexOf(mesma), 1); ja.add(l.externo_id); r.repetidas++; continue }
     }
     // Lançamento à mão que é esta mesma compra
     const par = l.parcela
@@ -166,5 +172,27 @@ export async function aplicarRegrasFixas(db: SupabaseClient, userId: string) {
     const fixa = regraFixa(t.descricao, Number(t.valor)), categoria_id = fixa && categoriaFixa(fixa.categoria, categorias ?? [])
     if (!fixa || !categoria_id) continue
     await db.from('transacoes').update({ nome: fixa.nome ?? nomeLimpo(t.descricao), categoria_id, revisar: false, sugestao_id: null }).eq('id', t.id)
+  }
+}
+
+/**
+ * Fatura com a mesma parcela duas vezes: a prevista pelo Nucleus ("Casas Bahia · 9 de 10") e a que o banco lançou sem marca
+ * de parcela ("Casas Bahia", "Redvision 10/10"). Fica a parcela; a categoria e as notas da outra passam para ela.
+ */
+export async function tirarParcelasSemMarca(db: SupabaseClient, userId: string, desde: string) {
+  const { data: cartoes } = await db.from('contas').select('id').eq('user_id', userId).eq('tipo', 'cartao')
+  for (const c of cartoes ?? []) {
+    const { data } = await db.from('transacoes').select('id, descricao, valor, fatura, parcela, categoria_id, revisar, notas').eq('conta_id', c.id).gte('fatura', desde).limit(3000)
+    const parcelas = (data ?? []).filter(t => t.parcela).map(t => ({ ...t, valor: Number(t.valor) }))
+    const soltas = (data ?? []).filter(t => !t.parcela).map(t => ({ ...t, valor: Number(t.valor) }))
+    const sair: string[] = []
+    for (const s of soltas) {
+      const p = parcelas.find(t => mesmaParcela(s, t))
+      if (!p) continue
+      parcelas.splice(parcelas.indexOf(p), 1); sair.push(s.id)
+      const cat = p.categoria_id && !p.revisar ? p.categoria_id : s.categoria_id ?? p.categoria_id
+      if (cat !== p.categoria_id || (!p.notas && s.notas)) await db.from('transacoes').update({ categoria_id: cat, revisar: !cat, notas: p.notas ?? s.notas }).eq('id', p.id)
+    }
+    if (sair.length) await db.from('transacoes').delete().in('id', sair)
   }
 }

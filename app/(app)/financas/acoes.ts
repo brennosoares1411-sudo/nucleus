@@ -2,7 +2,7 @@
 // Ações de Finanças. Tudo pelo cliente do usuário (RLS).
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
-import { categoriaAuto, categoriaFixa, regraFixa, chaveRegra, generica } from '@/lib/financas'
+import { categoriaAuto, categoriaFixa, regraFixa, chaveRegra, generica, nomeDe } from '@/lib/financas'
 import { sugerirCategorias } from '@/lib/gemini'
 import { podeIrAoGemini } from '@/lib/financas'
 import { importar as importarLinhas, lancar as lancarNoBanco, type Conta, type ResultadoImportacao } from '@/lib/financas-banco'
@@ -262,14 +262,15 @@ export async function salvarRecorrencia(d: DadosRecorrencia) {
 export const apagarRecorrencia = async (id: string) => tentar(() => remover('recorrencias', id))
 
 /** "É fixa/assinatura/salário": cria a recorrência a partir de uma transação (o trecho liga as próximas). */
-export async function marcarRecorrencia(transacao_id: string, tipo: DadosRecorrencia['tipo']) {
+/** Do Achado no extrato vêm também nome, valor e dia (o do meio dos meses). */
+export async function marcarRecorrencia(transacao_id: string, tipo: DadosRecorrencia['tipo'], { nome, valor, dia }: { nome?: string; valor?: number; dia?: number } = {}) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const { data: t } = await supabase.from('transacoes').select('descricao, valor, data, categoria_id, conta_id').eq('id', transacao_id).single()
+    const { data: t } = await supabase.from('transacoes').select('descricao, nome, valor, data, categoria_id, conta_id').eq('id', transacao_id).single()
     if (!t) throw new Error('Transação não encontrada.')
     const trecho = chaveRegra(t.descricao)
     if (trecho.length < 2) throw new Error('A descrição é curta demais para reconhecer as próximas.')
-    await gravar('recorrencias', undefined, { nome: t.descricao.slice(0, 80), tipo, valor: Math.abs(Number(t.valor)), dia: Number(t.data.slice(8, 10)), trecho, categoria_id: t.categoria_id, conta_id: t.conta_id })
+    await gravar('recorrencias', undefined, { nome: (nome?.trim() || nomeDe(t)).slice(0, 80), tipo, valor: Math.abs(valor ?? Number(t.valor)), dia: dia ?? Number(t.data.slice(8, 10)), trecho, categoria_id: t.categoria_id, conta_id: t.conta_id })
   })
 }
 

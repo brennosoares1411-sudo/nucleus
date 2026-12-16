@@ -254,3 +254,33 @@ assert.deepEqual(regraFixa('Transferência recebida pelo Pix - BRENNO SOARES - �
 assert.deepEqual(regraFixa('PIX RECEBIDO BRENNO S', 50), { nome: null, categoria: 'Entre contas' })
 assert.equal(regraFixa('PIX ENVIADO BRENNO S', -50), null)
 assert.equal(regraFixa('PIX RECEBIDO MARIA', 50), null)
+
+// Achar no extrato o que se repete todo mês
+import { acharRecorrentes } from './financas.ts'
+{
+  const cats = [{ id: 'ass', nome: 'Assinaturas', pai_id: null, grupo: 'despesa' }, { id: 'mov', nome: 'Entre contas', pai_id: null, grupo: 'movimento' }]
+  const tx = (id: string, data: string, descricao: string, valor: number, extra = {}) => ({ id, conta_id: 'c', data, descricao, valor, categoria_id: null, parcelas: null, ...extra })
+  const txs = [
+    tx('1', '2026-10-05', 'TRANSFERENCIA RECEBIDA ACME LTDA', 5200), tx('2', '2026-11-05', 'TRANSFERENCIA RECEBIDA ACME LTDA', 5200), tx('3', '2026-12-04', 'TRANSFERENCIA RECEBIDA ACME LTDA', 5350),
+    tx('4', '2026-10-12', 'NETFLIX.COM', -55.9), tx('5', '2026-11-12', 'NETFLIX.COM', -55.9),
+    tx('6', '2026-11-10', 'ALUGUEL APTO', -1800), tx('7', '2026-12-10', 'ALUGUEL APTO', -1800),
+    ...Array.from({ length: 12 }, (_, i) => tx(`u${i}`, `2026-1${i % 3}-${String(i + 1).padStart(2, '0')}`, 'UBER *TRIP', -20 - i)),
+    tx('8', '2026-11-01', 'LOJA UNICA', -300),
+    tx('9', '2026-10-02', 'PIX RECEBIDO BRENNO', 100, { categoria_id: 'mov' }), tx('10', '2026-11-02', 'PIX RECEBIDO BRENNO', 100, { categoria_id: 'mov' }),
+  ]
+  const a = acharRecorrentes(txs, cats, [])
+  assert.deepEqual(a.map(x => [x.tipo, x.valor, x.dia, x.meses]), [['renda', 5350, 5, 3], ['fixa', 1800, 10, 2], ['assinatura', 55.9, 12, 2]])
+  assert.equal(a[0].transacao_id, '3')
+  // Já cadastrada: some
+  assert.equal(acharRecorrentes(txs, cats, [{ id: 'r', nome: 'Aluguel', tipo: 'fixa', valor: 1800, dia: 10, trecho: 'ALUGUEL APTO', categoria_id: null, ativa: true }]).length, 2)
+}
+
+// Parcela que o banco lança sem a marca de parcela
+import { mesmaParcela, nomeDaCompra } from './financas.ts'
+assert.equal(nomeDaCompra('Redvision 10/10'), 'REDVISION')
+assert.equal(nomeDaCompra('Casas Bahia - Parcela 9/10'), 'CASASBAHIA')
+assert.equal(nomeDaCompra('Mp *Emimports 3/10'), 'MPEMIMPORTS')
+assert.ok(mesmaParcela({ descricao: 'Redvision 10/10', valor: -199.8, fatura: '2026-12-15' }, { descricao: 'Redvision - Parcela 10/10', valor: -199.8, fatura: '2026-12-15' }))
+assert.ok(mesmaParcela({ descricao: 'Casas Bahia', valor: -329.9, fatura: '2026-12-15' }, { descricao: 'Casas Bahia - Parcela 9/10', valor: -329.88, fatura: '2026-12-15' }))
+assert.ok(!mesmaParcela({ descricao: 'Casas Bahia', valor: -329.9, fatura: '2026-12-15' }, { descricao: 'Casas Bahia - Parcela 9/10', valor: -329.9, fatura: '2027-01-15' }))
+assert.ok(!mesmaParcela({ descricao: 'Apple.Com/Bill', valor: -19.9, fatura: '2026-12-15' }, { descricao: 'Casas Bahia - Parcela 9/10', valor: -19.9, fatura: '2026-12-15' }))

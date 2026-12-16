@@ -39,7 +39,7 @@ export type Dados = {
   metas?: Meta[]; dividas?: Divida[]; acertos?: Acerto[]; historico?: (Transacao & { mes: string })[]; simulador?: BaseSimulador
   salario?: { mes: string; previsto: string; detectado: string | null }
   pluggy?: { ativo: boolean; itens: ItemPluggy[] }
-  ultimos?: Transacao[]; faturasAbertas?: FaturaAberta[]
+  ultimos?: Transacao[]; faturasAbertas?: FaturaAberta[]; extrato?: Transacao[]
 }
 export type FaturaAberta = { conta: Conta; venc: string; total: number; itens: Transacao[]; fechada: { data: string; valor: number } | null }
 
