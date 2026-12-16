@@ -62,7 +62,8 @@ function useSomInterno(conectado: boolean) {
     if (!r.ok) throw new Error(`O Spotify respondeu ${r.status}.`)
     if (r.status === 204) return null
     const txt = await r.text()
-    return txt ? JSON.parse(txt) as T : null
+    // Os comandos do player (tocar, pausar, fila…) às vezes respondem 200 com um texto que não é JSON: aí não há o que ler.
+    try { return txt ? JSON.parse(txt) as T : null } catch { return null }
   }, [token])
 
   const ligar = useCallback(() => ligando.current ??= (async () => {
