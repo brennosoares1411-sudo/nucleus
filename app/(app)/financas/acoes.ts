@@ -382,3 +382,16 @@ export async function sincronizarAgora(tudo = false) {
     return sincronizarPluggy(supabaseAdmin(), userId, tudo)
   })
 }
+
+/** Ao abrir Finanças: lê o Meu Pluggy se a última leitura tem mais de meia hora. Sem revalidar: a tela só recarrega se veio algo. */
+export async function sincronizarAoAbrir(): Promise<Resultado<number>> {
+  try {
+    const { userId } = await usuario()
+    const { sincronizarSeVelho, temPluggy } = await import('@/lib/pluggy-servidor')
+    if (!temPluggy()) return { dados: 0 }
+    const { supabaseAdmin } = await import('@/lib/supabase/server')
+    const n = await sincronizarSeVelho(supabaseAdmin(), userId)
+    if (n) revalidatePath('/', 'layout')
+    return { dados: n }
+  } catch (e) { return { erro: (e as Error).message } }
+}

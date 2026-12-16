@@ -19,11 +19,12 @@ const ls = linhasDoPluggy([
   { id: '3', date: '2026-12-12T12:00:00.000Z', description: 'Pendente', amount: 5, type: 'DEBIT', status: 'PENDING' },
   { id: '4', date: '2026-12-12T12:00:00.000Z', description: 'Loja X 2/3', amount: 50, type: 'DEBIT', creditCardMetadata: { installmentNumber: 2, totalInstallments: 3, purchaseDate: '2026-10-20T00:00:00.000Z' } },
 ])
-assert.equal(ls.length, 3)
+assert.equal(ls.length, 4)
 assert.deepEqual(ls[0], { data: '2026-12-10', descricao: 'Padaria', valor: -12.5, externo_id: 'pluggy:1' })
 assert.equal(ls[1].valor, 100)
-assert.equal(ls[2].descricao, 'Loja X - Parcela 2/3'); assert.equal(ls[2].data, '2026-10-20'); assert.equal(ls[2].parcela, 2)
-assert.match(ls[2].externo_id, /^parc:.*:5000:2\/3$/)
+assert.deepEqual(ls[2], { data: '2026-12-12', descricao: 'Pendente', valor: -5, externo_id: 'pend:3' }) // compra de hoje, ainda não lançada
+assert.equal(ls[3].descricao, 'Loja X - Parcela 2/3'); assert.equal(ls[3].data, '2026-10-20'); assert.equal(ls[3].parcela, 2)
+assert.match(ls[3].externo_id, /^parc:.*:5000:2\/3$/)
 
 assert.equal(estadoDoItem('UPDATED'), 'ok')
 assert.equal(estadoDoItem('LOGIN_ERROR'), 'renovar')

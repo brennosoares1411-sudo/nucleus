@@ -49,11 +49,17 @@ export function contaDoPluggy(c: ContaPluggy, conector: string, hoje: string) {
   }
 }
 
-/** Só as já lançadas. Débito vira negativo; parcela vem do cartão (mesmo id do CSV/OFX, para não duplicar). */
+/**
+ * Débito vira negativo; parcela vem do cartão (mesmo id do CSV/OFX, para não duplicar).
+ * As pendentes (compra de hoje que o banco ainda não lançou) entram com id "pend:": quando o banco lança, chega com outro id
+ * e a pendente sai (ver trocarPendentes), passando para a lançada o que você mudou nela.
+ */
 export function linhasDoPluggy(txs: TxPluggy[]): Linha[] {
-  return txs.filter(t => (t.status ?? 'POSTED') === 'POSTED').map(t => {
+  return txs.filter(t => ['POSTED', 'PENDING'].includes(t.status ?? 'POSTED')).map(t => {
     const valor = Math.round((t.type === 'DEBIT' ? -Math.abs(t.amount) : Math.abs(t.amount)) * 100) / 100
     const descricao = (t.description || 'Sem descrição').trim()
+    const dica0 = dicaDoPluggy(t)
+    if (t.status === 'PENDING') return { data: t.date.slice(0, 10), descricao, valor, externo_id: `pend:${t.id}`, ...(dica0 && { dica: dica0 }) }
     const m = t.creditCardMetadata
     const n = m?.installmentNumber ?? 0, de = m?.totalInstallments ?? 0
     const dica = dicaDoPluggy(t)

@@ -18,7 +18,7 @@ import { BancosPluggy } from './pluggy'
 import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
 import './visual.css'
-import { apagarConta, apagarTransacao, aplicarSugestoes, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, renomear, salvarConta, sugerirLote, type DadosConta } from './acoes'
+import { apagarConta, apagarTransacao, aplicarSugestoes, categorizar, confirmarSalario, dividirCompra, editarTransacao, importarArquivo, marcarRecorrencia, sincronizarAoAbrir, renomear, salvarConta, sugerirLote, type DadosConta } from './acoes'
 import { BANCOS, CartaoBanco, IconeCat, Logo, brl, brl0, corCat, dm, nomeMes, sinal, type Aba } from './comum'
 
 type Fatura = { cartao: Conta; aberta: string; anterior: string; sel: string; itens: Transacao[]; futuras: Transacao[] }
@@ -62,6 +62,13 @@ export function TelaFinancas(p: Dados) {
   const router = useRouter()
   const busca = useSearchParams()
   const imp = useRef<HTMLDialogElement>(null)
+  // Ao abrir: se o Meu Pluggy não é lido há mais de meia hora, lê agora (em segundo plano) e recarrega se veio algo novo.
+  const leu = useRef(false)
+  useEffect(() => {
+    if (leu.current) return
+    leu.current = true
+    void sincronizarAoAbrir().then(r => { if (r.dados) { avisar(`${r.dados} ${r.dados === 1 ? 'transação nova' : 'transações novas'} do banco`); router.refresh() } })
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const url = (mudar: Record<string, string | null>) => {
     const q = new URLSearchParams(busca.toString())
     for (const [k, v] of Object.entries(mudar)) if (v == null) q.delete(k); else q.set(k, v)

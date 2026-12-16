@@ -79,7 +79,9 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
         }
         const linhas = linhasDoPluggy(txs)
         lidas += linhas.length
+        const saiu = await tirarPendentes(admin, conta.id, linhas)
         daqui += (await importar(admin, userId, conta, linhas, null, 'pluggy')).novas
+        await herdarDasPendentes(admin, conta.id, saiu)
         await limparRepetidas(admin, conta.id, linhas, desde)
         await limparParcelasRepetidas(admin, conta.id, linhas)
         await categorizarAntigas(admin, userId, conta.id, linhas)
@@ -93,6 +95,46 @@ export async function sincronizarPluggy(admin: SupabaseClient, userId: string, t
   await ligarEntreContas(admin, userId, somarDias(hoje, -400)).catch(() => null)
   await guardarItens(admin, userId, itens)
   return novas
+}
+
+type Pendente = { id: string; data: string; valor: number; categoria_id: string | null; nome: string | null; notas: string | null; revisar: boolean }
+
+/**
+ * Compra pendente que o Pluggy não manda mais (o banco lançou, com outro id, ou desistiu): sai antes de importar.
+ * Se ela estava ligada a um lançamento seu (à mão ou pelo Atalho), o seu fica e volta a esperar a compra lançada.
+ */
+async function tirarPendentes(admin: SupabaseClient, contaId: string, linhas: Linha[]): Promise<Pendente[]> {
+  const lidos = new Set(linhas.map(l => l.externo_id))
+  const { data } = await admin.from('transacoes').select('id, data, valor, categoria_id, nome, notas, revisar, origem, externo_id').eq('conta_id', contaId).like('externo_id', 'pend:%').limit(1000)
+  const velhas = (data ?? []).filter(t => !lidos.has(t.externo_id))
+  const seus = velhas.filter(t => t.origem !== 'pluggy'), doPluggy = velhas.filter(t => t.origem === 'pluggy')
+  if (seus.length) await admin.from('transacoes').update({ externo_id: null }).in('id', seus.map(t => t.id))
+  if (doPluggy.length) await admin.from('transacoes').delete().in('id', doPluggy.map(t => t.id))
+  return doPluggy.map(t => ({ ...t, valor: Number(t.valor) }))
+}
+
+/** O que você mudou na pendente (categoria, nome, notas) passa para a compra lançada: mesmo valor, até 5 dias depois. */
+async function herdarDasPendentes(admin: SupabaseClient, contaId: string, saiu: Pendente[]) {
+  const mexidas = saiu.filter(p => (p.categoria_id && !p.revisar) || p.nome || p.notas)
+  if (!mexidas.length) return
+  const datas = mexidas.map(p => p.data).sort()
+  const { data } = await admin.from('transacoes').select('id, data, valor, categoria_id, nome, notas, revisar').eq('conta_id', contaId).eq('origem', 'pluggy')
+    .not('externo_id', 'like', 'pend:%').gte('data', datas[0]).lte('data', somarDias(datas.at(-1)!, 5))
+  const livres = [...(data ?? [])]
+  for (const p of mexidas) {
+    const i = livres.findIndex(t => Math.abs(Number(t.valor) - p.valor) < .005 && t.data >= p.data && t.data <= somarDias(p.data, 5))
+    if (i < 0) continue
+    const t = livres.splice(i, 1)[0]
+    const cat = p.categoria_id && !p.revisar ? p.categoria_id : t.categoria_id
+    await admin.from('transacoes').update({ categoria_id: cat, revisar: !cat, nome: t.nome ?? p.nome, notas: t.notas ?? p.notas }).eq('id', t.id)
+  }
+}
+
+/** Sincroniza se a última vez foi há mais de meia hora (ao abrir Finanças). */
+export async function sincronizarSeVelho(admin: SupabaseClient, userId: string) {
+  const itens = await itensDe(admin, userId)
+  if (!itens.length || !itens.some(i => !i.sincronizado_em || Date.now() - Date.parse(i.sincronizado_em) > 30 * 60e3)) return 0
+  return sincronizarPluggy(admin, userId)
 }
 
 /**
