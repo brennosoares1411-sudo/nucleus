@@ -2,276 +2,391 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Nucleus · Salas como fundo (Música, Jogos, Livros)</title>
+<title>Nucleus · Salas: Filmes, Música, Jogos, Livros</title>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="f12.css">
 <script src="lucide.min.js"></script>
-<script>window.VARIANTES = [['musica', 'Música'], ['jogos', 'Jogos'], ['livros', 'Livros'], ['fora', 'Fora da página (mini-player)']]</script>
+<script>window.VARIANTES = [['filmes', 'Filmes'], ['musica', 'Música'], ['jogos', 'Jogos'], ['livros', 'Livros'], ['fora', 'Fora da página']]</script>
 <script src="f12.js"></script>
 <style>
 :root{--cor:var(--cultura)}
 body{overflow-x:hidden}
-.sala{position:relative;min-height:calc(100vh - 46px);overflow:hidden;isolation:isolate}
+.sala{position:relative;min-height:calc(100vh - 46px);isolation:isolate}
 .embutido .sala{min-height:100vh}
-/* ---------- fundo: a sala ---------- */
-.cena{position:absolute;inset:0;z-index:-1;transition:transform .8s var(--mola)}
+/* ---------- cenas (no PC: a cena 3D que já existe; aqui, o desenho 2D que o iPhone usa) ---------- */
+.cena{position:fixed;inset:46px 0 0 0;z-index:-1;display:none}
+.embutido .cena{inset:0}
+html[data-v=filmes] .c-filmes,html[data-v=musica] .c-musica,html[data-v=jogos] .c-jogos,html[data-v=livros] .c-livros{display:block}
 .parede{position:absolute;inset:0 0 28% 0}
 .chao{position:absolute;inset:72% 0 0 0;background:repeating-linear-gradient(90deg,#5b3a24 0 120px,#4f321f 120px 122px,#62402a 122px 240px,#4f321f 240px 242px);box-shadow:inset 0 30px 60px #0007}
-.luz{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 30%,#ffd9a033,transparent 70%),linear-gradient(180deg,transparent 60%,#0006);pointer-events:none}
-.escurece{position:absolute;inset:0;background:linear-gradient(90deg,#000a 0,#0003 34%,#0000 55%,#0005 100%);pointer-events:none}
+.luz{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 30%,#ffd9a033,transparent 70%),linear-gradient(180deg,transparent 60%,#0006)}
+.escurece{position:absolute;inset:0;background:linear-gradient(90deg,#000b 0,#0003 32%,#0000 55%,#0006 100%)}
+html:not([data-modo=sala]) .escurece{background:#000a;backdrop-filter:blur(3px)}
+/* cinema */
+.c-filmes .parede{background:#2a0f12 radial-gradient(circle at 50% 30%,#3d1519,#1a080a);inset:0}
+.telao{position:absolute;left:50%;top:7%;transform:translateX(-50%);width:min(62vw,860px);aspect-ratio:2.2;background:linear-gradient(135deg,#1d3557,#e76f51) center/cover;box-shadow:0 0 120px #e76f5155;border-radius:4px}
+.cortina{position:absolute;top:0;height:62%;width:22%;background:repeating-linear-gradient(90deg,#7a0c16 0 18px,#5c0911 18px 30px);box-shadow:0 10px 30px #000a}
+.cortina.e{left:0;border-radius:0 0 60% 0}.cortina.d{right:0;border-radius:0 0 0 60%}
+.poltronas{position:absolute;left:0;right:0;bottom:0;height:30%;background:radial-gradient(ellipse 40px 50px at 40px 100%,#3a0d12 98%,transparent) 0 0/80px 100% repeat-x,#160607}
 /* música */
-.m .parede{background:#24402f radial-gradient(circle at 50% 20%,#2f5a40,#1d3527)}
+.c-musica .parede{background:#24402f radial-gradient(circle at 50% 20%,#2f5a40,#1d3527)}
 .discos{position:absolute;left:50%;top:7%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(6,clamp(60px,7vw,96px));gap:clamp(8px,1.2vw,16px)}
-.disco{aspect-ratio:1;border-radius:3px;box-shadow:0 8px 14px #0008;cursor:pointer;transition:transform .3s var(--mola);position:relative}
-.disco:hover{transform:translateY(-6px) rotate(-2deg)}
-.disco.tocando{outline:3px solid #fff;outline-offset:3px}
-.aparador{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:clamp(320px,38vw,520px);height:120px;background:linear-gradient(#f4f1ea,#dcd6ca);border-radius:6px 6px 2px 2px;box-shadow:0 20px 30px #0008}
-.aparador:before,.aparador:after{content:"";position:absolute;bottom:-26px;width:8px;height:26px;background:#3a2a1e;left:20px}.aparador:after{left:auto;right:20px}
-.vitrola{position:absolute;left:50%;bottom:calc(24% + 120px);transform:translateX(-50%);width:clamp(240px,26vw,340px);aspect-ratio:1.45;background:linear-gradient(#6b4a33,#4a3222);border-radius:10px;box-shadow:0 10px 20px #0009;cursor:pointer}
-.prato{position:absolute;left:8%;top:9%;height:82%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);box-shadow:0 0 0 4px #222}
-.prato .rotulo{position:absolute;inset:36%;border-radius:50%;background:var(--capa,#d38bff)}
-.tocando-agora .prato{animation:gira 1.8s linear infinite}
+.disco{aspect-ratio:1;border-radius:3px;box-shadow:0 8px 14px #0008}
+.aparador{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:clamp(320px,38vw,520px);height:120px;background:linear-gradient(#f4f1ea,#dcd6ca);border-radius:6px 6px 2px 2px}
+.vitrola{position:absolute;left:50%;bottom:calc(24% + 120px);transform:translateX(-50%);width:clamp(240px,26vw,340px);aspect-ratio:1.45;background:linear-gradient(#6b4a33,#4a3222);border-radius:10px;box-shadow:0 10px 20px #0009}
+.prato{position:absolute;left:8%;top:9%;height:82%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);animation:gira 1.8s linear infinite}
+.prato:after{content:"";position:absolute;inset:36%;border-radius:50%;background:#e85d75}
 @keyframes gira{to{transform:rotate(360deg)}}
-.braco{position:absolute;right:10%;top:10%;width:6px;height:62%;background:#ccc;border-radius:3px;transform-origin:top;transform:rotate(8deg);transition:transform .8s var(--mola)}
-.tocando-agora .braco{transform:rotate(28deg)}
-.planta{position:absolute;right:12%;bottom:22%;width:90px;height:170px}
-.planta:before{content:"";position:absolute;bottom:0;left:22px;width:46px;height:50px;background:#c9744a;border-radius:4px 4px 10px 10px}
-.planta:after{content:"";position:absolute;bottom:44px;left:0;width:90px;height:130px;background:radial-gradient(ellipse 30% 45% at 30% 60%,#3e7a45 60%,transparent 62%),radial-gradient(ellipse 30% 50% at 70% 50%,#4b8c50 60%,transparent 62%),radial-gradient(ellipse 25% 45% at 50% 30%,#356b3c 60%,transparent 62%)}
-.abajur{position:absolute;left:14%;bottom:24%;width:8px;height:220px;background:#222}
-.abajur:before{content:"";position:absolute;top:-40px;left:-38px;width:84px;height:50px;background:#f1d9a6;clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);box-shadow:0 0 80px 30px #ffd08a55}
 /* jogos */
-.j .parede{background:#1f2235 radial-gradient(circle at 50% 25%,#2c3150,#171a2a)}
-.j .chao{background:repeating-linear-gradient(90deg,#3a3f52 0 80px,#323646 80px 82px)}
-.tv{position:absolute;left:50%;top:12%;transform:translateX(-50%);width:clamp(300px,34vw,460px);aspect-ratio:1.3;background:linear-gradient(#5a4a3c,#3d3128);border-radius:24px;padding:22px 90px 22px 22px;box-shadow:0 30px 40px #000a}
-.tv .tela-tv{width:100%;height:100%;border-radius:40px/30px;background:#000 center/cover;box-shadow:inset 0 0 40px #000c;position:relative;overflow:hidden}
-.tv .tela-tv:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0003 0 2px,transparent 2px 4px)}
-.tv .bot{position:absolute;right:22px;width:46px;height:46px;border-radius:50%;background:#222;box-shadow:inset 0 0 0 4px #555}
-.estatica{animation:est .25s steps(3) 2}
-@keyframes est{50%{filter:contrast(3) brightness(2) grayscale(1)}}
-.rack{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);width:clamp(360px,44vw,600px);height:90px;background:#2a2a30;border-radius:6px;box-shadow:0 20px 30px #0009}
-.cartuchos{position:absolute;left:50%;bottom:calc(22% + 92px);transform:translateX(-50%);display:flex;gap:6px;align-items:flex-end}
-.cartuchos i{width:34px;height:52px;border-radius:4px 4px 2px 2px;box-shadow:0 4px 6px #0008}
+.c-jogos .parede{background:#1f2235 radial-gradient(circle at 50% 25%,#2c3150,#171a2a)}
+.c-jogos .chao{background:repeating-linear-gradient(90deg,#3a3f52 0 80px,#323646 80px 82px)}
+.tv{position:absolute;left:50%;top:10%;transform:translateX(-50%);width:clamp(300px,32vw,440px);aspect-ratio:1.3;background:linear-gradient(#5a4a3c,#3d3128);border-radius:24px;padding:22px 90px 22px 22px;box-shadow:0 30px 40px #000a}
+.tela-tv{width:100%;height:100%;border-radius:40px/30px;background:#000;box-shadow:inset 0 0 40px #000c;position:relative;overflow:hidden}
+.tela-tv:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0003 0 2px,transparent 2px 4px)}
+.estatica{animation:est .25s steps(3) 2}@keyframes est{50%{filter:contrast(3) brightness(2) grayscale(1)}}
 /* livros */
-.l .parede{background:#3b2a20 radial-gradient(circle at 50% 30%,#4c3628,#2a1d16)}
-.estante{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:clamp(420px,52vw,760px);height:64%;background:#2a1a10;padding:10px;border-radius:4px;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;box-shadow:0 30px 50px #000a}
-.prat{background:#5a3a22;display:flex;align-items:flex-end;gap:2px;padding:0 8px;box-shadow:inset 0 -8px 0 #7a5232}
-.prat i{width:var(--w);height:var(--h);background:var(--c);border-radius:2px 2px 0 0;margin-bottom:8px;cursor:pointer;transition:transform .25s var(--mola)}
-.prat i:hover{transform:translateY(-8px)}
-.prat i.frente{width:58px;height:84%;background:var(--c) center/cover;box-shadow:2px 0 6px #0008}
-.poltrona{position:absolute;right:8%;bottom:14%;width:170px;height:150px;background:#8c3b2a;border-radius:40px 40px 12px 12px;box-shadow:inset 0 -40px 0 #7a3324,0 20px 30px #0008}
+.c-livros .parede{background:#3b2a20 radial-gradient(circle at 50% 30%,#4c3628,#2a1d16)}
+.estante{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:clamp(420px,52vw,760px);height:64%;background:#2a1a10;padding:10px;border-radius:4px;display:grid;grid-template-rows:repeat(4,1fr);gap:10px}
+.prat{background:#5a3a22;display:flex;align-items:flex-end;gap:2px;padding:0 8px;box-shadow:inset 0 -8px 0 #7a5232;overflow:hidden}
+.prat i{flex:none;width:var(--w);height:var(--h);background:var(--c);border-radius:2px 2px 0 0;margin-bottom:8px}
+.selo-3d{position:fixed;right:16px;bottom:16px;z-index:3;background:#000c;color:#fff;font-size:12px;padding:6px 10px;border-radius:8px;display:flex;gap:6px;align-items:center}
+.embutido .selo-3d{display:none}
 
-/* ---------- por cima: as funções ---------- */
+/* ---------- por cima ---------- */
 .por-cima{position:relative;display:grid;grid-template-columns:minmax(300px,380px) 1fr minmax(280px,340px);gap:18px;padding:20px;min-height:calc(100vh - 46px);align-items:start}
-.embutido .por-cima{min-height:100vh}
-.vidro{background:#121214b8;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;border-radius:18px;border:1px solid #ffffff1a;box-shadow:0 20px 40px #0006}
-.vidro .suave{color:#ffffffa0}
-.cab-sala{grid-column:1/-1;display:flex;align-items:end;gap:14px;color:#fff;text-shadow:0 2px 20px #000a}
-.cab-sala .titulo{font-size:clamp(48px,7vw,96px)}
+.vidro{background:#121214c4;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;border-radius:18px;border:1px solid #ffffff1a;box-shadow:0 20px 40px #0006}
+.vidro .suave,.vidro small{color:#ffffffa0}
+.cab-sala{grid-column:1/-1;display:flex;align-items:end;gap:14px;color:#fff;flex-wrap:wrap;text-shadow:0 2px 20px #000a}
+.cab-sala .titulo{font-size:clamp(48px,7vw,92px)}
+.modos{display:flex;gap:4px;background:#0009;border-radius:12px;padding:4px;margin-bottom:8px;backdrop-filter:blur(10px)}
+.modos button{border:0;background:none;color:#fffb;padding:8px 14px;border-radius:9px;cursor:pointer;font-weight:700;display:flex;gap:6px;align-items:center}
+.modos button[aria-pressed=true]{background:#fff;color:#000}
 .cab-sala .placar{display:flex;gap:18px;margin-left:auto;padding-bottom:6px}
-.cab-sala .placar div{text-align:right}.cab-sala .placar b{display:block;font:italic 900 30px/1 "Archivo";font-stretch:62%}
+.cab-sala .placar b{display:block;font:italic 900 30px/1 "Archivo";font-stretch:62%;text-align:right}
 .cab-sala .placar span{font-size:12px;opacity:.75}
 .painel{padding:14px;max-height:calc(100vh - 220px);overflow:auto;scrollbar-width:thin}
 .painel h3{margin:4px 2px 10px;font:italic 900 20px/1 "Archivo";font-stretch:62%;text-transform:uppercase}
-.abas{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.abas{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
 .abas button{border:0;background:#ffffff14;color:#fff;padding:6px 11px;border-radius:99px;font-size:13px;cursor:pointer}
+.abas button b{opacity:.6;margin-left:3px;font-weight:600}
 .abas button[aria-pressed=true]{background:var(--cor);color:#000;font-weight:700}
+.vidro .chip{background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1px #ffffff26}
+.vidro .chip.on{background:#fff;color:#000}
 .it{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px;border-radius:10px;cursor:pointer}
 .it:hover{background:#ffffff12}
 .it .cp{width:44px;height:44px;border-radius:6px}
-.it small{display:block;color:#ffffffa0;font-size:12px}
-.it .play{opacity:0;border:0;background:var(--cor);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#000}
-.it:hover .play{opacity:1}
-.busca-in{width:100%;background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;padding:9px 12px;color:#fff;margin-bottom:10px}
-.meio{align-self:end;display:flex;flex-direction:column;gap:10px;align-items:center;padding-bottom:6px}
+.it small{display:block;font-size:12px}
+.estado{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:#000}
+.grade-c{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grade-c div{aspect-ratio:3/4;border-radius:8px;cursor:pointer;position:relative;transition:transform .2s var(--mola)}
+.grade-c div:hover{transform:translateY(-3px)}
+.grade-c div span{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:800;background:#000b;color:#fff;padding:1px 5px;border-radius:4px}
+.meio{align-self:end;display:flex;flex-direction:column;align-items:center}
 .agora{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:12px 16px;width:min(560px,100%)}
 .agora .cp{width:64px;height:64px;border-radius:6px}
 .ctl{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px}
 .ctl button{border:0;background:#ffffff1a;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
 .ctl button.g{width:44px;height:44px;background:#fff;color:#000}
 .prog{height:4px;background:#ffffff2a;border-radius:2px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;width:38%;background:#fff}
-.disp{font-size:12px;color:var(--cor);display:flex;gap:5px;align-items:center;margin-top:6px}
-.vidro .chip{background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1px #ffffff26}
-.estado{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:#000}
-.grade-capas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.grade-capas div{aspect-ratio:1;border-radius:6px;cursor:pointer;position:relative}
-.grade-capas div span{position:absolute;left:4px;bottom:4px}
 .dir{display:flex;flex-direction:column;gap:14px}
 
-/* ---------- "fora da página": outra tela + mini-player ---------- */
+/* modos: só a parte da sala aparece em "Sala"; os outros usam um painel grande no centro */
+.so{display:none!important}
+html[data-modo=sala][data-v=filmes] .s-filmes,html[data-modo=sala][data-v=musica] .s-musica,html[data-modo=sala][data-v=jogos] .s-jogos,html[data-modo=sala][data-v=livros] .s-livros{display:flex!important}
+html[data-modo=sala][data-v=filmes] .s-filmes.bl,html[data-modo=sala][data-v=musica] .s-musica.bl,html[data-modo=sala][data-v=jogos] .s-jogos.bl,html[data-modo=sala][data-v=livros] .s-livros.bl{display:block!important}
+.central{grid-column:1/-1;display:none;padding:18px;min-height:calc(100vh - 220px)}
+html[data-modo=sug] #mSug,html[data-modo=busca] #mBusca,html[data-modo=trocas] #mTrocas{display:block}
+
+/* Sugestões dentro da sala */
+.pedido{display:flex;gap:8px;align-items:center;background:#ffffff12;border-radius:14px;padding:6px 6px 6px 14px;border:1px solid #ffffff2a}
+.pedido input{flex:1;border:0;background:none;color:#fff;font-size:16px;outline:none;min-width:0}
+.pedido svg{color:var(--cor)}
+.fileiras{display:flex;gap:6px;overflow:auto;margin:14px 0 6px;scrollbar-width:none}
+.fileiras button{flex:none;border:0;background:none;color:#fff9;padding:6px 2px;margin-right:12px;font:italic 900 20px/1 "Archivo";font-stretch:62%;text-transform:uppercase;cursor:pointer;border-bottom:3px solid transparent}
+.fileiras button[aria-pressed=true]{color:#fff;border-color:var(--cor)}
+.motivo{font-size:13px;color:#fffa;margin-bottom:14px}
+.filtros{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.cartaz{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:18px 14px}
+.pt{cursor:pointer}
+.pt .img{aspect-ratio:2/3;border-radius:10px;position:relative;overflow:hidden;box-shadow:0 10px 24px #0008;transition:transform .3s var(--mola)}
+html[data-v=jogos] .pt .img{aspect-ratio:3/4}html[data-v=musica] .pt .img{aspect-ratio:1}
+.pt:hover .img{transform:translateY(-4px) scale(1.02)}
+.pt .ac{position:absolute;inset:auto 8px 8px;display:flex;gap:4px;opacity:0;transition:.2s}
+.pt:hover .ac{opacity:1}
+.pt .ac button{flex:1;border:0;border-radius:8px;padding:7px 0;font-size:12px;font-weight:800;cursor:pointer;background:#fff;color:#000}
+.pt .ac button:first-child{background:var(--cor)}
+.pt b{display:block;margin-top:8px;font-size:14px}
+.pt small{font-size:12px;color:#fff9}
+.pt .pq{font-size:12px;color:var(--cor);margin-top:2px}
+.carreg{display:flex;justify-content:center;align-items:center;gap:6px;padding:28px;color:#fff9;font-size:13px}
+.carreg i{width:8px;height:8px;border-radius:50%;background:var(--cor);animation:pula .8s infinite alternate}
+.carreg i:nth-child(2){animation-delay:.2s}.carreg i:nth-child(3){animation-delay:.4s}
+@keyframes pula{to{transform:translateY(-8px);opacity:.4}}
+.sumiu{transition:.35s var(--mola);opacity:0;transform:scale(.85)}
+.rolagem{max-height:calc(100vh - 330px);overflow:auto;padding-right:6px;scrollbar-width:thin}
+.embutido .rolagem{max-height:none}
+/* Trocas */
+.trocas{display:grid;grid-template-columns:260px 1fr;gap:16px;min-height:60vh}
+.conv{display:flex;flex-direction:column;gap:2px}
+.conv .it.on{background:#ffffff1c}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#000}
+.fio{display:flex;flex-direction:column;gap:14px;padding:6px 4px}
+.msg{max-width:min(420px,85%);background:#ffffff14;border-radius:16px;padding:10px;display:grid;grid-template-columns:120px 1fr;gap:12px}
+.msg.eu{align-self:flex-end;background:color-mix(in srgb,var(--cor) 30%,#0000)}
+.msg .yt{aspect-ratio:16/9;border-radius:8px;position:relative;display:grid;place-items:center}
+.msg .yt svg{background:#f00;color:#fff;border-radius:8px;padding:4px;width:30px;height:22px}
+.msg p{margin:6px 0 0;font-size:14px}
+.reac{display:flex;gap:4px;margin-top:6px}.reac span{background:#ffffff1a;border-radius:99px;padding:2px 8px;font-size:13px}
+.mandar{display:flex;gap:8px;margin-top:14px}
+.mandar input{flex:1;background:#ffffff12;border:1px solid #ffffff2a;border-radius:12px;padding:10px 12px;color:#fff}
+/* ficha */
+dialog.ficha{border:0;border-radius:20px;padding:0;background:#141416;color:#fff;width:min(560px,94vw);box-shadow:0 30px 80px #000a}
+dialog.ficha::backdrop{background:#0008;backdrop-filter:blur(3px)}
+.ficha .topo{height:150px;position:relative}
+.ficha .topo button{position:absolute;right:12px;top:12px;border:0;background:#0008;color:#fff;border-radius:50%;width:34px;height:34px;cursor:pointer}
+.ficha .corpo{padding:16px 20px 20px;display:grid;gap:12px}
+.ficha .titulo{font-size:44px}
+.estrelas{display:flex;gap:2px;color:var(--ama);font-size:22px;cursor:pointer}
+/* fora da página */
 .outra{display:none;padding:24px 40px}
 html[data-v=fora] .sala{display:none}html[data-v=fora] .outra{display:block}
-.mini{position:fixed;right:20px;bottom:20px;z-index:30;display:none;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;width:300px;cursor:pointer;border-radius:16px}
+.mini{position:fixed;right:20px;bottom:20px;z-index:30;display:none;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;width:300px;cursor:pointer}
 html[data-v=fora] .mini{display:grid}
-.mini .cp{width:44px;height:44px;border-radius:8px;animation:gira 4s linear infinite;border-radius:50%}
-.mini .eq{display:flex;gap:2px;align-items:end;height:14px}.mini .eq i{width:3px;background:var(--cor);animation:eq .9s ease-in-out infinite alternate}
-.mini .eq i:nth-child(2){animation-delay:-.3s}.mini .eq i:nth-child(3){animation-delay:-.6s}
+.mini .cp{width:44px;height:44px;border-radius:50%;animation:gira 4s linear infinite}
+.eq{display:flex;gap:2px;align-items:end;height:14px}.eq i{width:3px;background:var(--cor);animation:eq .9s ease-in-out infinite alternate}
+.eq i:nth-child(2){animation-delay:-.3s}.eq i:nth-child(3){animation-delay:-.6s}
 @keyframes eq{from{height:3px}to{height:14px}}
 .flutua{position:fixed;right:20px;bottom:20px;width:340px;z-index:31;padding:16px;display:none}
 .flutua.on{display:block;animation:sobe .35s var(--mola)}
-.flutua .grande{width:100%;aspect-ratio:1;border-radius:10px;margin-bottom:12px}
 
-html:not([data-v=musica]):not([data-v=fora]) .so-musica{display:none}
-.so-jogos,.so-livros{display:none}
-html[data-v=jogos] .so-jogos,html[data-v=livros] .so-livros{display:block}
-html[data-v=jogos] .so-jogos.cena,html[data-v=livros] .so-livros.cena{display:block}
-
-@media (max-width:700px){
+@media (max-width:760px){
   .por-cima{grid-template-columns:1fr;padding:14px;gap:12px}
+  html[data-modo=sala] .por-cima{padding-top:34vh}
   .cab-sala .placar{display:none}
   .painel{max-height:none}
-  .por-cima{padding-top:36vh}.meio{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;padding:0}.meio .agora{padding:8px 12px;grid-template-columns:48px 1fr}.meio .agora .cp{width:48px;height:48px}.meio .disp,.meio .prog{display:none}.dir{padding-bottom:130px}
-  .discos{top:3%}.vitrola{bottom:calc(50% + 20px)}.aparador{bottom:calc(50% - 100px)}.tv{top:4%}.estante{top:3%;height:40%}
-  /* iPhone: a sala é uma imagem 2D fixa, com menos peças */
-  .cena{position:fixed}
-  .discos{grid-template-columns:repeat(4,64px);top:5%}.planta,.abajur,.poltrona{display:none}
-  .vitrola{width:220px}.aparador{width:300px}
-  .estante{width:92%}
-  .tv{width:84%;padding-right:60px}
-  .mini{left:12px;right:12px;width:auto;bottom:12px}.flutua{left:12px;right:12px;width:auto;bottom:12px}
+  .meio{position:fixed;left:10px;right:10px;bottom:10px;z-index:4}.meio .agora{padding:8px 12px;grid-template-columns:48px 1fr}.meio .agora .cp{width:48px;height:48px}.meio .prog{display:none}
+  .dir{padding-bottom:130px}
+  .discos{grid-template-columns:repeat(4,64px);top:3%}.vitrola{width:220px;bottom:calc(50% + 20px)}.aparador{width:300px;bottom:calc(50% - 100px)}
+  .estante{width:92%;top:3%;height:40%}.tv{width:80%;top:4%;padding-right:60px}.telao{width:92%;top:5%}.cortina{width:12%}
+  .modos button{padding:7px 10px;font-size:13px}
+  .cartaz{grid-template-columns:repeat(2,1fr)}.pt .ac{opacity:1}
+  .trocas{grid-template-columns:1fr}.msg{grid-template-columns:90px 1fr}
+  .mini{left:12px;right:12px;width:auto}.flutua{left:12px;right:12px;width:auto}
   .outra{padding:16px}
 }
 </style>
 </head>
 <body>
-<div class="sala" id="sala">
-  <!-- FUNDOS -->
-  <div class="cena m so-musica" id="cenaM">
-    <div class="parede"></div><div class="chao"></div>
-    <div class="discos" id="discos"></div>
-    <div class="abajur"></div><div class="planta"></div>
-    <div class="aparador"></div>
-    <div class="vitrola" id="vitrola" title="Tocar ou pausar"><div class="prato"><div class="rotulo"></div></div><div class="braco"></div></div>
-    <div class="luz"></div><div class="escurece"></div>
-  </div>
-  <div class="cena j so-jogos">
-    <div class="parede"></div><div class="chao"></div>
-    <div class="tv"><div class="tela-tv" id="telaTv"></div><span class="bot" style="top:40px"></span><span class="bot" style="top:100px"></span></div>
-    <div class="rack"></div><div class="cartuchos" id="cart"></div>
-    <div class="luz"></div><div class="escurece"></div>
-  </div>
-  <div class="cena l so-livros">
-    <div class="parede"></div><div class="chao"></div>
-    <div class="estante" id="estante"></div><div class="poltrona"></div><div class="abajur" style="left:auto;right:22%"></div>
-    <div class="luz"></div><div class="escurece"></div>
-  </div>
+<div class="sala">
+  <div class="cena c-filmes"><div class="parede"></div><div class="telao" id="telao"></div><div class="cortina e"></div><div class="cortina d"></div><div class="poltronas"></div><div class="escurece"></div></div>
+  <div class="cena c-musica"><div class="parede"></div><div class="chao"></div><div class="discos" id="discos"></div><div class="aparador"></div><div class="vitrola"><div class="prato"></div></div><div class="luz"></div><div class="escurece"></div></div>
+  <div class="cena c-jogos"><div class="parede"></div><div class="chao"></div><div class="tv"><div class="tela-tv" id="telaTv"></div></div><div class="luz"></div><div class="escurece"></div></div>
+  <div class="cena c-livros"><div class="parede"></div><div class="chao"></div><div class="estante" id="estante"></div><div class="luz"></div><div class="escurece"></div></div>
+  <div class="selo-3d"><i data-lucide="box"></i>No PC fica a cena 3D que já existe; este desenho é o do iPhone</div>
 
-  <!-- POR CIMA -->
   <div class="por-cima">
     <div class="cab-sala">
-      <h1 class="titulo" id="tit">Música</h1>
+      <div><h1 class="titulo" id="tit">Música</h1><div class="modos" id="modos"></div></div>
       <div class="placar" id="placar"></div>
     </div>
 
-    <!-- esquerda -->
-    <div class="vidro painel so-musica">
-      <div class="abas" id="abasSp">
-        <button aria-pressed="true" data-t="pl">Playlists</button><button data-t="al">Álbuns</button><button data-t="bu">Busca</button><button data-t="fi">Fila</button><button data-t="di">Dispositivos</button>
-      </div>
-      <div id="spot"></div>
+    <!-- ===== SALA: FILMES ===== -->
+    <div class="vidro painel so s-filmes bl">
+      <div class="abas" id="abasF"></div>
+      <div class="grade-c" id="gradeF"></div>
     </div>
-    <div class="vidro painel so-jogos">
-      <h3>Jogando e na fila</h3><div id="jogosL"></div>
-    </div>
-    <div class="vidro painel so-livros">
-      <h3>Lendo agora</h3><div id="livrosL"></div>
+    <div class="meio so s-filmes"><div class="vidro agora" style="grid-template-columns:1fr"><div><div class="suave peq">Em cartaz na sua tela</div><b style="font-size:18px">Severance · T2 E7</b><div class="suave peq">Episódio novo ontem · Apple TV+</div><div class="ctl"><button>‹</button><button class="g"><i data-lucide="play"></i></button><button>›</button></div></div></div></div>
+    <div class="dir so s-filmes">
+      <div class="vidro painel"><h3>Episódio novo</h3><div id="epF"></div></div>
+      <div class="vidro painel"><h3>Bilheteria</h3><div class="suave peq">Vistos em 2026</div><div class="titulo" style="font-size:56px;margin-top:6px">84</div><div class="suave peq">62 filmes · 22 séries · nota média 3,9</div></div>
     </div>
 
-    <!-- meio: só o essencial, em cima da cena -->
-    <div class="meio">
-      <div class="vidro agora so-musica" id="agora">
-        <div class="cp" id="agoraCp"></div>
-        <div><b id="agoraT">Blonde</b><div class="suave peq" id="agoraA">Frank Ocean · Nikes</div>
-          <div class="prog"><i></i></div>
-          <div class="ctl"><button><i data-lucide="shuffle"></i></button><button><i data-lucide="skip-back"></i></button><button class="g" id="pp"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button><button><i data-lucide="list-music"></i></button></div>
-          <div class="disp"><i data-lucide="laptop"></i>Tocando neste PC · Nucleus</div></div>
-      </div>
-      <div class="vidro agora so-jogos" style="grid-template-columns:1fr"><div><b>Hades II</b><div class="suave peq">Jogando · 31 h · Epic Games</div><div class="ctl"><button>◀</button><button class="g">A</button><button>▶</button></div><div class="suave peq" style="text-align:center">setas trocam o canal · A abre</div></div></div>
+    <!-- ===== SALA: MÚSICA ===== -->
+    <div class="vidro painel so s-musica bl">
+      <div class="abas" id="abasSp"></div><div id="spot"></div>
+    </div>
+    <div class="meio so s-musica"><div class="vidro agora">
+      <div class="cp" style="background:linear-gradient(135deg,#e7a03c,#e85d75)"></div>
+      <div><b>Nikes</b><div class="suave peq">Frank Ocean · Blonde</div><div class="prog"><i></i></div>
+      <div class="ctl"><button><i data-lucide="shuffle"></i></button><button><i data-lucide="skip-back"></i></button><button class="g"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button><button><i data-lucide="list-music"></i></button></div></div></div></div>
+    <div class="dir so s-musica">
+      <div class="vidro painel"><h3>Minha coleção</h3><div class="abas"><button aria-pressed="true">Todos</button><button>Quero ouvir</button><button>Ouvindo</button><button>Favoritos</button></div><div class="grade-c" id="colecao" style="grid-template-columns:repeat(3,1fr)"></div></div>
+      <div class="vidro painel"><h3>Por humor</h3><div class="lin"><button class="chip">Foco</button><button class="chip">Domingo</button><button class="chip">Treino</button><button class="chip">+ criar com IA</button></div></div>
     </div>
 
-    <!-- direita -->
-    <div class="dir">
-      <div class="vidro painel so-musica"><h3>Minha coleção</h3>
-        <div class="abas"><button aria-pressed="true">Todos</button><button>Quero ouvir</button><button>Ouvindo</button><button>Favoritos</button></div>
-        <div class="grade-capas" id="colecao"></div></div>
-      <div class="vidro painel so-musica"><h3>Por humor</h3><div class="lin"><button class="chip">Foco</button><button class="chip">Domingo</button><button class="chip">Treino</button><button class="chip">Cozinhar</button><button class="chip">+ criar com IA</button></div></div>
-      <div class="vidro painel so-jogos"><h3>Estatísticas · LoL</h3><div class="suave peq">Ouro II · 54% de vitória em 20 partidas</div><div id="lol" style="margin-top:8px"></div></div>
-      <div class="vidro painel so-jogos"><h3>Sugestões</h3><div class="suave peq">Abre a página de sugestões filtrada em jogos →</div></div>
-      <div class="vidro painel so-livros"><h3>Meta 2026</h3><div class="titulo" style="font-size:52px">17<small style="font-size:24px">/24</small></div><div class="barra" style="margin-top:10px;background:#ffffff2a"><i style="width:70%"></i></div></div>
-      <div class="vidro painel so-livros"><h3>Quero ler</h3><div id="querL"></div></div>
+    <!-- ===== SALA: JOGOS (abas por estado, plataforma, grade, ficha) ===== -->
+    <div class="vidro painel so s-jogos bl">
+      <div class="abas" id="abasJ"></div>
+      <div class="lin" style="margin-bottom:10px" id="platJ"></div>
+      <div class="grade-c" id="gradeJ"></div>
+    </div>
+    <div class="meio so s-jogos"><div class="vidro agora" style="grid-template-columns:1fr"><div><div class="suave peq">No canal</div><b style="font-size:18px" id="canalT">Hades II</b><div class="suave peq">Jogando · 31 h · Epic Games</div><div class="ctl"><button onclick="canalD(-1)">◀</button><button class="g" onclick="abrirJogo(atualJ)">A</button><button onclick="canalD(1)">▶</button></div></div></div></div>
+    <div class="dir so s-jogos">
+      <div class="vidro painel"><h3>LoL</h3><div class="suave peq">Ouro II · 54% em 20 partidas</div><div id="lol" style="margin-top:8px"></div></div>
+      <div class="vidro painel"><h3>Horas · Steam e Epic</h3><div id="horas"></div></div>
+    </div>
+
+    <!-- ===== SALA: LIVROS ===== -->
+    <div class="vidro painel so s-livros bl">
+      <div class="abas"><button aria-pressed="true">Lendo <b>2</b></button><button>Quero ler <b>38</b></button><button>Lidos <b>17</b></button><button>Abandonei <b>1</b></button></div>
+      <div id="livrosL"></div>
+    </div>
+    <div class="dir so s-livros" style="grid-column:3">
+      <div class="vidro painel"><h3>Meta 2026</h3><div class="titulo" style="font-size:52px">17<small style="font-size:24px">/24</small></div><div class="barra" style="margin-top:10px;background:#ffffff2a"><i style="width:70%"></i></div></div>
+      <div class="vidro painel"><h3>Quero ler</h3><div id="querL"></div></div>
+    </div>
+
+    <!-- ===== SUGESTÕES (dentro da sala) ===== -->
+    <div class="vidro central" id="mSug">
+      <div class="pedido"><i data-lucide="sparkles"></i><input id="ped" placeholder="Peça do seu jeito"><button class="btn cor" onclick="pedir()">Pedir</button></div>
+      <div class="filtros" id="filtros"></div>
+      <div class="fileiras" id="fileiras"></div>
+      <div class="motivo" id="motivo"></div>
+      <div class="rolagem" id="rolSug"><div class="cartaz" id="cartazSug"></div><div class="carreg" id="fimSug"><i></i><i></i><i></i>&nbsp; buscando mais</div></div>
+    </div>
+
+    <!-- ===== BUSCAR (adicionar) com rolagem sem fim ===== -->
+    <div class="vidro central" id="mBusca">
+      <div class="pedido"><i data-lucide="search"></i><input id="q" placeholder="Buscar" value="star"><button class="btn cor" onclick="buscar()">Buscar</button></div>
+      <div class="motivo" style="margin-top:10px" id="fonteB"></div>
+      <div class="rolagem" id="rolBusca"><div class="cartaz" id="cartazBusca"></div><div class="carreg" id="fimBusca"><i></i><i></i><i></i>&nbsp; carregando mais resultados</div></div>
+    </div>
+
+    <!-- ===== TROCAS (Música) ===== -->
+    <div class="vidro central" id="mTrocas">
+      <div class="trocas">
+        <div class="conv" id="conv"></div>
+        <div>
+          <div class="fio" id="fio"></div>
+          <div class="mandar"><input placeholder="Cole um link do YouTube ou YouTube Music para a Marina"><input placeholder="Recado (opcional)" style="flex:.7"><button class="btn cor"><i data-lucide="send"></i></button></div>
+          <p class="suave peq" style="margin-top:8px">Ela abre pelo link dela (/r/…), sem conta no Nucleus. Toca embutido do YouTube.</p>
+        </div>
+      </div>
     </div>
   </div>
 </div>
 
-<!-- outra página qualquer (ex.: Finanças) com o mini-player -->
 <div class="outra">
   <h1 class="titulo" style="font-size:64px">Finanças</h1>
   <p class="suave">Qualquer outra página do Nucleus. A música segue tocando; o mini-player fica no canto.</p>
   <div class="cartao" style="height:240px;margin-top:16px"></div>
-  <div class="cartao" style="height:240px;margin-top:16px"></div>
-  <p class="nota-p"><b>Toque no mini-player</b> para abrir a janela flutuante com capa, controles, fila e dispositivo. No iPhone o player controla o app do Spotify (o navegador do iPhone não toca o Spotify sozinho); no PC toca dentro do Nucleus.</p>
+  <p class="nota-p"><b>Toque no mini-player</b> para abrir a janela flutuante. No iPhone, ele controla o app do Spotify.</p>
 </div>
-<div class="vidro mini" id="mini" onclick="document.getElementById('flutua').classList.add('on')">
-  <div class="cp" style="background:conic-gradient(#e7a03c,#e85d75,#e7a03c)"></div>
-  <div><b class="peq">Nikes</b><div class="suave" style="font-size:12px">Frank Ocean</div></div>
-  <div class="eq"><i></i><i></i><i></i></div>
-</div>
+<div class="vidro mini" onclick="document.getElementById('flutua').classList.add('on')"><div class="cp" style="background:conic-gradient(#e7a03c,#e85d75,#e7a03c)"></div><div><b class="peq">Nikes</b><div class="suave" style="font-size:12px">Frank Ocean</div></div><div class="eq"><i></i><i></i><i></i></div></div>
 <div class="vidro flutua" id="flutua">
-  <div class="entre" style="margin-bottom:10px"><span class="rot" style="color:#fff9">Tocando · Nucleus no PC</span><button class="btn s" style="color:#fff;padding:4px 8px" onclick="event.stopPropagation();this.closest('.flutua').classList.remove('on')"><i data-lucide="chevron-down"></i></button></div>
-  <div class="grande" style="background:conic-gradient(from 40deg,#e7a03c,#e85d75,#7a5af8,#e7a03c)"></div>
-  <b style="font-size:18px">Nikes</b><div class="suave">Frank Ocean · Blonde</div>
-  <div class="prog"><i></i></div>
-  <div class="ctl" style="margin-top:12px"><button><i data-lucide="shuffle"></i></button><button><i data-lucide="skip-back"></i></button><button class="g"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button><button><i data-lucide="repeat"></i></button></div>
-  <div class="rot" style="color:#fff9;margin:14px 0 6px">A seguir</div>
-  <div class="it"><div class="cp" style="background:#e85d75"></div><div>Ivy<small>Frank Ocean</small></div></div>
-  <div class="it"><div class="cp" style="background:#7a5af8"></div><div>Pink + White<small>Frank Ocean</small></div></div>
-  <div class="lin" style="margin-top:8px"><button class="chip" style="background:#ffffff1a;color:#fff">PC</button><button class="chip" style="background:#ffffff1a;color:#fff">iPhone</button><button class="chip" style="background:#ffffff1a;color:#fff">Caixa da sala</button></div>
+  <div class="entre" style="margin-bottom:10px"><span class="rot" style="color:#fff9">Tocando · neste PC</span><button class="btn s" style="color:#fff;padding:4px 8px" onclick="event.stopPropagation();flutua.classList.remove('on')"><i data-lucide="chevron-down"></i></button></div>
+  <div style="aspect-ratio:1;border-radius:10px;background:conic-gradient(from 40deg,#e7a03c,#e85d75,#7a5af8,#e7a03c);margin-bottom:12px"></div>
+  <b style="font-size:18px">Nikes</b><div class="suave">Frank Ocean · Blonde</div><div class="prog"><i></i></div>
+  <div class="ctl" style="margin-top:12px"><button><i data-lucide="skip-back"></i></button><button class="g"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button></div>
 </div>
+
+<dialog class="ficha" id="ficha"></dialog>
 
 <script>
-const CORES = ['#e85d75', '#e7a03c', '#7a5af8', '#2dd2bf', '#f2f0e6', '#111', '#5b8cff', '#ff6d4d', '#d38bff', '#34d27f', '#ffd84d', '#8a5a3c']
-const capa = i => `linear-gradient(135deg,${CORES[i % 12]},${CORES[(i * 5 + 3) % 12]})`
-const ALB = [['Blonde', 'Frank Ocean'], ['Clube da Esquina', 'Milton & Lô'], ['In Rainbows', 'Radiohead'], ['Acabou Chorare', 'Novos Baianos'], ['Currents', 'Tame Impala'], ['Elis & Tom', 'Elis Regina'], ['Kid A', 'Radiohead'], ['Random Access Memories', 'Daft Punk'], ['Construção', 'Chico Buarque'], ['Igor', 'Tyler, The Creator'], ['Alvvays', 'Alvvays'], ['Cartola', 'Cartola']]
-let tocando = 0, play = true
-function poe(i) { tocando = i; document.querySelectorAll('.disco').forEach((d, k) => d.classList.toggle('tocando', k === i))
-  document.getElementById('cenaM').style.setProperty('--capa', CORES[i % 12]); document.getElementById('agoraCp').style.background = capa(i)
-  document.getElementById('agoraT').textContent = ALB[i][0]; document.getElementById('agoraA').textContent = ALB[i][1]; if (poe.ja) aviso(`Tocando ${ALB[i][0]}`); poe.ja = 1 }
-document.getElementById('discos').innerHTML = ALB.map((a, i) => `<div class="disco" title="${a[0]}" style="background:${capa(i)}" onclick="poe(${i})"></div>`).join('')
-document.getElementById('colecao').innerHTML = ALB.slice(0, 9).map((a, i) => `<div style="background:${capa(i)}" title="${a[0]}" onclick="poe(${i})">${i % 3 == 0 ? '<span class="estado" style="background:#5b8cff">quero</span>' : ''}</div>`).join('')
-const pausar = () => { play = !play; document.getElementById('cenaM').classList.toggle('tocando-agora', play); document.getElementById('pp').innerHTML = `<i data-lucide="${play ? 'pause' : 'play'}"></i>`; lucide.createIcons() }
-document.getElementById('vitrola').onclick = pausar; document.getElementById('pp').onclick = pausar
-document.getElementById('cenaM').classList.add('tocando-agora'); poe(0)
+const COR = ['#e85d75', '#e7a03c', '#7a5af8', '#2dd2bf', '#5b8cff', '#ff6d4d', '#34d27f', '#8a5a3c', '#1d1d1f', '#c94b3b', '#ffd84d', '#d38bff']
+const grad = i => `linear-gradient(${i * 47}deg,${COR[i % 12]},${COR[(i * 5 + 3) % 12]})`
+const html = document.documentElement
+const v = () => ['filmes', 'musica', 'jogos', 'livros'].includes(html.dataset.v) ? html.dataset.v : 'musica'
+const MODOS = { filmes: [['sala', 'Sala', 'clapperboard'], ['sug', 'Sugestões', 'sparkles'], ['busca', 'Buscar', 'search']], musica: [['sala', 'Sala', 'disc-3'], ['trocas', 'Trocas', 'repeat-2'], ['sug', 'Sugestões', 'sparkles'], ['busca', 'Buscar', 'search']],
+  jogos: [['sala', 'Sala', 'gamepad-2'], ['sug', 'Sugestões', 'sparkles'], ['busca', 'Buscar', 'search']], livros: [['sala', 'Sala', 'library'], ['sug', 'Sugestões', 'sparkles'], ['busca', 'Buscar', 'search']] }
+const TIT = { filmes: 'Filmes e séries', musica: 'Música', jogos: 'Jogos', livros: 'Livros' }
+const PLACAR = { filmes: [['12', 'quero ver'], ['3', 'vendo'], ['84', 'vistos em 2026']], musica: [['312', 'álbuns'], ['48', 'ouvidos em 2026'], ['9', 'quero ouvir']], jogos: [['64', 'jogos'], ['11', 'zerados em 2026'], ['212 h', 'jogadas']], livros: [['17', 'lidos em 2026'], ['2', 'lendo'], ['38', 'quero ler']] }
+const NOMES = {
+  filmes: ['Contato', 'A Chegada', 'Ex Machina', 'Aniquilação', 'Gattaca', 'Moon', 'Sunshine', 'Coherence', 'Her', 'Prisioneiros', 'Zodíaco', 'Bacurau', 'Aquarius', 'Central do Brasil', 'Parasita', 'Drive', 'Severance', 'Devs', 'Dark', 'Fleabag', 'The Bear', 'Andor', 'Slow Horses', 'Shogun'],
+  musica: ['In Rainbows', 'Clube da Esquina', 'Currents', 'Acabou Chorare', 'Kid A', 'Igor', 'Construção', 'Cartola', 'Alvvays', 'Random Access Memories', 'Elis & Tom', 'Channel Orange', 'Moon Safari', 'Transa', 'Tropicália', 'Disintegration'],
+  jogos: ['Dead Cells', 'Celeste', 'Tunic', 'Inscryption', 'Return of the Obra Dinn', 'Slay the Spire', 'Pentiment', 'Cocoon', 'Ori', 'Sea of Stars', 'Citizen Sleeper', 'Signalis', 'Animal Well', 'Pizza Tower', 'Outer Wilds', 'Balatro'],
+  livros: ['Pachinko', 'Duna', 'Ensaio sobre a Cegueira', 'Vidas Secas', 'Kindred', 'A Mão Esquerda da Escuridão', 'Klara e o Sol', 'O Avesso da Pele', 'Neuromancer', 'Grande Sertão', 'Hamnet', 'Stoner', 'Hibisco Roxo', 'Os Despossuídos'] }
+const FILEIRAS = {
+  filmes: [['Porque você viu Dark', 'TMDB: parecidos com as suas notas 5'], ['Em alta', 'TMDB: semana no Brasil'], ['Amigos indicaram', 'Pessoas'], ['Nos seus streamings', 'JustWatch: Netflix, Max, Apple TV+'], ['A IA acha', 'Gemini, cada um conferido no TMDB']],
+  musica: [['Porque você ouve Radiohead', 'Spotify: artistas parecidos'], ['Lançamentos', 'Spotify: novos álbuns'], ['Amigos mandaram', 'Trocas'], ['Clássicos que faltam', 'listas de críticos'], ['A IA acha', 'Gemini, conferido no Spotify']],
+  jogos: [['Porque você zerou Outer Wilds', 'IGDB: parecidos'], ['Grátis na Epic', 'Epic: esta semana'], ['Curtos (menos de 10 h)', 'IGDB'], ['Amigos indicaram', 'Pessoas'], ['A IA acha', 'Gemini, conferido no IGDB']],
+  livros: [['Porque você amou Torto Arado', 'Google Books e Open Library'], ['Brasileiros recentes', 'Google Books'], ['Curtos (até 200 p.)', 'Open Library'], ['Amigos indicaram', 'Pessoas'], ['A IA acha', 'Gemini, conferido no Google Books']] }
+const FILTROS = { filmes: ['Filtros', 'Filmes', 'Séries', 'Netflix', 'Max', 'Apple TV+', 'Até 2 h', 'Nota 7+'], musica: ['Filtros', 'Álbuns', 'Artistas', 'Anos 70', 'Nacional', 'Jazz'], jogos: ['Filtros', 'PC', 'Epic', 'Steam', 'Grátis', 'Até 20 h', 'Coop'], livros: ['Filtros', 'Em português', 'Até 300 p.', 'Kindle', 'Ficção', 'Não ficção'] }
+const BOTOES = { filmes: ['Quero ver', 'Já vi'], musica: ['Quero ouvir', 'Ouvi'], jogos: ['Quero jogar', 'Zerei'], livros: ['Quero ler', 'Li'] }
+const FONTE = { filmes: 'TMDB · filmes e séries · rolagem sem fim (página 2, 3, 4… carregam sozinhas)', musica: 'Spotify · álbuns e artistas · sem fim até onde o Spotify deixar', jogos: 'IGDB · sem fim', livros: 'Google Books + Open Library · sem fim' }
+let kc = 0
+const pt = (n, sub, pq) => { const i = kc++; const b = BOTOES[v()]
+  return `<div class="pt"><div class="img" style="background:${grad(i)}"><div class="ac"><button onclick="tira(this,'${b[0]}')">${b[0]}</button><button onclick="tira(this,'${b[1]}')">${b[1]}</button><button onclick="tira(this,'Não aparece mais')">✕</button></div></div>
+  <b>${n}</b><small>${sub}</small>${pq ? `<div class="pq">${pq}</div>` : ''}</div>` }
+function tira(b, t) { event.stopPropagation(); const c = b.closest('.pt'); c.classList.add('sumiu'); setTimeout(() => c.remove(), 350); aviso(t === 'Não aparece mais' ? t : `${t}: guardado`) }
+let fil = 0
+function sug(reset) { const N = NOMES[v()], el = document.getElementById('cartazSug'); if (reset) { el.innerHTML = ''; kc = fil * 7 }
+  const pq = ['parecido com Dark', 'em alta há 2 semanas', 'Marina indicou', 'chegou ontem', 'tom leve, mistério'][fil]
+  el.insertAdjacentHTML('beforeend', Array.from({ length: 10 }, (_, i) => pt(N[(kc + i) % N.length], `${2000 + (kc * 7 + i) % 26}`, pq)).join('')) }
+function busca(reset) { const N = NOMES[v()], el = document.getElementById('cartazBusca'); if (reset) { el.innerHTML = ''; kc = 3 }
+  el.insertAdjacentHTML('beforeend', Array.from({ length: 12 }, (_, i) => pt(`${document.getElementById('q').value || 'Star'} ${['Wars', 'Trek', 'gazer', 'dust', 'man', 'field', 'light', 'boy'][(kc + i) % 8]} ${kc + i > 8 ? kc + i : ''}`.trim(), `${1977 + (kc + i) % 48}`)).join('')) }
+function pedir() { aviso('A IA entendeu: ' + (ped.value || 'parecido com o que você gosta') + '. Resultados conferidos na base.'); fil = 4; montarSug() }
+const buscar = () => busca(true)
+function montarSug() { const F = FILEIRAS[v()]
+  document.getElementById('fileiras').innerHTML = F.map(([t], i) => `<button aria-pressed="${i === fil}" onclick="fil=${i};montarSug()">${t}</button>`).join('')
+  document.getElementById('motivo').textContent = F[fil][1] + ' · role para ver mais, sem fim'
+  document.getElementById('filtros').innerHTML = FILTROS[v()].map((f, i) => `<button class="chip" onclick="this.classList.toggle('on')">${i ? '' : '<i data-lucide="sliders-horizontal"></i>'}${f}</button>`).join('')
+  sug(true); lucide.createIcons() }
+for (const [r, f, fn] of [['rolSug', 'fimSug', () => sug()], ['rolBusca', 'fimBusca', () => busca()]])
+  new IntersectionObserver(e => e[0].isIntersecting && setTimeout(fn, 400), { root: innerWidth < 760 ? null : document.getElementById(r) }).observe(document.getElementById(f))
 
-const it = (i, t, s, x = '') => `<div class="it"><div class="cp" style="background:${capa(i)}"></div><div>${t}<small>${s}</small></div>${x || '<button class="play"><i data-lucide="play"></i></button>'}</div>`
-const SP = {
-  pl: () => ['Curtidas · 1.284 músicas', 'Domingo de manhã', 'Foco total', 'Treino ABC', 'Cozinhando', 'Descobertas da semana', 'Radar de novidades'].map((n, i) => it(i + 2, n, i ? 'Playlist · Spotify' : 'Suas músicas')).join(''),
-  al: () => ALB.map((a, i) => it(i, a[0], a[1])).join(''),
-  bu: () => `<input class="busca-in" placeholder="Artista, álbum, música…" value="radiohead"><div class="rot" style="color:#fff9;margin:6px 2px">Artistas</div>${it(6, 'Radiohead', 'Artista')}<div class="rot" style="color:#fff9;margin:6px 2px">Álbuns</div>${it(2, 'In Rainbows', '2007')}${it(6, 'Kid A', '2000')}${it(4, 'OK Computer', '1997')}<div class="rot" style="color:#fff9;margin:6px 2px">Músicas</div>${it(2, 'Weird Fishes', 'In Rainbows')}${it(6, 'Everything In Its Right Place', 'Kid A')}<p class="suave peq">O Spotify limita a 10 por tipo neste modo.</p>`,
-  fi: () => `<div class="rot" style="color:#fff9;margin:0 2px 6px">Tocando</div>${it(0, 'Nikes', 'Frank Ocean', ' ')}<div class="rot" style="color:#fff9;margin:10px 2px 6px">A seguir · arraste para reordenar</div>${['Ivy', 'Pink + White', 'Solo', 'Self Control', 'Nights'].map((n, i) => it(i + 3, n, 'Frank Ocean', '<span class="suave">⋮⋮</span>')).join('')}`,
-  di: () => [['laptop', 'Este PC · Nucleus', 'tocando'], ['smartphone', 'iPhone', ''], ['speaker', 'Caixa da sala (Echo)', ''], ['tv', 'TV do quarto', '']].map(([ic, n, s]) => `<div class="it" onclick="aviso('Música passa para ${n}')"><div class="cp" style="display:grid;place-items:center;background:#ffffff14"><i data-lucide="${ic}"></i></div><div>${n}<small>${s || 'disponível'}</small></div>${s ? '<span class="estado" style="background:var(--cor)">agora</span>' : ''}</div>`).join(''),
-}
-const abrirSp = t => { document.getElementById('spot').innerHTML = SP[t](); document.querySelectorAll('#abasSp button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); lucide.createIcons() }
-document.getElementById('abasSp').onclick = e => e.target.dataset.t && abrirSp(e.target.dataset.t); abrirSp('pl')
-
-// jogos
-const JG = [['Hades II', 'Jogando · 31 h', '#e85d75', 'jogando'], ['Hollow Knight: Silksong', 'Quero jogar', '#7a5af8', 'quero'], ['Balatro', 'Zerei · 4,5★', '#34d27f', 'zerei'], ['Disco Elysium', 'Quero jogar', '#e7a03c', 'quero'], ['Outer Wilds', 'Zerei · 5★', '#5b8cff', 'zerei']]
-const COR_E = { jogando: '#d38bff', quero: '#5b8cff', zerei: '#34d27f' }
-document.getElementById('jogosL').innerHTML = JG.map(([t, s, c, e], i) => `<div class="it" onclick="canal('${c}')"><div class="cp" style="background:${c}"></div><div>${t}<small>${s}</small></div><span class="estado" style="background:${COR_E[e]}">${e}</span></div>`).join('')
-document.getElementById('cart').innerHTML = JG.map(j => `<i style="background:${j[2]}"></i>`).join('')
-function canal(c) { const t = document.getElementById('telaTv'); t.classList.remove('estatica'); void t.offsetWidth; t.classList.add('estatica'); t.style.background = `linear-gradient(135deg,${c},#000)` }
-canal('#e85d75')
-document.getElementById('lol').innerHTML = ['V Jinx 9/2/7', 'D Ahri 3/5/4', 'V Jinx 12/4/9', 'V Caitlyn 7/1/10'].map(x => `<div class="peq" style="padding:3px 0;color:${x[0] == 'V' ? '#34d27f' : '#ff8a8a'}">${x}</div>`).join('')
-// livros
+// sala: filmes
+document.getElementById('telao').style.background = 'linear-gradient(135deg,#1d3557,#457b9d 40%,#e76f51)'
+const EF = ['Quero ver', 'Vendo', 'Vi', 'Abandonei']
+const desenhaF = a => { document.getElementById('abasF').innerHTML = EF.map((e, i) => `<button aria-pressed="${i === a}" onclick="desenhaF(${i})">${e} <b>${[12, 3, 186, 4][i]}</b></button>`).join('')
+  document.getElementById('gradeF').innerHTML = NOMES.filmes.slice(a * 3, a * 3 + 9).map((n, i) => `<div style="background:${grad(i + a * 5)}" title="${n}" onclick="aviso('Abre a ficha de ${n}')">${a === 2 ? '<span>★ 4</span>' : ''}</div>`).join('') }
+desenhaF(0)
+document.getElementById('epF').innerHTML = [['Severance', 'T2 E7 · ontem'], ['The Bear', 'T4 E1 · sexta'], ['Slow Horses', 'T5 · 08/01']].map(([t, s], i) => `<div class="it"><div class="cp" style="background:${grad(i + 2)}"></div><div>${t}<small>${s}</small></div></div>`).join('')
+// sala: música
+document.getElementById('discos').innerHTML = Array.from({ length: 12 }, (_, i) => `<div class="disco" style="background:${grad(i)}"></div>`).join('')
+document.getElementById('colecao').innerHTML = Array.from({ length: 9 }, (_, i) => `<div style="background:${grad(i)};aspect-ratio:1">${i % 3 ? '' : '<span>quero</span>'}</div>`).join('')
+const it = (i, t, s, x = '') => `<div class="it"><div class="cp" style="background:${grad(i)}"></div><div>${t}<small>${s}</small></div>${x}</div>`
+const SP = { Playlists: () => ['Curtidas · 1.284', 'Domingo de manhã', 'Foco total', 'Treino ABC', 'Cozinhando', 'Descobertas da semana'].map((n, i) => it(i + 2, n, 'Playlist')).join(''),
+  Álbuns: () => NOMES.musica.slice(0, 8).map((n, i) => it(i, n, 'Álbum salvo')).join(''),
+  Fila: () => ['Ivy', 'Pink + White', 'Solo', 'Self Control', 'Nights'].map((n, i) => it(i + 3, n, 'Frank Ocean', '<span class="suave">⋮⋮</span>')).join(''),
+  Dispositivos: () => [['Este PC', 'tocando'], ['iPhone', ''], ['Caixa da sala', '']].map(([n, s], i) => it(i + 6, n, s || 'disponível')).join('') }
+const abrirSp = t => { document.getElementById('abasSp').innerHTML = Object.keys(SP).map(k => `<button aria-pressed="${k === t}" onclick="abrirSp('${k}')">${k}</button>`).join(''); document.getElementById('spot').innerHTML = SP[t]() }
+abrirSp('Playlists')
+// sala: jogos (o que existe hoje volta: abas por estado com contagem, plataforma, grade, ficha)
+const JOGOS = [['Hades II', 'jogando', 'Epic', 31, null], ['Silksong', 'jogando', 'Steam', 6, null], ['Disco Elysium', 'quero', 'Epic', 0, null], ['Pentiment', 'quero', 'Steam', 0, null], ['Tunic', 'quero', 'Epic', 0, null], ['Outer Wilds', 'zerei', 'Epic', 22, 5], ['Balatro', 'zerei', 'Steam', 48, 4.5], ['Celeste', 'zerei', 'Epic', 14, 5], ['Inscryption', 'zerei', 'Steam', 12, 4], ['Cyberpunk 2077', 'aband', 'Epic', 9, 2], ['League of Legends', 'jogando', 'Riot', 1240, null]]
+const EJ = [['jogando', 'Jogando'], ['quero', 'Quero jogar'], ['zerei', 'Zerei'], ['aband', 'Abandonei']], COR_E = { jogando: '#d38bff', quero: '#5b8cff', zerei: '#34d27f', aband: '#8e8e94' }
+let ej = 'jogando', pj = null, atualJ = 0
+function desenhaJ() { document.getElementById('abasJ').innerHTML = EJ.map(([id, n]) => `<button aria-pressed="${id === ej}" onclick="ej='${id}';desenhaJ()">${n} <b>${JOGOS.filter(j => j[1] === id).length}</b></button>`).join('')
+  document.getElementById('platJ').innerHTML = ['Tudo', 'Epic', 'Steam', 'Riot'].map(p => `<button class="chip ${(p === 'Tudo' && !pj) || p === pj ? 'on' : ''}" onclick="pj=${p === 'Tudo' ? 'null' : `'${p}'`};desenhaJ()">${p}</button>`).join('')
+  document.getElementById('gradeJ').innerHTML = JOGOS.map((j, i) => [j, i]).filter(([j]) => j[1] === ej && (!pj || j[2] === pj)).map(([j, i]) => `<div style="background:${grad(i)}" title="${j[0]}" onclick="abrirJogo(${i})"><span>${j[4] ? j[4] + '★' : j[3] ? j[3] + ' h' : j[2]}</span></div>`).join('') || '<p class="suave peq">Nada aqui.</p>' }
+desenhaJ()
+function abrirJogo(i) { const j = JOGOS[i]; atualJ = i; const d = document.getElementById('ficha')
+  d.innerHTML = `<div class="topo" style="background:${grad(i)}"><button onclick="ficha.close()">✕</button></div><div class="corpo">
+    <h2 class="titulo">${j[0]}</h2><div class="suave">2024 · Supergiant · indicado por Téo</div>
+    <div class="abas">${EJ.map(([id, n]) => `<button aria-pressed="${id === j[1]}">${n}</button>`).join('')}</div>
+    <div class="lin"><span class="suave peq">Nota</span><span class="estrelas">${'★'.repeat(Math.round(j[4] || 0))}${'☆'.repeat(5 - Math.round(j[4] || 0))}</span></div>
+    <div class="lin"><span class="suave peq">Onde</span>${['Epic', 'Steam', 'Riot', 'Xbox'].map(p => `<button class="chip ${p === j[2] ? 'on' : ''}">${p}</button>`).join('')}</div>
+    <div class="lin"><span class="suave peq">Horas</span><b>${j[3]} h</b><span class="suave peq">· começou 02/11</span></div>
+    <p class="suave peq" style="margin:0">Roguelike de ação na mitologia grega. Continuação de Hades.</p>
+    <div class="lin"><button class="btn s" style="color:#fff">Apagar</button></div></div>`
+  d.showModal(); canal() }
+function canal() { const t = document.getElementById('telaTv'); t.classList.remove('estatica'); void t.offsetWidth; t.classList.add('estatica'); t.style.background = grad(atualJ); document.getElementById('canalT').textContent = JOGOS[atualJ][0] }
+const canalD = d => { atualJ = (atualJ + d + JOGOS.length) % JOGOS.length; canal() }
+canal()
+document.getElementById('lol').innerHTML = ['V Jinx 9/2/7', 'D Ahri 3/5/4', 'V Jinx 12/4/9'].map(x => `<div class="peq" style="padding:3px 0;color:${x[0] == 'V' ? '#34d27f' : '#ff8a8a'}">${x}</div>`).join('')
+document.getElementById('horas').innerHTML = JOGOS.filter(j => j[3] && j[2] !== 'Riot').sort((a, b) => b[3] - a[3]).slice(0, 4).map((j, i) => `<div class="entre peq" style="padding:4px 0"><span>${j[0]}</span><b>${j[3]} h</b></div>`).join('')
+// sala: livros
 const LV = ['#c94b3b', '#2d4a6b', '#e7d6b0', '#3d6b4a', '#1d1d1d', '#d9a441', '#7a5af8', '#a8432d', '#f2efe6', '#2dd2bf']
-document.getElementById('estante').innerHTML = Array.from({ length: 4 }, (_, r) => `<div class="prat">${Array.from({ length: 34 }, (_, k) => { const n = r * 34 + k
-  return k == 3 + r * 4 ? `<i class="frente" style="--c:${LV[n % 10]}" title="capa de frente"></i>` : `<i style="--w:${14 + (n * 7) % 12}px;--h:${62 + (n * 13) % 30}%;--c:${LV[(n * 3) % 10]}"></i>` }).join('')}</div>`).join('')
-document.getElementById('livrosL').innerHTML = [['Torto Arado', 'Itamar Vieira Junior · p. 182 de 264', '#c94b3b'], ['O Problema dos 3 Corpos', 'Cixin Liu · p. 40 de 448', '#2d4a6b']].map(([t, s, c]) => `<div class="it"><div class="cp" style="background:${c};height:60px;width:40px"></div><div>${t}<small>${s}</small><div class="barra" style="margin-top:6px;background:#ffffff2a"><i style="width:${t[0] == 'T' ? 69 : 9}%"></i></div></div></div>`).join('')
-document.getElementById('querL').innerHTML = [['Pachinko', 'Min Jin Lee'], ['Duna', 'Frank Herbert'], ['Ensaio sobre a Cegueira', 'Saramago']].map(([t, a], i) => it(i + 1, t, a, ' ')).join('')
+document.getElementById('estante').innerHTML = Array.from({ length: 4 }, (_, r) => `<div class="prat">${Array.from({ length: 40 }, (_, k) => { const n = r * 40 + k; return `<i style="--w:${14 + (n * 7) % 12}px;--h:${62 + (n * 13) % 30}%;--c:${LV[(n * 3) % 10]}"></i>` }).join('')}</div>`).join('')
+document.getElementById('livrosL').innerHTML = [['Torto Arado', 'p. 182 de 264', 69], ['O Problema dos 3 Corpos', 'p. 40 de 448', 9]].map(([t, s, p], i) => `<div class="it"><div class="cp" style="background:${LV[i]};width:40px;height:60px"></div><div>${t}<small>${s}</small><div class="barra" style="margin-top:6px;background:#ffffff2a"><i style="width:${p}%"></i></div></div></div>`).join('')
+document.getElementById('querL').innerHTML = ['Pachinko', 'Duna', 'Ensaio sobre a Cegueira'].map((t, i) => it(i + 1, t, 'Quero ler')).join('')
+// trocas
+const CONV = [['Marina', '#2dd2bf', 'mandou "Ivy"', 1], ['Téo', '#ffb51f', 'você mandou "Nights"'], ['Lia', '#d38bff', 'reagiu 🔥']]
+document.getElementById('conv').innerHTML = CONV.map(([n, c, s, on]) => `<div class="it ${on ? 'on' : ''}"><span class="av" style="background:${c}">${n[0]}</span><div>${n}<small>${s}</small></div></div>`).join('') + '<button class="chip" style="margin-top:8px">+ trocar com alguém</button>'
+document.getElementById('fio').innerHTML = [['Ivy', 'Frank Ocean', 'lembrei de você ouvindo isso no ônibus', 0, '🔥 ❤️'], ['Weird Fishes', 'Radiohead', 'essa é pra ouvir de fone, alto', 1, '😮'], ['Clube da Esquina nº 2', 'Milton Nascimento', '', 0, '']]
+  .map(([t, a, m, eu, r], i) => `<div class="msg ${eu ? 'eu' : ''}"><div class="yt" style="background:${grad(i + 4)}"><i data-lucide="play"></i></div><div><b>${t}</b><div class="suave peq">${a} · ${eu ? 'você' : 'Marina'} · há ${i + 1} dia${i ? 's' : ''}</div>${m ? `<p>${m}</p>` : ''}${r ? `<div class="reac">${r.split(' ').map(x => `<span>${x}</span>`).join('')}</div>` : ''}</div></div>`).join('')
 
-const PLACAR = { musica: [['312', 'álbuns'], ['48', 'ouvidos em 2026'], ['9', 'quero ouvir']], jogos: [['64', 'jogos'], ['11', 'zerados em 2026'], ['212 h', 'jogadas']], livros: [['17', 'lidos em 2026'], ['2', 'lendo'], ['38', 'quero ler']] }
-const TIT = { musica: 'Música', jogos: 'Jogos', livros: 'Livros' }
-function variante() { const v = document.documentElement.dataset.v; if (!TIT[v]) return
-  document.getElementById('tit').textContent = TIT[v]; document.getElementById('placar').innerHTML = PLACAR[v].map(([n, s]) => `<div><b>${n}</b><span>${s}</span></div>`).join('') }
-document.addEventListener('variante', variante); variante()
+function montar() { const s = v()
+  if (!MODOS[s].some(m => m[0] === html.dataset.modo)) html.dataset.modo = 'sala'
+  document.getElementById('tit').textContent = TIT[s]
+  document.getElementById('placar').innerHTML = PLACAR[s].map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('')
+  document.getElementById('modos').innerHTML = MODOS[s].map(([id, n, ic]) => `<button aria-pressed="${id === html.dataset.modo}" onclick="modo('${id}')"><i data-lucide="${ic}"></i>${n}</button>`).join('')
+  document.getElementById('ped').placeholder = { filmes: "Peça do seu jeito: 'algo tipo Dark, mas mais leve'", musica: "Peça: 'jazz brasileiro para domingo'", jogos: "Peça: 'roguelike para partidas curtas'", livros: "Peça: 'ficção científica brasileira'" }[s]
+  document.getElementById('fonteB').textContent = FONTE[s]
+  montarSug(); busca(true); lucide.createIcons() }
+function modo(m) { html.dataset.modo = m; montar() }
+html.dataset.modo = 'sala'
+document.addEventListener('variante', montar); montar()
 </script>
 </body>
 </html>

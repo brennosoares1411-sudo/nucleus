@@ -159,3 +159,14 @@ Decidido:
 - Pessoas e Lugares: visual com hierarquia, ficha completa (tudo que está ligado) e cadastro mais rápido.
 - Wishlist, lojas que bloqueiam: Atalho no Compartilhar do iPhone lê o preço na página aberta; print lido pelo Gemini; comparar preço em buscadores pelo nome.
 - Mercado e estoque, receita aberta: visual mais intuitivo e com hierarquia (decidido no protótipo).
+
+### Revisão de 16/12, segunda rodada (depois dos protótipos)
+- Finanças: as duas variantes rejeitadas (poluídas). Início só com 4 coisas: total grande; as 3 contas numa linha discreta; a fatura de hoje desenhada como extrato de papel; o gasto de hoje no pé da fatura. "Para revisar" vai para Extrato. Metas e "saldo até o salário" vão para Planejar. Planejar e Relatórios seguem o visual aprovado.
+- "E se…" refeito: responde "posso comprar agora?" e, se não, "quando vou poder". Conta todo o dinheiro (contas + caixinhas) menos a fatura em aberto (o atual só somava conta corrente).
+- Música aprovada; falta a página Trocas dentro dela. No PC fica a cena 3D já construída (vitrola, estante, TV); o 2D é só do iPhone.
+- Jogos: voltam as abas por estado, o filtro de plataforma, a grade de capas e a ficha; TV 3D atual no PC.
+- Livros aprovados, com a estante 3D atual no PC.
+- Sugestões rejeitadas como página à parte: passam a ficar dentro da sala de cada módulo (cinema, vitrola, TV, estante), em painel de vidro com uma fileira por vez. A busca normal (adicionar pelo TMDB, IGDB, Google Books, Spotify) também tem rolagem sem fim.
+- Diário: Linha do tempo vira mês por mês; cada mês é um capítulo (retrospectiva em texto, melhores fotos, calendário por humor, destaques); "Neste dia" no alto.
+- Lugares: casa de alguém ligada à ficha da pessoa (mais de uma por pessoa); categorias livres com nome, ícone e cor; endereços de casas nunca vão ao Gemini nem a serviços de fora (busca no mapa só quando pedida).
+- Receita, Mercado, Estoque e Treino aprovados.

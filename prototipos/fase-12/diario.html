@@ -59,27 +59,53 @@ html[data-v=b] .mosaico{display:grid}html[data-v=b] .resumo{display:none}
 .dia.passado .resumo{opacity:.95}
 .sep{display:flex;align-items:center;gap:10px;color:var(--suave);font-size:13px;margin:-20px 0 30px}
 .sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--linha)}
-/* linha do tempo */
+/* linha do tempo: mês por mês */
 .vista{display:none}.vista.on{display:block}
-.ano{display:grid;grid-template-columns:30px repeat(31,1fr);gap:3px;font-size:10px;color:var(--suave);background:var(--sup);padding:14px;border-radius:14px}
-.ano i{aspect-ratio:1;border-radius:3px;background:var(--linha);cursor:pointer}
-.ano i:hover{outline:2px solid var(--tinta)}
-.leg{display:flex;gap:10px;font-size:12px;color:var(--suave);margin:8px 0 22px;align-items:center}
-.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
-.rolo{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
-.rolo div{aspect-ratio:1;border-radius:8px;position:relative}
-.rolo div span{position:absolute;left:6px;bottom:5px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
-.retro{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
-.retro .tl{height:140px}
-.neste{background:var(--sup);border-radius:14px;padding:14px;display:grid;grid-template-columns:90px 1fr;gap:14px;align-items:center;margin-bottom:22px}
-.neste .ft{width:90px;height:90px;border-radius:10px;background:linear-gradient(135deg,#2dd2bf,#5b8cff);transform:rotate(-3deg);box-shadow:0 6px 12px #0003;border:5px solid #fff}
-h2.sub{font:italic 900 26px/1 "Archivo";font-stretch:62%;text-transform:uppercase;margin:0 0 10px}
+.neste{display:flex;gap:14px;align-items:center;padding:12px 14px;border:1px solid var(--linha);border-radius:14px;margin-bottom:18px;cursor:pointer}
+.neste .ft{width:56px;height:56px;flex:none;border-radius:8px;background:linear-gradient(135deg,#2dd2bf,#5b8cff);transform:rotate(-4deg);border:4px solid #fff;box-shadow:0 4px 10px #0003}
+.neste p{margin:2px 0 0;font:italic 400 15px/1.4 "Fraunces",serif}
+.meses{display:flex;gap:4px;position:sticky;top:46px;z-index:4;background:var(--fundo);padding:8px 0 10px;margin-bottom:8px;overflow-x:auto}
+.embutido .meses{top:0}
+.meses button{flex:1;min-width:38px;border:0;background:none;cursor:pointer;padding:4px 0;color:var(--suave);font:700 11px/1 "Archivo";display:flex;flex-direction:column;align-items:center;gap:5px}
+.meses button i{display:block;width:100%;height:8px;border-radius:3px}
+.meses button.on{color:var(--tinta)}.meses button.on i{outline:2px solid var(--tinta);outline-offset:1px}
+.meses button:disabled{opacity:.3;cursor:default}
+.cap{padding:26px 0 40px;border-top:1px solid var(--linha);scroll-margin-top:100px}
+.cap-cab{display:flex;align-items:baseline;gap:12px;margin-bottom:16px;flex-wrap:wrap}
+.cap-cab h2{font:italic 900 clamp(52px,9vw,92px)/.8 "Archivo";font-stretch:62%;text-transform:uppercase;margin:0}
+.cap-cab .ano2{font:italic 900 22px "Archivo";font-stretch:62%;color:var(--suave)}
+.cap-cab .estado{margin-left:auto;font-size:12px;color:var(--suave)}
+.cap-corpo{display:grid;grid-template-columns:1.25fr 1fr;gap:26px}
+.cap-texto{font:400 19px/1.65 "Fraunces",Georgia,serif;margin:0 0 18px}
+.cap-texto:first-letter{font:italic 900 58px/.8 "Archivo";font-stretch:62%;float:left;margin:6px 8px 0 0;color:var(--cor)}
+.cap-texto a{color:inherit;text-decoration:none;border-bottom:2px solid color-mix(in srgb,var(--cor) 55%,transparent)}
+.ftos{display:grid;grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;gap:6px;height:230px}
+.ftos div{border-radius:10px;position:relative;cursor:pointer}
+.ftos div:first-child{grid-row:span 2}
+.ftos span{position:absolute;left:8px;bottom:6px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px;margin-bottom:18px;max-width:340px}
+.cal b{font-size:10px;color:var(--suave);text-align:center;font-weight:700}
+.cal i{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font:700 11px "Archivo";font-style:normal;color:var(--tinta);cursor:pointer;position:relative;background:color-mix(in srgb,var(--h) 30%,var(--sup))}
+.cal i:after{content:"";position:absolute;bottom:14%;width:5px;height:5px;border-radius:50%;background:var(--h)}
+.cal i.vazio:after{display:none}
+.cal i.vazio{background:var(--sup);color:var(--suave)}
+.cal i.hoje{outline:2px solid var(--tinta);outline-offset:1px}
+.cal i:hover{transform:scale(1.12)}
+.dest{list-style:none;margin:0;padding:0}
+.dest li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--linha);font-size:14px}
+.dest li:last-child{border:0}
+.dest li svg{width:17px;height:17px;color:var(--suave)}
+.dest li small{color:var(--suave);font-size:12px}
+.cap-rodape{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+.cap.aberto .cap-texto{color:var(--suave);font-style:italic}
+.cap.aberto .cap-texto:first-letter{color:var(--suave)}
+.fim{text-align:center;color:var(--suave);font-size:13px;padding:10px 0 40px}
 @media (max-width:700px){
   .dia-cab .d{font-size:48px}.humor button{width:30px;height:30px;font-size:15px}
   .linha-dia{overflow-x:auto;overflow-y:hidden}.ev{width:64px;font-size:10px}
   .mosaico{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px}.m2{grid-column:span 2}.w3{grid-column:span 4}
-  .ano{grid-template-columns:24px repeat(31,1fr);gap:2px;padding:8px}
-  .retro{grid-template-columns:1fr}
+  .cap-corpo{grid-template-columns:1fr;gap:6px}.cap-texto{font-size:17px}.ftos{height:190px;margin-bottom:16px}
+  .meses button{min-width:26px;font-size:10px}
 }
 </style>
 </head>
@@ -97,20 +123,10 @@ h2.sub{font:italic 900 26px/1 "Archivo";font-stretch:62%;text-transform:uppercas
   </section>
 
   <section class="vista" id="v-tempo">
-    <div class="neste"><div class="ft"></div><div><div class="rot">Neste dia · 16/12/2025</div><p class="texto-ja" style="font-size:15px">"Primeiro dia de férias. Fui à praia com a Marina e o Téo, comemos pastel na feira e voltei queimado."</p></div></div>
-    <h2 class="sub">2026 por humor</h2>
-    <div class="ano" id="ano"></div>
-    <div class="leg"><span><i style="background:#34d27f"></i>ótimo</span><span><i style="background:#9be15d"></i>bom</span><span><i style="background:#ffd84d"></i>ok</span><span><i style="background:#ff9f1c"></i>ruim</span><span><i style="background:#ff4d5e"></i>péssimo</span><span>· toque num dia para abrir</span></div>
-    <h2 class="sub">Retrospectiva</h2>
-    <div class="retro">
-      <div class="tl cor" style="background:var(--eu)"><span class="rot">Dezembro até agora</span><span class="v">16 dias escritos<br>4 treinos/sem</span></div>
-      <div class="tl cor m2" style="background:var(--mundo)"><span class="rot">Mais com</span><span class="v">Marina (7)<br>Téo (4)</span></div>
-      <div class="tl cor m2" style="background:var(--cultura)"><span class="rot">Trilha do mês</span><span class="v">Frank Ocean<br>Clube da Esquina</span></div>
-    </div>
-    <div class="lin" style="margin-bottom:22px"><button class="btn cor"><i data-lucide="sparkles"></i>Retrospectiva do mês com IA</button><button class="btn s"><i data-lucide="book"></i>Livro do ano (PDF)</button></div>
-    <h2 class="sub">Rolo de fotos</h2>
-    <div class="lin" style="margin-bottom:10px"><button class="chip on">Grade</button><button class="chip">Mapa</button></div>
-    <div class="rolo" id="rolo"></div>
+    <div class="neste" onclick="aviso('Abre o dia 16/12/2025')"><div class="ft"></div><div><div class="rot">Neste dia, há um ano</div><p>"Primeiro dia de férias. Praia com a Marina e o Téo, pastel na feira…"</p></div></div>
+    <nav class="meses" id="meses"></nav>
+    <div id="caps"></div>
+    <div class="fim">rolar volta mais meses · 2025 continua abaixo</div>
   </section>
 </div>
 <script>
@@ -155,11 +171,45 @@ document.getElementById('dias').innerHTML = DIAS.map((x, i) => `<article class="
 </article>`).join('')
 
 const COR_H = ['#ff4d5e', '#ff9f1c', '#ffd84d', '#9be15d', '#34d27f']
-document.getElementById('ano').innerHTML = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].map((m, mi) => `<span>${m}</span>` + Array.from({ length: 31 }, (_, d) => {
-  const n = new Date(2026, mi, d + 1); if (n.getMonth() !== mi) return '<span></span>'; if (n > new Date(2026, 11, 16)) return '<i style="opacity:.3"></i>'
-  const r = (Math.sin(mi * 31 + d) + 1) / 2, k = Math.min(4, Math.floor(r * 3.2 + (d % 7 == 6 ? 1.5 : .6))); return `<i style="background:${(mi * 7 + d) % 9 == 0 ? 'var(--linha)' : COR_H[k]}" title="${d + 1}/${mi + 1}"></i>` }).join('')).join('')
-document.getElementById('rolo').innerHTML = Array.from({ length: 18 }, (_, k) => `<div style="background:linear-gradient(${k * 40}deg,${['#e7a03c', '#2dd2bf', '#5b8cff', '#e85d75', '#34d27f'][k % 5]},#222)"><span>${16 - (k >> 1)}/12</span></div>`).join('')
-document.getElementById('abas').onclick = e => { const v = e.target.dataset.vis; if (!v) return; document.querySelectorAll('#abas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === v)); document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)) }
+const NM = ['Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho', 'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro']
+const humorDe = (m, d) => { if ((m * 7 + d) % 11 == 0) return -1; const r = (Math.sin(m * 12.9898 + d * 78.233) * 43758.5453) % 1, x = Math.abs(r); return x < .05 ? 0 : x < .15 ? 1 : x < .4 ? 2 : x < .75 ? 3 : 4 }
+const mediaMes = m => { let t = 0, n = 0; for (let d = 0; d < 31; d++) { const h = humorDe(m, d); if (h >= 0) { t += h; n++ } } return COR_H[Math.round(t / n)] }
+const CAPS = [
+  { m: 11, aberto: true, texto: 'Dezembro ainda está sendo escrito. Até agora: o <a href="#">recorde no supino</a>, a notícia da Marina indo para Lisboa e muito <a href="#">Frank Ocean</a>. O texto do mês fica pronto no dia 1º.',
+    fotos: ['16/12', '14/12', '09/12'], dest: [['users', 'Mais com', 'Marina', '7 dias'], ['map-pin', 'Lugar novo', 'Mocotó', '16/12'], ['music', 'Trilha', 'Blonde', '41 vezes'], ['trophy', 'Recorde', 'Supino 72,5 kg', '14/12']] },
+  { m: 10, texto: 'Novembro foi de rotina boa: <a href="#">16 treinos</a>, quase nenhum dia ruim e a viagem curta para <a href="#">Paraty</a> com o Téo, que rendeu as melhores fotos do ano. Você terminou <a href="#">Torto Arado</a> numa tarde de chuva e escreveu que foi o livro do ano.',
+    fotos: ['23/11 Paraty', '24/11', '08/11'], dest: [['users', 'Mais com', 'Téo', '9 dias'], ['map-pin', 'Viagem', 'Paraty', '22–25/11'], ['book-open', 'Terminou', 'Torto Arado', '★★★★★'], ['dumbbell', 'Treinos', '16', '+3 que outubro']] },
+  { m: 9, texto: 'Outubro começou pesado, com a semana de <a href="#">entrega no trabalho</a> e três dias seguidos de humor baixo. Melhorou no fim: aniversário da <a href="#">mãe</a> em Campinas e a primeira vez cozinhando risoto sem receita.',
+    fotos: ['18/10 Campinas', '27/10', '03/10'], dest: [['users', 'Mais com', 'Mãe', '5 dias'], ['cake', 'Aniversário', 'Mãe', '18/10'], ['utensils', 'Mais cozinhado', 'Risoto', '4 vezes'], ['film', 'Visto', 'Faroleiros', 'temporada 1']] },
+]
+const hoje = new Date(2026, 11, 16)
+const faixa = m => { const n = new Date(2026, m + 1, 0).getDate(); return 'linear-gradient(90deg,' + Array.from({ length: n }, (_, d) => { const k = new Date(2026, m, d + 1) > hoje ? -2 : humorDe(m, d), c = k === -2 ? 'transparent' : k < 0 ? 'var(--linha)' : COR_H[k]; return `${c} ${d / n * 100}% ${(d + 1) / n * 100}%` }).join(',') + ')' }
+document.getElementById('meses').innerHTML = NM.map((n, m) => `<button data-m="${m}" ${m > 11 ? 'disabled' : ''} class="${m === 11 ? 'on' : ''}"><i class="faixa" style="background:${faixa(m)}"></i>${n.slice(0, 3)}</button>`).join('')
+function calendario(m) {
+  const pri = new Date(2026, m, 1).getDay(), dias = new Date(2026, m + 1, 0).getDate()
+  let h = ['D', 'S', 'T', 'Q', 'Q', 'S', 'S'].map(x => `<b>${x}</b>`).join('') + '<span></span>'.repeat(pri)
+  for (let d = 1; d <= dias; d++) {
+    const dt = new Date(2026, m, d), k = humorDe(m, d - 1)
+    if (dt > hoje) h += `<i class="vazio" style="opacity:.4">${d}</i>`
+    else if (k < 0) h += `<i class="vazio" title="sem registro">${d}</i>`
+    else h += `<i class="${+dt === +hoje ? 'hoje' : ''}" style="--h:${COR_H[k]}" onclick="aviso('Abre o dia ${d}/${m + 1}')">${d}</i>`
+  }
+  return `<div class="cal">${h}</div>`
+}
+const FT = ['#e7a03c', '#2dd2bf', '#5b8cff', '#e85d75', '#34d27f']
+document.getElementById('caps').innerHTML = CAPS.map((c, i) => `<article class="cap ${c.aberto ? 'aberto' : ''}" id="cap-${c.m}">
+  <div class="cap-cab"><h2>${NM[c.m]}</h2><span class="ano2">2026</span><span class="estado">${c.aberto ? 'em andamento · 16 de 31 dias escritos' : '31 dias · texto gerado no dia 1º, editável'}</span></div>
+  <div class="cap-corpo">
+    <div><p class="cap-texto">${c.texto}</p>
+      <div class="ftos">${c.fotos.map((f, k) => `<div style="background:linear-gradient(${120 + k * 50}deg,${FT[(i + k) % 5]},${FT[(i + k + 2) % 5]} 70%,#222)"><span>${f}</span></div>`).join('')}</div></div>
+    <div>${calendario(c.m)}
+      <ul class="dest">${c.dest.map(([ic, a, b, x]) => `<li><i data-lucide="${ic}"></i><span>${a} <b>${b}</b></span><small>${x}</small></li>`).join('')}</ul>
+      <div class="cap-rodape">${c.aberto ? '' : '<button class="btn s"><i data-lucide="pencil"></i>Editar texto</button>'}<button class="btn s"><i data-lucide="images"></i>Todas as fotos</button></div></div>
+  </div></article>`).join('')
+document.getElementById('meses').onclick = e => { const b = e.target.closest('button'); if (!b) return; const c = document.getElementById('cap-' + b.dataset.m); if (c) c.scrollIntoView({ behavior: 'smooth' }); else aviso('Carrega ' + NM[b.dataset.m] + ' ao rolar'); document.querySelectorAll('#meses button').forEach(x => x.classList.toggle('on', x === b)) }
+const abrir = v => { document.querySelectorAll('#abas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === v)); document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)) }
+document.getElementById('abas').onclick = e => e.target.dataset.vis && abrir(e.target.dataset.vis)
+if (new URLSearchParams(location.search).get('vis') === 'tempo') abrir('tempo')
 </script>
 </body>
 </html>
