@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Salas como fundo (Música, Jogos, Livros)</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['musica', 'Música'], ['jogos', 'Jogos'], ['livros', 'Livros'], ['fora', 'Fora da página (mini-player)']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--cultura)}
+body{overflow-x:hidden}
+.sala{position:relative;min-height:calc(100vh - 46px);overflow:hidden;isolation:isolate}
+.embutido .sala{min-height:100vh}
+/* ---------- fundo: a sala ---------- */
+.cena{position:absolute;inset:0;z-index:-1;transition:transform .8s var(--mola)}
+.parede{position:absolute;inset:0 0 28% 0}
+.chao{position:absolute;inset:72% 0 0 0;background:repeating-linear-gradient(90deg,#5b3a24 0 120px,#4f321f 120px 122px,#62402a 122px 240px,#4f321f 240px 242px);box-shadow:inset 0 30px 60px #0007}
+.luz{position:absolute;inset:0;background:radial-gradient(ellipse 60% 55% at 50% 30%,#ffd9a033,transparent 70%),linear-gradient(180deg,transparent 60%,#0006);pointer-events:none}
+.escurece{position:absolute;inset:0;background:linear-gradient(90deg,#000a 0,#0003 34%,#0000 55%,#0005 100%);pointer-events:none}
+/* música */
+.m .parede{background:#24402f radial-gradient(circle at 50% 20%,#2f5a40,#1d3527)}
+.discos{position:absolute;left:50%;top:7%;transform:translateX(-50%);display:grid;grid-template-columns:repeat(6,clamp(60px,7vw,96px));gap:clamp(8px,1.2vw,16px)}
+.disco{aspect-ratio:1;border-radius:3px;box-shadow:0 8px 14px #0008;cursor:pointer;transition:transform .3s var(--mola);position:relative}
+.disco:hover{transform:translateY(-6px) rotate(-2deg)}
+.disco.tocando{outline:3px solid #fff;outline-offset:3px}
+.aparador{position:absolute;left:50%;bottom:24%;transform:translateX(-50%);width:clamp(320px,38vw,520px);height:120px;background:linear-gradient(#f4f1ea,#dcd6ca);border-radius:6px 6px 2px 2px;box-shadow:0 20px 30px #0008}
+.aparador:before,.aparador:after{content:"";position:absolute;bottom:-26px;width:8px;height:26px;background:#3a2a1e;left:20px}.aparador:after{left:auto;right:20px}
+.vitrola{position:absolute;left:50%;bottom:calc(24% + 120px);transform:translateX(-50%);width:clamp(240px,26vw,340px);aspect-ratio:1.45;background:linear-gradient(#6b4a33,#4a3222);border-radius:10px;box-shadow:0 10px 20px #0009;cursor:pointer}
+.prato{position:absolute;left:8%;top:9%;height:82%;aspect-ratio:1;border-radius:50%;background:repeating-radial-gradient(circle,#111 0 2px,#1d1d1d 2px 4px);box-shadow:0 0 0 4px #222}
+.prato .rotulo{position:absolute;inset:36%;border-radius:50%;background:var(--capa,#d38bff)}
+.tocando-agora .prato{animation:gira 1.8s linear infinite}
+@keyframes gira{to{transform:rotate(360deg)}}
+.braco{position:absolute;right:10%;top:10%;width:6px;height:62%;background:#ccc;border-radius:3px;transform-origin:top;transform:rotate(8deg);transition:transform .8s var(--mola)}
+.tocando-agora .braco{transform:rotate(28deg)}
+.planta{position:absolute;right:12%;bottom:22%;width:90px;height:170px}
+.planta:before{content:"";position:absolute;bottom:0;left:22px;width:46px;height:50px;background:#c9744a;border-radius:4px 4px 10px 10px}
+.planta:after{content:"";position:absolute;bottom:44px;left:0;width:90px;height:130px;background:radial-gradient(ellipse 30% 45% at 30% 60%,#3e7a45 60%,transparent 62%),radial-gradient(ellipse 30% 50% at 70% 50%,#4b8c50 60%,transparent 62%),radial-gradient(ellipse 25% 45% at 50% 30%,#356b3c 60%,transparent 62%)}
+.abajur{position:absolute;left:14%;bottom:24%;width:8px;height:220px;background:#222}
+.abajur:before{content:"";position:absolute;top:-40px;left:-38px;width:84px;height:50px;background:#f1d9a6;clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);box-shadow:0 0 80px 30px #ffd08a55}
+/* jogos */
+.j .parede{background:#1f2235 radial-gradient(circle at 50% 25%,#2c3150,#171a2a)}
+.j .chao{background:repeating-linear-gradient(90deg,#3a3f52 0 80px,#323646 80px 82px)}
+.tv{position:absolute;left:50%;top:12%;transform:translateX(-50%);width:clamp(300px,34vw,460px);aspect-ratio:1.3;background:linear-gradient(#5a4a3c,#3d3128);border-radius:24px;padding:22px 90px 22px 22px;box-shadow:0 30px 40px #000a}
+.tv .tela-tv{width:100%;height:100%;border-radius:40px/30px;background:#000 center/cover;box-shadow:inset 0 0 40px #000c;position:relative;overflow:hidden}
+.tv .tela-tv:after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,#0003 0 2px,transparent 2px 4px)}
+.tv .bot{position:absolute;right:22px;width:46px;height:46px;border-radius:50%;background:#222;box-shadow:inset 0 0 0 4px #555}
+.estatica{animation:est .25s steps(3) 2}
+@keyframes est{50%{filter:contrast(3) brightness(2) grayscale(1)}}
+.rack{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);width:clamp(360px,44vw,600px);height:90px;background:#2a2a30;border-radius:6px;box-shadow:0 20px 30px #0009}
+.cartuchos{position:absolute;left:50%;bottom:calc(22% + 92px);transform:translateX(-50%);display:flex;gap:6px;align-items:flex-end}
+.cartuchos i{width:34px;height:52px;border-radius:4px 4px 2px 2px;box-shadow:0 4px 6px #0008}
+/* livros */
+.l .parede{background:#3b2a20 radial-gradient(circle at 50% 30%,#4c3628,#2a1d16)}
+.estante{position:absolute;left:50%;top:6%;transform:translateX(-50%);width:clamp(420px,52vw,760px);height:64%;background:#2a1a10;padding:10px;border-radius:4px;display:grid;grid-template-rows:repeat(4,1fr);gap:10px;box-shadow:0 30px 50px #000a}
+.prat{background:#5a3a22;display:flex;align-items:flex-end;gap:2px;padding:0 8px;box-shadow:inset 0 -8px 0 #7a5232}
+.prat i{width:var(--w);height:var(--h);background:var(--c);border-radius:2px 2px 0 0;margin-bottom:8px;cursor:pointer;transition:transform .25s var(--mola)}
+.prat i:hover{transform:translateY(-8px)}
+.prat i.frente{width:58px;height:84%;background:var(--c) center/cover;box-shadow:2px 0 6px #0008}
+.poltrona{position:absolute;right:8%;bottom:14%;width:170px;height:150px;background:#8c3b2a;border-radius:40px 40px 12px 12px;box-shadow:inset 0 -40px 0 #7a3324,0 20px 30px #0008}
+
+/* ---------- por cima: as funções ---------- */
+.por-cima{position:relative;display:grid;grid-template-columns:minmax(300px,380px) 1fr minmax(280px,340px);gap:18px;padding:20px;min-height:calc(100vh - 46px);align-items:start}
+.embutido .por-cima{min-height:100vh}
+.vidro{background:#121214b8;backdrop-filter:blur(18px) saturate(1.4);-webkit-backdrop-filter:blur(18px) saturate(1.4);color:#fff;border-radius:18px;border:1px solid #ffffff1a;box-shadow:0 20px 40px #0006}
+.vidro .suave{color:#ffffffa0}
+.cab-sala{grid-column:1/-1;display:flex;align-items:end;gap:14px;color:#fff;text-shadow:0 2px 20px #000a}
+.cab-sala .titulo{font-size:clamp(48px,7vw,96px)}
+.cab-sala .placar{display:flex;gap:18px;margin-left:auto;padding-bottom:6px}
+.cab-sala .placar div{text-align:right}.cab-sala .placar b{display:block;font:italic 900 30px/1 "Archivo";font-stretch:62%}
+.cab-sala .placar span{font-size:12px;opacity:.75}
+.painel{padding:14px;max-height:calc(100vh - 220px);overflow:auto;scrollbar-width:thin}
+.painel h3{margin:4px 2px 10px;font:italic 900 20px/1 "Archivo";font-stretch:62%;text-transform:uppercase}
+.abas{display:flex;gap:4px;margin-bottom:12px;flex-wrap:wrap}
+.abas button{border:0;background:#ffffff14;color:#fff;padding:6px 11px;border-radius:99px;font-size:13px;cursor:pointer}
+.abas button[aria-pressed=true]{background:var(--cor);color:#000;font-weight:700}
+.it{display:grid;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:7px;border-radius:10px;cursor:pointer}
+.it:hover{background:#ffffff12}
+.it .cp{width:44px;height:44px;border-radius:6px}
+.it small{display:block;color:#ffffffa0;font-size:12px}
+.it .play{opacity:0;border:0;background:var(--cor);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#000}
+.it:hover .play{opacity:1}
+.busca-in{width:100%;background:#ffffff14;border:1px solid #ffffff26;border-radius:10px;padding:9px 12px;color:#fff;margin-bottom:10px}
+.meio{align-self:end;display:flex;flex-direction:column;gap:10px;align-items:center;padding-bottom:6px}
+.agora{display:grid;grid-template-columns:64px 1fr;gap:14px;align-items:center;padding:12px 16px;width:min(560px,100%)}
+.agora .cp{width:64px;height:64px;border-radius:6px}
+.ctl{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:6px}
+.ctl button{border:0;background:#ffffff1a;color:#fff;width:36px;height:36px;border-radius:50%;cursor:pointer;display:grid;place-items:center}
+.ctl button.g{width:44px;height:44px;background:#fff;color:#000}
+.prog{height:4px;background:#ffffff2a;border-radius:2px;margin-top:8px;overflow:hidden}.prog i{display:block;height:100%;width:38%;background:#fff}
+.disp{font-size:12px;color:var(--cor);display:flex;gap:5px;align-items:center;margin-top:6px}
+.vidro .chip{background:#ffffff14;color:#fff;box-shadow:inset 0 0 0 1px #ffffff26}
+.estado{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;color:#000}
+.grade-capas{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grade-capas div{aspect-ratio:1;border-radius:6px;cursor:pointer;position:relative}
+.grade-capas div span{position:absolute;left:4px;bottom:4px}
+.dir{display:flex;flex-direction:column;gap:14px}
+
+/* ---------- "fora da página": outra tela + mini-player ---------- */
+.outra{display:none;padding:24px 40px}
+html[data-v=fora] .sala{display:none}html[data-v=fora] .outra{display:block}
+.mini{position:fixed;right:20px;bottom:20px;z-index:30;display:none;grid-template-columns:44px 1fr auto;gap:10px;align-items:center;padding:8px 10px 8px 8px;width:300px;cursor:pointer;border-radius:16px}
+html[data-v=fora] .mini{display:grid}
+.mini .cp{width:44px;height:44px;border-radius:8px;animation:gira 4s linear infinite;border-radius:50%}
+.mini .eq{display:flex;gap:2px;align-items:end;height:14px}.mini .eq i{width:3px;background:var(--cor);animation:eq .9s ease-in-out infinite alternate}
+.mini .eq i:nth-child(2){animation-delay:-.3s}.mini .eq i:nth-child(3){animation-delay:-.6s}
+@keyframes eq{from{height:3px}to{height:14px}}
+.flutua{position:fixed;right:20px;bottom:20px;width:340px;z-index:31;padding:16px;display:none}
+.flutua.on{display:block;animation:sobe .35s var(--mola)}
+.flutua .grande{width:100%;aspect-ratio:1;border-radius:10px;margin-bottom:12px}
+
+html:not([data-v=musica]):not([data-v=fora]) .so-musica{display:none}
+.so-jogos,.so-livros{display:none}
+html[data-v=jogos] .so-jogos,html[data-v=livros] .so-livros{display:block}
+html[data-v=jogos] .so-jogos.cena,html[data-v=livros] .so-livros.cena{display:block}
+
+@media (max-width:700px){
+  .por-cima{grid-template-columns:1fr;padding:14px;gap:12px}
+  .cab-sala .placar{display:none}
+  .painel{max-height:none}
+  .por-cima{padding-top:36vh}.meio{position:fixed;left:10px;right:10px;bottom:10px;z-index:4;padding:0}.meio .agora{padding:8px 12px;grid-template-columns:48px 1fr}.meio .agora .cp{width:48px;height:48px}.meio .disp,.meio .prog{display:none}.dir{padding-bottom:130px}
+  .discos{top:3%}.vitrola{bottom:calc(50% + 20px)}.aparador{bottom:calc(50% - 100px)}.tv{top:4%}.estante{top:3%;height:40%}
+  /* iPhone: a sala é uma imagem 2D fixa, com menos peças */
+  .cena{position:fixed}
+  .discos{grid-template-columns:repeat(4,64px);top:5%}.planta,.abajur,.poltrona{display:none}
+  .vitrola{width:220px}.aparador{width:300px}
+  .estante{width:92%}
+  .tv{width:84%;padding-right:60px}
+  .mini{left:12px;right:12px;width:auto;bottom:12px}.flutua{left:12px;right:12px;width:auto;bottom:12px}
+  .outra{padding:16px}
+}
+</style>
+</head>
+<body>
+<div class="sala" id="sala">
+  <!-- FUNDOS -->
+  <div class="cena m so-musica" id="cenaM">
+    <div class="parede"></div><div class="chao"></div>
+    <div class="discos" id="discos"></div>
+    <div class="abajur"></div><div class="planta"></div>
+    <div class="aparador"></div>
+    <div class="vitrola" id="vitrola" title="Tocar ou pausar"><div class="prato"><div class="rotulo"></div></div><div class="braco"></div></div>
+    <div class="luz"></div><div class="escurece"></div>
+  </div>
+  <div class="cena j so-jogos">
+    <div class="parede"></div><div class="chao"></div>
+    <div class="tv"><div class="tela-tv" id="telaTv"></div><span class="bot" style="top:40px"></span><span class="bot" style="top:100px"></span></div>
+    <div class="rack"></div><div class="cartuchos" id="cart"></div>
+    <div class="luz"></div><div class="escurece"></div>
+  </div>
+  <div class="cena l so-livros">
+    <div class="parede"></div><div class="chao"></div>
+    <div class="estante" id="estante"></div><div class="poltrona"></div><div class="abajur" style="left:auto;right:22%"></div>
+    <div class="luz"></div><div class="escurece"></div>
+  </div>
+
+  <!-- POR CIMA -->
+  <div class="por-cima">
+    <div class="cab-sala">
+      <h1 class="titulo" id="tit">Música</h1>
+      <div class="placar" id="placar"></div>
+    </div>
+
+    <!-- esquerda -->
+    <div class="vidro painel so-musica">
+      <div class="abas" id="abasSp">
+        <button aria-pressed="true" data-t="pl">Playlists</button><button data-t="al">Álbuns</button><button data-t="bu">Busca</button><button data-t="fi">Fila</button><button data-t="di">Dispositivos</button>
+      </div>
+      <div id="spot"></div>
+    </div>
+    <div class="vidro painel so-jogos">
+      <h3>Jogando e na fila</h3><div id="jogosL"></div>
+    </div>
+    <div class="vidro painel so-livros">
+      <h3>Lendo agora</h3><div id="livrosL"></div>
+    </div>
+
+    <!-- meio: só o essencial, em cima da cena -->
+    <div class="meio">
+      <div class="vidro agora so-musica" id="agora">
+        <div class="cp" id="agoraCp"></div>
+        <div><b id="agoraT">Blonde</b><div class="suave peq" id="agoraA">Frank Ocean · Nikes</div>
+          <div class="prog"><i></i></div>
+          <div class="ctl"><button><i data-lucide="shuffle"></i></button><button><i data-lucide="skip-back"></i></button><button class="g" id="pp"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button><button><i data-lucide="list-music"></i></button></div>
+          <div class="disp"><i data-lucide="laptop"></i>Tocando neste PC · Nucleus</div></div>
+      </div>
+      <div class="vidro agora so-jogos" style="grid-template-columns:1fr"><div><b>Hades II</b><div class="suave peq">Jogando · 31 h · Epic Games</div><div class="ctl"><button>◀</button><button class="g">A</button><button>▶</button></div><div class="suave peq" style="text-align:center">setas trocam o canal · A abre</div></div></div>
+    </div>
+
+    <!-- direita -->
+    <div class="dir">
+      <div class="vidro painel so-musica"><h3>Minha coleção</h3>
+        <div class="abas"><button aria-pressed="true">Todos</button><button>Quero ouvir</button><button>Ouvindo</button><button>Favoritos</button></div>
+        <div class="grade-capas" id="colecao"></div></div>
+      <div class="vidro painel so-musica"><h3>Por humor</h3><div class="lin"><button class="chip">Foco</button><button class="chip">Domingo</button><button class="chip">Treino</button><button class="chip">Cozinhar</button><button class="chip">+ criar com IA</button></div></div>
+      <div class="vidro painel so-jogos"><h3>Estatísticas · LoL</h3><div class="suave peq">Ouro II · 54% de vitória em 20 partidas</div><div id="lol" style="margin-top:8px"></div></div>
+      <div class="vidro painel so-jogos"><h3>Sugestões</h3><div class="suave peq">Abre a página de sugestões filtrada em jogos →</div></div>
+      <div class="vidro painel so-livros"><h3>Meta 2026</h3><div class="titulo" style="font-size:52px">17<small style="font-size:24px">/24</small></div><div class="barra" style="margin-top:10px;background:#ffffff2a"><i style="width:70%"></i></div></div>
+      <div class="vidro painel so-livros"><h3>Quero ler</h3><div id="querL"></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- outra página qualquer (ex.: Finanças) com o mini-player -->
+<div class="outra">
+  <h1 class="titulo" style="font-size:64px">Finanças</h1>
+  <p class="suave">Qualquer outra página do Nucleus. A música segue tocando; o mini-player fica no canto.</p>
+  <div class="cartao" style="height:240px;margin-top:16px"></div>
+  <div class="cartao" style="height:240px;margin-top:16px"></div>
+  <p class="nota-p"><b>Toque no mini-player</b> para abrir a janela flutuante com capa, controles, fila e dispositivo. No iPhone o player controla o app do Spotify (o navegador do iPhone não toca o Spotify sozinho); no PC toca dentro do Nucleus.</p>
+</div>
+<div class="vidro mini" id="mini" onclick="document.getElementById('flutua').classList.add('on')">
+  <div class="cp" style="background:conic-gradient(#e7a03c,#e85d75,#e7a03c)"></div>
+  <div><b class="peq">Nikes</b><div class="suave" style="font-size:12px">Frank Ocean</div></div>
+  <div class="eq"><i></i><i></i><i></i></div>
+</div>
+<div class="vidro flutua" id="flutua">
+  <div class="entre" style="margin-bottom:10px"><span class="rot" style="color:#fff9">Tocando · Nucleus no PC</span><button class="btn s" style="color:#fff;padding:4px 8px" onclick="event.stopPropagation();this.closest('.flutua').classList.remove('on')"><i data-lucide="chevron-down"></i></button></div>
+  <div class="grande" style="background:conic-gradient(from 40deg,#e7a03c,#e85d75,#7a5af8,#e7a03c)"></div>
+  <b style="font-size:18px">Nikes</b><div class="suave">Frank Ocean · Blonde</div>
+  <div class="prog"><i></i></div>
+  <div class="ctl" style="margin-top:12px"><button><i data-lucide="shuffle"></i></button><button><i data-lucide="skip-back"></i></button><button class="g"><i data-lucide="pause"></i></button><button><i data-lucide="skip-forward"></i></button><button><i data-lucide="repeat"></i></button></div>
+  <div class="rot" style="color:#fff9;margin:14px 0 6px">A seguir</div>
+  <div class="it"><div class="cp" style="background:#e85d75"></div><div>Ivy<small>Frank Ocean</small></div></div>
+  <div class="it"><div class="cp" style="background:#7a5af8"></div><div>Pink + White<small>Frank Ocean</small></div></div>
+  <div class="lin" style="margin-top:8px"><button class="chip" style="background:#ffffff1a;color:#fff">PC</button><button class="chip" style="background:#ffffff1a;color:#fff">iPhone</button><button class="chip" style="background:#ffffff1a;color:#fff">Caixa da sala</button></div>
+</div>
+
+<script>
+const CORES = ['#e85d75', '#e7a03c', '#7a5af8', '#2dd2bf', '#f2f0e6', '#111', '#5b8cff', '#ff6d4d', '#d38bff', '#34d27f', '#ffd84d', '#8a5a3c']
+const capa = i => `linear-gradient(135deg,${CORES[i % 12]},${CORES[(i * 5 + 3) % 12]})`
+const ALB = [['Blonde', 'Frank Ocean'], ['Clube da Esquina', 'Milton & Lô'], ['In Rainbows', 'Radiohead'], ['Acabou Chorare', 'Novos Baianos'], ['Currents', 'Tame Impala'], ['Elis & Tom', 'Elis Regina'], ['Kid A', 'Radiohead'], ['Random Access Memories', 'Daft Punk'], ['Construção', 'Chico Buarque'], ['Igor', 'Tyler, The Creator'], ['Alvvays', 'Alvvays'], ['Cartola', 'Cartola']]
+let tocando = 0, play = true
+function poe(i) { tocando = i; document.querySelectorAll('.disco').forEach((d, k) => d.classList.toggle('tocando', k === i))
+  document.getElementById('cenaM').style.setProperty('--capa', CORES[i % 12]); document.getElementById('agoraCp').style.background = capa(i)
+  document.getElementById('agoraT').textContent = ALB[i][0]; document.getElementById('agoraA').textContent = ALB[i][1]; if (poe.ja) aviso(`Tocando ${ALB[i][0]}`); poe.ja = 1 }
+document.getElementById('discos').innerHTML = ALB.map((a, i) => `<div class="disco" title="${a[0]}" style="background:${capa(i)}" onclick="poe(${i})"></div>`).join('')
+document.getElementById('colecao').innerHTML = ALB.slice(0, 9).map((a, i) => `<div style="background:${capa(i)}" title="${a[0]}" onclick="poe(${i})">${i % 3 == 0 ? '<span class="estado" style="background:#5b8cff">quero</span>' : ''}</div>`).join('')
+const pausar = () => { play = !play; document.getElementById('cenaM').classList.toggle('tocando-agora', play); document.getElementById('pp').innerHTML = `<i data-lucide="${play ? 'pause' : 'play'}"></i>`; lucide.createIcons() }
+document.getElementById('vitrola').onclick = pausar; document.getElementById('pp').onclick = pausar
+document.getElementById('cenaM').classList.add('tocando-agora'); poe(0)
+
+const it = (i, t, s, x = '') => `<div class="it"><div class="cp" style="background:${capa(i)}"></div><div>${t}<small>${s}</small></div>${x || '<button class="play"><i data-lucide="play"></i></button>'}</div>`
+const SP = {
+  pl: () => ['Curtidas · 1.284 músicas', 'Domingo de manhã', 'Foco total', 'Treino ABC', 'Cozinhando', 'Descobertas da semana', 'Radar de novidades'].map((n, i) => it(i + 2, n, i ? 'Playlist · Spotify' : 'Suas músicas')).join(''),
+  al: () => ALB.map((a, i) => it(i, a[0], a[1])).join(''),
+  bu: () => `<input class="busca-in" placeholder="Artista, álbum, música…" value="radiohead"><div class="rot" style="color:#fff9;margin:6px 2px">Artistas</div>${it(6, 'Radiohead', 'Artista')}<div class="rot" style="color:#fff9;margin:6px 2px">Álbuns</div>${it(2, 'In Rainbows', '2007')}${it(6, 'Kid A', '2000')}${it(4, 'OK Computer', '1997')}<div class="rot" style="color:#fff9;margin:6px 2px">Músicas</div>${it(2, 'Weird Fishes', 'In Rainbows')}${it(6, 'Everything In Its Right Place', 'Kid A')}<p class="suave peq">O Spotify limita a 10 por tipo neste modo.</p>`,
+  fi: () => `<div class="rot" style="color:#fff9;margin:0 2px 6px">Tocando</div>${it(0, 'Nikes', 'Frank Ocean', ' ')}<div class="rot" style="color:#fff9;margin:10px 2px 6px">A seguir · arraste para reordenar</div>${['Ivy', 'Pink + White', 'Solo', 'Self Control', 'Nights'].map((n, i) => it(i + 3, n, 'Frank Ocean', '<span class="suave">⋮⋮</span>')).join('')}`,
+  di: () => [['laptop', 'Este PC · Nucleus', 'tocando'], ['smartphone', 'iPhone', ''], ['speaker', 'Caixa da sala (Echo)', ''], ['tv', 'TV do quarto', '']].map(([ic, n, s]) => `<div class="it" onclick="aviso('Música passa para ${n}')"><div class="cp" style="display:grid;place-items:center;background:#ffffff14"><i data-lucide="${ic}"></i></div><div>${n}<small>${s || 'disponível'}</small></div>${s ? '<span class="estado" style="background:var(--cor)">agora</span>' : ''}</div>`).join(''),
+}
+const abrirSp = t => { document.getElementById('spot').innerHTML = SP[t](); document.querySelectorAll('#abasSp button').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === t)); lucide.createIcons() }
+document.getElementById('abasSp').onclick = e => e.target.dataset.t && abrirSp(e.target.dataset.t); abrirSp('pl')
+
+// jogos
+const JG = [['Hades II', 'Jogando · 31 h', '#e85d75', 'jogando'], ['Hollow Knight: Silksong', 'Quero jogar', '#7a5af8', 'quero'], ['Balatro', 'Zerei · 4,5★', '#34d27f', 'zerei'], ['Disco Elysium', 'Quero jogar', '#e7a03c', 'quero'], ['Outer Wilds', 'Zerei · 5★', '#5b8cff', 'zerei']]
+const COR_E = { jogando: '#d38bff', quero: '#5b8cff', zerei: '#34d27f' }
+document.getElementById('jogosL').innerHTML = JG.map(([t, s, c, e], i) => `<div class="it" onclick="canal('${c}')"><div class="cp" style="background:${c}"></div><div>${t}<small>${s}</small></div><span class="estado" style="background:${COR_E[e]}">${e}</span></div>`).join('')
+document.getElementById('cart').innerHTML = JG.map(j => `<i style="background:${j[2]}"></i>`).join('')
+function canal(c) { const t = document.getElementById('telaTv'); t.classList.remove('estatica'); void t.offsetWidth; t.classList.add('estatica'); t.style.background = `linear-gradient(135deg,${c},#000)` }
+canal('#e85d75')
+document.getElementById('lol').innerHTML = ['V Jinx 9/2/7', 'D Ahri 3/5/4', 'V Jinx 12/4/9', 'V Caitlyn 7/1/10'].map(x => `<div class="peq" style="padding:3px 0;color:${x[0] == 'V' ? '#34d27f' : '#ff8a8a'}">${x}</div>`).join('')
+// livros
+const LV = ['#c94b3b', '#2d4a6b', '#e7d6b0', '#3d6b4a', '#1d1d1d', '#d9a441', '#7a5af8', '#a8432d', '#f2efe6', '#2dd2bf']
+document.getElementById('estante').innerHTML = Array.from({ length: 4 }, (_, r) => `<div class="prat">${Array.from({ length: 34 }, (_, k) => { const n = r * 34 + k
+  return k == 3 + r * 4 ? `<i class="frente" style="--c:${LV[n % 10]}" title="capa de frente"></i>` : `<i style="--w:${14 + (n * 7) % 12}px;--h:${62 + (n * 13) % 30}%;--c:${LV[(n * 3) % 10]}"></i>` }).join('')}</div>`).join('')
+document.getElementById('livrosL').innerHTML = [['Torto Arado', 'Itamar Vieira Junior · p. 182 de 264', '#c94b3b'], ['O Problema dos 3 Corpos', 'Cixin Liu · p. 40 de 448', '#2d4a6b']].map(([t, s, c]) => `<div class="it"><div class="cp" style="background:${c};height:60px;width:40px"></div><div>${t}<small>${s}</small><div class="barra" style="margin-top:6px;background:#ffffff2a"><i style="width:${t[0] == 'T' ? 69 : 9}%"></i></div></div></div>`).join('')
+document.getElementById('querL').innerHTML = [['Pachinko', 'Min Jin Lee'], ['Duna', 'Frank Herbert'], ['Ensaio sobre a Cegueira', 'Saramago']].map(([t, a], i) => it(i + 1, t, a, ' ')).join('')
+
+const PLACAR = { musica: [['312', 'álbuns'], ['48', 'ouvidos em 2026'], ['9', 'quero ouvir']], jogos: [['64', 'jogos'], ['11', 'zerados em 2026'], ['212 h', 'jogadas']], livros: [['17', 'lidos em 2026'], ['2', 'lendo'], ['38', 'quero ler']] }
+const TIT = { musica: 'Música', jogos: 'Jogos', livros: 'Livros' }
+function variante() { const v = document.documentElement.dataset.v; if (!TIT[v]) return
+  document.getElementById('tit').textContent = TIT[v]; document.getElementById('placar').innerHTML = PLACAR[v].map(([n, s]) => `<div><b>${n}</b><span>${s}</span></div>`).join('') }
+document.addEventListener('variante', variante); variante()
+</script>
+</body>
+</html>

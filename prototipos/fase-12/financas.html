@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Finanças do zero</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['a', 'A · Carteira'], ['b', 'B · Placar']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--dinheiro)}
+.fin-nav{display:flex;gap:8px;align-items:center;margin-bottom:18px;flex-wrap:wrap}
+.fin-nav .titulo{font-size:clamp(40px,6vw,64px);margin-right:auto}
+.mes{display:flex;align-items:center;gap:4px;font-weight:700}
+.mes button{border:0;background:var(--sup);border-radius:8px;width:30px;height:30px;cursor:pointer}
+
+/* ---- topo: bancos + total + hoje ---- */
+.topo{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-bottom:22px}
+.total{border-radius:18px;padding:20px 22px;background:var(--sup)}
+.total .valor{font:italic 900 clamp(46px,6.5vw,80px)/.9 "Archivo";font-stretch:62%;letter-spacing:-.02em}
+.total .valor small{font-size:.45em}
+.bancos{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.banco{border-radius:14px;padding:12px 14px;color:#fff;position:relative;overflow:hidden;cursor:pointer;transition:transform .25s var(--mola)}
+.banco:hover{transform:translateY(-3px)}
+.banco:after{content:"";position:absolute;right:-20px;top:-30px;width:90px;height:90px;border-radius:50%;background:#ffffff1c}
+.banco .n{font-size:12px;font-weight:700;opacity:.85}.banco .v{font:italic 900 26px/1.1 "Archivo";font-stretch:70%;margin-top:6px}
+.banco small{display:block;font-size:11px;opacity:.75;margin-top:2px}
+.nu{background:#820ad1}.br{background:#cc092f}.sa{background:#ec0000}
+.hoje{display:grid;grid-template-rows:1fr 1fr;gap:14px}
+.tile{border-radius:18px;padding:16px 20px;background:var(--sup);display:flex;flex-direction:column;justify-content:space-between;cursor:pointer}
+.tile .v{font:italic 900 clamp(36px,4.6vw,54px)/.9 "Archivo";font-stretch:62%}
+.tile.fat{background:#1d1d1f;color:#fff}html[data-tema=claro] .tile.fat{background:#111}
+.tile .mini{display:flex;gap:4px;align-items:end;height:34px;margin-top:8px}
+.tile .mini i{flex:1;background:var(--cor);border-radius:3px 3px 0 0;opacity:.35}.tile .mini i.h{opacity:1}
+.venc{display:inline-block;background:var(--lar);color:#000;font-size:11px;font-weight:800;padding:2px 7px;border-radius:6px}
+
+/* variante B: placar */
+html[data-v=b] .topo{grid-template-columns:1fr}
+html[data-v=b] .total{background:var(--cor);color:#000;display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end}
+html[data-v=b] .total .rot,html[data-v=b] .total .suave{color:#000a}html[data-v=b] .total .suave b{color:#000!important}
+html[data-v=b] .bancos{grid-template-columns:1fr;gap:0;margin:0}
+html[data-v=b] .banco{background:none!important;color:#000;padding:6px 0;display:flex;justify-content:space-between;gap:30px;border-bottom:1px solid #0002;border-radius:0}
+html[data-v=b] .banco:after{display:none}
+html[data-v=b] .banco .v{margin:0;font-size:22px}html[data-v=b] .banco small{display:none}
+html[data-v=b] .banco .n:before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;background:var(--b);transform:skewX(-12deg)}
+html[data-v=b] .hoje{grid-template-rows:none;grid-template-columns:1fr 1fr}
+
+/* ---- corpo ---- */
+.corpo>div{min-width:0}.corpo{display:grid;grid-template-columns:1.3fr 1fr;gap:22px;align-items:start}
+.sec{margin-bottom:24px}
+.sec-t{display:flex;justify-content:space-between;align-items:baseline;margin:0 0 10px}
+.sec-t h2{font:italic 900 24px/1 "Archivo";font-stretch:62%;text-transform:uppercase;margin:0}
+.sec-t a{font-size:13px;color:var(--suave);cursor:pointer;text-decoration:none}
+.revisar{background:var(--sup);border-radius:14px;overflow:hidden;border:2px solid var(--ama)}
+.revisar .cab{background:var(--ama);color:#000;padding:8px 14px;font-weight:800;font-size:13px;display:flex;justify-content:space-between}
+.tx{display:grid;grid-template-columns:36px 1fr auto;gap:12px;align-items:center;padding:11px 14px;border-bottom:1px solid var(--linha)}
+.tx:last-child{border:0}
+.tx .ic{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;color:#000}
+.tx .nome{font-weight:700;cursor:text;border-radius:6px;padding:1px 4px;margin-left:-4px}
+.tx .nome:hover{background:var(--sup2)}
+.tx .nome[contenteditable=true]{outline:2px solid var(--cor);background:var(--fundo)}
+.tx .cru{font:11px/1.2 ui-monospace,monospace;color:var(--suave);display:block;margin-top:2px}
+.tx .val{font-weight:800;text-align:right}.tx .val small{display:block;font-weight:500;font-size:11px;color:var(--suave)}
+.tx .val.e{color:var(--dinheiro)}
+.tx .ia{font-size:10px;font-weight:800;background:var(--ama);color:#000;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:2px}
+.cats{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 12px 62px}
+.cats .chip{font-size:12px;padding:4px 9px}
+.lembrar{display:flex;gap:7px;align-items:center;font-size:12px;color:var(--suave);padding:0 14px 12px 62px}
+.lembrar b{color:var(--tinta);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.lembrar input{flex:none}
+.lim{display:grid;grid-template-columns:1fr auto;gap:4px 10px;margin:12px 0}
+.lim .barra{grid-column:1/-1;height:10px}
+.lim.passou .barra i{background:var(--verm)}.lim.perto .barra i{background:var(--lar)}
+.lim span:nth-child(2){font-size:13px;color:var(--suave)}
+.meta{display:grid;grid-template-columns:52px 1fr;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--linha)}
+.anel{width:52px;height:52px;border-radius:50%;background:conic-gradient(var(--cor) calc(var(--p)*1%),var(--linha) 0);display:grid;place-items:center}
+.anel:before{content:attr(data-p);width:40px;height:40px;border-radius:50%;background:var(--sup);display:grid;place-items:center;font-size:12px;font-weight:800}
+.fatura{background:var(--sup);border-radius:14px;padding:14px 16px;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;margin-bottom:8px}
+.fatura .bandeira{width:44px;height:30px;border-radius:6px}
+.prev{height:120px;display:flex;align-items:end;gap:3px;padding-top:10px;position:relative}
+.prev i{flex:1;background:var(--cor);border-radius:3px 3px 0 0;opacity:.8}
+.prev i.f{opacity:.3;background:repeating-linear-gradient(135deg,var(--cor) 0 3px,transparent 3px 6px)}
+.prev:after{content:"salário 05/01";position:absolute;right:0;top:0;font-size:11px;color:var(--suave)}
+
+/* ---- extrato ---- */
+.filtros{display:flex;gap:6px;overflow:auto;padding-bottom:4px;margin-bottom:12px}
+.dia-t{font:italic 800 13px/1 "Archivo";text-transform:uppercase;color:var(--suave);margin:18px 0 6px;display:flex;justify-content:space-between}
+.lista{background:var(--sup);border-radius:14px;overflow:hidden}
+/* relatório */
+.rel-bar{display:grid;grid-template-columns:110px 1fr 90px;gap:10px;align-items:center;margin:9px 0;font-size:14px}
+.rel-bar .tr{height:18px;position:relative;background:var(--sup2);border-radius:4px}
+.rel-bar .tr i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:4px;transform:skewX(-12deg);transform-origin:left}
+.rel-bar .tr b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--tinta)}
+.sim-it{display:flex;gap:10px;align-items:center;padding:10px;border-radius:12px;background:var(--sup);margin-bottom:6px;cursor:pointer;border:2px solid transparent}
+.sim-it.on{border-color:var(--cor)}
+.sim-it img{width:44px;height:44px;border-radius:8px;background:var(--sup2)}
+.abas-fin{position:sticky;top:46px;z-index:5;background:var(--fundo);padding:6px 0;margin-bottom:12px}
+.embutido .abas-fin{top:0}
+.vista{display:none}.vista.on{display:block;animation:sobe .3s var(--mola)}
+
+@media (max-width:700px){
+  .topo,.corpo{grid-template-columns:1fr}
+  .bancos{grid-template-columns:1fr 1fr 1fr;gap:6px}.banco{padding:10px}.banco .v{font-size:15px;white-space:nowrap;font-stretch:62%}.banco small{display:none}
+  .hoje{grid-template-rows:none;grid-template-columns:1fr 1fr;gap:10px}.tile{padding:14px}.tile .v{font-size:30px;white-space:nowrap}.tile .peq{display:none}.tile .entre{flex-direction:column;align-items:flex-start;gap:4px}
+  .cats{flex-wrap:nowrap;overflow:auto;padding-left:14px;scrollbar-width:none}.lembrar{padding-left:14px}.lembrar b{font-weight:600}
+  .tx{grid-template-columns:36px 1fr auto;gap:10px}.tx .cru{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px}
+  html[data-v=b] .total{grid-template-columns:1fr}
+  .fin-nav .mes{display:none}
+  .rel-bar{grid-template-columns:80px 1fr 70px;font-size:12px}
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <div class="fin-nav">
+    <h1 class="titulo">Finanças</h1>
+    <div class="mes"><button>‹</button><span>Dezembro</span><button>›</button></div>
+    <button class="btn s" onclick="aviso('Sincronizando Nubank, Bradesco e Santander pelo Meu Pluggy…')"><i data-lucide="refresh-cw"></i><span>Atualizado 08:12</span></button>
+  </div>
+
+  <div class="abas-fin"><div class="seg" id="abas">
+    <button data-vis="inicio" aria-pressed="true">Início</button>
+    <button data-vis="extrato">Extrato</button>
+    <button data-vis="planejar">Planejar</button>
+    <button data-vis="relatorios">Relatórios</button>
+  </div></div>
+
+  <!-- ================= INÍCIO ================= -->
+  <section class="vista on" id="v-inicio">
+    <div class="topo">
+      <div class="total">
+        <div>
+          <div class="rot">Tenho agora · 3 bancos</div>
+          <div class="valor num">R$ 8.437<small>,52</small></div>
+          <div class="peq suave" style="margin-top:6px">Sobram <b style="color:var(--tinta)">R$ 172/dia</b> até o salário (20 dias)</div>
+        </div>
+        <div class="bancos" id="bancos"></div>
+      </div>
+      <div class="hoje">
+        <div class="tile fat" onclick="ir('planejar')">
+          <div class="entre"><span class="rot" style="color:#aaa">Fatura hoje · Nubank</span><span class="venc">vence 22/12</span></div>
+          <div class="v num">R$ 2.318,40</div>
+          <div class="peq" style="opacity:.7">Fechou dia 15 · próxima parcial R$ 412,90</div>
+        </div>
+        <div class="tile" onclick="ir('extrato')">
+          <div class="entre"><span class="rot">Gastei hoje</span><span class="peq suave">4 compras</span></div>
+          <div class="v num">R$ 96,30</div>
+          <div class="mini" id="mini"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="corpo">
+      <div>
+        <div class="sec">
+          <div class="sec-t"><h2>Para revisar</h2><a onclick="aviso('Abre a revisão em sequência, uma por vez')">rever todas (3)</a></div>
+          <div class="revisar">
+            <div class="cab"><span>Nomes já limpos. Confira a categoria.</span><span>3</span></div>
+            <div id="rev"></div>
+          </div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><h2>Últimas</h2><a onclick="ir('extrato')">extrato completo →</a></div>
+          <div class="lista" id="ultimas"></div>
+        </div>
+      </div>
+      <div>
+        <div class="sec">
+          <div class="sec-t"><h2>Limites do mês</h2><a onclick="ir('planejar')">editar</a></div>
+          <div class="cartao" id="limites"></div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><h2>Saldo até o salário</h2></div>
+          <div class="cartao"><div class="entre peq"><span class="suave">Hoje R$ 8.437</span><span class="suave">Previsto dia 04: <b style="color:var(--tinta)">R$ 4.980</b></span></div><div class="prev" id="prev"></div></div>
+        </div>
+        <div class="sec">
+          <div class="sec-t"><h2>Metas</h2><a onclick="ir('planejar')">todas</a></div>
+          <div class="cartao" id="metas"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= EXTRATO ================= -->
+  <section class="vista" id="v-extrato">
+    <div class="lin" style="margin-bottom:10px"><input class="campo" placeholder="Buscar: nome, categoria, valor…" style="flex:1;min-width:200px"></div>
+    <div class="filtros">
+      <button class="chip on">Todos</button><button class="chip">Nubank</button><button class="chip">Bradesco</button><button class="chip">Santander</button><button class="chip">Só cartão</button><button class="chip">Entradas</button><button class="chip">Sem categoria</button>
+    </div>
+    <p class="nota-p"><b>Toque no nome</b> para trocar. Com "lembrar", todas as compras desse estabelecimento passam a vir com o mesmo nome e a mesma categoria. O nome original do banco fica pequeno embaixo.</p>
+    <div id="extrato"></div>
+  </section>
+
+  <!-- ================= PLANEJAR ================= -->
+  <section class="vista" id="v-planejar">
+    <div class="corpo">
+      <div>
+        <div class="sec"><div class="sec-t"><h2>Faturas</h2></div><div id="faturas"></div></div>
+        <div class="sec"><div class="sec-t"><h2>Limites por categoria</h2><a onclick="aviso('Novo limite')">+ limite</a></div><div class="cartao" id="limites2"></div></div>
+        <div class="sec"><div class="sec-t"><h2>Salário e fixas</h2><a onclick="aviso('Nova fixa')">+ fixa</a></div><div class="lista" id="fixas"></div></div>
+      </div>
+      <div>
+        <div class="sec"><div class="sec-t"><h2>Metas e caixinhas</h2><a onclick="aviso('Nova meta')">+ meta</a></div><div class="cartao" id="metas2"></div></div>
+        <div class="sec"><div class="sec-t"><h2>E se eu comprar…</h2></div>
+          <div id="sim"></div>
+          <div class="cartao" style="margin-top:8px"><div class="rot">Saldo no dia 04</div><div class="titulo num" id="simv" style="font-size:52px;margin-top:6px">R$ 4.980</div><div class="peq suave" id="simt">Escolha itens da Wishlist</div></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= RELATÓRIOS ================= -->
+  <section class="vista" id="v-relatorios">
+    <div class="lin" style="margin-bottom:14px"><div class="seg"><button aria-pressed="true">Mês</button><button>3 meses</button><button>Ano</button></div></div>
+    <div class="corpo">
+      <div class="cartao">
+        <div class="entre"><h2 class="titulo" style="font-size:28px">Por categoria</h2><span class="peq suave">traço = média de 3 meses</span></div>
+        <div id="rel"></div>
+      </div>
+      <div class="cartao">
+        <h2 class="titulo" style="font-size:28px">Entrou e saiu</h2>
+        <svg viewBox="0 0 300 160" width="100%" id="es"></svg>
+        <div class="lin peq"><span><i style="display:inline-block;width:10px;height:10px;background:var(--dinheiro);border-radius:2px"></i> entrou</span><span><i style="display:inline-block;width:10px;height:10px;background:var(--verm);border-radius:2px"></i> saiu</span></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+const brl = v => 'R$ ' + Math.abs(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+const CAT = { mercado: ['Mercado', '#34d27f', 'shopping-cart'], comer: ['Comer fora', '#ff9f1c', 'utensils'], transp: ['Transporte', '#5b8cff', 'car'], casa: ['Casa', '#ffb51f', 'house'], lazer: ['Lazer', '#d38bff', 'ticket'], saude: ['Saúde', '#ff6d4d', 'heart-pulse'], assin: ['Assinaturas', '#2dd2bf', 'repeat'], pix: ['Pix p/ pessoas', '#a0a0a8', 'user'], salario: ['Salário', '#34d27f', 'banknote'] }
+const BANCOS = [['Nubank', 'nu', '#820ad1', 4120.37, 'conta + caixinhas'], ['Bradesco', 'br', '#cc092f', 3011.05, 'conta corrente'], ['Santander', 'sa', '#ec0000', 1306.10, 'conta + cartão']]
+document.getElementById('bancos').innerHTML = BANCOS.map(([n, c, cor, v, s]) => `<div class="banco ${c}" style="--b:${cor}" onclick="aviso('${n}: extrato só deste banco')"><div class="n">${n}</div><div class="v num">${brl(v)}</div><small>${s}</small></div>`).join('')
+document.getElementById('mini').innerHTML = [3, 5, 2, 7, 4, 6, 9, 3, 5, 8, 4, 6, 7, 5].map((h, i) => `<i style="height:${h * 10}%" class="${i == 13 ? 'h' : ''}"></i>`).join('')
+
+// transações: [cru do banco, nome limpo, categoria, valor, banco, dia, origem do nome]
+const TX = [
+  ['PIX TRANSF JOAO S 15/12', 'João Silva', 'pix', -45, 'Nubank', 'Hoje', 'ia'],
+  ['IFD*IFOOD.COM AGENCIA DE', 'iFood', 'comer', -38.9, 'Nubank', 'Hoje', 'regra'],
+  ['PAG*JosiasDaSilvaPadar', 'Padaria do Josias', null, -12.4, 'Nubank', 'Hoje', 'ia'],
+  ['UBER *TRIP HELP.UBER.COM', 'Uber', 'transp', -21.7, 'Nubank', 'Hoje', 'regra'],
+  ['COMPRA CARTAO 3432 SAO JORGE SUPERME', 'Supermercado São Jorge', 'mercado', -187.32, 'Santander', 'Ontem', 'lembrado'],
+  ['DEB AUT ENEL DISTRIB SP', 'Conta de luz', 'casa', -182.4, 'Bradesco', 'Ontem', 'lembrado'],
+  ['SPOTIFY P1B9C8D7E6', 'Spotify', 'assin', -21.9, 'Nubank', 'Ontem', 'regra'],
+  ['DROGASIL 2318 VL PRUD', 'Droga Raia', null, -54.2, 'Nubank', '13/12', 'ia'],
+  ['TED REC EMPRESA X LTDA', 'Salário', 'salario', 6200, 'Bradesco', '05/12', 'lembrado'],
+]
+const icone = c => { const k = CAT[c] || ['Sem categoria', 'var(--linha)', 'circle-help']; return `<span class="ic" style="background:${k[1]}"><i data-lucide="${k[2]}"></i></span>` }
+const linha = (t, i, rev) => `<div class="tx" data-i="${i}">${icone(t[2])}
+  <div><span class="nome" title="Tocar para renomear" onclick="editar(this,${i})">${t[1]}</span>${t[6] === 'ia' ? '<span class="ia" title="Nome sugerido pela IA">IA</span>' : ''}<span class="cru">${t[0]}</span></div>
+  <div class="val num ${t[3] > 0 ? 'e' : ''}">${t[3] > 0 ? '+' : '−'}${brl(t[3])}<small>${t[4]}${t[2] ? ' · ' + CAT[t[2]][0] : ''}</small></div></div>` +
+  (rev ? `<div class="cats">${Object.entries(CAT).slice(0, 8).map(([k, c]) => `<button class="chip${k === t[2] ? ' on' : ''}" onclick="cat(${i},'${k}',this)">${c[0]}</button>`).join('')}</div>
+  <label class="lembrar"><input type="checkbox" checked> Lembrar para as próximas: <b>"${t[0].split(' ').slice(0, 2).join(' ')}…" → ${t[1]}</b></label>` : '')
+const rev = [0, 2, 7]
+function desenhar() {
+  document.getElementById('rev').innerHTML = rev.map(i => linha(TX[i], i, true)).join('')
+  document.getElementById('ultimas').innerHTML = TX.slice(0, 6).map((t, i) => linha(t, i)).join('')
+  const dias = [...new Set(TX.map(t => t[5]))]
+  document.getElementById('extrato').innerHTML = dias.map(d => { const g = TX.map((t, i) => [t, i]).filter(([t]) => t[5] === d)
+    return `<div class="dia-t"><span>${d}</span><span class="num">−${brl(g.filter(([t]) => t[3] < 0).reduce((s, [t]) => s + t[3], 0))}</span></div><div class="lista">${g.map(([t, i]) => linha(t, i)).join('')}</div>` }).join('')
+  lucide.createIcons()
+}
+function editar(el, i) {
+  el.contentEditable = true; el.focus(); document.getSelection().selectAllChildren(el)
+  el.onblur = () => { el.contentEditable = false; TX[i][1] = el.textContent.trim(); TX[i][6] = 'lembrado'; aviso(`"${TX[i][1]}" lembrado para as próximas de ${TX[i][0].split(' ')[0]}…`); desenhar() }
+  el.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); el.blur() } }
+}
+function cat(i, k, b) { TX[i][2] = k; b.parentElement.querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b))
+  setTimeout(() => { rev.splice(rev.indexOf(i), 1); aviso(`${TX[i][1]} → ${CAT[k][0]}, e as próximas também`); desenhar() }, 350) }
+desenhar()
+
+const LIM = [['Comer fora', 612, 600, 'passou'], ['Mercado', 780, 1000, 'perto'], ['Lazer', 140, 400, ''], ['Transporte', 210, 350, '']]
+const lim = () => LIM.map(([n, g, l, c]) => `<div class="lim ${c}"><b>${n}</b><span class="num">${brl(g)} de ${brl(l).replace(',00', '')}</span><div class="barra"><i style="width:${Math.min(100, g / l * 100)}%"></i></div></div>`).join('')
+document.getElementById('limites').innerHTML = lim(); document.getElementById('limites2').innerHTML = lim()
+const MET = [['Reserva de emergência', 68, 'R$ 13.600 de R$ 20.000 · caixinha Nubank'], ['Viagem Chile', 35, 'R$ 2.100 de R$ 6.000 · faltam R$ 650/mês'], ['Monitor novo', 90, 'R$ 1.620 de R$ 1.800']]
+const met = () => MET.map(([n, p, s]) => `<div class="meta"><div class="anel" style="--p:${p}" data-p="${p}%"></div><div><b>${n}</b><div class="peq suave">${s}</div></div></div>`).join('')
+document.getElementById('metas').innerHTML = met(); document.getElementById('metas2').innerHTML = met()
+document.getElementById('prev').innerHTML = Array.from({ length: 20 }, (_, i) => `<i class="${i > 0 ? 'f' : ''}" style="height:${100 - i * 2.5 - (i == 3 ? 12 : 0) - (i > 9 ? 8 : 0)}%"></i>`).join('')
+document.getElementById('faturas').innerHTML = [['Nubank', '#820ad1', 'Fechada · vence 22/12', 2318.4, 'venc'], ['Nubank', '#820ad1', 'Aberta · fecha 15/01', 412.9, ''], ['Santander', '#ec0000', 'Aberta · vence 08/01', 689.15, '']]
+  .map(([n, c, s, v, x]) => `<div class="fatura"><span class="bandeira" style="background:${c}"></span><div><b>${n}</b><div class="peq suave">${s}</div></div><div class="num" style="font-weight:800">${brl(v)}${x ? '<br><span class="venc">em 6 dias</span>' : ''}</div></div>`).join('')
+document.getElementById('fixas').innerHTML = [['Salário', 'dia 05', 6200, 'salario'], ['Aluguel', 'dia 10', -1900, 'casa'], ['Conta de luz', '~dia 14', -180, 'casa'], ['Academia (Gympass)', 'dia 20', -149.9, 'saude'], ['Spotify', 'dia 14', -21.9, 'assin']]
+  .map(([n, d, v, c]) => `<div class="tx">${icone(c)}<div><b>${n}</b><span class="cru">${d}</span></div><div class="val num ${v > 0 ? 'e' : ''}">${v > 0 ? '+' : '−'}${brl(v)}</div></div>`).join('')
+const WISH = [['Cadeira de escritório', 1290], ['Tênis de corrida', 599], ['Air fryer', 449]]
+const sel = new Set()
+function sim() { document.getElementById('sim').innerHTML = WISH.map(([n, v], i) => `<div class="sim-it ${sel.has(i) ? 'on' : ''}" onclick="sel.has(${i})?sel.delete(${i}):sel.add(${i});sim()"><img alt=""><div style="flex:1"><b>${n}</b><div class="peq suave">Wishlist</div></div><b class="num">${brl(v)}</b></div>`).join('')
+  const t = [...sel].reduce((s, i) => s + WISH[i][1], 0), f = 4980 - t
+  document.getElementById('simv').textContent = brl(f).replace(/,\d+$/, ''); document.getElementById('simv').style.color = f < 2000 ? 'var(--verm)' : ''
+  document.getElementById('simt').textContent = t ? `−${brl(t)} · ${f < 2000 ? 'abaixo da sua reserva mínima de R$ 2.000' : 'dá, sem mexer nas metas'}` : 'Escolha itens da Wishlist' }
+sim()
+document.getElementById('rel').innerHTML = [['Mercado', 780, 840, '#34d27f'], ['Comer fora', 612, 420, '#ff9f1c'], ['Casa', 2082, 2050, '#ffb51f'], ['Transporte', 210, 260, '#5b8cff'], ['Lazer', 140, 300, '#d38bff'], ['Assinaturas', 98, 98, '#2dd2bf']]
+  .map(([n, v, m, c]) => { const mx = 2200; return `<div class="rel-bar"><span>${n}</span><span class="tr" style="--c:${c}"><i style="width:${v / mx * 100}%"></i><b style="left:${m / mx * 100}%"></b></span><span class="num" style="text-align:right">${brl(v).replace(/,\d+$/, '')} <small class="${v > m * 1.1 ? '' : 'suave'}" style="${v > m * 1.1 ? 'color:var(--verm);font-weight:800' : ''}">${v > m ? '+' : ''}${Math.round((v / m - 1) * 100)}%</small></span></div>` }).join('')
+document.getElementById('es').innerHTML = ['Set', 'Out', 'Nov', 'Dez'].map((m, i) => { const e = [6200, 6200, 6450, 6200][i], s = [5100, 5900, 5400, 3600][i], x = 30 + i * 70
+  return `<rect x="${x}" y="${140 - e / 50}" width="22" height="${e / 50}" rx="3" fill="var(--dinheiro)"/><rect x="${x + 25}" y="${140 - s / 50}" width="22" height="${s / 50}" rx="3" fill="var(--verm)"/><text x="${x + 23}" y="156" text-anchor="middle" font-size="11" fill="currentColor">${m}</text>` }).join('')
+
+function ir(v) { document.querySelectorAll('#abas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === v)); document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)); scrollTo({ top: 0 }) }
+document.getElementById('abas').onclick = e => e.target.dataset.vis && ir(e.target.dataset.vis)
+</script>
+</body>
+</html>

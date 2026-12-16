@@ -204,3 +204,18 @@ Pendências do usuário (no momento de cada etapa):
 - Etapa 4: vídeo ou descrição dos quintais; posição da porta de entrada e janelas (ou corrigir no editor).
 - Etapa 6: conta de desenvolvedor na Twitch (IGDB); chave da Steam (opcional); reconectar o Spotify (permissão de tocar); pedir a chave pessoal da Riot (developer.riotgames.com) e informar o Riot ID.
 - Etapa 7: conta no Meu Pluggy com os 3 bancos e conta de desenvolvedor Pluggy (conector MeuPluggy).
+
+## Fase 12: Revisão de 16/12 (decisões em PLANO.md, "Revisão de 16/12/2026")
+Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes, tema e visualização iPhone). O usuário escolhe; depois implementa um módulo por vez, cada um publicado e testado antes do próximo.
+
+1. [ ] Finanças do zero (escolher A Carteira ou B Placar). Mantém a conexão Meu Pluggy; sai "A receber".
+2. [ ] Música: sala como fundo, Spotify (playlists, álbuns, busca, fila, dispositivos), player global com mini-player e janela flutuante. Jogos e Livros com a sala como fundo.
+3. [ ] Diário: um dia por página + Linha do tempo (escolher A Linha do dia ou B Mosaico).
+4. [ ] Receita aberta, Mercado e Estoque.
+5. [ ] Treino: treino de hoje interativo (escolher A um exercício por vez ou B lista aberta).
+6. [ ] Cultura: sugestões com fontes reais, filtros, texto livre, fileiras e rolagem sem fim.
+7. [ ] Pessoas e Lugares: lista, ficha completa e cadastro rápido.
+8. [ ] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço.
+
+Fora: widget do iPhone fica como está (limite do iOS).
+Riscos a validar na implementação: Google Shopping, Zoom e Buscapé podem bloquear o servidor também (testar antes; sem fonte grátis e estável, o caminho 3 cai); o Spotify em modo de desenvolvimento limita a busca a 10 por tipo; tocar no navegador só no PC.

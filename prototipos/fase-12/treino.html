@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Treino de hoje</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['a', 'A · Um exercício por vez'], ['b', 'B · Lista aberta']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--eu)}
+.col{max-width:760px;margin:0 auto}
+.topo{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.topo .titulo{font-size:clamp(40px,6vw,60px);margin-right:auto}
+.topo .ib{border:0;background:var(--sup);width:40px;height:40px;border-radius:12px;display:grid;place-items:center;cursor:pointer}
+.semana{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-bottom:14px}
+.semana div{background:var(--sup);border-radius:12px;padding:8px 4px;text-align:center;font-size:12px;color:var(--suave)}
+.semana b{display:block;font:italic 900 15px/1.2 "Archivo";color:var(--tinta);text-transform:uppercase}
+.semana div.feito{background:color-mix(in srgb,var(--cor) 25%,var(--sup))}
+.semana div.hoje{background:var(--cor);color:#000}.semana div.hoje b{color:#000}
+.faixa{display:grid;grid-template-columns:1fr auto;align-items:center}
+.faixa .titulo{font-size:clamp(46px,8vw,86px)}
+.faixa .sub{font-weight:700;margin-top:6px}
+.anel{width:92px;height:92px;border-radius:50%;background:conic-gradient(#000 calc(var(--p)*1%),#0002 0);display:grid;place-items:center;transition:--p .5s}
+.anel span{width:72px;height:72px;border-radius:50%;background:var(--cor);display:grid;place-items:center;font:italic 900 26px/1 "Archivo";font-stretch:62%}
+.nums{display:flex;gap:20px;margin-top:12px}.nums div{font-size:12px;font-weight:700}.nums b{display:block;font:italic 900 26px/1 "Archivo";font-stretch:62%}
+/* exercício atual */
+.ex{background:var(--sup);border-radius:18px;padding:16px;margin-bottom:10px}
+.ex-cab{display:grid;grid-template-columns:56px 1fr auto;gap:12px;align-items:center}
+.ex-cab .ft{width:56px;height:56px;border-radius:12px;background:var(--sup2);display:grid;place-items:center}
+.ex-cab h3{margin:0;font-size:18px}
+.ex-cab small{color:var(--suave)}
+.ex-cab .tr{border:0;background:var(--sup2);border-radius:9px;padding:6px 10px;font-size:12px;font-weight:700;cursor:pointer;display:flex;gap:5px;align-items:center}
+.dica-c{display:flex;gap:8px;align-items:center;background:color-mix(in srgb,var(--dinheiro) 18%,transparent);border-radius:10px;padding:8px 12px;font-size:13px;margin:12px 0 6px}
+.dica-c svg{color:var(--dinheiro)}
+.series{display:grid;gap:6px;margin-top:8px}
+.serie{display:grid;grid-template-columns:34px 1fr 1fr 1fr 52px;gap:8px;align-items:center;padding:6px;border-radius:12px;transition:background .3s}
+.serie .k{font:italic 900 20px/1 "Archivo";color:var(--suave);text-align:center}
+.serie .ant{font-size:12px;color:var(--suave);text-align:center}
+.serie input{width:100%;text-align:center;font:800 20px/1 "Archivo";padding:10px 4px;border-radius:10px;border:0;background:var(--fundo)}
+.serie .ok{width:52px;height:44px;border-radius:12px;border:0;background:var(--fundo);cursor:pointer;display:grid;place-items:center;transition:.2s var(--mola)}
+.serie.feita{background:color-mix(in srgb,var(--dinheiro) 16%,transparent)}
+.serie.feita .ok{background:var(--dinheiro);color:#000}
+.serie.feita input{background:transparent}
+.serie.atual{box-shadow:inset 0 0 0 2px var(--cor)}
+.cabs{display:grid;grid-template-columns:34px 1fr 1fr 1fr 52px;gap:8px;font-size:11px;color:var(--suave);text-align:center;font-weight:700;text-transform:uppercase}
+.add-s{border:0;background:none;color:var(--suave);font-weight:700;padding:8px;cursor:pointer;width:100%}
+.prox{display:flex;justify-content:space-between;gap:8px;margin:12px 0 18px}
+.lista-ex{background:var(--sup);border-radius:16px;overflow:hidden}
+.le{display:grid;grid-template-columns:32px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--linha);cursor:pointer}
+.le:last-child{border:0}
+.le .bol{width:28px;height:28px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--linha);display:grid;place-items:center;font-size:12px;font-weight:800}
+.le.feito .bol{background:var(--dinheiro);box-shadow:none;color:#000}
+.le.agora{background:color-mix(in srgb,var(--cor) 12%,transparent)}.le.agora .bol{background:var(--cor);box-shadow:none;color:#000}
+.le small{color:var(--suave);display:block}
+.le .mu{font-size:11px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--sup2)}
+/* descanso */
+.descanso{position:fixed;left:50%;bottom:24px;transform:translate(-50%,140%);background:#111;color:#fff;border-radius:22px;padding:12px 14px 12px 20px;display:flex;gap:14px;align-items:center;z-index:20;transition:transform .4s var(--mola);box-shadow:0 20px 40px #0006;width:min(420px,92vw)}
+.descanso.on{transform:translate(-50%,0)}
+.descanso .t{font:italic 900 44px/1 "Archivo";font-stretch:62%;min-width:90px}
+.descanso .bar{flex:1;height:6px;border-radius:3px;background:#ffffff2a;overflow:hidden}.descanso .bar i{display:block;height:100%;background:var(--cor);transition:width 1s linear}
+.descanso button{border:0;background:#ffffff1f;color:#fff;border-radius:10px;padding:8px 10px;cursor:pointer;font-weight:700}
+.menu2{position:absolute;right:0;top:46px;background:var(--sup);border-radius:14px;box-shadow:0 14px 40px #0004;padding:6px;display:none;z-index:10;min-width:210px}
+.menu2.on{display:block}
+.menu2 button{display:flex;gap:8px;align-items:center;width:100%;border:0;background:none;padding:10px;border-radius:9px;cursor:pointer;text-align:left}
+.menu2 button:hover{background:var(--sup2)}
+/* variante B: todos os exercícios abertos, sem o cartão grande */
+html[data-v=b] #exAtual,html[data-v=b] .prox,html[data-v=b] #listaT{display:none}
+#todos{display:none}html[data-v=b] #todos{display:block}
+#todos .ex{border-left:4px solid var(--linha)}#todos .ex.feito{border-color:var(--dinheiro);opacity:.7}#todos .ex.agora{border-color:var(--cor)}
+.semana .ct{display:none}
+@media (max-width:700px){.semana{gap:4px}.semana .lg{display:none}.semana .ct{display:block;font-weight:800}.semana b{font-size:12px}.faixa{padding:16px}.anel{width:72px;height:72px}.anel span{width:56px;height:56px;font-size:20px}.serie{grid-template-columns:28px 1fr 1fr 0 48px}.cabs{grid-template-columns:28px 1fr 1fr 0 48px}.serie .ant,.cabs span:nth-child(4){visibility:hidden}}
+</style>
+</head>
+<body>
+<div class="pagina col">
+  <div class="topo" style="position:relative">
+    <h1 class="titulo">Treino</h1>
+    <button class="ib" title="Academia 3D" onclick="aviso('Abre a academia 3D: aparelhos de hoje acesos')"><i data-lucide="box"></i></button>
+    <button class="ib" title="Mais" onclick="document.querySelector('.menu2').classList.toggle('on')"><i data-lucide="ellipsis"></i></button>
+    <div class="menu2"><button><i data-lucide="calendar-days"></i>Semana e músculos</button><button><i data-lucide="list"></i>Rotinas (ABC)</button><button><i data-lucide="history"></i>Histórico e recordes</button><button><i data-lucide="scale"></i>Peso e medidas</button><button><i data-lucide="sparkles"></i>Novo treino com IA</button><button><i data-lucide="refresh-cw"></i>Sincronizar Hevy</button></div>
+  </div>
+  <div class="semana" id="semana"></div>
+
+  <div class="faixa">
+    <div><div class="rot" style="color:#0009">Hoje · quarta</div><h2 class="titulo">Treino B</h2><div class="sub">Costas · bíceps · ombro posterior</div>
+      <div class="nums"><div><b id="nfeitas">3/18</b>séries</div><div><b>~52</b>min</div><div><b id="vol">2,1 t</b>volume</div></div></div>
+    <div class="anel" id="anel" style="--p:17"><span id="pct">17%</span></div>
+  </div>
+
+  <div id="exAtual"></div>
+  <div class="prox"><button class="btn s" onclick="mudar(-1)"><i data-lucide="chevron-left"></i>Anterior</button><button class="btn" onclick="mudar(1)">Próximo exercício<i data-lucide="chevron-right"></i></button></div>
+  <div id="listaT"><div class="rot" style="margin:0 0 8px">Ordem de hoje</div><div class="lista-ex" id="lista"></div></div>
+  <div id="todos"></div>
+  <p class="nota-p"><b>Sem distração:</b> só o treino de hoje aparece. Semana, rotinas, histórico, recordes e peso estão no botão ⋯; a academia 3D, no botão do cubo. Ao terminar, sobe para o Hevy.</p>
+</div>
+<div class="descanso" id="desc"><span class="t" id="dt">1:30</span><div style="flex:1"><div class="peq" style="opacity:.7;margin-bottom:6px">Descanso · próxima: série <span id="dn">2</span></div><div class="bar"><i id="db" style="width:100%"></i></div></div><button onclick="maisT()">+15s</button><button onclick="pular()">Pular</button></div>
+<script>
+const EX = [
+  ['Puxada frontal', 'Polia alta · costas', 'arrow-down-to-line', [[55, 10], [55, 10], [60, 8], [60, 8]], 'Na semana passada você fez 4×10 com 55 kg. Hoje tente 60 kg nas duas últimas.'],
+  ['Remada curvada', 'Barra · costas', 'arrow-left-right', [[40, 10], [40, 10], [40, 10], [40, 10]], 'Carga mantida: só fez 9 reps na última série da vez passada.'],
+  ['Remada baixa', 'Polia · costas', 'arrow-left', [[50, 12], [50, 12], [50, 12]], ''],
+  ['Face pull', 'Polia · ombro posterior', 'move-diagonal', [[20, 15], [20, 15], [20, 15]], ''],
+  ['Rosca direta', 'Barra W · bíceps', 'biceps-flexed', [[25, 10], [25, 10]], 'Recorde: 27,5 kg × 8 (03/12).'],
+  ['Rosca martelo', 'Halteres · bíceps', 'hammer', [[12, 12], [12, 12]], ''],
+]
+const feitas = EX.map((e, i) => e[3].map((_, k) => i === 0 && k < 3))
+let atual = 0
+const total = () => feitas.flat().length, nf = () => feitas.flat().filter(Boolean).length
+function cartao(i) { const [n, s, ic, sr, dica] = EX[i]; const prox = feitas[i].indexOf(false)
+  return `<div class="ex ${feitas[i].every(Boolean) ? 'feito' : i === atual ? 'agora' : ''}"><div class="ex-cab"><span class="ft"><i data-lucide="${ic}"></i></span><div><h3>${n}</h3><small>${s} · ${sr.length} séries</small></div><button class="tr" onclick="aviso('Substitutos: mesmo músculo, aparelhos da Panobianco')"><i data-lucide="repeat"></i>Trocar</button></div>
+  ${dica ? `<div class="dica-c"><i data-lucide="trending-up"></i>${dica}</div>` : ''}
+  <div class="cabs" style="margin-top:10px"><span>#</span><span>kg</span><span>reps</span><span>antes</span><span></span></div>
+  <div class="series">${sr.map(([kg, r], k) => `<div class="serie ${feitas[i][k] ? 'feita' : k === prox && i === atual ? 'atual' : ''}"><span class="k">${k + 1}</span><input value="${kg}" inputmode="decimal"><input value="${r}" inputmode="numeric"><span class="ant">${kg - (k > 1 ? 5 : 0)}×${r}</span><button class="ok" onclick="marcar(${i},${k})"><i data-lucide="check"></i></button></div>`).join('')}</div>
+  <button class="add-s">+ série</button></div>` }
+function desenhar() {
+  document.getElementById('exAtual').innerHTML = cartao(atual)
+  document.getElementById('todos').innerHTML = EX.map((_, i) => cartao(i)).join('')
+  document.getElementById('lista').innerHTML = EX.map(([n, s, , sr], i) => { const ok = feitas[i].every(Boolean)
+    return `<div class="le ${ok ? 'feito' : i === atual ? 'agora' : ''}" onclick="atual=${i};desenhar()"><span class="bol">${ok ? '✓' : i + 1}</span><div><b>${n}</b><small>${feitas[i].filter(Boolean).length}/${sr.length} séries</small></div><span class="mu">${s.split('· ')[1]}</span></div>` }).join('')
+  const p = Math.round(nf() / total() * 100); document.getElementById('pct').textContent = p + '%'; document.getElementById('anel').style.setProperty('--p', p)
+  document.getElementById('nfeitas').textContent = `${nf()}/${total()}`
+  lucide.createIcons() }
+let t = 0, tm
+function marcar(i, k) { feitas[i][k] = !feitas[i][k]; atual = i; desenhar()
+  if (feitas[i][k]) { t = 90; document.getElementById('dn').textContent = k + 2; document.getElementById('desc').classList.add('on'); clearInterval(tm); tique(); tm = setInterval(tique, 1000)
+    if (feitas[i].every(Boolean) && i < EX.length - 1) setTimeout(() => { atual = i + 1; desenhar(); aviso(`Próximo: ${EX[i + 1][0]}`) }, 700) } }
+function tique() { document.getElementById('dt').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; document.getElementById('db').style.width = t / 90 * 100 + '%'; if (t-- <= 0) pular() }
+const maisT = () => { t += 15 }, pular = () => { clearInterval(tm); document.getElementById('desc').classList.remove('on') }
+const mudar = d => { atual = Math.max(0, Math.min(EX.length - 1, atual + d)); desenhar() }
+document.getElementById('semana').innerHTML = [['D', 13, ''], ['S', 14, 'feito', 'A'], ['T', 15, ''], ['Q', 16, 'hoje', 'B'], ['Q', 17, '', 'C'], ['S', 18, '', 'A'], ['S', 19, '']].map(([d, n, c, r]) => `<div class="${c}"><b>${d} ${n}</b><span class="lg">${r ? 'Treino ' + r : 'descanso'}</span><span class="ct">${r || '·'}</span></div>`).join('')
+desenhar()
+</script>
+</body>
+</html>

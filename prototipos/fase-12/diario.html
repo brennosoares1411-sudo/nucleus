@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Diário de um dia por página</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Fraunces:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['a', 'A · Linha do dia'], ['b', 'B · Mosaico']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--eu)}
+.col{max-width:860px;margin:0 auto}
+.cab{display:flex;align-items:end;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.cab .titulo{font-size:clamp(40px,6vw,64px);margin-right:auto}
+.dia{margin-bottom:46px;scroll-margin-top:60px}
+.dia-cab{display:flex;align-items:end;gap:14px;margin-bottom:12px;position:sticky;top:46px;background:var(--fundo);padding:8px 0;z-index:3}
+.embutido .dia-cab{top:0}
+.dia-cab .d{font:italic 900 64px/.8 "Archivo";font-stretch:62%}
+.dia-cab .s{font:italic 800 14px/1.1 "Archivo";text-transform:uppercase}
+.dia-cab .s small{display:block;color:var(--suave);font-weight:600;font-style:normal;text-transform:none;font-size:13px}
+.humor{margin-left:auto;display:flex;gap:4px}
+.humor button{border:0;background:var(--sup);width:36px;height:36px;border-radius:50%;font-size:18px;cursor:pointer;filter:grayscale(1);opacity:.5;transition:.2s var(--mola)}
+.humor button.on{filter:none;opacity:1;background:var(--cor);transform:scale(1.12)}
+/* resumo A: linha do dia */
+.resumo{background:var(--sup);border-radius:16px;padding:14px 16px;margin-bottom:14px}
+.frase{font:600 17px/1.4 "Archivo";margin:0 0 12px}
+.frase em{font-style:normal;background:linear-gradient(transparent 60%,color-mix(in srgb,var(--cor) 40%,transparent) 0)}
+.linha-dia{position:relative;height:122px;margin:4px 0 4px;border-top:2px solid var(--linha)}
+.linha-dia .h{position:absolute;top:-2px;font-size:10px;color:var(--suave);transform:translateX(-50%);padding-top:6px}
+.linha-dia .h:before{content:"";position:absolute;top:0;left:50%;width:1px;height:5px;background:var(--linha)}
+.ev{position:absolute;top:24px;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:11px;font-weight:700;text-align:center;width:84px;cursor:pointer}
+.ev .b{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;color:#000;transform:skewX(-8deg)}
+.ev .b svg{transform:skewX(8deg);width:16px;height:16px}
+.ev.alto{top:72px}
+.ev span{line-height:1.1}
+.fichas{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.ficha{display:flex;gap:6px;align-items:center;font-size:13px;padding:6px 10px;border-radius:10px;background:var(--fundo)}
+.ficha b{font-weight:800}
+.fotos{display:flex;gap:6px;margin-top:12px;overflow:auto}
+.fotos div{width:96px;height:96px;flex:none;border-radius:10px}
+/* resumo B: mosaico */
+.mosaico{display:none;grid-template-columns:repeat(6,1fr);grid-auto-rows:84px;gap:8px;margin-bottom:14px}
+html[data-v=b] .mosaico{display:grid}html[data-v=b] .resumo{display:none}
+.tl{border-radius:14px;padding:10px 12px;background:var(--sup);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;position:relative}
+.tl .rot{font-size:10px}
+.tl .v{font:italic 900 26px/.95 "Archivo";font-stretch:62%;text-transform:uppercase}
+.tl.cor{color:#000}.tl.cor .rot{color:#0009}
+.tl.foto{padding:0;background:linear-gradient(135deg,#e7a03c,#e85d75)}
+.w2{grid-column:span 2}.w3{grid-column:span 3}.h2{grid-row:span 2}
+/* texto */
+.papel{background:var(--sup);border-radius:16px;padding:20px 22px;position:relative}
+.papel textarea{width:100%;border:0;background:none;resize:vertical;min-height:150px;font:400 18px/1.65 "Fraunces",Georgia,serif;outline:none}
+.papel .ferr{display:flex;gap:6px;border-top:1px solid var(--linha);padding-top:10px;margin-top:6px;flex-wrap:wrap}
+.papel .ferr button{border:0;background:var(--fundo);border-radius:9px;padding:6px 10px;display:flex;gap:6px;align-items:center;font-size:13px;cursor:pointer}
+.perg{font:italic 400 15px/1.4 "Fraunces",serif;color:var(--suave);margin:0 0 6px}
+.texto-ja{font:400 17px/1.65 "Fraunces",Georgia,serif;margin:0}
+.dia.passado .linha-dia{height:70px}
+.dia.passado .resumo{opacity:.95}
+.sep{display:flex;align-items:center;gap:10px;color:var(--suave);font-size:13px;margin:-20px 0 30px}
+.sep:before,.sep:after{content:"";flex:1;height:1px;background:var(--linha)}
+/* linha do tempo */
+.vista{display:none}.vista.on{display:block}
+.ano{display:grid;grid-template-columns:30px repeat(31,1fr);gap:3px;font-size:10px;color:var(--suave);background:var(--sup);padding:14px;border-radius:14px}
+.ano i{aspect-ratio:1;border-radius:3px;background:var(--linha);cursor:pointer}
+.ano i:hover{outline:2px solid var(--tinta)}
+.leg{display:flex;gap:10px;font-size:12px;color:var(--suave);margin:8px 0 22px;align-items:center}
+.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-2px}
+.rolo{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:6px}
+.rolo div{aspect-ratio:1;border-radius:8px;position:relative}
+.rolo div span{position:absolute;left:6px;bottom:5px;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 3px #000}
+.retro{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.retro .tl{height:140px}
+.neste{background:var(--sup);border-radius:14px;padding:14px;display:grid;grid-template-columns:90px 1fr;gap:14px;align-items:center;margin-bottom:22px}
+.neste .ft{width:90px;height:90px;border-radius:10px;background:linear-gradient(135deg,#2dd2bf,#5b8cff);transform:rotate(-3deg);box-shadow:0 6px 12px #0003;border:5px solid #fff}
+h2.sub{font:italic 900 26px/1 "Archivo";font-stretch:62%;text-transform:uppercase;margin:0 0 10px}
+@media (max-width:700px){
+  .dia-cab .d{font-size:48px}.humor button{width:30px;height:30px;font-size:15px}
+  .linha-dia{overflow-x:auto;overflow-y:hidden}.ev{width:64px;font-size:10px}
+  .mosaico{grid-template-columns:repeat(4,1fr);grid-auto-rows:76px}.m2{grid-column:span 2}.w3{grid-column:span 4}
+  .ano{grid-template-columns:24px repeat(31,1fr);gap:2px;padding:8px}
+  .retro{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="pagina col">
+  <div class="cab">
+    <h1 class="titulo">Diário</h1>
+    <div class="seg" id="abas"><button data-vis="dias" aria-pressed="true">Dias</button><button data-vis="tempo">Linha do tempo</button></div>
+    <button class="btn s" onclick="aviso('Busca em todo o diário')"><i data-lucide="search"></i></button>
+  </div>
+
+  <section class="vista on" id="v-dias">
+    <div id="dias"></div>
+    <div class="sep">rolar volta mais dias</div>
+  </section>
+
+  <section class="vista" id="v-tempo">
+    <div class="neste"><div class="ft"></div><div><div class="rot">Neste dia · 16/12/2025</div><p class="texto-ja" style="font-size:15px">"Primeiro dia de férias. Fui à praia com a Marina e o Téo, comemos pastel na feira e voltei queimado."</p></div></div>
+    <h2 class="sub">2026 por humor</h2>
+    <div class="ano" id="ano"></div>
+    <div class="leg"><span><i style="background:#34d27f"></i>ótimo</span><span><i style="background:#9be15d"></i>bom</span><span><i style="background:#ffd84d"></i>ok</span><span><i style="background:#ff9f1c"></i>ruim</span><span><i style="background:#ff4d5e"></i>péssimo</span><span>· toque num dia para abrir</span></div>
+    <h2 class="sub">Retrospectiva</h2>
+    <div class="retro">
+      <div class="tl cor" style="background:var(--eu)"><span class="rot">Dezembro até agora</span><span class="v">16 dias escritos<br>4 treinos/sem</span></div>
+      <div class="tl cor m2" style="background:var(--mundo)"><span class="rot">Mais com</span><span class="v">Marina (7)<br>Téo (4)</span></div>
+      <div class="tl cor m2" style="background:var(--cultura)"><span class="rot">Trilha do mês</span><span class="v">Frank Ocean<br>Clube da Esquina</span></div>
+    </div>
+    <div class="lin" style="margin-bottom:22px"><button class="btn cor"><i data-lucide="sparkles"></i>Retrospectiva do mês com IA</button><button class="btn s"><i data-lucide="book"></i>Livro do ano (PDF)</button></div>
+    <h2 class="sub">Rolo de fotos</h2>
+    <div class="lin" style="margin-bottom:10px"><button class="chip on">Grade</button><button class="chip">Mapa</button></div>
+    <div class="rolo" id="rolo"></div>
+  </section>
+</div>
+<script>
+const ICO = { ev: ['calendar', '#5b8cff'], tr: ['dumbbell', '#ff6d4d'], co: ['utensils', '#ffb51f'], ga: ['wallet', '#34d27f'], lu: ['map-pin', '#2dd2bf'], pe: ['users', '#2dd2bf'], mu: ['music', '#d38bff'], fi: ['clapperboard', '#d38bff'] }
+const DIAS = [
+  { d: 16, s: 'Quarta', sub: 'hoje · 24° chuva à tarde', humor: 4, frase: 'Dia de <em>treino B</em>, almoço com o <em>Téo</em> no Mocotó e <em>Blonde</em> no repeat.',
+    evs: [[7.2, 'tr', 'Treino B'], [9, 'ev', 'Reunião banco'], [12.5, 'lu', 'Mocotó'], [12.6, 'pe', 'Téo', 1], [15, 'ga', 'R$ 96'], [18.5, 'co', 'Risoto'], [21, 'mu', 'Blonde'], [22.4, 'fi', 'Faroleiros ep. 6', 1]],
+    fichas: [['dumbbell', 'Treino B', '52 min · 9.4 t'], ['wallet', 'Gastei', 'R$ 96,30'], ['utensils', 'Comi', 'pão, risoto'], ['shirt', 'Look', 'camisa verde'], ['footprints', 'Passos', '9.812']], fotos: 3, texto: '' },
+  { d: 15, s: 'Terça', sub: '22° nublado', humor: 3, frase: 'Mercado no <em>São Jorge</em>, ligação com a <em>mãe</em>, primeiro capítulo de <em>Torto Arado</em>.',
+    evs: [[8, 'ev', 'Dentista'], [11, 'ga', 'R$ 187'], [11.1, 'lu', 'São Jorge', 1], [19, 'pe', 'Mãe'], [22, 'fi', 'Torto Arado']], fichas: [['wallet', 'Gastei', 'R$ 243,40'], ['utensils', 'Comi', 'marmita']], fotos: 1,
+    texto: 'Dentista disse que tá tudo certo. À noite liguei pra mãe, ela tá animada com o Natal em Campinas. Comecei Torto Arado e já gostei da voz da narradora.' },
+  { d: 14, s: 'Segunda', sub: '25° sol', humor: 5, frase: 'Treino A com <em>recorde no supino</em> e jantar com a <em>Marina</em> no Bar Esquina.',
+    evs: [[7, 'tr', 'Treino A · PR'], [13, 'co', 'Strogonoff'], [19.5, 'lu', 'Bar Esquina'], [19.6, 'pe', 'Marina', 1], [23, 'mu', 'Clube da Esquina']], fichas: [['trophy', 'Recorde', 'supino 72,5 kg'], ['wallet', 'Gastei', 'R$ 128']], fotos: 4,
+    texto: 'Bati o supino finalmente. A Marina contou da mudança pra Lisboa, fiquei feliz e meio triste ao mesmo tempo.' },
+]
+const EMO = ['😣', '🙁', '😐', '🙂', '😄']
+const hx = h => `${(h - 6) / 18 * 100}%`
+function resumoA(x) {
+  return `<div class="resumo"><p class="frase">${x.frase}</p>
+    <div class="linha-dia">${[6, 9, 12, 15, 18, 21, 24].map(h => `<span class="h" style="left:${hx(h)}">${h}h</span>`).join('')}
+    ${x.evs.map(([h, t, n, alto]) => `<div class="ev ${alto ? 'alto' : ''}" style="left:${hx(h)}" onclick="aviso('Abre: ${n}')"><span class="b" style="background:${ICO[t][1]}"><i data-lucide="${ICO[t][0]}"></i></span><span>${n}</span></div>`).join('')}</div>
+    <div class="fichas">${x.fichas.map(([i, a, b]) => `<span class="ficha"><i data-lucide="${i}"></i>${a} <b>${b}</b></span>`).join('')}</div>
+    ${x.fotos ? `<div class="fotos">${Array.from({ length: x.fotos }, (_, k) => `<div style="background:linear-gradient(${k * 60}deg,#e7a03c,#e85d75,#5b8cff)"></div>`).join('')}<div style="display:grid;place-items:center;background:var(--fundo);color:var(--suave)"><i data-lucide="plus"></i></div></div>` : ''}</div>`
+}
+function mosaico(x) {
+  const t = { tr: x.evs.find(e => e[1] === 'tr'), pe: x.evs.filter(e => e[1] === 'pe').map(e => e[2]), lu: x.evs.filter(e => e[1] === 'lu').map(e => e[2]), mu: x.evs.find(e => e[1] === 'mu') }
+  return `<div class="mosaico">
+    <div class="tl foto w2 h2"></div>
+    <div class="tl cor w2" style="background:var(--eu)"><span class="rot">Treino</span><span class="v">${t.tr ? t.tr[2] : 'Descanso'}</span></div>
+    <div class="tl cor w2" style="background:var(--dinheiro)"><span class="rot">Gastei</span><span class="v">${x.fichas.find(f => f[1] === 'Gastei')?.[2] || '—'}</span></div>
+    <div class="tl cor m2" style="background:var(--mundo)"><span class="rot">Com</span><span class="v">${t.pe.join(', ') || '—'}</span></div>
+    <div class="tl cor m2" style="background:var(--cultura)"><span class="rot">Ouvi</span><span class="v">${t.mu ? t.mu[2] : '—'}</span></div>
+    <div class="tl w3"><span class="rot">Agenda</span><span class="peq">${x.evs.filter(e => e[1] === 'ev').map(e => e[2]).join(' · ') || 'Nada marcado'}</span></div>
+    <div class="tl w3"><span class="rot">Lugares</span><span class="peq">${t.lu.join(' · ') || 'Casa'}</span></div></div>`
+}
+document.getElementById('dias').innerHTML = DIAS.map((x, i) => `<article class="dia ${i ? 'passado' : ''}">
+  <div class="dia-cab"><span class="d">${x.d}</span><span class="s">${x.s}<small>${x.sub}</small></span>
+    <div class="humor">${EMO.map((e, k) => `<button class="${k + 1 === x.humor ? 'on' : ''}" onclick="this.parentElement.querySelectorAll('button').forEach(b=>b.classList.remove('on'));this.classList.add('on')">${e}</button>`).join('')}</div></div>
+  ${resumoA(x)}${mosaico(x)}
+  <div class="papel">${x.texto ? `<p class="texto-ja">${x.texto}</p>` : `<p class="perg">Como foi o almoço com o Téo?</p><textarea placeholder="Escreva sobre o seu dia…"></textarea>`}
+    <div class="ferr"><button><i data-lucide="mic"></i>Áudio</button><button><i data-lucide="image"></i>Foto</button><button><i data-lucide="at-sign"></i>Citar</button>${x.texto ? '<button>Editar</button>' : ''}</div></div>
+</article>`).join('')
+
+const COR_H = ['#ff4d5e', '#ff9f1c', '#ffd84d', '#9be15d', '#34d27f']
+document.getElementById('ano').innerHTML = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'].map((m, mi) => `<span>${m}</span>` + Array.from({ length: 31 }, (_, d) => {
+  const n = new Date(2026, mi, d + 1); if (n.getMonth() !== mi) return '<span></span>'; if (n > new Date(2026, 11, 16)) return '<i style="opacity:.3"></i>'
+  const r = (Math.sin(mi * 31 + d) + 1) / 2, k = Math.min(4, Math.floor(r * 3.2 + (d % 7 == 6 ? 1.5 : .6))); return `<i style="background:${(mi * 7 + d) % 9 == 0 ? 'var(--linha)' : COR_H[k]}" title="${d + 1}/${mi + 1}"></i>` }).join('')).join('')
+document.getElementById('rolo').innerHTML = Array.from({ length: 18 }, (_, k) => `<div style="background:linear-gradient(${k * 40}deg,${['#e7a03c', '#2dd2bf', '#5b8cff', '#e85d75', '#34d27f'][k % 5]},#222)"><span>${16 - (k >> 1)}/12</span></div>`).join('')
+document.getElementById('abas').onclick = e => { const v = e.target.dataset.vis; if (!v) return; document.querySelectorAll('#abas button').forEach(b => b.setAttribute('aria-pressed', b.dataset.vis === v)); document.querySelectorAll('.vista').forEach(s => s.classList.toggle('on', s.id === 'v-' + v)) }
+</script>
+</body>
+</html>

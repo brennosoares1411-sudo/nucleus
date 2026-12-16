@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Wishlist: preço de lojas que bloqueiam</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['atalho', '1 · Atalho do Compartilhar'], ['print', '2 · Print lido pela IA'], ['comparar', '3 · Comparar preços']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--dinheiro)}
+.v{display:none}html[data-v=atalho] .v-atalho,html[data-v=print] .v-print,html[data-v=comparar] .v-comparar{display:block}
+.col{max-width:980px;margin:0 auto}
+.palco2{display:grid;grid-template-columns:360px 1fr;gap:28px;align-items:start}
+.cel{width:340px;height:640px;border-radius:44px;border:10px solid #111;background:#fff;color:#000;position:relative;overflow:hidden;box-shadow:0 20px 50px #0004}
+.loja{padding:40px 14px 14px;font-size:13px}
+.loja .ml{background:#fff159;margin:-40px -14px 10px;padding:40px 14px 10px;font-weight:800}
+.loja .img{height:210px;border-radius:10px;background:linear-gradient(135deg,#e0e0e0,#bdbdbd);margin-bottom:10px}
+.loja .preco{font-size:28px;font-weight:300}
+.folha{position:absolute;left:0;right:0;bottom:0;background:#f2f2f7;border-radius:18px 18px 0 0;padding:14px;transform:translateY(102%);transition:transform .45s var(--mola)}
+.folha.on{transform:none}
+.folha .apps{display:flex;gap:14px;margin:10px 0 14px}
+.folha .app{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;cursor:pointer}
+.folha .app i{width:52px;height:52px;border-radius:12px;display:block}
+.folha .acao{background:#fff;border-radius:10px;padding:12px;display:flex;justify-content:space-between;margin-bottom:6px;font-size:14px;cursor:pointer}
+.folha .acao.n{font-weight:700}
+.nuc{position:absolute;inset:0;background:#000;color:#fff;display:none;flex-direction:column;justify-content:center;align-items:center;gap:10px;padding:24px;text-align:center}
+.nuc.on{display:flex;animation:sobe .3s var(--mola)}
+.giro{width:38px;height:38px;border-radius:50%;border:4px solid #ffffff30;border-top-color:var(--cor);animation:g .8s linear infinite}
+@keyframes g{to{transform:rotate(360deg)}}
+.passos{counter-reset:p;display:grid;gap:10px}
+.passo{background:var(--sup);border-radius:14px;padding:14px 16px 14px 56px;position:relative;transition:.3s}
+.passo:before{counter-increment:p;content:counter(p);position:absolute;left:16px;top:12px;font:italic 900 30px/1 "Archivo";color:var(--suave)}
+.passo.on{box-shadow:inset 0 0 0 2px var(--cor)}.passo.on:before{color:var(--cor)}
+.passo b{display:block}.passo span{font-size:13px;color:var(--suave)}
+.item{background:var(--sup);border-radius:18px;padding:16px;display:grid;grid-template-columns:110px 1fr;gap:16px;margin-top:16px;opacity:.35;transition:.4s}
+.item.on{opacity:1}
+.item .im{aspect-ratio:1;border-radius:12px;background:linear-gradient(135deg,#e0e0e0,#9e9e9e)}
+.item .p{font:italic 900 40px/1 "Archivo";font-stretch:62%;margin:6px 0}
+.spark{height:40px;display:flex;align-items:end;gap:3px;margin-top:6px}.spark i{flex:1;background:var(--cor);opacity:.5;border-radius:2px}.spark i:last-child{opacity:1}
+.drop{border:2px dashed var(--linha);border-radius:18px;padding:30px;text-align:center;cursor:pointer;transition:.2s}
+.drop:hover{border-color:var(--cor);background:var(--sup)}
+.print{width:230px;height:400px;border-radius:24px;background:#fff;border:6px solid #111;margin:0 auto;padding:30px 12px;color:#000;font-size:11px;position:relative;overflow:hidden}
+.print .scan{position:absolute;left:0;right:0;height:40px;background:linear-gradient(transparent,#34d27f88,transparent);top:-40px}
+.lendo .scan{animation:scan 1.4s ease-in-out 2}
+@keyframes scan{to{top:100%}}
+.campos{display:grid;gap:8px;margin-top:14px}
+.campos label{display:grid;grid-template-columns:90px 1fr;align-items:center;gap:10px;font-size:13px;color:var(--suave)}
+.campos .ia{font-size:10px;font-weight:800;background:var(--ama);color:#000;border-radius:4px;padding:1px 5px;margin-left:4px}
+.ofertas{background:var(--sup);border-radius:16px;overflow:hidden}
+.of{display:grid;grid-template-columns:44px 1fr auto auto;gap:14px;align-items:center;padding:12px 16px;border-bottom:1px solid var(--linha)}
+.of:last-child{border:0}
+.of .lg{width:44px;height:44px;border-radius:10px;display:grid;place-items:center;font-weight:900;color:#fff;font-size:13px}
+.of .pr{font:italic 900 24px/1 "Archivo";font-stretch:62%;text-align:right}
+.of.melhor{background:color-mix(in srgb,var(--cor) 14%,transparent)}
+.of small{color:var(--suave);display:block;font-size:12px}
+.selo{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;background:var(--cor);color:#000}
+@media (max-width:700px){.palco2{grid-template-columns:1fr}.cel{margin:0 auto;transform:scale(.92)}.item{grid-template-columns:80px 1fr}.of{grid-template-columns:40px 1fr auto;}.of .btn{display:none}}
+</style>
+</head>
+<body>
+<div class="pagina col">
+  <!-- 1. ATALHO -->
+  <section class="v v-atalho">
+    <div class="faixa"><h1 class="titulo">Lojas que bloqueiam</h1><p style="margin:8px 0 0;font-weight:600">O Nucleus não consegue abrir Mercado Livre e Shopee pelo servidor. Você, sim: o Atalho lê o preço na página que <u>você</u> já abriu.</p></div>
+    <div class="palco2">
+      <div class="cel" id="cel">
+        <div class="loja"><div class="ml">mercado livre</div><div class="img"></div><div>Fone Bluetooth Sony WH-1000XM5 Preto</div><div class="preco">R$ 1.389</div><div style="color:#00a650">em 10x R$ 138,90 sem juros</div><div style="margin-top:8px;color:#00a650;font-weight:700">Frete grátis</div>
+          <button class="btn" style="margin-top:14px;width:100%;justify-content:center;background:#3483fa;color:#fff" onclick="compart()"><i data-lucide="share"></i>Compartilhar</button></div>
+        <div class="folha" id="folha"><div style="font-size:13px;font-weight:700">mercadolivre.com.br</div>
+          <div class="apps"><div class="app"><i style="background:#34c759"></i>Mensagens</div><div class="app"><i style="background:#25d366"></i>WhatsApp</div><div class="app" onclick="rodar()"><i style="background:#000;outline:2px solid #34d27f"></i>Nucleus</div></div>
+          <div class="acao n" onclick="rodar()"><span>Nucleus: guardar na Wishlist</span><span>⚡</span></div><div class="acao"><span>Copiar</span></div><div class="acao"><span>Adicionar aos Favoritos</span></div></div>
+        <div class="nuc" id="nuc"><div class="giro" id="giro"></div><b id="nucT">Lendo a página…</b><span class="peq" style="opacity:.7" id="nucS">nome, preço e foto direto do que está na tela</span></div>
+      </div>
+      <div>
+        <div class="passos">
+          <div class="passo" id="p1"><b>Na loja, toque em Compartilhar</b><span>Funciona em qualquer navegador do iPhone: Safari ou Chrome.</span></div>
+          <div class="passo" id="p2"><b>Escolha "Nucleus: guardar na Wishlist"</b><span>O Atalho roda um pequeno código na página aberta e pega nome, preço e foto.</span></div>
+          <div class="passo" id="p3"><b>Pronto: o item entra com preço</b><span>Se a página não tiver preço legível, ele tira um print e manda para o caminho 2.</span></div>
+        </div>
+        <div class="item" id="item"><div class="im"></div><div><div class="rot">Wishlist · Mercado Livre</div><b>Fone Sony WH-1000XM5</b><div class="p num">R$ 1.389</div><div class="peq suave">Lido pelo Atalho agora · próxima conferência: quando você compartilhar de novo ou pelo caminho 3</div><div class="spark"></div></div></div>
+        <p class="nota-p"><b>Por que funciona:</b> quem abre a página é o seu iPhone, com a sua conexão e o seu login. A loja não vê um robô. O preço só atualiza quando você compartilha de novo; para acompanhar sozinho, use o caminho 3.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2. PRINT -->
+  <section class="v v-print">
+    <div class="faixa"><h1 class="titulo">Print da loja</h1><p style="margin:8px 0 0;font-weight:600">Mande um print (ou cole com Ctrl V no PC). O Gemini lê nome, preço e loja. Você confere antes de salvar.</p></div>
+    <div class="palco2">
+      <div><div class="print" id="print"><div class="scan"></div><b style="font-size:13px">Shopee</b><div style="height:150px;background:linear-gradient(135deg,#ffd0c2,#ee4d2d);border-radius:8px;margin:10px 0"></div><div>Luminária de Mesa LED Articulada Branca 3 Temperaturas</div><div style="color:#ee4d2d;font-size:22px;margin-top:6px">R$ 89,90</div><div style="color:#888;text-decoration:line-through">R$ 149,00</div><div style="margin-top:6px">⭐ 4.8 | 2,3 mil vendidos</div></div>
+        <div class="drop" style="margin-top:14px" onclick="ler()"><i data-lucide="image-up"></i><div><b>Soltar print aqui</b><div class="peq suave">ou Compartilhar → Nucleus no iPhone</div></div></div></div>
+      <div>
+        <div class="cartao"><div class="entre"><h2 class="titulo" style="font-size:28px">Conferir</h2><span class="peq suave" id="st">esperando o print</span></div>
+          <div class="campos">
+            <label>Nome<input class="campo" id="f1" placeholder="—"></label>
+            <label>Preço<input class="campo" id="f2" placeholder="—"></label>
+            <label>Loja<input class="campo" id="f3" placeholder="—"></label>
+            <label>Foto<span id="f4" class="suave">recortada do print</span></label>
+          </div>
+          <div class="lin" style="margin-top:14px"><button class="btn cor">Salvar na Wishlist</button><button class="btn s">Colar link também</button></div></div>
+        <p class="nota-p"><b>Regra de privacidade:</b> só o print vai ao Gemini. Nada de saldo, conta ou nome seu.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. COMPARAR -->
+  <section class="v v-comparar">
+    <div class="faixa"><h1 class="titulo">Comparar preços</h1><p style="margin:8px 0 0;font-weight:600">Em vez de abrir a loja, o Nucleus procura o produto pelo nome em buscadores de preço, todo dia às 6h. Mostra o menor e avisa quando cair.</p></div>
+    <div class="item on" style="margin:0 0 16px"><div class="im"></div><div><div class="rot">Wishlist</div><b style="font-size:18px">Fone Sony WH-1000XM5</b><div class="p num" style="color:var(--dinheiro)">R$ 1.299</div><div class="peq">Menor preço hoje · <b>−R$ 90</b> desde que você salvou · aviso se cair abaixo de <b>R$ 1.200</b></div><div class="spark" id="sp"></div></div></div>
+    <div class="ofertas" id="of"></div>
+    <p class="nota-p"><b>Fontes:</b> Google Shopping, Zoom e Buscapé, consultadas pelo servidor (não bloqueiam como as lojas). Se uma delas falhar, as outras seguem. O link de cada oferta abre a loja no seu navegador.</p>
+  </section>
+</div>
+<script>
+const compart = () => { folha.classList.add('on'); p1.classList.add('on') }
+function rodar() { folha.classList.remove('on'); nuc.classList.add('on'); p2.classList.add('on')
+  setTimeout(() => { giro.style.display = 'none'; nucT.textContent = '✓ Guardado na Wishlist'; nucS.textContent = 'Fone Sony WH-1000XM5 · R$ 1.389'; p3.classList.add('on'); item.classList.add('on') }, 1500)
+  setTimeout(() => { nuc.classList.remove('on'); giro.style.display = ''; nucT.textContent = 'Lendo a página…'; nucS.textContent = 'nome, preço e foto direto do que está na tela' }, 3500) }
+function ler() { print.classList.remove('lendo'); void print.offsetWidth; print.classList.add('lendo'); st.textContent = 'lendo…'
+  setTimeout(() => { f1.value = 'Luminária de mesa LED articulada'; f2.value = 'R$ 89,90'; f3.value = 'Shopee'; st.innerHTML = 'lido pela IA <span class="ia" style="font-size:10px;font-weight:800;background:var(--ama);color:#000;border-radius:4px;padding:1px 5px">IA</span>' }, 2800) }
+document.querySelector('#item .spark').innerHTML = [6, 6, 7, 6, 5, 5, 6].map(h => `<i style="height:${h * 14}%"></i>`).join('')
+document.getElementById('sp').innerHTML = [9, 9, 8, 9, 8, 7, 7, 8, 6, 6].map(h => `<i style="height:${h * 10}%"></i>`).join('')
+document.getElementById('of').innerHTML = [['Amazon', '#232f3e', 'Novo · frete grátis amanhã', 1299, 1], ['Magalu', '#0086ff', 'Novo · 10x sem juros', 1349], ['Mercado Livre', '#ffe600', 'Novo · loja oficial Sony', 1389], ['Kabum', '#ff6500', 'Novo · Pix', 1412], ['Casas Bahia', '#0033a0', 'Novo', 1499]]
+  .map(([n, c, s, v, m]) => `<div class="of ${m ? 'melhor' : ''}"><span class="lg" style="background:${c};${n === 'Mercado Livre' ? 'color:#000' : ''}">${n.slice(0, 2)}</span><div><b>${n}</b> ${m ? '<span class="selo">menor</span>' : ''}<small>${s} · via ${['Google Shopping', 'Zoom', 'Buscapé'][v % 3]}</small></div><span class="pr num">R$ ${v.toLocaleString('pt-BR')}</span><button class="btn s">Abrir</button></div>`).join('')
+</script>
+</body>
+</html>

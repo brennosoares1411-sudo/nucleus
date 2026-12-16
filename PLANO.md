@@ -142,3 +142,20 @@ Casa, detalhes (14/12):
 Finanças, detalhes: VR é Ticket (fora do Open Finance: Atalho ou manual). Automação da Carteira abandonada; fica o Atalho "Gasto".
 
 Assumido sem resposta (corrigir se preciso): ABC girando nos 4 dias (A B C A, B C A B, ...), A = peito/ombro/tríceps, B = costas/bíceps/ombro posterior, C = perna completa e abdômen. LoL com estatísticas pela API oficial da Riot (chave pessoal "Personal API Key", aprovada pela Riot): elo, partidas recentes (campeão, KDA, vitória), campeões mais jogados e taxa de vitória. Riot ID e região BR na etapa 6.
+
+## Revisão de 16/12/2026 (grilling)
+Lista do usuário: widget, Mercado e estoque, receita aberta, Finanças do zero, Wishlist, Diário, Treino, sugestões da Cultura, Música (e salas de Jogos e Livros), Pessoas e Lugares. Protótipos em `prototipos/fase-12/`; o usuário escolhe; depois implementa um módulo por vez.
+Ordem: Finanças, Música (player global e salas), Diário, Receita e Mercado, Treino, Cultura (sugestões e salas), Pessoas e Lugares, Wishlist.
+
+Decidido:
+- Widget do iPhone: fica como está. Limite do iOS: link de widget abre no navegador padrão (Chrome), nunca no app da tela de início; o Scriptable não tem botões. App nativo descartado (custo).
+- Finanças do zero (só a conexão com o Meu Pluggy fica). Tela inicial: saldo de cada banco e total, fatura de hoje e gastos de hoje no alto; abaixo, o resto que importa. Ficam: limites e metas, faturas do cartão, simulador e relatórios. Sai: "A receber" (a ligação com Pessoas deixa de existir em Finanças).
+- Nomes das transações: limpeza automática na chegada (regras locais; sem regra, o Gemini sugere só pelo texto, sem valor); tocar no nome edita; "lembrar para as próximas" guarda nome e categoria juntos para o mesmo estabelecimento.
+- Diário: uma página por dia (resumo automático do dia no alto: eventos, treino, refeições, gastos, lugares, pessoas, música, fotos; texto embaixo; rolar volta aos dias anteriores) e uma segunda aba "Linha do tempo" com calendário, rolo e retrospectiva.
+- Música, Jogos e Livros: a sala vira o fundo da página inteira e as funções ficam por cima. iPhone: imagem/2D da mesma sala no fundo.
+- Música: sai a dica "Toque numa capa…"; a música continua tocando fora da página, com um mini-player no canto que abre a janela flutuante. Spotify dentro do Nucleus: playlists e álbuns, busca, fila e dispositivos. (Tocar dentro do navegador só no PC; no iPhone o mini-player controla o app do Spotify.)
+- Sugestões (filmes, séries, livros, jogos): rolagem infinita com fontes reais (TMDB, IGDB, Google Books) + IA, sem repetir o que já está cadastrado; filtros avançados; pedido em texto livre (resultado conferido nas bases); fileiras temáticas.
+- Treino: abre no treino de hoje, interativo (marcar série com um toque, carga sugerida, descanso com cronômetro); semana, rotinas e histórico num menu secundário; academia 3D por botão.
+- Pessoas e Lugares: visual com hierarquia, ficha completa (tudo que está ligado) e cadastro mais rápido.
+- Wishlist, lojas que bloqueiam: Atalho no Compartilhar do iPhone lê o preço na página aberta; print lido pelo Gemini; comparar preço em buscadores pelo nome.
+- Mercado e estoque, receita aberta: visual mais intuitivo e com hierarquia (decidido no protótipo).

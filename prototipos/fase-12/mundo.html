@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · Pessoas e Lugares</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="f12.css">
+<script src="lucide.min.js"></script>
+<script>window.VARIANTES = [['pessoas', 'Pessoas'], ['lugares', 'Lugares']]</script>
+<script src="f12.js"></script>
+<style>
+:root{--cor:var(--mundo)}
+.v{display:none}html[data-v=pessoas] .v-pessoas,html[data-v=lugares] .v-lugares{display:grid}
+.app{grid-template-columns:380px 1fr;height:calc(100vh - 46px)}
+.embutido .app{height:100vh}
+.lado{border-right:1px solid var(--linha);display:flex;flex-direction:column;min-height:0;background:var(--sup)}
+.lado-cab{padding:18px 16px 10px}
+.lado-cab .titulo{font-size:52px;margin-bottom:12px}
+.rapido{display:flex;gap:6px;background:var(--fundo);border-radius:12px;padding:4px 4px 4px 12px;align-items:center}
+.rapido input{flex:1;border:0;background:none;outline:none;padding:8px 0;min-width:0}
+.rapido .btn{padding:7px 10px}
+.parse{display:none;gap:4px;flex-wrap:wrap;padding:8px 2px 0;font-size:12px}
+.parse.on{display:flex}
+.parse span{background:var(--cor);color:#000;font-weight:700;padding:2px 7px;border-radius:5px}
+.filtros{display:flex;gap:6px;overflow:auto;padding:10px 16px;scrollbar-width:none;border-bottom:1px solid var(--linha)}
+.lista{overflow:auto;flex:1}
+.grupo-t{font:italic 800 12px/1 "Archivo";text-transform:uppercase;color:var(--suave);padding:14px 16px 6px;display:flex;justify-content:space-between}
+.pes{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;padding:9px 16px;cursor:pointer}
+.pes:hover{background:var(--sup2)}
+.pes.on{background:color-mix(in srgb,var(--cor) 18%,transparent);box-shadow:inset 3px 0 0 var(--cor)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:900;color:#000;font-size:16px}
+.pes b{display:block;font-size:15px}.pes small{color:var(--suave);font-size:12px}
+.tag{font-size:11px;font-weight:800;padding:2px 7px;border-radius:5px;white-space:nowrap}
+.tag.niver{background:var(--ama);color:#000}.tag.tempo{background:var(--sup2);color:var(--suave)}
+/* ficha */
+.ficha{overflow:auto;min-height:0}
+.capa{height:150px;background:linear-gradient(120deg,var(--c1),var(--c2));position:relative}
+.ficha-cab{padding:0 28px;margin-top:-54px;position:relative;display:flex;gap:18px;align-items:end;flex-wrap:wrap}
+.ficha-cab .av{width:116px;height:116px;font-size:40px;border:5px solid var(--fundo)}
+.ficha-cab .titulo{font-size:clamp(44px,6vw,72px)}
+.ficha-cab .rel{color:var(--suave);font-weight:600;margin-top:6px}
+.ficha-cab .acoes{margin-left:auto;display:flex;gap:6px;padding-bottom:6px}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:20px 28px}
+.st{background:var(--sup);border-radius:14px;padding:12px 14px}
+.st b{display:block;font:italic 900 28px/1 "Archivo";font-stretch:62%;margin-top:4px}
+.st.forte{background:var(--cor);color:#000}.st.forte .rot{color:#0009}
+.ficha-corpo{display:grid;grid-template-columns:1.4fr 1fr;gap:20px;padding:0 28px 60px}
+.sec-t{font:italic 900 20px/1 "Archivo";font-stretch:62%;text-transform:uppercase;margin:6px 0 10px}
+.tl{position:relative;padding-left:22px}
+.tl:before{content:"";position:absolute;left:7px;top:6px;bottom:6px;width:2px;background:var(--linha)}
+.tl-it{position:relative;padding:0 0 16px}
+.tl-it:before{content:"";position:absolute;left:-20px;top:5px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--cor));box-shadow:0 0 0 3px var(--fundo)}
+.tl-it .q{font-size:12px;color:var(--suave)}
+.tl-it b{display:block}
+.tl-it p{margin:3px 0 0;font-size:14px;color:var(--suave)}
+.box{background:var(--sup);border-radius:14px;padding:14px;margin-bottom:12px}
+.box .lin{gap:6px}
+.kv{display:grid;grid-template-columns:100px 1fr;gap:6px 10px;font-size:14px}
+.kv span:nth-child(odd){color:var(--suave)}
+.presente{display:flex;gap:10px;align-items:center;padding:6px 0}
+.presente i{width:36px;height:36px;border-radius:8px;flex:none}
+.arvore{display:flex;gap:8px;flex-wrap:wrap}
+.arvore div{display:flex;gap:6px;align-items:center;background:var(--fundo);border-radius:99px;padding:3px 10px 3px 3px;font-size:13px}
+.arvore .av{width:26px;height:26px;font-size:11px}
+/* lugares */
+.mapa{position:relative;height:300px;background:#dfe9e2;overflow:hidden}
+html[data-tema=escuro] .mapa{background:#1b2420}
+.mapa svg{position:absolute;inset:0;width:100%;height:100%}
+.pino{position:absolute;transform:translate(-50%,-100%);display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.pino span{width:30px;height:30px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);display:grid;place-items:center;box-shadow:0 4px 8px #0004}
+.pino span svg{transform:rotate(45deg);width:15px;height:15px;color:#000}
+.pino.on span{outline:3px solid #000}
+.fotos{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.fotos div{aspect-ratio:1;border-radius:10px}
+.nota5{display:flex;gap:2px;color:var(--ama)}
+@media (max-width:700px){
+  .app{grid-template-columns:1fr;height:auto}.app>*{min-width:0}
+  .lado{border:0}.lista{max-height:none}
+  .ficha{display:none;position:fixed;inset:0;z-index:30;background:var(--fundo)}
+  .ficha.aberta{display:block;animation:sobe .3s var(--mola)}
+  .voltar-m{display:flex!important}
+  .stats{grid-template-columns:1fr 1fr;padding:16px}.ficha-corpo{grid-template-columns:1fr;padding:0 16px 60px}.ficha-cab{padding:0 16px}.ficha-cab .acoes{margin:0}
+}
+.voltar-m{display:none;position:absolute;top:14px;left:14px;z-index:2;background:#0007;color:#fff;border:0;border-radius:99px;padding:8px 12px;gap:6px;align-items:center}
+</style>
+</head>
+<body>
+<!-- ===================== PESSOAS ===================== -->
+<section class="v v-pessoas app">
+  <div class="lado">
+    <div class="lado-cab">
+      <h1 class="titulo">Pessoas</h1>
+      <div class="rapido"><i data-lucide="user-plus" class="suave"></i><input id="rp" placeholder="Rápido: 'Lia, prima, 03/05, Campinas'" oninput="parse(this.value)"><button class="btn cor" onclick="aviso('Lia salva. Complete depois na ficha.')">Salvar</button></div>
+      <div class="parse" id="parse"></div>
+      <div class="lin" style="margin-top:8px"><button class="chip"><i data-lucide="contact"></i>Importar contatos</button><button class="chip"><i data-lucide="camera"></i>Foto de grupo</button></div>
+    </div>
+    <div class="filtros"><button class="chip on">Todos 86</button><button class="chip">Família</button><button class="chip">Amigos</button><button class="chip">Faculdade</button><button class="chip">Faz tempo</button><button class="chip">Sem grupo 12</button></div>
+    <div class="lista" id="lista"></div>
+  </div>
+  <div class="ficha" id="ficha"></div>
+</section>
+
+<!-- ===================== LUGARES ===================== -->
+<section class="v v-lugares app">
+  <div class="lado">
+    <div class="lado-cab">
+      <h1 class="titulo">Lugares</h1>
+      <div class="rapido"><i data-lucide="map-pin-plus" class="suave"></i><input placeholder="Cole um link do Maps ou digite o nome"><button class="btn cor" onclick="aviso('Mocotó encontrado: endereço, horário e foto preenchidos')">Salvar</button></div>
+      <div class="lin" style="margin-top:8px"><button class="chip"><i data-lucide="share"></i>Pelo Compartilhar do iPhone</button></div>
+    </div>
+    <div class="filtros"><button class="chip on">Todos 54</button><button class="chip">Quero ir 18</button><button class="chip">Favoritos</button><button class="chip">Comer</button><button class="chip">Bar</button><button class="chip">Passeio</button><button class="chip">Perto de mim</button></div>
+    <div class="lista" id="listaL"></div>
+  </div>
+  <div class="ficha" id="fichaL"></div>
+</section>
+
+<script>
+const P = [
+  ['Marina Costa', 'Amiga · faculdade', '#2dd2bf', 'Amigos', 'niver', 'aniversário em 9 dias', '#5b8cff'],
+  ['Téo Ramos', 'Amigo · trabalho antigo', '#ffb51f', 'Amigos', '', 'viu hoje', '#ff6d4d'],
+  ['Mãe', 'Família', '#ff6d4d', 'Família', '', 'falou ontem', '#d38bff'],
+  ['Pai', 'Família', '#5b8cff', 'Família', 'tempo', '23 dias sem falar', '#34d27f'],
+  ['Lia Souza', 'Prima', '#d38bff', 'Família', 'niver', 'aniversário 03/05', '#ffb51f'],
+  ['Rafa Lima', 'Amigo · futebol', '#34d27f', 'Amigos', 'tempo', '2 meses sem ver', '#2dd2bf'],
+  ['Bia Nogueira', 'Faculdade', '#ff9f1c', 'Faculdade', '', 'viu 02/12', '#e85d75'],
+]
+const ini = n => n.split(' ').map(x => x[0]).slice(0, 2).join('')
+function lista() { const g = [...new Set(P.map(p => p[3]))]
+  document.getElementById('lista').innerHTML = `<div class="grupo-t"><span>Pedem atenção</span></div>` + P.filter(p => p[4]).map((p, i) => pes(p, P.indexOf(p))).join('') +
+    g.map(x => `<div class="grupo-t"><span>${x}</span><span>${P.filter(p => p[3] === x).length}</span></div>` + P.filter(p => p[3] === x).map(p => pes(p, P.indexOf(p))).join('')).join('')
+  lucide.createIcons() }
+const pes = (p, i) => `<div class="pes ${i === sel ? 'on' : ''}" onclick="abrir(${i})"><span class="av" style="background:${p[2]}">${ini(p[0])}</span><div><b>${p[0]}</b><small>${p[1]}</small></div>${p[4] ? `<span class="tag ${p[4]}">${p[5]}</span>` : `<small class="suave">${p[5]}</small>`}</div>`
+let sel = 0
+function abrir(i) { sel = i; const p = P[i]; lista()
+  document.getElementById('ficha').innerHTML = `<div class="capa" style="--c1:${p[2]};--c2:${p[6]}"><button class="voltar-m" onclick="ficha.classList.remove('aberta')"><i data-lucide="arrow-left"></i>Pessoas</button></div>
+  <div class="ficha-cab"><span class="av" style="background:${p[2]}">${ini(p[0])}</span><div><h2 class="titulo">${p[0].split(' ')[0]}</h2><div class="rel">${p[1]} · São Paulo · @${p[0].split(' ')[0].toLowerCase()}</div></div>
+    <div class="acoes"><button class="btn s"><i data-lucide="message-circle"></i>WhatsApp</button><button class="btn s"><i data-lucide="calendar-plus"></i>Marcar algo</button><button class="btn s"><i data-lucide="pencil"></i></button></div></div>
+  <div class="stats"><div class="st forte"><span class="rot">Aniversário</span><b>25/12 · 9 dias</b></div><div class="st"><span class="rot">Última vez</span><b>14/12</b></div><div class="st"><span class="rot">Em 2026</span><b>7 encontros</b></div><div class="st"><span class="rot">Conhece desde</span><b>2014</b></div></div>
+  <div class="ficha-corpo">
+    <div><h3 class="sec-t">Linha do tempo</h3><div class="tl">
+      <div class="tl-it" style="--c:var(--mundo)"><span class="q">14/12 · Bar Esquina</span><b>Jantar</b><p>"Contou da mudança pra Lisboa, fiquei feliz e meio triste." — Diário</p></div>
+      <div class="tl-it" style="--c:var(--cultura)"><span class="q">02/12</span><b>Indicou "Severance"</b><p>Está em Quero ver.</p></div>
+      <div class="tl-it" style="--c:var(--dinheiro)"><span class="q">20/11</span><b>Racharam o Uber · R$ 32</b></div>
+      <div class="tl-it" style="--c:var(--mundo)"><span class="q">08/11 · Parque Ibirapuera</span><b>Corrida de domingo</b><p>Com Téo e Rafa. 3 fotos.</p></div>
+      <div class="tl-it" style="--c:var(--hoje)"><span class="q">25/12/2025</span><b>Aniversário: deu o livro "Pachinko"</b></div>
+    </div></div>
+    <div>
+      <div class="box"><h3 class="sec-t">Presente para 25/12</h3>
+        <div class="presente"><i style="background:linear-gradient(135deg,#e7a03c,#e85d75)"></i><div><b>Fone Sony WH-1000</b><div class="peq suave">da Wishlist · R$ 1.390</div></div></div>
+        <div class="presente"><i style="background:linear-gradient(135deg,#2dd2bf,#5b8cff)"></i><div><b>Guia de Lisboa</b><div class="peq suave">ideia anotada 14/12</div></div></div>
+        <button class="chip" style="margin-top:6px">+ ideia de presente</button></div>
+      <div class="box"><h3 class="sec-t">Sobre</h3><div class="kv"><span>Gosta de</span><span>vinho laranja, Radiohead, praia</span><span>Não come</span><span>camarão</span><span>Mora</span><span>Pinheiros → Lisboa (fev)</span><span>Notas</span><span>Fazendo mestrado em design</span></div></div>
+      <div class="box"><h3 class="sec-t">Ligações</h3><div class="arvore"><div><span class="av" style="background:#ff9f1c">BN</span>Bia · amiga</div><div><span class="av" style="background:#5b8cff">JP</span>João · parceiro</div></div></div>
+      <div class="box"><h3 class="sec-t">Lugares juntos</h3><div class="lin"><span class="chip">Bar Esquina ×4</span><span class="chip">Ibirapuera ×2</span><span class="chip">Mocotó</span></div></div>
+    </div>
+  </div>`
+  document.getElementById('ficha').classList.add('aberta'); lucide.createIcons() }
+function parse(t) { const e = document.getElementById('parse'); const x = t.split(',').map(s => s.trim()).filter(Boolean)
+  const rot = ['nome', 'relação', 'aniversário', 'cidade']; e.innerHTML = x.map((s, i) => `<span>${rot[i] || 'nota'}: ${s}</span>`).join(''); e.classList.toggle('on', x.length > 0) }
+lista(); abrir(0); if (innerWidth < 700) document.getElementById('ficha').classList.remove('aberta')
+
+// lugares
+const L = [['Mocotó', 'Comer · Vila Medeiros', '#ff9f1c', 'utensils', 62, 30, 'foi 5×', 5], ['Bar Esquina', 'Bar · Pinheiros', '#d38bff', 'wine', 30, 55, 'foi 4×', 4], ['Parque Ibirapuera', 'Passeio · Moema', '#34d27f', 'trees', 45, 70, 'foi 6×', 5], ['Tantin', 'Comer · Itaim', '#ff9f1c', 'utensils', 38, 62, 'quero ir', 0], ['Sesc Pompeia', 'Cultura · Pompeia', '#5b8cff', 'landmark', 24, 40, 'quero ir', 0], ['Panobianco', 'Academia · Vila Prudente', '#ff6d4d', 'dumbbell', 78, 60, '3×/semana', 0]]
+let sl = 0
+function listaL() { document.getElementById('listaL').innerHTML = `<div class="mapa"><svg viewBox="0 0 400 300" preserveAspectRatio="none"><path d="M0 120 L400 90 M0 220 L400 250 M120 0 L150 300 M280 0 L250 300 M0 40 Q200 80 400 20" stroke="currentColor" stroke-opacity=".15" stroke-width="10" fill="none"/><path d="M60 300 Q140 200 400 180" stroke="#5b8cff" stroke-opacity=".35" stroke-width="16" fill="none"/></svg>
+  ${L.map((l, i) => `<div class="pino ${i === sl ? 'on' : ''}" style="left:${l[4]}%;top:${l[5]}%" onclick="abrirL(${i})"><span style="background:${l[2]}"><i data-lucide="${l[3]}"></i></span></div>`).join('')}</div>` +
+  `<div class="grupo-t"><span>Perto de você</span></div>` + L.map((l, i) => `<div class="pes ${i === sl ? 'on' : ''}" onclick="abrirL(${i})"><span class="av" style="background:${l[2]};border-radius:12px"><i data-lucide="${l[3]}"></i></span><div><b>${l[0]}</b><small>${l[1]}</small></div><span class="tag ${l[6] === 'quero ir' ? 'niver' : 'tempo'}">${l[6]}</span></div>`).join(''); lucide.createIcons() }
+function abrirL(i) { sl = i; const l = L[i]; listaL()
+  document.getElementById('fichaL').innerHTML = `<div class="capa" style="--c1:${l[2]};--c2:#222;height:200px"><button class="voltar-m" onclick="fichaL.classList.remove('aberta')"><i data-lucide="arrow-left"></i>Lugares</button></div>
+  <div class="ficha-cab" style="margin-top:-40px"><span class="av" style="background:${l[2]};border-radius:22px;width:90px;height:90px"><i data-lucide="${l[3]}" style="width:36px;height:36px"></i></span><div><h2 class="titulo">${l[0]}</h2><div class="rel">${l[1]} · aberto até 23h · $$</div></div>
+    <div class="acoes"><button class="btn s"><i data-lucide="navigation"></i>Como chegar</button><button class="btn s"><i data-lucide="calendar-plus"></i>Marcar ida</button></div></div>
+  <div class="stats"><div class="st forte"><span class="rot">Minha nota</span><b>${l[7] ? '★'.repeat(l[7]) : 'ainda não fui'}</b></div><div class="st"><span class="rot">Visitas</span><b>${l[6]}</b></div><div class="st"><span class="rot">Última</span><b>16/12</b></div><div class="st"><span class="rot">Gastei lá</span><b>R$ 412</b></div></div>
+  <div class="ficha-corpo">
+    <div><h3 class="sec-t">Visitas</h3><div class="tl">
+      <div class="tl-it"><span class="q">16/12 · almoço</span><b>Com Téo</b><p>Escondidinho de carne-seca. R$ 96 (Finanças).</p></div>
+      <div class="tl-it"><span class="q">30/10 · almoço</span><b>Com Marina e Bia</b><p>"Fila de 40 min, valeu." — Diário</p></div>
+      <div class="tl-it"><span class="q">12/08</span><b>Primeira vez</b><p>Indicado pelo Téo.</p></div></div></div>
+    <div><div class="box"><h3 class="sec-t">Fotos</h3><div class="fotos">${[0, 1, 2, 3].map(k => `<div style="background:linear-gradient(${k * 70}deg,${l[2]},#222)"></div>`).join('')}</div></div>
+      <div class="box"><h3 class="sec-t">Pedir de novo</h3><div class="lin"><span class="chip">Escondidinho</span><span class="chip">Torresmo</span><span class="chip">Caipirinha de caju</span></div></div>
+      <div class="box"><h3 class="sec-t">Com quem</h3><div class="arvore"><div><span class="av" style="background:#ffb51f">TR</span>Téo ×3</div><div><span class="av" style="background:#2dd2bf">MC</span>Marina ×1</div></div></div></div>
+  </div>`
+  document.getElementById('fichaL').classList.add('aberta'); lucide.createIcons() }
+listaL(); abrirL(0); if (innerWidth < 700) document.getElementById('fichaL').classList.remove('aberta')
+</script>
+</body>
+</html>
