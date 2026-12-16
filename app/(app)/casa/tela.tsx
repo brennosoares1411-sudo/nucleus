@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
-  ArrowUpRight, CalendarDays, Home, Search, Snowflake, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, type LucideIcon,
+  ArrowUpRight, CalendarDays, Home, Search, Snowflake, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, ScanLine, CheckCheck, RotateCcw, Carrot, Croissant, Beef, Milk, CupSoda, Package, type LucideIcon,
 } from 'lucide-react'
 import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
@@ -17,8 +17,9 @@ import { MODULOS, salaDe, type Planta } from '@/lib/planta'
 import { PlantaCasa } from './planta-casa'
 import { EditorPlanta } from './editor'
 import { DialogoInventario, DialogoNota, DialogoPrateleira } from './entrada'
+import './compras.css'
 import {
-  apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
+  adicionarAoMercado, apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
   salvarEstoque, salvarRotina, statusPendencia, type Guardar,
 } from './acoes'
 
@@ -30,6 +31,7 @@ export type Dados = {
   hoje: string; gerado: number; modo: 'casa' | 'compras'; abaInicial: Aba; pendenciaAberta: string | null
   comodos: Comodo[]; rotinas: Rotina[]; feitas: { rotina_id: string; feita_em: string }[]; pendencias: Pendencia[]
   mercado: ItemMercado[]; estoque: ItemEstoque[]; corredores: string[]; planta: Planta; desejos: { id: string; nome: string }[]
+  sugestoes?: { semana: { nome: string; receita: string }[]; sempre: string[]; daPra: string[] } | null
 }
 
 export const ICONES: Record<string, LucideIcon> = { sofa: Sofa, 'cooking-pot': CookingPot, 'bed-double': BedDouble, bath: Bath, 'washing-machine': WashingMachine,
@@ -333,33 +335,78 @@ function Mercado(p: Ctx) {
   }
   const corredores = [...p.corredores, ...new Set(itens.map(i => i.corredor).filter(c => !p.corredores.includes(c)))]
   const noCarrinho = itens.filter(i => i.feito)
+  const [texto, setTexto] = useState('')
+  const [ocupado, iniciar] = useTransition()
+  const [postos, setPostos] = useState<Set<string>>(new Set())
+  const por = (t: string, origem?: string, depois?: () => void) => iniciar(async () => {
+    const r = await adicionarAoMercado(t, origem); if (r.erro) return p.avisar(r.erro)
+    depois?.(); router.refresh()
+  })
+  const sug = p.sugestoes
+  const acabandoCasa = p.estoque.filter(e => e.estado === 'ok' && (e.quantidade === 0 || (e.tipo === 'comida' && e.validade != null && diasEntre(p.hoje, e.validade) < 0)))
+    .filter(e => !itens.some(i => i.estoque_id === e.id || normalizar(i.nome) === normalizar(e.nome)))
+  const chip = (nome: string, f: () => void, dica?: string) => postos.has(nome) ? null
+    : <button key={nome} className="cp-chip" disabled={!online || ocupado} title={dica} onClick={() => { setPostos(s => new Set(s).add(nome)); f() }}><Plus size={13} />{nome}</button>
+  const pct = itens.length ? noCarrinho.length / itens.length * 100 : 0
 
   return (
-    <>
-      <div className={`offline-bar${online ? '' : ' off'}`}>
-        {online ? <CloudCheck size={18} /> : <WifiOff size={18} />}
-        <span>{online ? (fila ? `Enviando ${fila} marcações…` : 'Guardada no aparelho: abre e marca sem internet') : `Sem internet · funciona igual${fila ? ` · ${fila} marcações esperando` : ''}`}</span>
-        <button disabled={!online} onClick={() => p.abrir(<DialogoNota hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>Ler nota fiscal</button>
-        <button onClick={() => p.abrir(<DialogoCorredores corredores={p.corredores} avisar={p.avisar} fechar={p.fechar} />)}>Corredores</button>
-      </div>
-      {itens.length === 0 && <p className="livre">Lista vazia. Toque em Adicionar, ou marque algo como &quot;acabando&quot; no Estoque.</p>}
-      <div className="mercado-a">
-        {corredores.filter(c => itens.some(i => i.corredor === c)).map(c => (
-          <section key={c} className="corr"><h3>{c}</h3>
-            {itens.filter(i => i.corredor === c).map(i => (
-              <div key={i.id} className={`mk${i.feito ? ' feito' : ''}`}>
-                <button className="mk-marca" onClick={() => marcar(i)} aria-pressed={i.feito}>
-                  <span className="bx">{i.feito && <Check size={14} strokeWidth={3} />}</span>
-                  <span><b>{i.nome}</b>{i.origem && <small>{i.origem}</small>}</span>
-                  <span className="dica">{i.quantidade}</span></button>
-                <button className="mk-ed" disabled={!online} onClick={() => p.abrir(<DialogoItem item={i} corredores={corredores} avisar={p.avisar} fechar={p.fechar} />)} aria-label={`Editar ${i.nome}`}><Pencil size={14} /></button>
+    <div className="cp-mercado">
+      <div className="cp-principal">
+        <div className="cp-prog">
+          <b>{noCarrinho.length}/{itens.length}</b>
+          <span className="cp-barra"><i style={{ width: `${pct}%` }} /></span>
+          <span>{itens.length && noCarrinho.length === itens.length ? 'tudo no carrinho' : 'no carrinho'}</span>
+        </div>
+        <form className="cp-add" onSubmit={e => { e.preventDefault(); if (texto.trim()) por(texto, undefined, () => setTexto('')) }}>
+          <input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Adicionar: “2 leite, pão”" aria-label="Adicionar à lista" disabled={!online} />
+          <button className="cp-mais" disabled={!online || ocupado || !texto.trim()} aria-label="Pôr na lista"><Plus size={20} /></button>
+          <button type="button" className="cp-nota" disabled={!online} onClick={() => p.abrir(<DialogoNota hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)} title="Ler nota fiscal" aria-label="Ler nota fiscal"><ScanLine size={19} /></button>
+        </form>
+        <div className={`cp-rede${online ? '' : ' off'}`}>
+          {online ? <CloudCheck size={15} /> : <WifiOff size={15} />}
+          <span>{online ? (fila ? `Enviando ${fila} marcações…` : 'Abre e marca sem internet') : `Sem internet · funciona igual${fila ? ` · ${fila} esperando` : ''}`}</span>
+          <button onClick={() => p.abrir(<DialogoCorredores corredores={p.corredores} avisar={p.avisar} fechar={p.fechar} />)}>Ordem dos corredores</button>
+        </div>
+        {itens.length === 0 && <p className="cp-vazio">Lista vazia. Escreva acima, toque numa sugestão ou marque algo como “acabando” no estoque.</p>}
+        {corredores.filter(c => itens.some(i => i.corredor === c)).map(c => { const [I, cor] = corredorVisual(c); const doC = itens.filter(i => i.corredor === c); return (
+          <section key={c} className="cp-corr">
+            <h3><span className="cp-ce" style={{ background: cor }}><I size={14} /></span>{c}<small>{doC.filter(i => i.feito).length}/{doC.length}</small></h3>
+            {doC.map(i => (
+              <div key={i.id} className={`cp-it${i.feito ? ' ok' : ''}`}>
+                <button className="cp-marca" onClick={() => marcar(i)} aria-pressed={i.feito}>
+                  <span className="cp-ck">{i.feito && <Check size={15} strokeWidth={3} />}</span>
+                  <span className="cp-nm">{i.nome}{i.origem && <small className={/acab/i.test(i.origem) ? 'acab' : ''}>{i.origem}</small>}</span>
+                  {i.quantidade && <span className="cp-qt">{i.quantidade}</span>}
+                </button>
+                <button className="cp-ed" disabled={!online} onClick={() => p.abrir(<DialogoItem item={i} corredores={corredores} avisar={p.avisar} fechar={p.fechar} />)} aria-label={`Editar ${i.nome}`}><Pencil size={14} /></button>
               </div>))}
-          </section>))}
+          </section>) })}
+        {noCarrinho.length > 0 && <div className="cp-fim">
+          <button className="cp-terminei" disabled={!online} onClick={() => p.abrir(<DialogoGuardar itens={noCarrinho} hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>
+            <CheckCheck size={20} />Terminei: guardar no estoque<small>{noCarrinho.length} {noCarrinho.length === 1 ? 'item' : 'itens'}</small></button></div>}
       </div>
-      {noCarrinho.length > 0 && <div className="carrinho"><ShoppingBasket size={20} />{noCarrinho.length} no carrinho
-        <button className="botao" disabled={!online} onClick={() => p.abrir(<DialogoGuardar itens={noCarrinho} hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>Guardar no estoque</button></div>}
-    </>
+      <aside className="cp-lado">
+        <div className="cp-sug"><h4><Archive size={14} />Acabando em casa</h4>
+          {acabandoCasa.length ? acabandoCasa.slice(0, 10).map(e => chip(e.nome, () => estadoEstoque(e.id, 'acabando').then(r => r.erro ? p.avisar(r.erro) : router.refresh()), e.quantidade === 0 ? 'acabou' : 'venceu'))
+            : <p>Nada zerado no estoque.</p>}</div>
+        <div className="cp-sug"><h4><CookingPot size={14} />Para as receitas da semana</h4>
+          {sug?.semana.length ? sug.semana.map(x => chip(x.nome, () => por(x.nome, `receita: ${x.receita}`), x.receita))
+            : <p>{sug ? 'As receitas planejadas já têm tudo.' : 'Planeje receitas na semana e o que falta aparece aqui.'}</p>}</div>
+        <div className="cp-sug"><h4><RotateCcw size={14} />Sempre compra</h4>
+          {sug?.sempre.length ? sug.sempre.map(n => chip(n, () => por(n)))
+            : <p>Aparece depois de ler algumas notas fiscais.</p>}</div>
+      </aside>
+    </div>
   )
+}
+
+const VISUAL_CORREDOR: [RegExp, LucideIcon, string][] = [
+  [/horti|fruta|verdura|feira/i, Carrot, '#34d27f'], [/padaria|pão/i, Croissant, '#ffb51f'], [/açougue|carne|peixe/i, Beef, '#ff6d4d'],
+  [/frio|latic|leite/i, Milk, '#5b8cff'], [/bebida/i, CupSoda, '#d38bff'], [/congel/i, Snowflake, '#7cc7ff'], [/limpeza/i, SprayCan, '#2dd2bf'],
+  [/higiene|banho/i, Bath, '#ff8fc7'], [/mercearia/i, Package, '#ff9f1c'],
+]
+function corredorVisual(c: string): [LucideIcon, string] {
+  const v = VISUAL_CORREDOR.find(([r]) => r.test(c)); return v ? [v[1], v[2]] : [Package, '#a5a5ab']
 }
 
 function DialogoItem({ item, corredores, avisar, fechar }: { item: ItemMercado; corredores: string[]; avisar: (t: string) => void; fechar: () => void }) {
@@ -450,7 +497,6 @@ function Estoque(p: Ctx) {
   const lista = todos.filter(e => noFiltro(e) && achou(e)).sort((a, b) => Number(a.estado === 'acabou') - Number(b.estado === 'acabou') || dias(a) - dias(b) || a.nome.localeCompare(b.nome))
   const conta = (f: Filtro) => todos.filter(e => f === 'tudo' ? true : f === 'casa' ? e.tipo !== 'comida' : e.tipo === 'comida' && e.lugar === f).length
   const vencendo = todos.filter(e => e.tipo === 'comida' && e.quantidade > 0 && dias(e) <= 3).sort((a, b) => dias(a) - dias(b))
-  const acabando = todos.filter(e => e.estado !== 'ok').length
   const rodar = (id: string, m: Partial<ItemEstoque>, f: () => Promise<{ erro?: string }>, msg?: string) => {
     setLocal(l => ({ ...l, [id]: { ...l[id], ...m } }))
     iniciar(async () => { const r = await f(); if (r.erro) { setLocal(l => { const n = { ...l }; delete n[id]; return n }); avisar(r.erro) } else if (msg) avisar(msg) })
@@ -464,51 +510,69 @@ function Estoque(p: Ctx) {
   const novo = () => abrir(<DialogoEstoque hoje={hoje} tipo={filtro === 'casa' ? 'limpeza' : 'comida'} lugar={filtro === 'geladeira' || filtro === 'congelador' || filtro === 'armario' ? filtro : undefined} avisar={avisar} fechar={fechar} />)
   const trocar = (f: Filtro) => { setFiltro(f); history.replaceState(null, '', f === 'casa' ? '/compras?aba=estoque&tipo=casa' : '/compras?aba=estoque') }
   const comum = { hoje, avisar, fechar }
-  const selo = (e: ItemEstoque) => {
-    if (e.tipo !== 'comida' || !e.validade) return null
-    const d = dias(e)
-    return <span className={`es-val${d < 0 ? ' venceu' : d <= 2 ? ' perto' : d <= 7 ? ' semana' : ''}`}>{d < 0 ? `venceu ${dm(e.validade)}` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d <= 30 ? `${d} dias` : dm(e.validade)}</span>
-  }
+  const listaCompras = todos.filter(e => e.estado !== 'ok')
+  const daPra = p.sugestoes?.daPra ?? []
+  const nomes = (l: string[]) => l.slice(0, 4).join(', ') + (l.length > 4 ? '…' : '')
+  const adiar = (e: ItemEstoque) => { if (!e.validade) return; const v = somarValidade(e.validade, hoje, 3); rodar(e.id, { validade: v }, () => salvarEstoque({ ...e, validade: v }), `${e.nome}: vence ${dm(v)}`) }
 
   return (<>
-    {vencendo.length > 0 && <div className="es-alerta">
-      <span className="es-alerta-tit"><b>Use logo</b><small>vence em até 3 dias</small></span>
-      <div className="es-alerta-l">{vencendo.map(e => <button key={e.id} onClick={() => editar(e)}><b>{e.nome}</b><small>{dias(e) < 0 ? 'venceu' : dias(e) === 0 ? 'hoje' : dias(e) === 1 ? 'amanhã' : `${dias(e)} dias`}</small></button>)}</div>
-      <Link className="es-alerta-ir" href="/receitas?dapra=1">O que cozinhar<ArrowUpRight size={15} /></Link>
-    </div>}
+    <div className="cp-alertas">
+      <button className="cp-al" style={{ background: 'var(--eu)' }} onClick={() => vencendo[0] && editar(vencendo[0])} disabled={!vencendo.length}>
+        <small>Vence em 3 dias</small><b>{vencendo.length}</b><p>{vencendo.length ? nomes(vencendo.map(e => e.nome)) : 'Nada vencendo'}</p></button>
+      <Link className="cp-al" style={{ background: 'var(--casa)' }} href="/compras">
+        <small>Acabando</small><b>{listaCompras.length}</b><p>{listaCompras.length ? `${nomes(listaCompras.map(e => e.nome))} · na lista` : 'Nada acabando'}</p></Link>
+      <Link className="cp-al" style={{ background: 'var(--dinheiro)' }} href="/receitas?dapra=1">
+        <small>Dá para fazer</small><b>{daPra.length}</b><p>{daPra.length ? nomes(daPra) : 'Ver o que chega perto'}</p></Link>
+    </div>
     <div className="es-filtros">
       {(['tudo', 'geladeira', 'congelador', 'armario', 'casa'] as Filtro[]).map(f => { const I = ICONE_LUGAR[f]; return (
         <button key={f} aria-pressed={filtro === f} onClick={() => trocar(f)}><I size={17} />{NOME_FILTRO[f]}<small>{conta(f)}</small></button>) })}
     </div>
     <div className="es-ferramentas">
       <label className="es-busca"><Search size={16} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar no estoque" /></label>
-      <button onClick={() => abrir(<DialogoNota {...comum} />)}><ReceiptText size={15} />Nota fiscal</button>
-      <button onClick={() => abrir(<DialogoPrateleira {...comum} />)}><Camera size={15} />Foto</button>
-      <button onClick={() => abrir(<DialogoInventario {...comum} jaTem={p.estoque.map(e => e.nome)} />)}><ListChecks size={15} />Inventário</button>
-      {acabando > 0 && <span className="dica">{acabando} na lista de compras</span>}
+      <button onClick={() => abrir(<DialogoNota {...comum} />)}><ScanLine size={15} />Ler nota fiscal</button>
+      <button onClick={() => abrir(<DialogoPrateleira {...comum} />)}><Camera size={15} />Foto da prateleira</button>
+      <button onClick={() => abrir(<DialogoInventario {...comum} jaTem={p.estoque.map(e => e.nome)} />)}><ListChecks size={15} />Modo inventário</button>
     </div>
-    <div className="es-grade">
-      {lista.map(e => { const I = e.tipo === 'comida' ? ICONE_LUGAR[e.lugar] : SprayCan; return (
-        <div key={e.id} className={`es-card ${e.estado}${e.quantidade === 0 ? ' zero' : ''}`}>
-          <button className="es-card-topo" onClick={() => editar(e)}>
-            <span className={`es-ic ${e.tipo === 'comida' ? e.lugar : 'casa'}`}><I size={16} /></span>
-            <span className="es-nome"><b>{e.nome}</b><small>{e.tipo === 'comida' ? LUGARES[e.lugar] : TIPOS_ESTOQUE[e.tipo]}</small></span>
-            {selo(e)}
+    <div className="cp-potes">
+      {lista.map(e => { const d = dias(e); const cor = e.tipo !== 'comida' || !e.validade ? null : d < 0 ? 'var(--eu)' : d <= 3 ? 'var(--eu)' : d <= 7 ? 'var(--casa)' : null; return (
+        <div key={e.id} className={`cp-pote ${e.estado}${e.quantidade === 0 ? ' zero' : ''}`}>
+          <button className="cp-pote-topo" onClick={() => editar(e)}>
+            <span className="cp-em" aria-hidden>{emojiDe(e)}</span>
+            {cor && <span className="cp-val" style={{ background: cor }}>{d < 0 ? 'venceu' : d === 0 ? 'hoje' : `${d}d`}</span>}
+            <b>{e.nome}</b>
+            <span className="cp-q">{fmtQtd(e.quantidade)} {e.unidade}{e.tipo === 'comida' && e.validade ? ` · ${d < 0 ? `venceu ${dm(e.validade)}` : d === 0 ? 'vence hoje' : d === 1 ? 'vence amanhã' : d <= 30 ? `vence em ${d} dias` : `vence ${dm(e.validade)}`}` : ` · ${e.tipo === 'comida' ? LUGARES[e.lugar] : TIPOS_ESTOQUE[e.tipo]}`}</span>
           </button>
-          <div className="es-card-pe">
-            <div className="es-qtd">
-              <button onClick={() => mudarQtd(e, -passo(e))} aria-label={`Menos ${e.nome}`} disabled={e.quantidade === 0}><Minus size={16} /></button>
-              <span><b>{fmtQtd(e.quantidade)}</b><small>{e.unidade}</small></span>
-              <button onClick={() => mudarQtd(e, passo(e))} aria-label={`Mais ${e.nome}`}><Plus size={16} /></button>
-            </div>
-            <button className={`es-lista${e.estado !== 'ok' ? ' on' : ''}`} onClick={() => naLista(e)} title={e.estado !== 'ok' ? 'Está na lista de compras (toque para tirar)' : 'Pôr na lista de compras'}>
-              <ShoppingCart size={15} />{e.estado !== 'ok' ? 'Na lista' : 'Acabando'}</button>
+          <div className="cp-mm">
+            <button onClick={() => mudarQtd(e, -passo(e))} aria-label={`Menos ${e.nome}`} disabled={e.quantidade === 0}><Minus size={15} /></button>
+            <button onClick={() => mudarQtd(e, passo(e))} aria-label={`Mais ${e.nome}`}><Plus size={15} /></button>
+            {e.tipo === 'comida' && e.validade && <button onClick={() => adiar(e)} title="Mais 3 dias de validade">+3d</button>}
+            <button className={`cp-cart${e.estado !== 'ok' ? ' on' : ''}`} onClick={() => naLista(e)} title={e.estado !== 'ok' ? 'Está na lista de compras (toque para tirar)' : 'Acabando: pôr na lista'} aria-label={e.estado !== 'ok' ? `Tirar ${e.nome} da lista` : `${e.nome} acabando`}><ShoppingCart size={15} /></button>
           </div>
         </div>) })}
-      <button className="es-card es-novo" onClick={novo}><Plus size={22} /><b>Adicionar</b><small>{filtro === 'tudo' || filtro === 'casa' ? 'ao estoque' : `na ${NOME_FILTRO[filtro].toLowerCase()}`}</small></button>
+      <button className="cp-pote cp-novo" onClick={novo}><Plus size={22} /><b>Adicionar</b><small>{filtro === 'tudo' || filtro === 'casa' ? 'ao estoque' : `na ${NOME_FILTRO[filtro].toLowerCase()}`}</small></button>
     </div>
     {!lista.length && busca && <p className="dica" style={{ marginTop: 12 }}>Nada com “{busca}”.</p>}
   </>)
+}
+
+const EMOJIS: [RegExp, string][] = [
+  [/iogurte/, '🥛'], [/leite/, '🥛'], [/frango|peito/, '🍗'], [/carne|bife|patinho|alcatra|picanha|acém|moída/, '🥩'], [/peixe|salmão|tilápia|atum|sardinha/, '🐟'],
+  [/camarão/, '🦐'], [/ovo/, '🥚'], [/queijo|parmesão|mussarela|muçarela/, '🧀'], [/manteiga|margarina/, '🧈'], [/presunto|bacon|linguiça|salsicha/, '🥓'],
+  [/pão|torrada/, '🍞'], [/arroz/, '🍚'], [/macarrão|massa|espaguete|penne/, '🍝'], [/feijão|lentilha|grão/, '🫘'], [/tomate/, '🍅'], [/cenoura/, '🥕'],
+  [/batata/, '🥔'], [/cebola/, '🧅'], [/alho/, '🧄'], [/alface|espinafre|couve|rúcula|salsinha|cebolinha|manjericão|folha/, '🥬'], [/brócolis/, '🥦'],
+  [/cogumelo|champignon|shimeji/, '🍄'], [/milho/, '🌽'], [/pimentão|pimenta/, '🫑'], [/pepino|abobrinha/, '🥒'], [/abacate/, '🥑'], [/limão/, '🍋'],
+  [/banana/, '🍌'], [/maçã/, '🍎'], [/laranja|tangerina/, '🍊'], [/uva/, '🍇'], [/morango/, '🍓'], [/abacaxi/, '🍍'], [/melancia|melão/, '🍉'], [/manga/, '🥭'],
+  [/café/, '☕'], [/chá/, '🍵'], [/açúcar|sal\b/, '🧂'], [/azeite|óleo|vinagre/, '🫒'], [/farinha|aveia|trigo/, '🌾'], [/chocolate|cacau/, '🍫'],
+  [/biscoito|bolacha|cookie/, '🍪'], [/mel\b/, '🍯'], [/suco/, '🧃'], [/refrigerante|água com gás/, '🥤'], [/água/, '💧'], [/cerveja/, '🍺'], [/vinho/, '🍷'],
+  [/sorvete/, '🍨'], [/pizza/, '🍕'], [/caldo|sopa/, '🍲'], [/molho|extrato|ketchup|maionese|mostarda/, '🥫'],
+]
+function emojiDe(e: ItemEstoque) {
+  if (e.tipo === 'limpeza') return /papel|toalha/i.test(e.nome) ? '🧻' : /esponja/i.test(e.nome) ? '🧽' : '🧴'
+  if (e.tipo === 'higiene') return /papel/i.test(e.nome) ? '🧻' : /escova|pasta|dente/i.test(e.nome) ? '🪥' : /sabonete/i.test(e.nome) ? '🧼' : '🧴'
+  if (e.tipo === 'casa') return /lâmpada/i.test(e.nome) ? '💡' : /pilha/i.test(e.nome) ? '🔋' : '📦'
+  const n = e.nome.toLowerCase()
+  return EMOJIS.find(([r]) => r.test(n))?.[1] ?? (e.lugar === 'congelador' ? '🧊' : e.lugar === 'geladeira' ? '🥡' : '🫙')
 }
 
 function DialogoEstoque({ item, hoje, avisar, fechar, tipo: tipoInicial = 'comida', lugar: lugarInicial }: { item?: ItemEstoque; hoje: string; avisar: (t: string) => void; fechar: () => void; tipo?: TipoEstoque; lugar?: Lugar }) {

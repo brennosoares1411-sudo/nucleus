@@ -15,6 +15,7 @@ import { DialogoRefeicao, Semana } from './semana'
 import { DialogoAdaptar, colarImagem } from './adaptar'
 import './receitas.css'
 import { FerramentasCozinha } from './ideias'
+import { PaginaReceita } from './receita'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
@@ -140,69 +141,8 @@ function Caderno(p: Ctx) {
 }
 
 // ---------- Receita ----------
-function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
-  // Fator, não porções: "tenho 300 g de frango" dá 2,4 porções.
-  const [fator, setFator] = useState(1)
-  const porcoes = r.porcoes * fator
-  const mudarPorcoes = (d: number) => setFator(Math.max(1, Math.round(porcoes) + d) / r.porcoes)
-  const [cozinhando, setCozinhando] = useState(false)
-  const [obs, setObs] = useState(r.observacoes ?? '')
-  const [, iniciar] = useTransition()
-  const tem = temEstoque(p.estoque)
-  const feitas = p.preparos.filter(x => x.receita_id === r.id)
-  const marcar = (m: Parameters<typeof marcarReceita>[1]) => iniciar(async () => { const x = await marcarReceita(r.id, m); if (x.erro) p.avisar(x.erro) })
-  const faltam = r.ingredientes.filter(i => !casar(i.nome, tem)).map(i => i.nome)
-  const original = p.receitas.find(x => x.id === r.original_id), versoes = p.receitas.filter(x => x.original_id === r.id)
-  const cozinhei = () => { setCozinhando(false); p.abrirDlg(<DialogoCozinhei r={r} porcoes={Math.max(1, Math.round(porcoes))} {...p} />) }
-
-  return (
-    <div style={{ '--rc': corDa(r) } as React.CSSProperties}>
-      <div className="banda">
-        <button className="voltar" onClick={() => p.verReceita(null)}><ArrowLeft size={18} />Caderno</button>
-        {r.tem_foto && <img className="banda-foto" src={fotoDa(r)} alt="" />}
-        <h1 className="titulo">{r.nome}</h1>
-        <div className="meta">{r.tempo && <span><Clock size={16} />{r.tempo} min</span>}{r.dificuldade && <span>{r.dificuldade}</span>}{r.colecao && <span>{r.colecao}</span>}
-          {feitas.length > 0 && <span>feita {feitas.length}× · última {dm(feitas[0].data)}</span>}
-          {original && <button className="meta-link" onClick={() => p.verReceita(original.id)}>versão de {original.nome}</button>}
-          {versoes.map(v => <button key={v.id} className="meta-link" onClick={() => p.verReceita(v.id)}>{v.nome}</button>)}
-          {r.fonte_url && <a href={r.fonte_url} target="_blank" rel="noreferrer"><ExternalLink size={15} />{r.origem === 'youtube' ? 'vídeo' : r.origem === 'instagram' ? 'post' : 'fonte'}</a>}</div>
-      </div>
-      <div className="acoes-rb">
-        <button className="botao" onClick={() => setCozinhando(true)} disabled={!r.passos.length}><ChefHat size={18} />Modo cozinha</button>
-        <button className="botao secundario" onClick={cozinhei}><Check size={18} />Cozinhei</button>
-        <button className="botao secundario" onClick={() => p.abrirDlg(<DialogoRefeicao {...p} data={p.hoje} tipo="jantar" receitaInicial={r.id} escolherDia />)}><CalendarPlus size={18} />Pôr na semana</button>
-        <button className="botao secundario" onClick={() => p.abrirDlg(<DialogoAdaptar {...p} r={r} usar={setFator} />)}><Shuffle size={17} />Adaptar</button>
-        <button className="botao secundario" onClick={() => p.abrirDlg(<EditorReceita {...p} inicial={r} />)}><Pencil size={17} />Editar</button>
-        <span className="marcas">
-          <button aria-pressed={r.favorita} onClick={() => marcar({ favorita: !r.favorita })} aria-label="Favorita" title="Favorita"><Heart size={18} fill={r.favorita ? 'currentColor' : 'none'} /></button>
-          <button aria-pressed={r.testar} onClick={() => marcar({ testar: !r.testar })} title="Quero testar">Quero testar</button>
-          <span className="estrelas" aria-label="Nota">{[1, 2, 3, 4, 5].map(n => <button key={n} onClick={() => marcar({ nota: r.nota === n ? null : n })} aria-label={`${n} estrelas`}>
-            <Star size={17} fill={(r.nota ?? 0) >= n ? 'currentColor' : 'none'} /></button>)}</span>
-        </span>
-      </div>
-      <div className="receita-b">
-        <aside>
-          <div className="porc-b"><button onClick={() => mudarPorcoes(-1)} aria-label="Menos porções"><Minus size={16} /></button>
-            <b>{fmtPorcoes(porcoes)}</b><span className="dica">porções</span><button onClick={() => mudarPorcoes(1)} aria-label="Mais porções"><Plus size={16} /></button>
-            {fator !== 1 && <button className="porc-volta" onClick={() => setFator(1)} title="Voltar à receita">×{fmtPorcoes(fator)}</button>}</div>
-          <div className="ing-b">{r.ingredientes.map((i, k) => {
-            const e = casar(i.nome, tem), vence = e?.validade && diasEntre(p.hoje, e.validade) <= 3
-            return <div key={k} className={!e ? 'falta' : vence ? 'vence' : ''}><span>{i.nome}</span><b>{fmtQtd(escalar(i, fator).q, i.un === 'un' ? '' : i.un)}</b></div>
-          })}</div>
-          {faltam.length > 0 && <button className="botao secundario larga" onClick={() => p.abrirDlg(<DialogoFaltantes nomes={faltam} {...p} />)}><ShoppingBasket size={17} />Faltantes para a lista ({faltam.length})</button>}
-          <label className="obs-r"><span className="dica">Minhas observações</span>
-            <textarea rows={3} value={obs} onChange={e => setObs(e.target.value)} onBlur={() => obs !== (r.observacoes ?? '') && marcar({ observacoes: obs })} placeholder="Ex.: menos sal; dobrar o alho" /></label>
-        </aside>
-        <div>{r.passos.map((s, k) => <div key={k} className="passo-b"><span>{k + 1}</span><p>{s.t}{s.timer ? <small className="dica"> · {s.timer} min</small> : null}</p></div>)}
-          {!r.passos.length && <p className="livre">Sem modo de preparo. Toque em Editar para escrever.</p>}</div>
-      </div>
-      {cozinhando && <ModoCozinha r={r} fator={fator} sair={() => setCozinhando(false)} fim={cozinhei} />}
-    </div>
-  )
-}
-
 // ---------- Modo cozinha: tela acesa, um passo por vez, timer ----------
-function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number; sair: () => void; fim: () => void }) {
+export function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number; sair: () => void; fim: () => void }) {
   const [k, setK] = useState(0)
   const [acesa, setAcesa] = useState<boolean | null>(null)
   const [timer, setTimer] = useState<{ fim: number; total: number } | null>(null)
@@ -255,7 +195,7 @@ function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number; sair:
 
 // ---------- Cozinhei: baixa no estoque e lote ----------
 type Linha = LinhaBaixa & { estado: 'manter' | 'acabando' | 'acabou' }
-function DialogoCozinhei({ r, porcoes: porcoesIni, estoque, refeicoes, hoje, avisar, fechar }: Ctx & { r: Receita; porcoes: number }) {
+export function DialogoCozinhei({ r, porcoes: porcoesIni, estoque, refeicoes, hoje, avisar, fechar }: Ctx & { r: Receita; porcoes: number }) {
   const [porcoes, setPorcoes] = useState(porcoesIni)
   const calcular = (n: number): Linha[] => baixa(r.ingredientes, n / r.porcoes, temEstoque(estoque)).map(l => ({ ...l, estado: 'manter' }))
   const [linhas, setLinhas] = useState(() => calcular(porcoesIni))
