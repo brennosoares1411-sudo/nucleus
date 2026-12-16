@@ -170,3 +170,9 @@ Decidido:
 - Diário: Linha do tempo vira mês por mês; cada mês é um capítulo (retrospectiva em texto, melhores fotos, calendário por humor, destaques); "Neste dia" no alto.
 - Lugares: casa de alguém ligada à ficha da pessoa (mais de uma por pessoa); categorias livres com nome, ícone e cor; endereços de casas nunca vão ao Gemini nem a serviços de fora (busca no mapa só quando pedida).
 - Receita, Mercado, Estoque e Treino aprovados.
+
+### Revisão de 16/12, terceira rodada
+- Escolhas: Diário A (Linha do dia), Treino B (lista aberta). Diário, Cozinha, Treino, Salas (modo Sala), Mundo e Wishlist aprovados.
+- Finanças: a versão enxuta (só texto e cupom) ficou feia. Volta o visual colorido da primeira versão, com a organização nova: aviso amarelo "para revisar" que leva ao Extrato; cartão "Tenho agora" com total, evolução de 30 dias e cartões coloridos dos bancos; fatura em cartão preto que imprime o cupom; Gastei hoje (verde, barras de 14 dias e as compras do dia); Limites do mês; Próximas contas; "Para onde foi o mês" em barra empilhada. Planejar e Relatórios ficam como estão.
+- Sugestões (dentro da sala): destaque grande no alto ("Para hoje à noite", com o porquê, nota, onde assistir, Outra), pedido em texto livre, filtros, fileiras como abas e grade sem fim. Capas desenhadas por tipo: pôster de filme, disco com vinil, caixa de jogo com plataforma e Metacritic, livro com lombada.
+- Busca (Filmes, Música, Jogos, Livros): tipos no alto, Melhor resultado, ao lado "Na sua coleção" (ou Músicas, na Música), e Todos os resultados em lista com descrição e botão de guardar, sem fim.
