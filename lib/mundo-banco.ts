@@ -30,7 +30,7 @@ export async function subirFoto(supabase: Awaited<ReturnType<typeof usuario>>['s
 }
 
 /** Troca (ou tira, com null) a foto de uma linha e apaga o arquivo antigo. */
-export async function trocarFotoDe(tabela: 'pessoas' | 'visitas' | 'desejos' | 'titulos' | 'livros' | 'citacoes', id: string, dataUrl: string | null) {
+export async function trocarFotoDe(tabela: 'visitas' | 'desejos' | 'titulos' | 'livros' | 'citacoes', id: string, dataUrl: string | null) {
   const { supabase, userId } = await usuario()
   const antiga = ok<{ foto: string | null }>(await supabase.from(tabela).select('foto').eq('id', id).single()).foto
   const foto = dataUrl ? await subirFoto(supabase, userId, dataUrl) : null
@@ -38,12 +38,12 @@ export async function trocarFotoDe(tabela: 'pessoas' | 'visitas' | 'desejos' | '
   if (antiga) await supabase.storage.from('mundo').remove([antiga])
 }
 
-/** Apaga a linha e as fotos dela. */
+/** Apaga a linha e as fotos dela (pessoas não têm foto). */
 export async function apagarCom(tabela: 'pessoas' | 'lugares' | 'visitas' | 'desejos', id: string) {
   const { supabase } = await usuario()
   const fotos: (string | null)[] = []
   if (tabela === 'lugares') fotos.push(...ok<{ foto: string | null }[]>(await supabase.from('visitas').select('foto').eq('lugar_id', id)).map(v => v.foto))
-  else fotos.push(ok<{ foto: string | null }>(await supabase.from(tabela).select('foto').eq('id', id).single()).foto)
+  else if (tabela !== 'pessoas') fotos.push(ok<{ foto: string | null }>(await supabase.from(tabela).select('foto').eq('id', id).single()).foto)
   ok(await supabase.from(tabela).delete().eq('id', id))
   const soltas = fotos.filter((f): f is string => Boolean(f))
   if (soltas.length) await supabase.storage.from('mundo').remove(soltas)

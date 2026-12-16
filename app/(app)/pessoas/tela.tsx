@@ -1,7 +1,7 @@
 'use client'
 // Pessoas: lista com hierarquia e ficha completa ao lado (tudo o que está ligado), cadastro rápido em uma linha.
 // Nada de Pessoas vai ao Gemini. Endereço de casa fica em Lugares e não sai do Nucleus.
-import { Fragment, useEffect, useState } from 'react'
+import { createContext, Fragment, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
 import { ArrowLeft, Cake, Calendar, CalendarPlus, Contact, GitFork, House, ListChecks, Lock, Map as MapIcon, MessageCircle, Pencil, Plus, Upload, UserPlus, Users, UsersRound } from 'lucide-react'
@@ -10,30 +10,32 @@ import './visual.css'
 import './pessoas.css'
 import { salvarLugar } from '../lugares/acoes'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
-import { Campo, Dialogo, EscolherFoto, MESES, brl, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
+import { lembrarEm, lerRapido, nomesDe, parentesDe, type Grupo, type Papel } from '@/lib/familia'
+import { Campo, Dialogo, MESES, brl, dm, dma, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
 import { AgendaAbas, GalhosPorGrupo, Grupos, MapaPessoas, type EncontroGrupo } from './extras'
-import { anotarEncontro, apagarDe, apagarPessoa, fotoPessoa, importarPessoas, ligarInstagram, ligar, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, type DadosPessoa, type Momento, type Solto } from './acoes'
+import { adicionarParente, anotarEncontro, apagarDe, apagarPessoa, importarPessoas, ligarInstagram, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, tirarParente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
-  id: string; nome: string; apelido: string | null; aniversario: string | null; foto: string | null; grupo: string | null; relacao: string | null
-  telefone: string | null; email: string | null; instagram: string | null; cidade: string | null; como_conheci?: string | null; gostos: string | null; notas: string | null
-  datas: { nome: string; data: string }[]; lembrar_dias: number | null; pai_id: string | null; mae_id: string | null; visto: string | null; revisada?: boolean
+  id: string; nome: string; apelido: string | null; aniversario: string | null; grupos: string[]; sexo: 'm' | 'f' | null
+  telefone: string | null; email: string | null; instagram: string | null; cidade: string | null; como_conheci?: string | null; gostos: string | null
+  datas: { nome: string; data: string }[]; lembrar_dias: number | null; pai_id: string | null; mae_id: string | null; par_id: string | null; visto: string | null; revisada?: boolean
 }
 export type Presente = { id: string; pessoa_id: string; nome: string; dado_em: string | null; desejo_id?: string | null }
 export type Desejo = { id: string; nome: string; preco: number | null }
-export type Ligacao = { id: string; a_id: string; b_id: string; tipo: string }
-type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; ligacoes: Ligacao[]; lugares: { id: string; nome: string; tipo?: string; bairro?: string | null; pessoa_id?: string | null }[]; visitasL: { lugar_id: string; pessoas: string[] }[]; desejos: Desejo[]; encontrosGrupo: EncontroGrupo[]; soltos: Solto[] }
+type Props = { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; pessoas: Pessoa[]; presentes: Presente[]; grupos: Grupo[]; lugares: { id: string; nome: string; tipo?: string; bairro?: string | null; pessoa_id?: string | null }[]; visitasL: { lugar_id: string; pessoas: string[] }[]; desejos: Desejo[]; encontrosGrupo: EncontroGrupo[]; soltos: Solto[] }
 type Aba = 'mural' | 'agenda' | 'revisar' | 'aniversarios' | 'grupos' | 'mapa' | 'arvore' | 'importar'
 const CORES = ['#ffb4a2', '#9bd1ff', '#c9e88a', '#ffd66b', '#d8b4fe', '#7fe0cf', '#ffc2dd', '#b8c4ff']
 const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
 const idadeTexto = (n: number | null) => n == null ? 'aniversário' : `faz ${n} anos`
 
+/** A cor de cada grupo; a pessoa usa a do primeiro grupo marcado (sem grupo: uma cor fixa pelo id). */
+const CorGrupos = createContext<Map<string, string>>(new Map())
+const useCor = (p: Pessoa) => { const cores = useContext(CorGrupos); return p.grupos.map(g => cores.get(g)).find(Boolean) ?? corDe(p.id) }
+
 function Retrato({ p, mini }: { p: Pessoa; mini?: boolean }) {
-  const classe = `retrato titulo${mini ? ' mini' : ''}`
-  if (p.foto) return <img className={classe} src={fotoMundo(p.foto)} alt="" loading="lazy" />
-  const cor = CORES[[...p.id].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length]
-  return <span className={classe} style={{ '--c': cor } as React.CSSProperties} aria-hidden="true">{curto(p)[0]?.toUpperCase()}</span>
+  const cor = useCor(p)
+  return <span className={`retrato titulo${mini ? ' mini' : ''}`} style={{ '--c': cor } as React.CSSProperties} aria-hidden="true">{iniciais(p.apelido || p.nome)}</span>
 }
 
 function useCelular() {
@@ -45,28 +47,8 @@ const iniciais = (n: string) => n.split(/\s+/).filter(Boolean).map(x => x[0]).sl
 export const corDe = (id: string) => CORES[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES.length]
 const cor2De = (id: string) => CORES[([...id].reduce((s, c) => s + c.charCodeAt(0), 0) + 3) % CORES.length]
 function Av({ p, grande }: { p: Pessoa; grande?: boolean }) {
-  const cls = `pv-av${grande ? ' pv-grande' : ''}`
-  if (p.foto) return <img className={cls} src={fotoMundo(p.foto)} alt="" loading="lazy" />
-  return <span className={cls} style={{ background: corDe(p.id) }} aria-hidden="true">{iniciais(p.apelido || p.nome)}</span>
-}
-const FAMILIA = new Set(['mae', 'pai', 'irma', 'irmao', 'prima', 'primo', 'tia', 'tio', 'avo', 'sobrinha', 'sobrinho', 'madrinha', 'padrinho', 'cunhada', 'cunhado', 'sogra', 'sogro', 'filha', 'filho', 'esposa', 'marido', 'enteada', 'enteado'])
-/** "Lia, prima, 03/05, Campinas" → nome, relação, aniversário, cidade (o resto vira nota). */
-export function lerRapido(t: string) {
-  const partes = t.split(',').map(s => s.trim()).filter(Boolean)
-  if (!partes.length) return null
-  const [nome, ...resto] = partes
-  const r = { nome, relacao: '', aniversario: '', cidade: '', grupo: '', notas: [] as string[] }
-  for (const x of resto) {
-    const d = x.match(/^(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?$/)
-    if (d && !r.aniversario) {
-      const ano = d[3] ? (d[3].length === 2 ? (Number(d[3]) > 30 ? '19' : '20') + d[3] : d[3]) : '1900'
-      r.aniversario = `${ano}-${d[2].padStart(2, '0')}-${d[1].padStart(2, '0')}`
-    } else if (!r.relacao) r.relacao = x
-    else if (!r.cidade) r.cidade = x
-    else r.notas.push(x)
-  }
-  if (r.relacao && FAMILIA.has(normal(r.relacao).split(' ')[0])) r.grupo = 'Família'
-  return r
+  const cor = useCor(p)
+  return <span className={`pv-av${grande ? ' pv-grande' : ''}`} style={{ background: cor }} aria-hidden="true">{iniciais(p.apelido || p.nome)}</span>
 }
 const COR_MOMENTO: Record<Momento['tipo'], string> = { encontro: 'var(--mundo)', visita: 'var(--mundo)', evento: 'var(--hoje)', tarefa: 'var(--casa)', acerto: 'var(--dinheiro)', diario: 'var(--eu)', indicacao: 'var(--cultura)' }
 
@@ -81,16 +63,23 @@ export function TelaPessoas(props: Props) {
   const [filtro, setFiltro] = useState('')
   const [busca, setBusca] = useState('')
   const [rapido, setRapido] = useState('')
-  const grupos = [...new Set(pessoas.map(p => p.grupo).filter(Boolean) as string[])].sort()
+  const grupos = props.grupos
+  const cores = new Map(grupos.map(g => [g.id, g.cor]))
+  const discretos = new Set(grupos.filter(g => g.discreto).map(g => g.id))
+  // Grupo discreto (Vida amorosa): fora do mural geral; a pessoa só aparece ao filtrar por um grupo dela.
+  const escondida = (p: Pessoa) => p.grupos.some(g => discretos.has(g))
   const aniversariantes = pessoas.filter(p => p.aniversario).map(p => ({ p, ...proximoAniversario(p.aniversario!, hoje) })).sort((a, b) => a.faltam - b.faltam)
   const niver = new Map(aniversariantes.map(a => [a.p.id, a]))
-  const atrasadas = new Set(pessoas.filter(p => atrasado(p.lembrar_dias, p.visto, hoje)).map(p => p.id))
+  const atrasadas = new Set(pessoas.filter(p => atrasado(lembrarEm(p, grupos), p.visto, hoje)).map(p => p.id))
   const naoRevisadas = pessoas.filter(p => !p.revisada).length
-  const semGrupo = pessoas.filter(p => !p.grupo).length
-  const filtradas = pessoas.filter(p => (!filtro || (filtro === '__tempo' ? atrasadas.has(p.id) : filtro === '__sem' ? !p.grupo : p.grupo === filtro))
-    && (!busca || normal(`${p.nome} ${p.apelido ?? ''} ${p.relacao ?? ''}`).includes(normal(busca))))
+  const semGrupo = pessoas.filter(p => !p.grupos.length).length
+  const filtradas = pessoas.filter(p => (filtro ? (filtro === '__tempo' ? atrasadas.has(p.id) && !escondida(p) : filtro === '__sem' ? !p.grupos.length : p.grupos.includes(filtro)) : !escondida(p))
+    && (!busca || normal(`${p.nome} ${p.apelido ?? ''} ${nomesDe(p, grupos).join(' ')}`).includes(normal(busca))))
   const atencao = filtradas.filter(p => (niver.get(p.id)?.faltam ?? 99) <= 14 || atrasadas.has(p.id))
-  const lido = lerRapido(rapido)
+  const lido = lerRapido(rapido, grupos)
+  const nomeGrupo = (id: string) => grupos.find(g => g.id === id)?.nome ?? ''
+  // Seções: uma por grupo (quem está em dois aparece nos dois). Os discretos só quando filtrados.
+  const secoes = filtro && filtro !== '__tempo' && filtro !== '__sem' ? grupos.filter(g => g.id === filtro) : grupos.filter(g => !g.discreto)
   const pessoa = pessoas.find(p => p.id === aberta) ?? (!celular && aba === 'mural' && !props.abrir ? atencao[0] ?? filtradas[0] : undefined)
   const abrir = (id: string) => { setAberta(id); setFichaM(true); setAba('mural') }
 
@@ -100,13 +89,14 @@ export function TelaPessoas(props: Props) {
       : atrasadas.has(p.id) ? <span className="pv-tag pv-tempo">{dias != null ? `${dias} dias sem ver` : 'nunca anotado'}</span>
       : <small className="pv-suave">{p.visto ? `viu ${haQuanto(p.visto, hoje)}` : ''}</small>
     return <button key={p.id} className={`pv-linha${p.id === pessoa?.id ? ' pv-on' : ''}`} onClick={() => abrir(p.id)}><Av p={p} />
-      <span className="pv-meio"><b>{p.nome}</b><small>{[p.relacao, p.grupo].filter(Boolean).join(' · ') || 'sem grupo'}</small></span>{tag}</button>
+      <span className="pv-meio"><b>{p.nome}</b><small>{nomesDe(p, grupos).join(' · ') || 'sem grupo'}</small></span>{tag}</button>
   }
-  const secao = (titulo: string, l: Pessoa[]) => l.length > 0 && <section key={titulo}><div className="pv-grupo"><span>{titulo}</span><span>{l.length}</span></div>{l.map(linha)}</section>
+  const secao = (titulo: string, l: Pessoa[], chave = titulo) => l.length > 0 && <section key={chave}><div className="pv-grupo"><span>{titulo}</span><span>{l.length}</span></div>{l.map(linha)}</section>
   const ficha = pessoa && <Ficha key={pessoa.id} p={pessoa} {...props} irPara={abrir} voltar={() => setFichaM(false)} editar={() => setEditando(pessoa)} />
   const TITULOS: Partial<Record<Aba, string>> = { aniversarios: 'Aniversários', agenda: 'Agenda', grupos: 'Grupos e encontros', mapa: 'Mapa', arvore: 'Árvore', revisar: 'Revisar contatos', importar: 'Importar contatos' }
 
   return (
+    <CorGrupos.Provider value={cores}>
     <main className="pessoas-v pv" style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
       <Topo icone={Users} titulo="Pessoas" resumo={[`${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`, aniversariantes[0] ? `próximo aniversário: ${curto(aniversariantes[0].p)}, ${aniversariantes[0].faltam === 0 ? 'hoje' : `em ${aniversariantes[0].faltam} ${aniversariantes[0].faltam === 1 ? 'dia' : 'dias'}`}` : ''].filter(Boolean).join(' · ')}
         acoes={<><MenuMais itens={[
@@ -126,27 +116,29 @@ export function TelaPessoas(props: Props) {
           <div className="pv-lado">
             <form className="pv-rapido" onSubmit={e => { e.preventDefault(); if (!lido) return
               let id = ''
-              rodar(async () => { const r = await salvarPessoa({ nome: lido.nome, apelido: '', aniversario: lido.aniversario, grupo: lido.grupo, relacao: lido.relacao, telefone: '', email: '', instagram: '', cidade: lido.cidade, como_conheci: '', gostos: '', notas: lido.notas.join(', '), lembrar_dias: '', pai_id: '', mae_id: '', datas: [] }); id = r.id ?? ''; return r },
+              rodar(async () => { const r = await salvarPessoa({ nome: lido.nome, apelido: '', aniversario: lido.aniversario, grupos: lido.grupos, sexo: lido.sexo ?? '', telefone: '', email: '', instagram: '', cidade: lido.cidade, como_conheci: lido.como_conheci.join(', '), gostos: '', lembrar_dias: '', datas: [] }); id = r.id ?? ''; return r },
                 `${lido.nome} salva. Complete depois na ficha.`, () => { setRapido(''); if (id) abrir(id) }) }}>
               <UserPlus size={18} className="pv-suave" />
-              <input value={rapido} onChange={e => setRapido(e.target.value)} placeholder="Rápido: 'Lia, prima, 03/05, Campinas'" aria-label="Pessoa rápida" />
+              <input value={rapido} onChange={e => setRapido(e.target.value)} placeholder="Rápido: 'Ana, amiga da faculdade, 12/03'" aria-label="Pessoa rápida" />
               <button className="btn-hoje" disabled={ocupado || !lido}>Salvar</button>
             </form>
-            {lido && <div className="pv-parse"><span>nome: {lido.nome}</span>{lido.relacao && <span>relação: {lido.relacao}</span>}{lido.aniversario && <span>aniversário: {dm(lido.aniversario)}</span>}
-              {lido.cidade && <span>cidade: {lido.cidade}</span>}{lido.grupo && <span>grupo: {lido.grupo}</span>}{lido.notas.map((n, i) => <span key={i}>nota: {n}</span>)}</div>}
+            {lido && <div className="pv-parse"><span>nome: {lido.nome}</span>{lido.grupos.map(g => <span key={g}>grupo: {nomeGrupo(g)}</span>)}{lido.sexo && <span>{lido.sexo === 'f' ? 'Ela' : 'Ele'}</span>}
+              {lido.aniversario && <span>aniversário: {dm(lido.aniversario)}</span>}{lido.cidade && <span>cidade: {lido.cidade}</span>}{lido.como_conheci.map((n, i) => <span key={i}>como conheci: {n}</span>)}</div>}
             <div className="pv-atalhos"><button className="pv-chip" onClick={() => setAba('importar')}><Contact size={14} />Importar contatos</button>
               {naoRevisadas > 0 && <button className="pv-chip" onClick={() => setAba('revisar')}><ListChecks size={14} />Revisar {naoRevisadas}</button>}</div>
             <div className="pv-filtros">
               <button className="pv-chip" aria-pressed={!filtro} onClick={() => setFiltro('')}>Todos {pessoas.length}</button>
-              {grupos.map(g => <button key={g} className="pv-chip" aria-pressed={filtro === g} onClick={() => setFiltro(filtro === g ? '' : g)}>{g}</button>)}
+              {grupos.filter(g => pessoas.some(p => p.grupos.includes(g.id))).map(g => <button key={g.id} className="pv-chip" aria-pressed={filtro === g.id} onClick={() => setFiltro(filtro === g.id ? '' : g.id)}>
+                <i className="pv-pt" style={{ background: g.cor }} />{g.nome}</button>)}
               {atrasadas.size > 0 && <button className="pv-chip" aria-pressed={filtro === '__tempo'} onClick={() => setFiltro(filtro === '__tempo' ? '' : '__tempo')}>Faz tempo {atrasadas.size}</button>}
-              {semGrupo > 0 && grupos.length > 0 && <button className="pv-chip" aria-pressed={filtro === '__sem'} onClick={() => setFiltro(filtro === '__sem' ? '' : '__sem')}>Sem grupo {semGrupo}</button>}
+              {semGrupo > 0 && semGrupo < pessoas.length && <button className="pv-chip" aria-pressed={filtro === '__sem'} onClick={() => setFiltro(filtro === '__sem' ? '' : '__sem')}>Sem grupo {semGrupo}</button>}
             </div>
             <div className="pv-lista">
               <input className="pv-busca" placeholder="Procurar" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar pessoa" />
-              {!pessoas.length && <p className="pv-vazio">Ninguém ainda. Escreva acima ("Lia, prima, 03/05") ou importe os contatos.</p>}
+              {!pessoas.length && <p className="pv-vazio">Ninguém ainda. Escreva acima ("Ana, amiga da faculdade, 12/03") ou importe os contatos.</p>}
               {secao('Pedem atenção', atencao)}
-              {[...grupos, ''].map(g => secao(g || (grupos.length ? 'Sem grupo' : 'Todo mundo'), filtradas.filter(p => (p.grupo ?? '') === g)))}
+              {secoes.map(g => secao(g.nome, filtradas.filter(p => p.grupos.includes(g.id)), g.id))}
+              {secao(semGrupo === pessoas.length ? 'Todo mundo' : 'Sem grupo', filtradas.filter(p => !p.grupos.length))}
             </div>
           </div>
           {!celular && <div className="pv-ficha">{ficha ?? <p className="pv-vazio">Escolha alguém.</p>}</div>}
@@ -155,15 +147,16 @@ export function TelaPessoas(props: Props) {
       </>}
 
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={abrir} />}
-      {aba === 'agenda' && <AgendaAbas pessoas={pessoas} abrir={abrir} />}
+      {aba === 'agenda' && <AgendaAbas pessoas={pessoas} grupos={grupos} abrir={abrir} />}
       {aba === 'grupos' && <Grupos pessoas={pessoas} encontros={props.encontrosGrupo} grupos={grupos} hoje={hoje} />}
-      {aba === 'mapa' && <MapaPessoas pessoas={pessoas} abrir={abrir} />}
-      {aba === 'arvore' && <><GalhosPorGrupo pessoas={pessoas} abrir={abrir} /><Arvore pessoas={pessoas} ligacoes={props.ligacoes} abrir={abrir} /></>}
+      {aba === 'mapa' && <MapaPessoas pessoas={pessoas} grupos={grupos} abrir={abrir} />}
+      {aba === 'arvore' && <><GalhosPorGrupo pessoas={pessoas} grupos={grupos} abrir={abrir} /><Arvore pessoas={pessoas} abrir={abrir} /></>}
       {aba === 'importar' && <Importar pessoas={pessoas} />}
-      {aba === 'revisar' && <Revisar pessoas={pessoas} ligacoes={props.ligacoes} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
+      {aba === 'revisar' && <Revisar pessoas={pessoas} grupos={grupos} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}
 
-      {editando && <Editar p={editando === 'nova' ? null : editando} pessoas={pessoas} grupos={grupos} fechar={() => setEditando(null)} salvo={id => { setEditando(null); abrir(id) }} apagado={() => { setEditando(null); setAberta(null); setFichaM(false) }} />}
+      {editando && <Editar p={editando === 'nova' ? null : editando} grupos={grupos} fechar={() => setEditando(null)} salvo={id => { setEditando(null); abrir(id) }} apagado={() => { setEditando(null); setAberta(null); setFichaM(false) }} />}
     </main>
+    </CorGrupos.Provider>
   )
 }
 
@@ -196,20 +189,17 @@ function Aniversarios({ lista, hoje, presentes, abrir }: { lista: ({ p: Pessoa }
   </>
 }
 
-function Ficha({ p, pessoas, presentes, ligacoes, desejos, hoje, lugares, visitasL, voltar, editar, irPara }: Props & { p: Pessoa; voltar: () => void; editar: () => void; irPara: (id: string) => void }) {
+function Ficha({ p, pessoas, presentes, grupos, desejos, hoje, lugares, visitasL, voltar, editar, irPara }: Props & { p: Pessoa; voltar: () => void; editar: () => void; irPara: (id: string) => void }) {
   const { ocupado, rodar, avisar } = useRodar()
   const [momentos, setMomentos] = useState<Momento[]>()
   const [encontro, setEncontro] = useState<{ data: string; nota: string } | null>(null)
   const [presente, setPresente] = useState('')
-  const [outra, setOutra] = useState({ id: '', tipo: '' })
-  const [ligando, setLigando] = useState(false)
   const [versao, setVersao] = useState(0)
   useEffect(() => { linhaDoTempo(p.id).then(r => r.erro ? avisar(r.erro) : setMomentos(r.momentos)) }, [p.id, versao]) // eslint-disable-line react-hooks/exhaustive-deps
   const aniv = p.aniversario ? proximoAniversario(p.aniversario, hoje) : null
   const doDela = presentes.filter(x => x.pessoa_id === p.id)
   const ideias = doDela.filter(x => !x.dado_em), dados = doDela.filter(x => x.dado_em)
-  const dela = ligacoes.filter(l => l.a_id === p.id || l.b_id === p.id)
-  const nomeDe = (id: string) => pessoas.find(x => x.id === id)
+  const lembrar = lembrarEm(p, grupos)
   const casas = lugares.filter(l => l.pessoa_id === p.id)
   const juntos = new Map<string, number>()
   for (const v of visitasL) if (v.pessoas.includes(p.id)) juntos.set(v.lugar_id, (juntos.get(v.lugar_id) ?? 0) + 1)
@@ -227,11 +217,10 @@ function Ficha({ p, pessoas, presentes, ligacoes, desejos, hoje, lugares, visita
     <div className="pv-cab">
       <Av p={p} grande />
       <div className="pv-cab-t"><h2 className="titulo">{curto(p)}</h2>
-        <div className="pv-rel">{[p.nome !== curto(p) && p.nome, p.relacao, p.grupo, p.cidade, p.instagram && `@${p.instagram}`].filter(Boolean).join(' · ')}</div></div>
+        <div className="pv-rel">{[p.nome !== curto(p) && p.nome, ...nomesDe(p, grupos), p.cidade, p.instagram && `@${p.instagram}`].filter(Boolean).join(' · ')}</div></div>
       <div className="pv-acoes">
         {zap && <a className="pv-btn" href={zap} target="_blank" rel="noreferrer"><MessageCircle size={15} />WhatsApp</a>}
         <button className="pv-btn pv-forte" onClick={() => setEncontro(encontro ? null : { data: hoje, nota: '' })}><CalendarPlus size={15} />Nos vimos</button>
-        <EscolherFoto rotulo={p.foto ? 'Trocar foto' : 'Foto'} aoEscolher={d => rodar(() => fotoPessoa(p.id, d), 'Foto salva')} />
         <button className="pv-btn" onClick={editar} aria-label="Editar"><Pencil size={15} /></button>
       </div>
     </div>
@@ -278,25 +267,15 @@ function Ficha({ p, pessoas, presentes, ligacoes, desejos, hoje, lugares, visita
           <div className="pv-kv">
             {p.gostos && <><span>Gosta de</span><span>{p.gostos}</span></>}
             {p.como_conheci && <><span>Como conheci</span><span>{p.como_conheci}</span></>}
-            {p.notas && <><span>Notas</span><span style={{ whiteSpace: 'pre-wrap' }}>{p.notas}</span></>}
             {p.telefone && <><span>Telefone</span><a href={`tel:${p.telefone}`}>{p.telefone}</a></>}
             {p.email && <><span>E-mail</span><a href={`mailto:${p.email}`}>{p.email}</a></>}
             {p.datas.map((d, i) => <Fragment key={i}><span>{d.nome}</span><span>{dma(d.data)}</span></Fragment>)}
-            {p.lembrar_dias && <><span>Lembrar</span><span>se não vir em {p.lembrar_dias} dias</span></>}
+            {lembrar && <><span>Lembrar</span><span>se não vir em {lembrar} dias{lembrar !== p.lembrar_dias ? ' (pelo grupo)' : ''}</span></>}
           </div>
-          {!p.gostos && !p.como_conheci && !p.notas && !p.telefone && !p.email && !p.datas.length && <p className="pv-vazio" style={{ padding: 0 }}>Nada anotado. <button className="pv-chip" onClick={editar}>Completar</button></p>}
+          {!p.gostos && !p.como_conheci && !p.telefone && !p.email && !p.datas.length && <p className="pv-vazio" style={{ padding: 0 }}>Nada anotado. <button className="pv-chip" onClick={editar}>Completar</button></p>}
         </div>
 
-        <div className="pv-box"><h3 className="pv-sec">Ligações</h3>
-          <div className="pv-arvore">{dela.map(l => { const o = nomeDe(l.a_id === p.id ? l.b_id : l.a_id)
-            return o && <span key={l.id}><button onClick={() => irPara(o.id)}><Av p={o} />{curto(o)} · {l.tipo}</button><button className="pv-x" onClick={() => rodar(() => apagarDe('ligacoes', l.id))} aria-label="Desfazer ligação">×</button></span> })}
-            {!ligando && <button className="pv-chip pv-trac" onClick={() => setLigando(true)}><Plus size={14} />Ligar alguém</button>}</div>
-          {ligando && <form className="pv-em-linha" style={{ marginTop: 8 }} onSubmit={e => { e.preventDefault(); rodar(() => ligar(p.id, outra.id, outra.tipo), 'Ligação criada', () => { setOutra({ id: '', tipo: '' }); setLigando(false) }) }}>
-            <input className="mu-in" list="tipos-lig" placeholder="par, amigo de…" value={outra.tipo} onChange={e => setOutra({ ...outra, tipo: e.target.value })} aria-label="Tipo de ligação" />
-            <datalist id="tipos-lig">{['par', 'amigo de', 'irmão de', 'trabalha com', 'mora com'].map(t => <option key={t} value={t} />)}</datalist>
-            <select className="mu-in" value={outra.id} onChange={e => setOutra({ ...outra, id: e.target.value })} aria-label="Com quem"><option value="">Com quem?</option>{pessoas.filter(x => x.id !== p.id).map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
-            <button className="pv-chip" disabled={ocupado || !outra.id}>Ligar</button></form>}
-        </div>
+        <Familia p={p} pessoas={pessoas} irPara={irPara} />
 
         <div className="pv-box"><h3 className="pv-sec">Lugares de {curto(p)}</h3>
           <div className="pv-lugs">{casas.map(c => <Link key={c.id} className="pv-lug" href={`/lugares?l=${c.id}`}><span className="pv-ic" style={{ background: corDe(p.id) }}><House size={16} /></span>
@@ -313,19 +292,57 @@ function Ficha({ p, pessoas, presentes, ligacoes, desejos, hoje, lugares, visita
   </>
 }
 
-function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | null; pessoas: Pessoa[]; grupos: string[]; fechar: () => void; salvo: (id: string) => void; apagado: () => void }) {
+const PAPEIS: [Papel, string][] = [['pai', 'Pai'], ['mae', 'Mãe'], ['filho', 'Filho(a)'], ['irmao', 'Irmão(ã)'], ['par', 'Par (namoro, casamento)']]
+
+/** Parentes: grava só pai, mãe e par; o resto aparece sozinho. Só os vínculos gravados têm "×". */
+function Familia({ p, pessoas, irPara }: { p: Pessoa; pessoas: Pessoa[]; irPara: (id: string) => void }) {
+  const { ocupado, rodar } = useRodar()
+  const [novo, setNovo] = useState<{ papel: Papel | ''; id: string; sexo: '' | 'm' | 'f' } | null>(null)
+  const parentes = parentesDe(p.id, pessoas)
+  const porId = new Map(pessoas.map(x => [x.id, x]))
+  const ja = new Set(parentes.map(x => x.id))
+  const precisaSexo = novo?.papel === 'filho' && !p.sexo
+  return <div className="pv-box"><h3 className="pv-sec">Família</h3>
+    <div className="pv-arvore">{parentes.map(x => { const o = porId.get(x.id)!
+      return <span key={x.id}><button onClick={() => irPara(o.id)}><Av p={o} />{curto(o)} · {x.rotulo}</button>
+        {x.papel && <button className="pv-x" disabled={ocupado} onClick={() => rodar(() => tirarParente(p.id, x.papel!, o.id), 'Desfeito')} aria-label={`Desfazer: ${o.nome} ${x.rotulo}`}>×</button>}</span> })}
+      {!novo && <button className="pv-chip pv-trac" onClick={() => setNovo({ papel: '', id: '', sexo: '' })}><Plus size={14} />Adicionar parente</button>}</div>
+    {!parentes.length && !novo && <p className="pv-suave pv-peq">Ligue pai, mãe, filhos, irmãos ou o par. Avós, tios, primos, sobrinhos, sogros e cunhados aparecem sozinhos.</p>}
+    {novo && <form className="pv-em-linha" style={{ marginTop: 8, flexWrap: 'wrap' }} onSubmit={e => { e.preventDefault(); if (!novo.papel) return
+      rodar(() => adicionarParente(p.id, novo.papel as Papel, novo.id, novo.sexo || undefined), 'Parente ligado', () => setNovo(null)) }}>
+      <select className="mu-in" value={novo.papel} onChange={e => setNovo({ ...novo, papel: e.target.value as Papel })} aria-label="Quem é">
+        <option value="">É… de {curto(p)}</option>{PAPEIS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}</select>
+      <select className="mu-in" value={novo.id} onChange={e => setNovo({ ...novo, id: e.target.value })} aria-label="Quem">
+        <option value="">Quem?</option>{pessoas.filter(x => x.id !== p.id && !ja.has(x.id)).map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select>
+      {precisaSexo && <span className="mu-chips" role="group" aria-label={`${curto(p)} é`}>{curto(p)} é:
+        <button type="button" className="pv-chip" aria-pressed={novo.sexo === 'm'} onClick={() => setNovo({ ...novo, sexo: 'm' })}>pai</button>
+        <button type="button" className="pv-chip" aria-pressed={novo.sexo === 'f'} onClick={() => setNovo({ ...novo, sexo: 'f' })}>mãe</button></span>}
+      <button className="pv-chip" disabled={ocupado || !novo.papel || !novo.id || (precisaSexo && !novo.sexo)}>Ligar</button>
+      <button type="button" className="pv-chip" onClick={() => setNovo(null)}>Cancelar</button>
+    </form>}
+  </div>
+}
+
+function Editar({ p, grupos, fechar, salvo, apagado }: { p: Pessoa | null; grupos: Grupo[]; fechar: () => void; salvo: (id: string) => void; apagado: () => void }) {
   const { ocupado, rodar } = useRodar()
   const [f, setF] = useState<DadosPessoa>(() => ({
-    id: p?.id, nome: p?.nome ?? '', apelido: p?.apelido ?? '', aniversario: p?.aniversario ?? '', grupo: p?.grupo ?? '', relacao: p?.relacao ?? '', telefone: p?.telefone ?? '',
-    email: p?.email ?? '', instagram: p?.instagram ?? '', cidade: p?.cidade ?? '', como_conheci: p?.como_conheci ?? '', gostos: p?.gostos ?? '', notas: p?.notas ?? '', lembrar_dias: p?.lembrar_dias?.toString() ?? '',
-    pai_id: p?.pai_id ?? '', mae_id: p?.mae_id ?? '', datas: p?.datas ?? [],
+    id: p?.id, nome: p?.nome ?? '', apelido: p?.apelido ?? '', aniversario: p?.aniversario ?? '', grupos: p?.grupos ?? [], sexo: p?.sexo ?? '', telefone: p?.telefone ?? '',
+    email: p?.email ?? '', instagram: p?.instagram ?? '', cidade: p?.cidade ?? '', como_conheci: p?.como_conheci ?? '', gostos: p?.gostos ?? '', lembrar_dias: p?.lembrar_dias?.toString() ?? '',
+    datas: p?.datas ?? [],
   }))
   const [mais, setMais] = useState(Boolean(p))
   const [novoId, setNovoId] = useState('')
-  const campo = (k: Exclude<keyof DadosPessoa, 'datas' | 'id'>, nome: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
+  const campo = (k: Exclude<keyof DadosPessoa, 'datas' | 'id' | 'grupos' | 'sexo'>, nome: string, extra: React.InputHTMLAttributes<HTMLInputElement> = {}) =>
     <Campo nome={nome}><input value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })} {...extra} /></Campo>
-  const parente = (k: 'pai_id' | 'mae_id', nome: string) => <Campo nome={nome}><select value={f[k]} onChange={e => setF({ ...f, [k]: e.target.value })}>
-    <option value="">—</option>{pessoas.filter(x => x.id !== p?.id).map(x => <option key={x.id} value={x.id}>{x.nome}</option>)}</select></Campo>
+  const alternar = (id: string) => setF({ ...f, grupos: f.grupos.includes(id) ? f.grupos.filter(g => g !== id) : [...f.grupos, id] })
+  // Grupos e Ele/Ela ficam à vista mesmo no cadastro curto: são toques, não digitação.
+  const escolhas = <>
+    <Campo nome="Grupos"><span className="mu-chips">{grupos.map(g => <button key={g.id} type="button" className="pv-chip" aria-pressed={f.grupos.includes(g.id)} onClick={() => alternar(g.id)}>
+      <i className="pv-pt" style={{ background: g.cor }} />{g.nome}</button>)}
+      {!grupos.length && <small className="mu-suave">Nenhum grupo. Crie em Grupos e encontros.</small>}</span></Campo>
+    <Campo nome="Ele ou ela (opcional)"><span className="mu-chips">{([['m', 'Ele'], ['f', 'Ela']] as const).map(([v, n]) =>
+      <button key={v} type="button" className="pv-chip" aria-pressed={f.sexo === v} onClick={() => setF({ ...f, sexo: f.sexo === v ? '' : v })}>{n}</button>)}</span></Campo>
+  </>
   const salvar = () => rodar(async () => { const r = await salvarPessoa(f); if (r.id) setNovoId(r.id); return r }, 'Salvo')
   useEffect(() => { if (novoId) salvo(novoId) }, [novoId]) // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -333,24 +350,20 @@ function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | nu
     <Dialogo titulo={p ? 'Editar' : 'Quem é?'} fechar={fechar}>
       <form onSubmit={e => { e.preventDefault(); salvar() }}>
         {campo('nome', 'Nome', { autoFocus: !p, required: true, placeholder: 'Só o nome já basta' })}
-        {!mais && <div className="mu-acoes"><button className="botao" disabled={ocupado}>Guardar</button><button type="button" className="botao secundario" onClick={() => setMais(true)}>Aniversário, grupo e mais</button></div>}
+        {escolhas}
+        {!mais && <div className="mu-acoes"><button className="botao" disabled={ocupado}>Guardar</button><button type="button" className="botao secundario" onClick={() => setMais(true)}>Aniversário, contato e mais</button></div>}
         {mais && <>
           <div className="mu-grade2">
             {campo('apelido', 'Apelido')}
             {campo('aniversario', 'Aniversário (sem o ano? use 1900)', { type: 'date' })}
-            {campo('grupo', 'Grupo', { list: 'grupos-p' })}
-            {campo('relacao', 'Relação')}
             {campo('telefone', 'Telefone', { type: 'tel' })}
             {campo('email', 'E-mail', { type: 'email' })}
             {campo('instagram', 'Instagram')}
             {campo('cidade', 'Cidade')}
-            {campo('lembrar_dias', 'Lembrar se eu não vir em (dias)', { type: 'number', min: 1, max: 730, placeholder: 'sem lembrete' })}
+            {campo('lembrar_dias', 'Lembrar se eu não vir em (dias)', { type: 'number', min: 1, max: 730, placeholder: 'o do grupo, se houver' })}
           </div>
-          <datalist id="grupos-p">{grupos.map(g => <option key={g} value={g} />)}</datalist>
           <Campo nome="Como conheci"><textarea rows={2} placeholder="A história de como vocês se conheceram" value={f.como_conheci} onChange={e => setF({ ...f, como_conheci: e.target.value })} /></Campo>
           <Campo nome="Gostos e restrições"><textarea rows={2} value={f.gostos} onChange={e => setF({ ...f, gostos: e.target.value })} /></Campo>
-          <Campo nome="Notas"><textarea rows={3} value={f.notas} onChange={e => setF({ ...f, notas: e.target.value })} /></Campo>
-          <div className="mu-grade2">{parente('pai_id', 'Pai (para a árvore)')}{parente('mae_id', 'Mãe (para a árvore)')}</div>
           <Campo nome="Outras datas">
             {f.datas.map((d, i) => <span key={i} className="mu-em-linha">
               <input className="mu-in" placeholder="Ex.: casamento" value={d.nome} onChange={e => setF({ ...f, datas: f.datas.map((x, j) => j === i ? { ...x, nome: e.target.value } : x) })} />
@@ -359,7 +372,6 @@ function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | nu
             <button type="button" className="mu-chip" style={{ alignSelf: 'start' }} onClick={() => setF({ ...f, datas: [...f.datas, { nome: '', data: '' }] })}>+ data</button>
           </Campo>
           <div className="mu-acoes"><button className="botao" disabled={ocupado}>Guardar</button>
-            {p?.foto && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => fotoPessoa(p.id, null), 'Foto tirada')}>Tirar foto</button>}
             {p && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => confirm(`Apagar ${p.nome}, com presentes e encontros?`) && rodar(() => apagarPessoa(p.id), 'Apagado', apagado)}>Apagar</button>}</div>
         </>}
       </form>
@@ -367,15 +379,15 @@ function Editar({ p, pessoas, grupos, fechar, salvo, apagado }: { p: Pessoa | nu
   )
 }
 
-/** Família: quem tem pai ou mãe ligados, e os pares (ligação "par"). */
-function Arvore({ pessoas, ligacoes, abrir }: { pessoas: Pessoa[]; ligacoes: Ligacao[]; abrir: (id: string) => void }) {
+/** Família: quem tem pai ou mãe ligados, e os pares. */
+function Arvore({ pessoas, abrir }: { pessoas: Pessoa[]; abrir: (id: string) => void }) {
   const filhos = (ids: string[]) => pessoas.filter(p => ids.includes(p.pai_id ?? '') || ids.includes(p.mae_id ?? ''))
   const par = (id: string) => {
-    const doLaco = ligacoes.filter(l => normal(l.tipo) === 'par' && (l.a_id === id || l.b_id === id)).map(l => l.a_id === id ? l.b_id : l.a_id)
+    const doLaco = pessoas.filter(p => p.id === id ? p.par_id : p.par_id === id).map(p => p.id === id ? p.par_id! : p.id)
     const dosFilhos = filhos([id]).flatMap(f => [f.pai_id, f.mae_id]).filter(x => x && x !== id) as string[]
     return [...new Set([...doLaco, ...dosFilhos])]
   }
-  const naFamilia = pessoas.filter(p => p.pai_id || p.mae_id || filhos([p.id]).length)
+  const naFamilia = pessoas.filter(p => p.pai_id || p.mae_id || p.par_id || filhos([p.id]).length)
   // Topo: sem pais cadastrados, e o par também sem.
   const usados = new Set<string>()
   const no = (p: Pessoa) => <button key={p.id} className="no" onClick={() => abrir(p.id)}><Retrato p={p} mini />{curto(p)}</button>
@@ -387,7 +399,7 @@ function Arvore({ pessoas, ligacoes, abrir }: { pessoas: Pessoa[]; ligacoes: Lig
     return <li key={p.id}><div className="casal">{casal.map(no)}</div>{f.length > 0 && <ul>{f.map(ramo)}</ul>}</li>
   }
   const raizes = naFamilia.filter(p => !p.pai_id && !p.mae_id && par(p.id).every(id => { const o = pessoas.find(x => x.id === id); return !o?.pai_id && !o?.mae_id }))
-  if (!naFamilia.length) return <p className="livre">Opcional. Edite uma pessoa e escolha o pai ou a mãe dela para a árvore aparecer.</p>
+  if (!naFamilia.length) return <p className="livre">Opcional. Na ficha de alguém, toque em “Adicionar parente” para a árvore aparecer.</p>
   return <div className="mu-bloco arvore"><ul>{raizes.map(ramo)}</ul></div>
 }
 

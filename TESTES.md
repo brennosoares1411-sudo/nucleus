@@ -535,3 +535,18 @@ Antes de testar: nada para rodar no Supabase.
 3. [ ] **O mês até aqui:** uma barra por dia; os dias acima do "por dia" ficam laranja; tocar num dia mostra os gastos dele.
 4. [ ] **Próximos 7 dias e contas:** os vencimentos da semana aparecem em faixas, e cada conta é um cartão de uma cor só; tocar num cartão de crédito abre a fatura dele.
 5. [ ] **Sem textos de ajuda:** nenhuma aba mostra mais a frase explicativa embaixo das abas.
+
+## Fase 34: Pessoas com grupos e parentes
+Antes de testar: rodar `supabase/migrations/0024_pessoas_grupos.sql` no Supabase (cria os 8 grupos e apaga foto, notas, relação e ligações).
+1. [ ] **Grupos iniciais:** em Pessoas > ⋯ > Grupos e encontros aparecem Amigos, Trabalho, Vida amorosa, Conhecidos, Família, Escola, Faculdade e Outros, cada um com cor.
+2. [ ] **Criar, renomear, apagar:** criar "Vôlei", renomear, mudar a cor e apagar; ao apagar, ninguém some, só o grupo sai das pessoas.
+3. [ ] **Vários grupos:** no "+ Pessoa", tocar em Amigos e Faculdade; a pessoa aparece nas duas seções do mural, com a cor do primeiro grupo marcado.
+4. [ ] **Cadastro rápido:** "Ana, amiga da faculdade, 12/03, Campinas" mostra grupo Amigos, grupo Faculdade, Ela, aniversário e cidade antes de salvar.
+5. [ ] **Vida amorosa discreta:** quem está em Vida amorosa não aparece em "Todos"; aparece ao tocar no filtro Vida amorosa. Desmarcar "discreto" no grupo faz voltar ao mural.
+6. [ ] **Lembrete por grupo:** pôr 60 dias em Amigos; um amigo sem encontro há mais de 60 dias aparece em "Faz tempo" e a ficha diz "(pelo grupo)".
+7. [ ] **Parentes:** na ficha, "Adicionar parente" → Mãe; a mãe vira "Ela" e as duas entram em Família. Adicionar um irmão copia os pais; avós, tios, primos, sobrinhos, sogros e cunhados aparecem sozinhos.
+8. [ ] **Filho sem Ele/Ela:** adicionar um filho a quem não tem Ele/Ela pede "é pai / mãe" antes de ligar.
+9. [ ] **Desfazer:** o "×" aparece só em pai, mãe, filho e par; os deduzidos não têm "×".
+10. [ ] **Árvore:** os pares e os filhos aparecem juntos na Árvore.
+11. [ ] **Sem foto e notas:** nenhuma tela de Pessoas (ficha, editar, Revisar) tem foto ou notas; o mural e a árvore mostram as iniciais coloridas.
+12. [ ] **Revisar:** o cartão tem Grupos (vários) e Ele/Ela; salvar e seguir grava os dois.
