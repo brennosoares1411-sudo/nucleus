@@ -2,13 +2,18 @@
 // Pessoas. Nada daqui vai para o Gemini nem para outro serviço externo.
 import { hojeSP } from '@/lib/linguagem'
 import { normal, reconhecer, type Contato } from '@/lib/mundo'
-import type { Ligacao } from './tela'
-import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import type { Papel } from '@/lib/familia'
+import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 export type DadosPessoa = {
-  id?: string; nome: string; apelido: string; aniversario: string; grupo: string; relacao: string; telefone: string; email: string
-  instagram: string; cidade: string; como_conheci: string; gostos: string; notas: string; lembrar_dias: string; pai_id: string; mae_id: string; datas: { nome: string; data: string }[]
+  id?: string; nome: string; apelido: string; aniversario: string; grupos: string[]; sexo: '' | 'm' | 'f'; telefone: string; email: string
+  instagram: string; cidade: string; como_conheci: string; gostos: string; lembrar_dias: string; datas: { nome: string; data: string }[]
 }
+/** Uma pessoa só com o nome (e o que mais vier): para cadastros feitos em outras telas. */
+export const pessoaSo = async (nome: string, extra: Partial<DadosPessoa> = {}) => salvarPessoa({ nome, apelido: '', aniversario: '', grupos: [], sexo: '', telefone: '', email: '', instagram: '', cidade: '', como_conheci: '', gostos: '', lembrar_dias: '', datas: [], ...extra })
+
+const gruposValidos = (l: string[] | undefined) => [...new Set((l ?? []).map(uuidOuNull).filter((x): x is string => Boolean(x)))].slice(0, 20)
+const sexoOuNull = (s: string | null | undefined) => s === 'm' || s === 'f' ? s : null
 
 export async function salvarPessoa(p: DadosPessoa) {
   return tentar<{ id: string }>(async () => {
@@ -16,11 +21,11 @@ export async function salvarPessoa(p: DadosPessoa) {
     const nome = texto(p.nome)
     if (!nome) throw new Error('Escreva o nome.')
     const dias = Math.round(Number(p.lembrar_dias))
+    // Pai, mãe e par não passam por aqui: são gravados pelos parentes da ficha.
     const linha = {
-      nome, apelido: texto(p.apelido, 40), aniversario: dataOuNull(p.aniversario), grupo: texto(p.grupo, 40), relacao: texto(p.relacao, 60),
+      nome, apelido: texto(p.apelido, 40), aniversario: dataOuNull(p.aniversario), grupos: gruposValidos(p.grupos), sexo: sexoOuNull(p.sexo),
       telefone: texto(p.telefone, 40), email: texto(p.email), instagram: texto(p.instagram?.replace(/^@/, ''), 60), cidade: texto(p.cidade, 60), como_conheci: texto(p.como_conheci, 1000),
-      gostos: texto(p.gostos, 1000), notas: texto(p.notas, 4000), lembrar_dias: dias >= 1 && dias <= 730 ? dias : null,
-      pai_id: uuidOuNull(p.pai_id) === p.id ? null : uuidOuNull(p.pai_id), mae_id: uuidOuNull(p.mae_id) === p.id ? null : uuidOuNull(p.mae_id),
+      gostos: texto(p.gostos, 1000), lembrar_dias: dias >= 1 && dias <= 730 ? dias : null,
       datas: (p.datas ?? []).filter(d => dataOuNull(d.data) && texto(d.nome)).slice(0, 20),
     }
     const r = ok<{ id: string }>(p.id ? await supabase.from('pessoas').update(linha).eq('id', p.id).select('id').single() : await supabase.from('pessoas').insert(linha).select('id').single())
@@ -28,7 +33,83 @@ export async function salvarPessoa(p: DadosPessoa) {
   })
 }
 export const apagarPessoa = async (id: string) => tentar(() => apagarCom('pessoas', id))
-export const fotoPessoa = async (id: string, dataUrl: string | null) => tentar(() => trocarFotoDe('pessoas', id, dataUrl))
+
+// ---------- Grupos ----------
+
+export async function salvarGrupo(g: { id?: string; nome: string; cor: string; lembrar_dias: number | null; discreto: boolean }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const nome = texto(g.nome, 40)
+    if (!nome) throw new Error('Escreva o nome do grupo.')
+    const dias = Math.round(Number(g.lembrar_dias))
+    const linha = { nome, cor: /^#[0-9a-f]{6}$/i.test(g.cor) ? g.cor : '#7fe0cf', lembrar_dias: dias >= 1 && dias <= 730 ? dias : null, discreto: Boolean(g.discreto) }
+    const r = g.id ? await supabase.from('grupos_pessoas').update(linha).eq('id', g.id) : await supabase.from('grupos_pessoas').insert(linha)
+    if (r.error?.code === '23505') throw new Error(`Já existe um grupo “${nome}”.`)
+    ok(r)
+  })
+}
+/** Apaga o grupo; ele sai de todo mundo (gatilho no banco) e os encontros dele vão junto. */
+export const apagarGrupo = async (id: string) => tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('grupos_pessoas').delete().eq('id', id)) })
+
+// ---------- Parentes: por baixo só pai, mãe e par ----------
+
+type Linha = { id: string; nome: string; sexo: 'm' | 'f' | null; pai_id: string | null; mae_id: string | null; par_id: string | null; grupos: string[] }
+const primeiro = (n: string) => n.split(' ')[0]
+
+/** Liga `outro` a `id` no papel escolhido (do ponto de vista de `id`: "o outro é meu pai/mãe/filho/irmão/par").
+ *  `sexo` é o de `id`, quando ainda não se sabe e o papel é filho (para gravar como pai ou como mãe). Os dois entram em Família. */
+export async function adicionarParente(id: string, papel: Papel, outro: string, sexo?: 'm' | 'f') {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (!uuidOuNull(outro) || outro === id) throw new Error('Escolha a outra pessoa.')
+    const [eu, ele] = await Promise.all([id, outro].map(async x => ok<Linha>(await supabase.from('pessoas').select('id, nome, sexo, pai_id, mae_id, par_id, grupos').eq('id', x).single())))
+    const mudar = async (x: string, campos: Partial<Linha>) => { ok(await supabase.from('pessoas').update(campos).eq('id', x)) }
+    if (papel === 'pai' || papel === 'mae') {
+      if (ele.pai_id === id || ele.mae_id === id) throw new Error(`${primeiro(ele.nome)} já é filho(a) de ${primeiro(eu.nome)}.`)
+      await mudar(id, papel === 'pai' ? { pai_id: outro } : { mae_id: outro })
+      if (!ele.sexo) await mudar(outro, { sexo: papel === 'pai' ? 'm' : 'f' })
+    } else if (papel === 'filho') {
+      const s = eu.sexo ?? sexoOuNull(sexo)
+      if (!s) throw new Error(`Diga se ${primeiro(eu.nome)} é pai ou mãe.`)
+      if (eu.pai_id === outro || eu.mae_id === outro) throw new Error(`${primeiro(ele.nome)} já é pai ou mãe de ${primeiro(eu.nome)}.`)
+      if (!eu.sexo) await mudar(id, { sexo: s })
+      await mudar(outro, s === 'm' ? { pai_id: id } : { mae_id: id })
+    } else if (papel === 'irmao') {
+      // Irmãos = ao menos um dos pais em comum. Completa o que falta de um com o do outro.
+      const [com, sem] = eu.pai_id || eu.mae_id ? [eu, ele] : [ele, eu]
+      if (!com.pai_id && !com.mae_id) throw new Error(`Para ligar irmãos, cadastre antes o pai ou a mãe de ${primeiro(eu.nome)} ou de ${primeiro(ele.nome)} (só o nome já basta).`)
+      const campos: Partial<Linha> = {}
+      if (com.pai_id && !sem.pai_id && com.pai_id !== sem.id) campos.pai_id = com.pai_id
+      if (com.mae_id && !sem.mae_id && com.mae_id !== sem.id) campos.mae_id = com.mae_id
+      const pai = campos.pai_id ?? sem.pai_id, mae = campos.mae_id ?? sem.mae_id
+      if (!((pai && pai === com.pai_id) || (mae && mae === com.mae_id))) throw new Error(`${primeiro(sem.nome)} já tem outros pais cadastrados.`)
+      if (Object.keys(campos).length) await mudar(sem.id, campos)
+    } else {
+      // Par: um só de cada vez. Quem era par de um dos dois deixa de ser.
+      ok(await supabase.from('pessoas').update({ par_id: null }).in('par_id', [id, outro]))
+      await mudar(id, { par_id: outro }); await mudar(outro, { par_id: id })
+    }
+    // Os dois entram em Família (se o grupo existir); dá para tirar depois.
+    const familia = ok<{ id: string; nome: string }[]>(await supabase.from('grupos_pessoas').select('id, nome')).find(g => normal(g.nome) === 'familia')
+    if (familia) for (const x of [eu, ele]) if (!x.grupos.includes(familia.id)) await mudar(x.id, { grupos: [...x.grupos, familia.id] })
+  })
+}
+
+/** Desfaz um vínculo gravado (pai, mãe, filho ou par). Irmãos e o resto saem sozinhos, porque são deduzidos. */
+export async function tirarParente(id: string, papel: Papel, outro: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    if (papel === 'pai') ok(await supabase.from('pessoas').update({ pai_id: null }).eq('id', id).eq('pai_id', outro))
+    else if (papel === 'mae') ok(await supabase.from('pessoas').update({ mae_id: null }).eq('id', id).eq('mae_id', outro))
+    else if (papel === 'filho') {
+      ok(await supabase.from('pessoas').update({ pai_id: null }).eq('id', outro).eq('pai_id', id))
+      ok(await supabase.from('pessoas').update({ mae_id: null }).eq('id', outro).eq('mae_id', id))
+    } else if (papel === 'par') {
+      ok(await supabase.from('pessoas').update({ par_id: null }).eq('id', id).eq('par_id', outro))
+      ok(await supabase.from('pessoas').update({ par_id: null }).eq('id', outro).eq('par_id', id))
+    } else throw new Error('Irmãos saem quando o pai ou a mãe em comum sai.')
+  })
+}
 
 export async function anotarEncontro(pessoa_id: string, data: string, nota: string) {
   return tentar(async () => {
@@ -44,21 +125,13 @@ export async function salvarPresente(p: { id?: string; pessoa_id: string; nome: 
     ok(p.id ? await supabase.from('presentes').update(linha).eq('id', p.id) : await supabase.from('presentes').insert(linha))
   })
 }
-export async function apagarDe(tabela: 'presentes' | 'encontros' | 'ligacoes' | 'encontros_grupo', id: string) {
+export async function apagarDe(tabela: 'presentes' | 'encontros' | 'encontros_grupo', id: string) {
   return tentar(async () => {
-    if (!['presentes', 'encontros', 'ligacoes', 'encontros_grupo'].includes(tabela)) throw new Error('Não dá para apagar isso.')
+    if (!['presentes', 'encontros', 'encontros_grupo'].includes(tabela)) throw new Error('Não dá para apagar isso.')
     const { supabase } = await usuario()
     ok(await supabase.from(tabela).delete().eq('id', id))
   })
 }
-export async function ligar(a_id: string, b_id: string, tipo: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    if (!uuidOuNull(b_id) || a_id === b_id) throw new Error('Escolha a outra pessoa.')
-    ok(await supabase.from('ligacoes').insert({ a_id, b_id, tipo: texto(tipo, 40) ?? 'conhece' }))
-  })
-}
-
 export type Momento = { data: string; tipo: 'encontro' | 'visita' | 'evento' | 'tarefa' | 'acerto' | 'diario' | 'indicacao'; titulo: string; detalhe: string; href?: string; id?: string }
 /** Tudo o que está ligado à pessoa, do mais novo ao mais antigo. */
 export async function linhaDoTempo(id: string) {
@@ -178,43 +251,33 @@ export async function ligarSoltos(lista: { origem: Solto['origem']; ids: string[
 
 /** Revisar (estilo Tinder): manter marca como revisada (gravando o que foi editado no cartão); não manter apaga.
  *  Sem revalidar: a fila fica no aparelho e não recarrega a lista de mil pessoas a cada deslize. */
-export type MudancaRevisao = Partial<Record<'nome' | 'grupo' | 'relacao' | 'aniversario' | 'cidade' | 'instagram' | 'notas' | 'pai_id' | 'mae_id', string>>
-  & { foto?: string; novas?: { b_id: string; tipo: string }[]; tiradas?: string[] }
-export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevisao): Promise<{ erro?: string; foto?: string | null; ligacoes?: Ligacao[] }> {
+export type MudancaRevisao = Partial<Record<'nome' | 'aniversario' | 'cidade' | 'instagram' | 'sexo', string>> & { grupos?: string[] }
+export async function revisarPessoa(id: string, manter: boolean, m?: MudancaRevisao): Promise<{ erro?: string }> {
   try {
     const { supabase } = await usuario()
     if (!manter) { await apagarCom('pessoas', id); return {} }
     const linha: Record<string, unknown> = { revisada: true }
     if (m) {
       if ('nome' in m) { const n = texto(m.nome); if (!n) throw new Error('Escreva o nome.'); linha.nome = n }
-      if ('grupo' in m) linha.grupo = texto(m.grupo, 40)
-      if ('relacao' in m) linha.relacao = texto(m.relacao, 60)
+      if ('grupos' in m) linha.grupos = gruposValidos(m.grupos)
+      if ('sexo' in m) linha.sexo = sexoOuNull(m.sexo)
       if ('aniversario' in m) linha.aniversario = dataOuNull(m.aniversario)
       if ('cidade' in m) linha.cidade = texto(m.cidade, 60)
       if ('instagram' in m) linha.instagram = texto(m.instagram?.replace(/^@/, ''), 60)
-      if ('notas' in m) linha.notas = texto(m.notas, 4000)
-      for (const k of ['pai_id', 'mae_id'] as const) if (k in m) { const v = uuidOuNull(m[k]); linha[k] = v === id ? null : v }
     }
     ok(await supabase.from('pessoas').update(linha).eq('id', id))
-    const tiradas = (m?.tiradas ?? []).filter(x => uuidOuNull(x))
-    if (tiradas.length) ok(await supabase.from('ligacoes').delete().in('id', tiradas).or(`a_id.eq.${id},b_id.eq.${id}`))
-    let ligacoes: Ligacao[] | undefined
-    const novas = (m?.novas ?? []).filter(n => uuidOuNull(n.b_id) && n.b_id !== id).slice(0, 20).map(n => ({ a_id: id, b_id: n.b_id, tipo: texto(n.tipo, 40) ?? 'conhece' }))
-    if (novas.length) ligacoes = ok<Ligacao[]>(await supabase.from('ligacoes').insert(novas).select('id, a_id, b_id, tipo'))
-    let foto: string | null | undefined
-    if (m?.foto) { await trocarFotoDe('pessoas', id, m.foto); foto = ok<{ foto: string | null }>(await supabase.from('pessoas').select('foto').eq('id', id).single()).foto }
-    return { foto, ligacoes }
+    return {}
   } catch (e) { return { erro: (e as Error).message } }
 }
 
 // ---------- Encontros de grupo ----------
 
-export async function salvarEncontroGrupo(e: { grupo: string; nome: string; data: string; local: string }) {
+export async function salvarEncontroGrupo(e: { grupo_id: string; nome: string; data: string; local: string }) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const grupo = texto(e.grupo, 40), nome = texto(e.nome, 80), data = dataOuNull(e.data)
-    if (!grupo || !nome || !data) throw new Error('Escolha o grupo, o nome e o dia.')
-    ok(await supabase.from('encontros_grupo').insert({ grupo, nome, data, local: texto(e.local, 120) }))
+    const grupo_id = uuidOuNull(e.grupo_id), nome = texto(e.nome, 80), data = dataOuNull(e.data)
+    if (!grupo_id || !nome || !data) throw new Error('Escolha o grupo, o nome e o dia.')
+    ok(await supabase.from('encontros_grupo').insert({ grupo_id, nome, data, local: texto(e.local, 120) }))
   })
 }
 

@@ -33,11 +33,13 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     supabase.from('looks').select('id, nome, ocasiao').ilike('nome', `%${t}%`).order('nome').limit(5),
     supabase.from('registros').select('data, texto').ilike('texto', `%${t}%`).order('data', { ascending: false }).limit(5),
   ])
-  const [{ data: gente }, { data: lugares }, { data: desejos }] = await Promise.all([
-    supabase.from('pessoas').select('id, nome, grupo').or(`nome.ilike.%${t}%,apelido.ilike.%${t}%`).order('nome').limit(5),
+  const [{ data: gente }, { data: lugares }, { data: desejos }, { data: gruposP }] = await Promise.all([
+    supabase.from('pessoas').select('id, nome, grupos').or(`nome.ilike.%${t}%,apelido.ilike.%${t}%`).order('nome').limit(5),
     supabase.from('lugares').select('id, nome, bairro').or(`nome.ilike.%${t}%,bairro.ilike.%${t}%`).order('nome').limit(5),
     supabase.from('desejos').select('id, nome, categoria').ilike('nome', `%${t}%`).order('nome').limit(5),
+    supabase.from('grupos_pessoas').select('id, nome'),
   ])
+  const nomeGrupo = new Map((gruposP ?? []).map(g => [g.id as string, g.nome as string]))
   const [{ data: titulos }, { data: albuns }, { data: livros }, { data: exs }] = await Promise.all([
     supabase.from('titulos').select('id, titulo, tipo, ano').ilike('titulo', `%${t}%`).order('titulo').limit(5),
     supabase.from('albuns').select('id, titulo, artista').or(`titulo.ilike.%${t}%,artista.ilike.%${t}%`).order('titulo').limit(5),
@@ -50,7 +52,7 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(albuns ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'musica' as const, id: x.id, nome: x.titulo, detalhe: x.artista })),
     ...(livros ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'livros' as const, id: x.id, nome: x.titulo, detalhe: x.autor })),
     ...(exs ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'exercicio' as const, id: `ex:${x.nome}`, nome: x.nome, detalhe: 'Exercício' })),
-    ...(gente ?? []).map(p => ({ tipo: 'mundo' as const, modulo: 'pessoas' as const, id: p.id, nome: p.nome, detalhe: p.grupo })),
+    ...(gente ?? []).map(p => ({ tipo: 'mundo' as const, modulo: 'pessoas' as const, id: p.id, nome: p.nome, detalhe: (p.grupos as string[]).map(g => nomeGrupo.get(g)).filter(Boolean).join(' · ') || null })),
     ...(lugares ?? []).map(l => ({ tipo: 'mundo' as const, modulo: 'lugares' as const, id: l.id, nome: l.nome, detalhe: l.bairro })),
     ...(desejos ?? []).map(d => ({ tipo: 'mundo' as const, modulo: 'wishlist' as const, id: d.id, nome: d.nome, detalhe: d.categoria })),
     ...(tarefas ?? []).map(x => ({ tipo: 'tarefa' as const, tarefa: x as Tarefa })),

@@ -216,6 +216,7 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 6. [x] Cultura: sugestões dentro de cada sala (Filmes, Jogos e Livros pelo botão Sugestões; Música como modo da sala), com fontes reais (TMDB, IGDB, Open Library, Spotify), destaque no alto com o porquê, pedido em texto livre (IA vê só títulos e notas), filtros, fileiras e rolagem sem fim. Guardar manda para Quero ver/jogar/ler ou Ouvir; "Não quero" some.
 7. [x] Pessoas e Lugares: lista, ficha completa e cadastro rápido. Precisa da migração 0023 (categorias e casas).
 8. [x] Wishlist: Atalho no Compartilhar, print lido pela IA e comparação em buscadores de preço (Zoom e Buscapé, a pedido; falta testar do servidor da Vercel).
+9. [x] Pessoas com grupos e parentes: vários grupos por pessoa (8 iniciais, editáveis, com cor, lembrete e discreto), só parentes como vínculo (pai, mãe, filho, irmão e par; o resto deduzido), campo Ele/Ela, sem foto e sem notas. Precisa da migração 0024 (apaga foto, notas, relação e ligações).
 
 Fora: widget do iPhone fica como está (limite do iOS).
 Riscos a validar na implementação: Google Shopping, Zoom e Buscapé podem bloquear o servidor também (testar antes; sem fonte grátis e estável, o caminho 3 cai); o Spotify em modo de desenvolvimento limita a busca a 10 por tipo; tocar no navegador só no PC.

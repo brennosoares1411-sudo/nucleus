@@ -11,7 +11,7 @@ import './lugares.css'
 import { candidatos, haQuanto, lerTakeout, normal, sortear, type Filtro, type LugarImportado } from '@/lib/mundo'
 import { Campo, Dialogo, EscolherFoto, MESES, dm, dma, fotoMundo, useRodar } from '../mundo-comum'
 import { abrirLinkMapa, apagarCategoria, apagarLugar, apagarVisita, fotoVisita, importarLugares, posicionar, salvarCategoria, salvarLugar, salvarVisita, type DadosLugar, type DadosVisita } from './acoes'
-import { salvarPessoa } from '../pessoas/acoes'
+import { pessoaSo } from '../pessoas/acoes'
 import { CASA, CORES_CAT, ICONES, Icone, ROTINA, visualDe, type Categoria } from './categorias'
 import Mapa, { type Pino } from './mapa'
 
@@ -96,7 +96,7 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
         dados = { ...base, nome: r.nome ?? 'Lugar do link', lat: r.lat ?? null, lng: r.lng ?? null, link: ent.link, tipo: filtro && filtro !== '__quero' && filtro !== CASA ? filtro : 'Restaurante' }
       } else if (ent.tipo === 'casa') {
         let pid = ent.pessoa?.id
-        if (!pid) { const r = await salvarPessoa({ nome: ent.quem, apelido: '', aniversario: '', grupo: '', relacao: '', telefone: '', email: '', instagram: '', cidade: '', como_conheci: '', gostos: '', notas: '', lembrar_dias: '', pai_id: '', mae_id: '', datas: [] }); if (r.erro) return r; pid = r.id }
+        if (!pid) { const r = await pessoaSo(ent.quem); if (r.erro) return r; pid = r.id }
         dados = { ...base, nome: ent.nome, tipo: CASA, pessoa_id: pid ?? null }
       } else dados = { ...base, nome: ent.nome, tipo: ent.categoria }
       const r = await salvarLugar(dados)
