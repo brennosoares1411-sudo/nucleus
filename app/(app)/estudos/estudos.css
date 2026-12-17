@@ -277,3 +277,23 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
   .es-tabs { overflow-x: auto; scrollbar-width: none; }
   .es-tabs button { white-space: nowrap; font-size: 15px; padding: 14px 8px; }
 }
+/* E3: importar do Trilhas */
+.es .es-importar { display: flex; flex-direction: column; gap: 20px; padding-top: 28px; }
+.es-importar .btn-t { align-self: flex-start; }
+.es-imp-est .btn-t { align-self: center; }
+.es-importar .es-caixa { display: flex; flex-direction: column; gap: 10px; }
+.es-importar ul { margin: 0; padding-left: 20px; line-height: 1.8; }
+.es-importar code { font: 14px ui-monospace, monospace; background: var(--t-c1); padding: 1px 6px; border-radius: 3px; }
+.es-h3 { font-size: 20px; font-weight: 800; }
+.es-erro { display: flex; gap: 8px; align-items: center; color: light-dark(#a3261b, #ff8a80); margin: 0; }
+.es-imp-curso { border-top: 1px solid var(--t-linha2); padding: 12px 0; display: flex; flex-direction: column; gap: 8px; }
+.es-imp-curso > label { display: flex; gap: 12px; align-items: flex-start; cursor: pointer; }
+.es-imp-curso input[type="checkbox"] { width: 18px; height: 18px; margin-top: 3px; accent-color: var(--t-acao); flex: none; }
+.es-imp-curso .es-selo { margin-left: 8px; font-size: 12px; }
+.es-subst { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--t-t2); padding-left: 30px; cursor: pointer; }
+.es-imp-est { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--t-linha2); font-size: 15px; }
+.es-imp-est b { display: inline-flex; gap: 6px; align-items: center; }
+.es-imp-est.pronto b { color: var(--t-acao); }
+.es-imp-est.erro { color: light-dark(#a3261b, #ff8a80); }
+.es-imp-est.pulado, .es-imp-est.esperando { color: var(--t-t2); }
+@media (max-width: 700px) { .es-imp-est { grid-template-columns: 1fr; gap: 4px; } }

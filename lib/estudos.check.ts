@@ -5,6 +5,9 @@ import { chegouAoFim, detalhesDosVideos, diaSP, duracaoAula, duracaoIso, durTxt,
 const f = (duracao: number | null) => ({ duracao })
 assert.equal(duracaoAula({ fontes: [f(2892), f(3940), f(null)] }), 3940)
 assert.equal(duracaoAula({ fontes: [] }), 0)
+// O mesmo professor soma (aula + pílula); entre professores, o mais longo
+assert.equal(duracaoAula({ fontes: [{ duracao: 4013, professor: 'Medcel' }, { duracao: 287, professor: 'Medcel' }, { duracao: 3940, professor: 'Estratégia MED' }] }), 4300)
+assert.equal(duracaoAula({ fontes: [{ duracao: 600, professor: null }, { duracao: 500, professor: null }] }), 600)
 assert.equal(segundosEstudados([{ concluida_em: '2026-12-17T10:00:00Z', fontes: [f(3600)] }, { concluida_em: null, fontes: [f(9999)] }, { concluida_em: '2026-12-16T10:00:00Z', fontes: [f(600), f(1800)] }]), 5400)
 assert.equal(durTxt(480), '8min'); assert.equal(durTxt(2892), '48min'); assert.equal(durTxt(3840), '1h 04min')
 assert.equal(horasTxt(5400), '1,5 h'); assert.equal(horasTxt(7200), '2 h'); assert.equal(horasTxt(2052 * 3600), '2.052 h')

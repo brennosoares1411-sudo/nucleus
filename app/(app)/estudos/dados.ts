@@ -8,7 +8,7 @@ export type CursoResumo = Curso & { feitas: number; total: number; pct: number; 
 export type Continuar = { aula: { id: string; titulo: string; posicao: number; ordem: number }; curso: { id: string; titulo: string; matiz: number }; modulo: string | null; dur: number; n: number; de: number }
 
 type AulaLeve = { id: string; curso_id: string; modulo_id: string | null; ordem: number; titulo: string; concluida_em: string | null; posicao: number }
-type FonteLeve = { aula_id: string; duracao: number | null }
+type FonteLeve = { aula_id: string; duracao: number | null; professor: string | null }
 
 const FALTA = /estudos_|does not exist|schema cache/
 
@@ -20,12 +20,14 @@ export async function lerInicio(hoje: string) {
   const cursos = (c.data ?? []) as Curso[]
   const [aulas, fontes, modulos, fases] = await Promise.all([
     lerTudo<AulaLeve>((de, ate) => supabase.from('estudos_aulas').select('id, curso_id, modulo_id, ordem, titulo, concluida_em, posicao').order('id').range(de, ate)),
-    lerTudo<FonteLeve>((de, ate) => supabase.from('estudos_fontes').select('aula_id, duracao').order('id').range(de, ate)),
+    lerTudo<FonteLeve>((de, ate) => supabase.from('estudos_fontes').select('aula_id, duracao, professor').order('id').range(de, ate)),
     lerTudo<Pick<Modulo, 'id' | 'ordem' | 'fase_id' | 'titulo'> & { curso_id: string }>((de, ate) => supabase.from('estudos_modulos').select('id, curso_id, ordem, fase_id, titulo').order('id').range(de, ate)),
     lerTudo<{ id: string; curso_id: string; ordem: number }>((de, ate) => supabase.from('estudos_fases').select('id, curso_id, ordem').order('id').range(de, ate)),
   ])
+  const fontesDe = new Map<string, FonteLeve[]>()
+  for (const f of fontes) fontesDe.set(f.aula_id, [...(fontesDe.get(f.aula_id) ?? []), f])
   const dur = new Map<string, number>()
-  for (const f of fontes) dur.set(f.aula_id, Math.max(dur.get(f.aula_id) ?? 0, f.duracao ?? 0))
+  for (const [id, fs] of fontesDe) dur.set(id, duracaoAula({ fontes: fs }))
   const comDur = aulas.map(a => ({ ...a, fontes: [{ duracao: dur.get(a.id) ?? 0 }] }))
   const porCurso = new Map<string, typeof comDur>()
   for (const a of comDur) porCurso.set(a.curso_id, [...(porCurso.get(a.curso_id) ?? []), a])

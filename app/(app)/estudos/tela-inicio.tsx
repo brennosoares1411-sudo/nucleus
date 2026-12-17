@@ -55,7 +55,7 @@ export function TelaInicio(p: Props) {
             </div>
           </>}
 
-          <h2 className="es-h2">Todos os cursos<button className="btn-t peq" onClick={() => setNovo(true)}><Plus size={16} />Novo curso</button></h2>
+          <h2 className="es-h2">Todos os cursos<span style={{ display: 'flex', gap: 8 }}><Link className="btn-t cont peq" href="/estudos/importar">Importar do Trilhas</Link><button className="btn-t peq" onClick={() => setNovo(true)}><Plus size={16} />Novo curso</button></span></h2>
           {p.erro && <p className="muted">{p.erro}</p>}
           {p.cursos.length === 0
             ? <div className="es-vazio"><b>Nenhum curso ainda</b>Cole o link de uma playlist do YouTube e cada vídeo vira uma aula, ou monte um curso à mão.

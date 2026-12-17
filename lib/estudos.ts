@@ -12,8 +12,13 @@ export type Aula = { id: string; curso_id: string; modulo_id: string | null; ord
 export type Modulo = { id: string; fase_id: string | null; ordem: number; titulo: string }
 export type Fase = { id: string; ordem: number; titulo: string; porque: string | null }
 
-/** A duração da aula é a da fonte mais longa (professores diferentes = mesma aula). */
-export const duracaoAula = (a: { fontes: { duracao: number | null }[] }) => a.fontes.reduce((m, f) => Math.max(m, f.duracao ?? 0), 0)
+/** Duração da aula: os vídeos de um mesmo professor somam (aula, pílula, resumo); entre professores vale o mais longo,
+ *  porque você assiste um deles. Fonte sem professor conta sozinha. */
+export function duracaoAula(a: { fontes: { duracao: number | null; professor?: string | null }[] }) {
+  const por = new Map<string, number>()
+  a.fontes.forEach((f, i) => { const k = f.professor ? `p:${f.professor}` : `f:${i}`; por.set(k, (por.get(k) ?? 0) + (f.duracao ?? 0)) })
+  return Math.max(0, ...por.values())
+}
 
 /** Segundos → "8min", "48min", "1h 04min", "2.052 h" (grande). */
 export function durTxt(s: number) {
@@ -34,7 +39,7 @@ export function relogio(s: number) {
 }
 
 /** Horas estudadas: soma da duração das aulas concluídas (nada cronometrado). */
-export const segundosEstudados = (aulas: { concluida_em: string | null; fontes: { duracao: number | null }[] }[]) =>
+export const segundosEstudados = (aulas: { concluida_em: string | null; fontes: { duracao: number | null; professor?: string | null }[] }[]) =>
   aulas.reduce((t, a) => t + (a.concluida_em ? duracaoAula(a) : 0), 0)
 
 const SP = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo', year: 'numeric', month: '2-digit', day: '2-digit' })
