@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M1 Estudos · D Como hoje</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&family=Hanken+Grotesk:wght@400..800&display=swap" rel="stylesheet">
+<style>
+/* M1 Estudos: base comum dos protótipos (descartável; nada vai para o app). Tokens do DESIGN.md + área Estudos. */
+:root{color-scheme:light dark;--fundo:light-dark(#f4f4f5,#000);--sup:light-dark(#fff,#141416);--sup2:light-dark(#ececee,#1c1c1f);--tinta:light-dark(#000,#fff);--suave:light-dark(#6b6b70,#8e8e94);--linha:light-dark(#dcdcdf,#26262a);
+--hoje:#5b8cff;--casa:#ffb51f;--dinheiro:#34d27f;--eu:#ff6d4d;--cultura:#d38bff;--mundo:#2dd2bf;--estudos:#c6e03a;--cor:var(--estudos);
+--mola:cubic-bezier(.2,.9,.25,1);--verm:#ff4d5e;--ama:#ffd84d;
+--g-ama:#ffe066;--g-verde:#8ce99a;--g-azul:#91c8ff;--g-rosa:#ffadd2}
+html[data-tema=claro]{color-scheme:light}html[data-tema=escuro]{color-scheme:dark}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.45 "Archivo",system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--cor);outline-offset:2px}
+.titulo{font-family:"Archivo",system-ui;font-style:italic;font-weight:900;font-stretch:62%;text-transform:uppercase;line-height:.86;letter-spacing:-.01em;margin:0}
+.rot{font:italic 800 12px/1 "Archivo",system-ui;font-stretch:70%;text-transform:uppercase;letter-spacing:.05em;color:var(--suave)}
+.suave{color:var(--suave)}.peq{font-size:13px}.num{font-variant-numeric:tabular-nums}
+.ico{width:18px;height:18px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-3px}
+/* barra do protótipo */
+.pbar{position:sticky;top:0;z-index:60;display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:8px 14px;background:#000;color:#fff;font-size:13px;flex:none}
+.pbar b{font:italic 900 15px/1 "Archivo";font-stretch:62%;text-transform:uppercase;margin-right:6px}
+.pbar a,.pbar button{background:#ffffff1a;border:0;color:#fff;padding:6px 10px;border-radius:8px;text-decoration:none;display:inline-flex;gap:6px;align-items:center}
+.pbar button[aria-pressed=true]{background:var(--estudos);color:#000}
+.pbar .esp{flex:1}
+.embutido .pbar{display:none}
+.palco{display:none;justify-content:center;padding:24px;flex:1;background:#2a2a2e}
+.modo-iphone .app{display:none!important}
+.modo-iphone .palco{display:flex}
+.iphone{width:402px;height:844px;border-radius:56px;border:12px solid #0b0b0c;overflow:hidden;background:#000;box-shadow:0 30px 60px #0008;flex:none}
+.iphone iframe{width:100%;height:100%;border:0}
+/* casco: trilho do Nucleus + conteúdo */
+.app{flex:1;display:flex;min-height:0}
+.trilho{width:68px;background:#000;display:flex;flex-direction:column;align-items:center;gap:4px;padding:14px 0;flex:none}
+.trilho .n{font:italic 900 30px/1 "Archivo";font-stretch:62%;color:#fff;margin-bottom:12px}
+.trilho a{width:46px;height:40px;display:grid;place-items:center;border-radius:10px;color:#8e8e94;position:relative}
+.trilho a.on{color:#fff;background:#1c1c1f}
+.trilho a.on::before{content:"";position:absolute;left:-11px;top:9px;bottom:9px;width:4px;background:var(--estudos);transform:skewX(-20deg)}
+.trilho hr{width:26px;border:0;border-top:3px solid var(--c,#333);transform:skewX(-20deg);margin:7px 0 3px}
+.miolo{flex:1;min-width:0;overflow:auto;position:relative}
+.tela{display:none;min-height:100%}
+.tela.on{display:block;animation:entra .4s var(--mola)}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+.pagina{padding:22px clamp(14px,3vw,40px) 120px;max-width:1240px;margin:0 auto}
+.abas{display:none}
+/* peças comuns */
+.btn{border:0;background:var(--tinta);color:var(--fundo);padding:9px 14px;border-radius:10px;font-weight:700;display:inline-flex;gap:7px;align-items:center;transition:transform .15s var(--mola);text-decoration:none}
+.btn.s{background:transparent;color:var(--tinta);box-shadow:inset 0 0 0 1px var(--linha)}
+.btn.cor{background:var(--cor);color:#000}
+.btn:active{transform:scale(.95)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:99px;background:var(--sup2);font-size:12px;font-weight:700;white-space:nowrap;border:0}
+.lin{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.entre{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.barra{height:8px;border-radius:4px;background:var(--linha);overflow:hidden}.barra i{display:block;height:100%;background:var(--cor);border-radius:4px}
+.ponte{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--sup2);border:0}
+.ponte::before{content:"";width:8px;height:8px;border-radius:50%;background:#34d27f;box-shadow:0 0 0 3px #34d27f33}
+.ponte.off::before{background:var(--verm);box-shadow:0 0 0 3px #ff4d5e33}
+.toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);padding:12px 18px;border-radius:14px;background:#1c1c1e;color:#fff;opacity:0;pointer-events:none;transition:.3s var(--mola);z-index:90;max-width:90vw;font-size:14px}
+.toast.v{opacity:1;transform:translate(-50%,0)}
+.rascunho{border:2px dashed var(--cor);border-radius:12px;padding:12px 14px;background:color-mix(in srgb,var(--cor) 8%,var(--sup));font-size:14px}
+.rascunho .rot{color:inherit;display:block;margin-bottom:6px}
+/* player simulado */
+.player{position:relative;background:#000;border-radius:14px;overflow:hidden;aspect-ratio:16/9;color:#fff;user-select:none}
+.player .quadro{position:absolute;inset:0;display:grid;place-items:center;background:radial-gradient(120% 90% at 30% 20%,#33415c,#0b0d12 70%)}
+.player .quadro .slide{width:72%;aspect-ratio:16/9;background:#f6f7f2;color:#1b1b1b;border-radius:6px;padding:4% 5%;font-size:clamp(9px,1.4vw,15px);box-shadow:0 10px 30px #0008}
+.player .quadro .slide h4{margin:0 0 .6em;font-size:1.5em;color:#a3122a}
+.player .quadro .slide li{margin:.2em 0}
+.player .ctrl{position:absolute;left:0;right:0;bottom:0;padding:26px 12px 10px;background:linear-gradient(transparent,#000c);display:flex;flex-direction:column;gap:6px}
+.player .linha{position:relative;height:6px;background:#ffffff40;border-radius:3px;cursor:pointer}
+.player .linha i{position:absolute;left:0;top:0;bottom:0;background:var(--estudos);border-radius:3px}
+.player .linha b{position:absolute;top:-4px;width:6px;height:14px;border-radius:2px;background:#fff;transform:translateX(-3px);box-shadow:0 0 0 2px #000}
+.player .bts{display:flex;align-items:center;gap:10px;font-size:13px}
+.player .bts button{background:none;border:0;color:#fff;padding:4px;display:grid;place-items:center}
+.player .vel{font-weight:800;border:1px solid #fff6!important;border-radius:6px;padding:2px 6px!important}
+.player .fonte{position:absolute;top:10px;left:12px;font-size:12px;font-weight:700;background:#0008;padding:4px 8px;border-radius:8px}
+.notas{display:flex;flex-direction:column;gap:8px}
+.nota{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:var(--sup);border:0;text-align:left;width:100%}
+.nota .t{font:800 12px/1 ui-monospace,monospace;background:var(--cor);color:#000;padding:4px 6px;border-radius:6px;flex:none}
+.nota.nova{animation:pisca 1.2s var(--mola)}
+@keyframes pisca{from{box-shadow:0 0 0 3px var(--cor)}}
+.escrever{display:none;gap:8px;align-items:center}
+.escrever.on{display:flex}
+.escrever input{flex:1;background:var(--sup);border:1px solid var(--cor);border-radius:10px;padding:10px 12px}
+.teclas{font-size:12px;color:var(--suave)}
+.teclas kbd{font:700 11px ui-monospace,monospace;background:var(--sup2);border-radius:5px;padding:2px 5px}
+.fab-nota{display:none;position:fixed;right:18px;bottom:96px;width:64px;height:64px;border-radius:50%;background:var(--estudos);color:#000;border:0;box-shadow:0 10px 24px #0005;place-items:center;z-index:30}
+/* PDF */
+.pdf{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.folha{background:#fffdf7;color:#1d1d1f;border-radius:6px;padding:48px 56px;box-shadow:0 1px 2px #0002,0 18px 40px #0002;font:15px/1.75 Georgia,"Times New Roman",serif;position:relative;max-width:760px}
+.folha h3{font:800 22px/1.2 "Archivo",system-ui;margin:0 0 14px;color:#a3122a}
+.folha h5{font:800 14px "Archivo",system-ui;text-transform:uppercase;letter-spacing:.04em;margin:22px 0 6px;color:#555}
+.folha p{margin:0 0 12px}
+.folha mark{border-radius:2px;padding:1px 0;color:inherit;cursor:pointer}
+.folha mark.ama{background:#ffe06699}.folha mark.verde{background:#8ce99a99}.folha mark.azul{background:#91c8ff99}.folha mark.rosa{background:#ffadd299}
+.folha .pg{position:absolute;bottom:16px;right:24px;font:12px ui-monospace,monospace;color:#999}
+.paleta{position:absolute;z-index:20;display:none;gap:6px;padding:6px;border-radius:12px;background:#1c1c1e;box-shadow:0 10px 30px #0006}
+.paleta.on{display:flex}
+.paleta button{width:28px;height:28px;border-radius:50%;border:2px solid #fff}
+.paleta .x{width:auto;border-radius:8px;border:0;background:#ffffff22;color:#fff;font-size:12px;font-weight:700;padding:0 10px}
+.grifos{display:flex;flex-direction:column;gap:8px}
+.grifo{background:var(--sup);border-radius:12px;padding:10px 12px;border-left:5px solid var(--gc);font-size:13px}
+.grifo q{display:block;font-style:italic;margin-bottom:4px}
+.grifo .lin{margin-top:6px}
+.grifo button{border:0;background:var(--sup2);border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700}
+/* simulado */
+.questao{display:flex;flex-direction:column;gap:10px}
+.opc{display:flex;gap:12px;align-items:flex-start;text-align:left;width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--linha);background:var(--sup);font-size:15px}
+.opc .l{font:800 13px ui-monospace,monospace;width:26px;height:26px;border-radius:7px;display:grid;place-items:center;background:var(--sup2);flex:none}
+.opc.certa{border-color:#34d27f;background:color-mix(in srgb,#34d27f 14%,var(--sup))}
+.opc.errada{border-color:var(--verm);background:color-mix(in srgb,#ff4d5e 12%,var(--sup))}
+.opc.certa .l{background:#34d27f;color:#000}.opc.errada .l{background:var(--verm);color:#fff}
+.cron{font:800 20px ui-monospace,monospace}
+.mapa-erros{display:grid;gap:8px}
+.mapa-erros .tema{display:grid;grid-template-columns:150px 1fr 54px;gap:10px;align-items:center;font-size:14px}
+.mapa-erros .tema .barra i{background:var(--verm)}
+.mapa-erros .tema .barra{height:12px}
+.cartao-res{padding:12px 14px;border-radius:12px;background:var(--sup2);font-size:14px}
+.cartao-res.ok b{color:#1fa463}.cartao-res.nao b{color:var(--verm)}
+.metro-caixa{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.metro{width:100%;min-width:760px;display:block}
+.metro .est:hover circle:not(.pulso),.metro .est:focus circle:not(.pulso){stroke-width:6}
+.metro .pulso{animation:pulso 1.8s ease-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes pulso{from{opacity:.9;transform:scale(.7)}to{opacity:0;transform:scale(1.4)}}
+.aulas{display:flex;flex-direction:column;gap:2px}
+.aulas a{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:10px;text-decoration:none;font-size:14px}
+.aulas a:hover{background:var(--sup2)}
+.aulas .b{width:22px;height:22px;border-radius:50%;border:2px solid var(--linha);display:grid;place-items:center;flex:none}
+.aulas .feita .b{background:var(--cor);border-color:var(--cor);color:#000}
+.aulas .feita .b .ico{width:13px;height:13px;stroke-width:3}
+.aulas .atual{background:color-mix(in srgb,var(--cor) 18%,transparent);font-weight:700}
+.aulas .atual .b{border-color:var(--cor)}
+.aulas .d{margin-left:auto;font:12px ui-monospace,monospace;color:var(--suave)}
+/* responsivo: iPhone */
+@media (max-width:700px){
+  .trilho{display:none}
+  .pagina{padding:14px 14px 110px}
+  .abas{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:color-mix(in srgb,var(--sup) 92%,transparent);backdrop-filter:blur(14px);border-top:1px solid var(--linha);padding:6px 6px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .abas button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:700;color:var(--suave);padding:4px 8px;border-radius:10px}
+  .abas button.on{color:var(--tinta)}
+  .abas button.on .ico{color:#000;background:var(--estudos);border-radius:8px;padding:2px;width:26px;height:22px}
+  .pdf{grid-template-columns:1fr}
+  .folha{padding:26px 20px;font-size:14px}
+  .fab-nota.on{display:grid}
+  .mapa-erros .tema{grid-template-columns:100px 1fr 44px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+<style>
+/* D · Como hoje: a mesma interface do app Trilhas (claro, grafite e azul-petróleo), sem 3D, dentro do Nucleus. */
+:root{--t-fundo:light-dark(#fff,#111315);--t-c0:light-dark(#f7f9fa,#181b1e);--t-c1:light-dark(#eef1f3,#202428);--t-linha:light-dark(#d1d7dc,#33393e);--t-linha2:light-dark(#e4e8eb,#272c30);
+--t-tinta:light-dark(#16191c,#eef1f3);--t-t2:light-dark(#545b61,#a9b1b7);--t-graf:light-dark(#1b1e21,#050607);--t-graf2:#2b2f33;
+--t-acao:light-dark(#00707a,#36b5bf);--t-acao2:light-dark(#005a62,#59c7cf);--t-acao3:light-dark(#e2f1f2,#0e3034);--t-claro:#7cd0d6;
+--t-sombra:0 2px 4px rgba(0,0,0,.08),0 6px 18px rgba(0,0,0,.1);--cor:var(--t-acao)}
+.app{background:var(--t-fundo)}
+.miolo{font-family:"Hanken Grotesk","Segoe UI",system-ui,sans-serif;color:var(--t-tinta);background:var(--t-fundo)}
+.miolo h1,.miolo h2,.miolo h3{font-family:inherit;margin:0}
+.player .linha i{background:var(--t-acao)}
+.fab-nota{background:var(--t-acao);color:#fff}
+.abas button.on .ico{background:var(--t-acao);color:#fff}
+.w{max-width:1240px;margin:0 auto;padding:0 32px}
+.t-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:46px;padding:0 20px;border-radius:4px;background:var(--t-acao);color:#fff;font-weight:700;border:0;white-space:nowrap;text-decoration:none}
+.t-btn:hover{background:var(--t-acao2)}
+.t-btn.cont{background:transparent;color:var(--t-tinta);border:1px solid var(--t-tinta)}
+.t-btn.peq{height:38px;padding:0 14px;font-size:14px}
+.t-barra{height:6px;background:var(--t-linha2);border-radius:3px;overflow:hidden}.t-barra i{display:block;height:100%;background:var(--t-acao)}
+.t-sup{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--t-t2)}
+.t-muted{color:var(--t-t2)}
+/* topo do Estudos (o topo do site Trilhas) */
+.t-topo{position:sticky;top:0;z-index:20;background:var(--t-fundo);box-shadow:0 2px 4px rgba(0,0,0,.08),0 4px 12px rgba(0,0,0,.06)}
+.t-topo .w{height:68px;display:flex;align-items:center;gap:18px}
+.t-logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.03em}
+.t-logo i{width:26px;height:26px;border-radius:7px;background:var(--t-acao);display:grid;place-items:center;color:#fff}
+.t-logo i .ico{width:15px;height:15px;stroke-width:3}
+.t-topo nav{display:flex;gap:2px;font-size:15px}
+.t-topo nav a{padding:8px 10px;border-radius:4px;text-decoration:none;color:var(--t-t2);white-space:nowrap}
+.t-topo nav a:hover{color:var(--t-acao);background:var(--t-acao3)}
+.t-topo nav a.on{color:var(--t-acao);font-weight:700}
+.t-busca{flex:1;max-width:320px;min-width:160px;height:44px;border:1px solid var(--t-tinta);border-radius:999px;background:var(--t-c0);display:flex;align-items:center;gap:10px;padding:0 18px;color:var(--t-t2)}
+.t-busca input{flex:1;min-width:0;border:0;background:none;outline:none}
+.t-dir{margin-left:auto;display:flex;gap:16px;align-items:center;font-size:14px;color:var(--t-t2);white-space:nowrap}
+.t-dir b{color:var(--t-tinta)}
+.t-dir .fogo .ico{color:#e8590c}
+.t-ponte{display:inline-flex;align-items:center;gap:6px}.t-ponte::before{content:"";width:8px;height:8px;border-radius:50%;background:#2f9e44}
+/* faixa grafite */
+.t-heroi{background:var(--t-graf);color:#fff}
+.t-heroi h1{font-size:clamp(30px,3.4vw,40px);font-weight:800;letter-spacing:-.02em}
+.t-abas{display:flex;gap:28px;margin-top:26px;overflow-x:auto}
+.t-abas button{background:none;border:0;padding:0 0 12px;font-weight:700;color:#cfd5d9;border-bottom:3px solid transparent;white-space:nowrap}
+.t-abas button.on{color:#fff;border-color:#fff}
+/* meu aprendizado */
+.t-ola{display:flex;align-items:center;gap:16px;margin:34px 0 28px}
+.t-ola .bola{width:60px;height:60px;border-radius:50%;background:var(--t-tinta);color:var(--t-fundo);display:grid;place-items:center}
+.t-ola .bola .ico{width:26px;height:26px;color:#ff922b}
+.t-ola h2{font-size:24px;font-weight:800}
+.t-h2{font-size:24px;font-weight:800;margin:0 0 18px!important;letter-spacing:-.01em}
+.t-hoje{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr);gap:16px;margin-bottom:44px}
+.t-card{border:1px solid var(--t-linha);background:var(--t-fundo);padding:16px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.t-cont{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;padding:0;overflow:hidden;cursor:pointer}
+.t-cont .tb{background:#2b2f33;display:grid;place-items:center;min-height:130px}
+.t-cont .tb span{width:40px;height:40px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#000}
+.t-cont .tx{padding:14px 14px 14px 0;display:flex;flex-direction:column;gap:6px}
+.t-cont b{font-size:16px;line-height:1.3}
+.t-item{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--t-linha2);font-size:14px}
+.t-item:first-of-type{border-top:0}
+.t-item .ico{color:var(--t-acao);margin-top:2px}
+.t-grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:22px 18px;padding-bottom:60px}
+.t-curso{cursor:pointer;display:flex;flex-direction:column;gap:6px}
+.t-curso .img{aspect-ratio:16/9;position:relative;overflow:hidden;display:flex;align-items:flex-start;padding:12px 14px;color:var(--fg);background:var(--bg)}
+.t-curso .img small{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.t-curso .img .ico{position:absolute;right:-6px;bottom:-10px;width:62%;height:auto;stroke-width:1.6}
+.t-curso b{font-size:16px;margin-top:4px}
+.t-curso .meta{font-size:13px;color:var(--t-t2)}
+.t-curso .rod{font-size:13px;color:var(--t-t2);display:flex;justify-content:space-between}
+/* curso */
+.t-curso-heroi .w{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding-top:34px}
+.t-migalha{font-size:14px;font-weight:700;color:var(--t-claro)}
+.t-desc{font-size:18px;line-height:1.45;margin:14px 0 16px;max-width:760px}
+.t-selo{display:inline-block;background:#c3eaed;color:#0b3d42;font-weight:700;font-size:13px;padding:3px 8px;border-radius:2px;margin-right:12px}
+.t-linkc{color:var(--t-claro)}
+.t-nums{display:grid;grid-template-columns:repeat(4,1fr);background:var(--t-fundo);color:var(--t-tinta);box-shadow:var(--t-sombra);border:1px solid var(--t-linha);margin:28px 0 -54px;position:relative}
+.t-nums div{padding:22px 10px;text-align:center;border-left:1px solid var(--t-linha2)}.t-nums div:first-child{border:0}
+.t-nums b{display:block;font-size:22px;font-weight:800}.t-nums span{font-size:13px;color:var(--t-t2)}
+.t-lado{background:var(--t-fundo);color:var(--t-tinta);box-shadow:var(--t-sombra);border:1px solid var(--t-linha);align-self:start;position:relative;margin-bottom:-260px;z-index:2}
+.t-lado .img{background:#2b2f33;aspect-ratio:16/9;display:grid;place-items:center;position:relative;overflow:hidden}
+.t-lado .img .ico.f{position:absolute;right:-10px;bottom:-14px;width:60%;height:auto;color:#ffffff40;stroke-width:1.6}
+.t-lado .img span{width:62px;height:62px;border-radius:50%;background:#fff;display:grid;place-items:center;color:#000;z-index:1}
+.t-lado .cx{padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.t-lado .pc{display:flex;justify-content:space-between;align-items:baseline}.t-lado .pc b{font-size:26px;font-weight:800}
+.t-sec-abas{border-bottom:1px solid var(--t-linha);margin-top:80px}
+.t-sec-abas .w{display:flex;gap:6px;overflow-x:auto}
+.t-sec-abas button{background:none;border:0;padding:14px 12px;font-weight:700;color:var(--t-t2);border-bottom:3px solid transparent;white-space:nowrap;font-size:16px}
+.t-sec-abas button.on{color:var(--t-tinta);border-color:var(--t-tinta)}
+.t-corpo{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;padding-top:32px;padding-bottom:60px}
+.t-caixa{border:1px solid var(--t-linha);padding:24px}
+.t-caixa h2{font-size:24px;font-weight:800;margin-bottom:18px!important}
+.t-fases{display:grid;grid-template-columns:1fr 1fr;gap:16px 30px}
+.t-fase{display:grid;grid-template-columns:22px minmax(0,1fr);gap:8px;font-size:15px;line-height:1.45;cursor:pointer}
+.t-fase .ico{color:var(--t-t2);margin-top:2px}.t-fase.feita .ico{color:var(--t-acao)}
+.t-fase b{font-weight:700}.t-fase .t-barra{margin-top:8px;height:4px}
+.t-fase.aqui b::after{content:"você está aqui";margin-left:8px;font-size:11px;font-weight:800;background:var(--t-acao);color:#fff;padding:2px 6px;border-radius:2px;vertical-align:2px}
+.t-acc{border:1px solid var(--t-linha)}
+.t-acc>div{border-top:1px solid var(--t-linha)}.t-acc>div:first-child{border-top:0}
+.t-acc .cab{display:flex;align-items:center;gap:12px;padding:15px 20px;background:var(--t-c0);cursor:pointer;font-weight:700}
+.t-acc .cab .ico{transition:transform .2s}.t-acc .aberto .cab .ico{transform:rotate(180deg)}
+.t-acc .cab span{margin-left:auto;font-weight:400;font-size:14px;color:var(--t-t2)}
+.t-acc .itens{display:none;padding:8px 20px}.t-acc .aberto .itens{display:block}
+.t-acc .it{display:flex;gap:14px;padding:9px 0;font-size:15px;align-items:flex-start}
+.t-acc .it .ico{color:var(--t-t2);margin-top:2px}.t-acc .it.feita .ico{color:var(--t-acao)}
+.t-acc .it small{display:block;color:var(--t-t2);font-size:13px}
+.t-acc .it em{margin-left:auto;font-style:normal;font-size:14px;color:var(--t-t2);white-space:nowrap}
+.t-acc .it.atual{background:var(--t-acao3);margin:0 -20px;padding:9px 20px}
+.t-acc .grupo{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t-t2);padding:12px 0 2px 32px}
+.t-prof{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px}
+.t-prof>div{border:1px solid var(--t-linha);padding:16px}
+/* aula (barra própria, estilo player) */
+.t-aula-topo{background:var(--t-graf);color:#fff;height:56px;display:flex;align-items:center;gap:16px;padding:0 24px;position:sticky;top:0;z-index:20}
+.t-aula-topo .t-logo{font-size:18px}
+.t-aula-topo .sep{width:1px;height:28px;background:#ffffff33}
+.t-aula-topo .dir{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+.t-anel{width:32px;height:32px;border-radius:50%;background:conic-gradient(var(--t-claro) calc(var(--p)*1%),#ffffff26 0);display:grid;place-items:center}
+.t-anel::after{content:"";width:24px;height:24px;border-radius:50%;background:var(--t-graf)}
+.t-aula{display:grid;grid-template-columns:minmax(0,1fr) 380px;min-height:calc(100% - 56px)}
+.t-aula .esq{min-width:0}
+.t-aula .player{border-radius:0;aspect-ratio:16/8}
+.t-ferr{display:flex;gap:10px;align-items:center;padding:12px 24px;border-bottom:1px solid var(--t-linha);flex-wrap:wrap}
+.t-ferr .t-muted{font-size:14px}
+.t-ferr .escrever{width:100%}
+.t-tabs{display:flex;gap:4px;padding:0 24px;border-bottom:1px solid var(--t-linha)}
+.t-tabs button{background:none;border:0;padding:16px 12px;font-weight:700;color:var(--t-t2);border-bottom:3px solid transparent;font-size:16px}
+.t-tabs button.on{color:var(--t-tinta);border-color:var(--t-tinta)}
+.t-tab{display:none;padding:26px 24px 60px;max-width:900px}.t-tab.on{display:block}
+.t-tab h2{font-size:26px;font-weight:800;margin-bottom:20px!important}
+.t-meta{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;border-top:1px solid var(--t-linha);border-bottom:1px solid var(--t-linha);padding:18px 0;margin-bottom:24px}
+.t-meta span{display:block;font-size:14px;color:var(--t-t2)}.t-meta b{font-size:17px}
+.t-vid{display:flex;align-items:center;gap:14px;padding:12px 14px;border:0;width:100%;background:none;text-align:left;border-radius:0;font-weight:700}
+.t-vid.on{background:var(--t-acao3);color:var(--t-acao)}
+.t-vid em{margin-left:auto;font:13px ui-monospace,monospace;color:var(--t-t2)}
+.t-tab .notas .nota{border-radius:0}
+.t-mat{display:flex;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--t-linha);margin-bottom:8px;cursor:pointer}
+.t-mat .ico{color:var(--t-acao)}
+.t-palavra{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--t-linha2);align-items:center}
+.t-lista{border-left:1px solid var(--t-linha);display:flex;flex-direction:column;min-height:0;position:sticky;top:56px;height:calc(100vh - 102px)}
+.embutido .t-lista{height:auto;position:static}
+.t-lista .cab{padding:18px 20px;border-bottom:1px solid var(--t-linha)}
+.t-lista .cab b{font-size:17px}
+.t-lista .rol{flex:1;overflow:auto}
+.t-li{display:grid;grid-template-columns:22px minmax(0,1fr);gap:12px;padding:12px 20px;font-size:15px;cursor:pointer}
+.t-li:hover{background:var(--t-c0)}
+.t-li.atual{background:var(--t-acao3)}
+.t-li .cx{width:18px;height:18px;border:2px solid var(--t-tinta);border-radius:2px;margin-top:2px;display:grid;place-items:center}
+.t-li.feita .cx{background:var(--t-acao);border-color:var(--t-acao);color:#fff}.t-li .cx .ico{width:13px;height:13px;stroke-width:3}
+.t-li small{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--t-t2);margin-top:3px}
+.t-rec{border:1px solid var(--t-acao);color:var(--t-acao);font-weight:700;font-size:12px;padding:1px 6px;border-radius:2px}
+.t-lista .gr{font-size:12px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--t-t2);padding:14px 20px 4px 54px}
+.t-lista .rod{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px 18px;border-top:1px solid var(--t-linha)}
+/* pdf (leitor) */
+.t-leitor-topo{background:var(--t-graf);color:#fff;display:flex;align-items:center;gap:14px;padding:10px 24px;flex-wrap:wrap;position:sticky;top:0;z-index:20}
+.t-leitor-topo button{background:#ffffff1a;border:0;color:#fff;padding:7px 12px;border-radius:4px;font-weight:700}
+.t-leitor-topo .cores{display:flex;gap:6px}.t-leitor-topo .cores i{width:20px;height:20px;border-radius:50%;display:block;border:2px solid #fff}
+.t-leitor{background:var(--t-c1);padding:28px 24px 60px;min-height:calc(100% - 56px)}
+.t-leitor .pdf{max-width:1180px;margin:0 auto}
+.t-leitor .folha{box-shadow:var(--t-sombra);border-radius:0}
+.t-leitor .grifo{border-radius:0}
+/* simulado */
+.t-quiz{max-width:800px;margin:0 auto;padding:34px 32px 60px}
+.t-quiz h1{font-size:32px;font-weight:800;margin-bottom:6px!important}
+.t-quiz .opc{border-radius:4px}
+.t-quiz .barra i{background:var(--t-acao)}
+/* linha do tempo (o Perfil de hoje, sem XP) */
+.t-tempo{padding-top:34px;padding-bottom:60px}
+.t-tempo h1{font-size:40px;font-weight:800;letter-spacing:-.02em}
+.t-resumo{border:2px solid var(--t-linha);border-radius:14px;padding:20px 22px;max-width:820px;margin:24px 0 34px}
+.t-resumo .g{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 20px;margin-top:14px}
+.t-resumo span{display:block;font-size:14px;color:var(--t-t2)}.t-resumo b{font:500 20px ui-monospace,"JetBrains Mono",monospace}
+.t-barras{display:flex;align-items:flex-end;gap:8px;height:160px;max-width:820px;border-bottom:1px solid var(--t-linha);padding-top:20px}
+.t-barras div{flex:1;background:var(--t-acao);position:relative;min-width:0}
+.t-barras div:last-child{background:var(--t-claro)}
+.t-barras div span{position:absolute;top:-20px;left:0;right:0;text-align:center;font:11px ui-monospace,monospace;color:var(--t-t2)}
+.t-semanas{display:flex;gap:8px;max-width:820px;font:11px ui-monospace,monospace;color:var(--t-t2);margin:6px 0 34px}.t-semanas span{flex:1;text-align:center}
+.t-marcos{max-width:820px;border:1px solid var(--t-linha)}
+.t-marco{display:grid;grid-template-columns:110px 26px minmax(0,1fr);gap:12px;padding:14px 20px;border-top:1px solid var(--t-linha2);align-items:start}
+.t-marco:first-child{border-top:0}
+.t-marco .q{font-size:14px;color:var(--t-t2);font-weight:700}
+.t-marco .ico{color:var(--t-acao)}
+.t-marco small{display:block;color:var(--t-t2);font-size:14px}
+/* iPhone */
+@media (max-width:1400px){.t-topo .t-ponte{display:none}.t-topo nav a[data-nav=trilha]{display:none}}
+@media (max-width:900px){.t-topo nav,.t-busca{display:none}.t-hoje{grid-template-columns:1fr}.t-curso-heroi .w,.t-corpo{grid-template-columns:1fr}.t-lado{margin:0 0 20px}.t-sec-abas{margin-top:20px}.t-nums{margin-bottom:24px}.t-aula{grid-template-columns:1fr}.t-lista{position:static;height:auto;border-left:0;border-top:1px solid var(--t-linha)}}
+@media (max-width:700px){
+  .w{padding:0 16px}
+  .t-topo .w{height:56px}.t-dir .t-ponte{display:none}
+  .t-heroi h1{font-size:28px}
+  .t-ola{margin:22px 0}.t-ola .bola{width:48px;height:48px}.t-ola h2{font-size:20px}
+  .t-grade{grid-template-columns:1fr 1fr;padding-bottom:110px;gap:18px 12px}
+  .t-cont{grid-template-columns:96px minmax(0,1fr)}
+  .t-nums{grid-template-columns:repeat(2,1fr)}.t-nums div:nth-child(3){border-left:0}.t-nums div{border-top:1px solid var(--t-linha2)}
+  .t-fases{grid-template-columns:1fr}
+  .t-corpo{padding-bottom:110px}
+  .t-caixa{padding:16px}
+  .t-aula-topo{padding:0 14px}.t-aula-topo .curso{display:none}
+  .t-ferr,.t-tabs{padding-left:14px;padding-right:14px}.t-tab{padding:20px 14px 40px}
+  .t-meta{grid-template-columns:1fr 1fr}
+  .t-lista{padding-bottom:90px}
+  .t-leitor{padding:14px 10px 110px}
+  .t-quiz{padding:20px 14px 110px}
+  .t-tempo{padding-bottom:110px}.t-tempo h1{font-size:30px}
+  .t-resumo .g{grid-template-columns:1fr 1fr}
+  .t-marco{grid-template-columns:70px 22px minmax(0,1fr);padding:12px 14px}
+  .t-semanas span:nth-child(odd){visibility:hidden}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trilho" aria-label="Nucleus"></nav>
+  <main class="miolo">
+    <section class="tela" data-tela="sala">
+      <header class="t-topo topo-site"></header>
+      <div class="t-heroi"><div class="w" style="padding-top:44px"><h1>Meu aprendizado</h1>
+        <div class="t-abas" data-grupo="filtro"><button class="on">Todos os cursos</button><button>Em andamento</button><button>Concluídos</button></div></div></div>
+      <div class="w">
+        <div class="t-ola"><span class="bola" id="bolaD"></span><div><h2 id="seqD"></h2><span class="t-muted">Estude hoje para manter a sequência.</span></div></div>
+        <h2 class="t-h2">Hoje</h2>
+        <div class="t-hoje">
+          <div class="t-card t-cont" data-ir="aula"><div class="tb"><span id="playD"></span></div><div class="tx">
+            <span class="t-sup" id="contSupD"></span><b id="contTitD"></b><span class="t-muted" style="font-size:14px" id="contOD"></span><div class="t-barra" style="margin-top:auto"><i style="width:28%"></i></div></div></div>
+          <div class="t-card"><span class="t-sup">Planejado na Agenda</span><b style="font-size:28px;font-weight:800" id="planHD"></b><span id="planTD"></span>
+            <div style="margin-top:auto;display:flex;gap:8px;flex-wrap:wrap"><button class="t-btn cont peq" data-aviso="Abre a Agenda para mudar o horário">Mudar horário</button><button class="t-btn cont peq" data-aviso="Escolha curso, aulas e horário: vira um bloco na Agenda">Planejar outro</button></div></div>
+          <div class="t-card"><span class="t-sup">Para estudar · <span id="peND"></span></span><div id="peD"></div></div>
+        </div>
+        <h2 class="t-h2">Todos os cursos</h2>
+        <div class="t-grade" id="cursosD"></div>
+      </div>
+    </section>
+
+    <section class="tela" data-tela="trilha">
+      <header class="t-topo topo-site"></header>
+      <div class="t-heroi t-curso-heroi"><div class="w">
+        <div><div class="t-migalha"><a data-ir="sala" href="#" style="color:inherit;text-decoration:none">Meu aprendizado</a> › Saúde</div>
+          <h1 style="margin-top:12px">Saúde Completa</h1>
+          <p class="t-desc">Embriologia, exames, clínica médica, cirurgia, saúde da mulher e da criança, especialidades e saúde coletiva, numa ordem só. Cada tema junta mais de um professor e os seus PDFs.</p>
+          <span class="t-selo">Montado para você</span><span style="font-size:14px">Fontes: <span class="t-linkc">Estratégia MED, Medcel e mais 5</span></span>
+          <div class="t-nums"><div><b>9</b><span>fases</span></div><div><b>1.576</b><span>aulas</span></div><div><b>2.052 h</b><span>de vídeo</span></div><div><b>93</b><span>concluídas</span></div></div>
+        </div>
+        <aside class="t-lado"><div class="img"><span id="playD2"></span><svg class="ico f" viewBox="0 0 24 24"><path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/></svg></div>
+          <div class="cx"><div class="pc"><span>Seu progresso</span><b>6%</b></div><div class="t-barra"><i style="width:6%"></i></div>
+            <button class="t-btn" data-ir="aula">Continuar o curso</button>
+            <div style="border-top:1px solid var(--t-linha2);padding-top:14px;font-size:14px"><span class="t-muted">Próxima aula</span><br><b>Cardiologia: Síndromes coronarianas agudas sem supra de ST</b></div></div></aside>
+      </div></div>
+      <div class="t-sec-abas"><div class="w" data-grupo="sec"><button class="on" data-sec="caminho">O caminho</button><button data-sec="conteudo">Conteúdo do curso</button><button data-sec="profs">Professores</button><button data-sec="anot">Minhas anotações</button><button data-sec="simul">Simulados</button></div></div>
+      <div class="w t-corpo"><div>
+        <div class="t-caixa" data-pane="caminho"><h2>O caminho, fase por fase</h2><div class="t-fases" id="fasesD"></div></div>
+        <div data-pane="conteudo" hidden><div class="entre" style="margin-bottom:12px;display:flex;justify-content:space-between;align-items:center"><h2 style="font-size:24px;font-weight:800">Conteúdo do curso</h2><span class="t-muted" style="font-size:14px">9 fases · 47 seções · 1.576 aulas</span></div><div class="t-acc" id="accD"></div></div>
+        <div data-pane="profs" hidden><div class="t-prof"><div><b>Medcel</b><p class="t-muted">Espinha do curso · 1.104 aulas · Telegram</p></div><div><b>Estratégia MED</b><p class="t-muted">Segunda opção por aula · 612 aulas · Telegram</p></div><div><b>Pasta de Enfermagem</b><p class="t-muted">PDFs e podcasts · canal privado</p></div></div></div>
+        <div data-pane="anot" hidden><div class="t-caixa"><h2>Minhas anotações</h2><p class="t-muted">Grifos dos PDFs, notas no minuto do vídeo e notas livres deste curso. Clique para voltar ao lugar.</p><div id="anotD"></div></div></div>
+        <div data-pane="simul" hidden><div class="t-caixa"><h2>Simulados</h2><div class="t-mat" data-ir="simulado"><svg class="ico" viewBox="0 0 24 24"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><div><b>Simulado de Cardiologia</b><br><span class="t-muted" style="font-size:14px">5 questões · 20 min · última vez 7 de 10</span></div></div></div></div>
+      </div><div></div></div>
+    </section>
+
+    <section class="tela" data-tela="aula">
+      <div class="t-aula-topo"><span class="t-logo"><i><svg class="ico" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg></i>Estudos</span><span class="sep"></span><b class="curso">Saúde Completa</b>
+        <span class="dir"><span class="t-anel" style="--p:6"></span>Seu progresso: 6%</span></div>
+      <div class="t-aula">
+        <div class="esq">
+          <div id="playerD"></div>
+          <div class="t-ferr"><button class="t-btn cont peq" id="anotarD"><svg class="ico" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>Anotar aqui</button><button class="t-btn cont peq" id="palavraD">+ Palavra</button><span class="t-muted">O vídeo pausa enquanto você escreve.</span>
+            <div class="escrever" id="escD"><span class="chip quando">0:00</span><input placeholder="Nota neste minuto"><button class="t-btn peq" data-p="salvar">Salvar</button></div></div>
+          <div class="t-tabs" data-grupo="aula"><button class="on" data-tab="geral">Visão geral</button><button data-tab="palavras">Palavras</button><button data-tab="notas">Notas <span id="nNotasD"></span></button></div>
+          <div class="t-tab on" data-tabp="geral">
+            <h2>Síndromes coronarianas agudas sem supra de ST</h2>
+            <div class="t-meta"><div><span>Fase 3</span><b>Clínica médica</b></div><div><span>Seção</span><b>Cardiologia</b></div><div><span>Aula</span><b>12 de 51</b></div><div><span>Duração</span><b>48min</b></div></div>
+            <p class="t-sup">Vídeos · escolha o professor</p>
+            <button class="t-vid on"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>Medcel<em>48:12</em></button>
+            <button class="t-vid" data-aviso="Troca para a aula do Estratégia MED sobre o mesmo tema"><svg class="ico" viewBox="0 0 24 24"><path d="M7 4v16l13-8z" fill="currentColor"/></svg>Estratégia MED<em>1:05:40</em></button>
+            <p class="t-muted" style="font-size:14px;margin:8px 0 26px">↗ Abrir no Telegram se o vídeo não carregar (ponte do PC desligada)</p>
+            <p class="t-sup">Materiais</p>
+            <div class="t-mat" data-ir="pdf"><svg class="ico" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/></svg><div><b>Apostila de Cardiologia</b><br><span class="t-muted" style="font-size:14px">PDF · 214 páginas · parou na 87 · 2 grifos</span></div></div>
+            <div class="t-mat" data-aviso="Toca o podcast em segundo plano"><svg class="ico" viewBox="0 0 24 24"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1v-6h3zM3 19a2 2 0 0 0 2 2h1v-6H3z"/></svg><div><b>Podcast: dor torácica na emergência</b><br><span class="t-muted" style="font-size:14px">Áudio · 22 min</span></div></div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:18px"><button class="t-btn cont peq" id="resumirD">✦ Resumir minhas notas com o Gemini</button><button class="t-btn cont peq" data-aviso="Vira tarefa em Tarefas, ligada a esta aula">Virar tarefa</button></div>
+            <div id="resumoD" style="margin-top:12px"></div>
+          </div>
+          <div class="t-tab" data-tabp="palavras"><h2>Palavras desta aula</h2><div id="palavrasD"></div></div>
+          <div class="t-tab" data-tabp="notas"><h2>Notas no minuto do vídeo</h2><div class="notas" id="notasD"></div></div>
+        </div>
+        <aside class="t-lista"><div class="cab"><b>Conteúdo do curso</b><br><span class="t-muted" style="font-size:14px">Fase 3: Clínica médica · Cardiologia</span></div>
+          <div class="rol" id="listaD"></div>
+          <div class="rod"><button class="t-btn cont">Anterior</button><button class="t-btn" id="concluirD">Concluir e seguir</button></div></aside>
+      </div>
+    </section>
+
+    <section class="tela" data-tela="pdf">
+      <div class="t-leitor-topo"><button data-ir="aula">← Voltar à aula</button><b>Apostila de Cardiologia</b><span style="opacity:.75">p. 87 de 214</span><span style="flex:1"></span>
+        <span class="cores"><i style="background:var(--g-ama)"></i><i style="background:var(--g-verde)"></i><i style="background:var(--g-azul)"></i><i style="background:var(--g-rosa)"></i></span><button>−</button><button>100%</button><button>+</button></div>
+      <div class="t-leitor"><div class="pdf"><div><div class="folha" id="folhaD"></div></div><aside><p class="t-sup" style="margin:0 0 10px">Grifos desta apostila</p><div class="grifos" id="grifosD"></div></aside></div></div>
+    </section>
+
+    <section class="tela" data-tela="simulado">
+      <header class="t-topo topo-site"></header>
+      <div class="t-quiz"><span class="t-sup">Saúde Completa › Cardiologia</span><h1>Simulado</h1><p class="t-muted" style="margin:0 0 22px">Questões do banco do curso e as que você aprovou do Gemini.</p><div class="t-caixa"><div id="simD"></div></div></div>
+    </section>
+
+    <section class="tela" data-tela="tempo">
+      <header class="t-topo topo-site"></header>
+      <div class="w t-tempo"><h1>Linha do tempo</h1><p class="t-muted" style="margin:6px 0 0">As horas são a soma da duração das aulas concluídas.</p>
+        <div class="t-resumo"><b style="font:800 17px inherit;font-family:inherit">Resumo</b><div class="g">
+          <div><span>Horas estudadas</span><b>64 h</b></div><div><span>Aulas concluídas</span><b>93</b></div><div><span>Sequência atual</span><b>6 dias</b></div><div><span>Dias estudados</span><b>41</b></div>
+          <div><span>Seções completas</span><b>4 de 47</b></div><div><span>Cursos concluídos</span><b>0</b></div><div><span>Simulados feitos</span><b>3</b></div><div><span>Certificados</span><b>1</b></div></div></div>
+        <h2 class="t-h2">Horas por semana</h2>
+        <div class="t-barras" id="barrasD"></div><div class="t-semanas" id="semD"></div>
+        <h2 class="t-h2">Marcos</h2>
+        <div class="t-marcos" id="marcosD"></div>
+      </div>
+    </section>
+  </main>
+</div>
+<script>window.DIRECAO = { letra: 'D', nome: 'Como hoje', montar,
+  telas: [['sala', 'Meu aprendizado', 'sala'], ['trilha', 'Curso', 'trilha'], ['aula', 'Aula', 'tv'], ['pdf', 'PDF', 'pdf'], ['simulado', 'Simulado', 'prova'], ['tempo', 'Linha do tempo', 'tempo']],
+  abas: [['sala', 'Início', 'sala'], ['trilha', 'Curso', 'trilha'], ['aula', 'Aula', 'tv'], ['tempo', 'Tempo', 'tempo']] }
+function montar() {
+  const { D, icone, $, $$, aviso, esc, fmt } = M1
+  document.querySelector('.trilho').innerHTML = `<span class="n">N</span><a href="#">${icone('hoje')}</a><hr style="--c:var(--casa)"><a href="#">${icone('caixa')}</a><hr style="--c:var(--eu)"><a href="#">${icone('fogo')}</a><hr style="--c:var(--estudos)"><a href="#" class="on">${icone('livro')}</a><hr style="--c:var(--cultura)"><a href="#">${icone('tv')}</a>`
+  const lupa = '<svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>'
+  const seta = '<svg class="ico" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></svg>'
+  const desce = '<svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>'
+  // topo do Estudos: o mesmo do app Trilhas, sem Revisão e sem XP
+  $$('.topo-site').forEach(h => h.innerHTML = `<div class="w"><span class="t-logo"><i>${seta}</i>Estudos</span>
+    <nav><a href="#" data-ir="sala" data-nav="sala">Meu aprendizado</a><a href="#" data-ir="trilha" data-nav="trilha">Saúde Completa</a><a href="#" data-aviso="Anotações: grifos, notas no tempo e notas livres de todos os cursos">Anotações</a><a href="#" data-aviso="Vocabulário: palavras de inglês, espanhol, francês e Libras">Vocabulário</a><a href="#" data-ir="tempo" data-nav="tempo">Linha do tempo</a></nav>
+    <label class="t-busca">${lupa}<input placeholder="Buscar em todas as aulas"></label>
+    <span class="t-dir"><span class="fogo">${icone('fogo')} <b>${D.sequencia}</b> dias seguidos</span><span class="t-ponte">Ponte ligada</span></span></div>`)
+  document.addEventListener('tela', e => $$('[data-nav]').forEach(a => a.classList.toggle('on', a.dataset.nav === e.detail)))
+  document.addEventListener('click', e => { const a = e.target.closest('[data-aviso]'); if (a) { e.preventDefault(); aviso(a.dataset.aviso) } })
+  // abas genéricas (só marcam a escolhida)
+  $$('[data-grupo]').forEach(g => g.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; $$('button', g).forEach(x => x.classList.toggle('on', x === b)) }))
+
+  // ---------- meu aprendizado ----------
+  const c = D.continuar
+  $('#bolaD').innerHTML = icone('fogo'); $('#seqD').textContent = `${D.sequencia} dias seguidos`
+  $('#playD').innerHTML = $('#playD2').innerHTML = icone('play')
+  $('#contSupD').textContent = `${c.curso} · ${c.modulo}`; $('#contTitD').textContent = `${c.n}. ${c.titulo}`; $('#contOD').textContent = `Parou em 13:25 de 48:12 · Medcel`
+  $('#planHD').textContent = D.planejado.h; $('#planTD').innerHTML = `${esc(D.planejado.t)}<br><span class="t-muted" style="font-size:14px">${D.planejado.dur} · aparece na Agenda</span>`
+  $('#peND').textContent = D.paraEstudar.length
+  $('#peD').innerHTML = D.paraEstudar.map(p => `<div class="t-item" data-aviso="Escolha o curso e o lugar onde este item entra">${icone(p.tipo)}<div><b>${esc(p.t)}</b><br><span class="t-muted" style="font-size:13px">${esc(p.o)}</span></div></div>`).join('')
+  const ESTILO = { saude: ['#00707a', '#fff', '<path d="M5 3v6a5 5 0 0 0 10 0V3M10 14v2a5 5 0 0 0 10 0v-2"/><circle cx="20" cy="12" r="2"/>'], dados: ['#e5ebf6', '#1d3b6e', '<path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 6-6M15 7h5v5"/>'],
+    seg: ['#1b1e21', '#7cd0d6', '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'], libras: ['#fff1d6', '#7a4a00', '<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8a8 8 0 0 0 16 0v-2a2 2 0 0 0-4 0"/>'],
+    ingles: ['#f1e6fb', '#5a2d82', '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>'], frances: ['#dcf5e6', '#155c34', '<path d="M3 21h18M6 21V10l6-6 6 6v11M10 21v-5h4v5"/>'], estat: ['#fde4e6', '#8a1c25', '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>'] }
+  $('#cursosD').innerHTML = D.cursos.map(k => { const [bg, fg, ic] = ESTILO[k.id]; const p = Math.round(k.feitas / k.total * 100)
+    return `<div class="t-curso" ${k.id === 'saude' ? 'data-ir="trilha"' : `data-aviso="Abre o curso ${esc(k.titulo)}"`}><div class="img" style="--bg:${bg};--fg:${fg}"><small>${esc(k.tipo.split(' · ')[0])}</small><svg class="ico" viewBox="0 0 24 24">${ic}</svg></div>
+      <b>${esc(k.titulo)}</b><span class="meta">${esc(k.tipo)} · ${k.total.toLocaleString('pt-BR')} aulas</span><div class="t-barra" style="height:4px"><i style="width:${p}%"></i></div><span class="rod"><span>${k.feitas ? 'Continuar' : 'Começar o curso'}</span><span>${p}%${k.horas ? ` · ${k.horas} h` : ''}</span></span></div>` }).join('')
+
+  // ---------- curso ----------
+  const POR = { base: 'Como o corpo se forma, os micro-organismos, como os remédios agem e os fundamentos do cuidado. É a base de todo o resto.', exames: 'Ler exames de sangue e de imagem antes das doenças: a clínica toda usa isso.', clinica: 'As doenças do adulto, sistema por sistema: do coração aos rins, hormônios, digestão, sangue, infecções.', cirurgia: 'Depois de entender as doenças, como tratar com cirurgia: princípios, abdome agudo, trauma, vasos e vias urinárias.', mulher: 'Ginecologia (da fisiologia do ciclo ao câncer) e obstetrícia (da gestação normal às complicações).', crianca: 'Do recém-nascido ao adolescente, depois da obstetrícia, que termina no parto.', coletiva: 'SUS, epidemiologia, ética, gestão e medicina legal.' }
+  $('#fasesD').innerHTML = D.trilha.fases.map((f, i) => { const t = f.mods.reduce((a, m) => a + m[1], 0), d = f.mods.reduce((a, m) => a + m[2], 0), p = Math.round(d / t * 100)
+    return `<div class="t-fase${p >= 50 ? ' feita' : ''}${f.id === D.trilha.atual[0] ? ' aqui' : ''}" data-sec-ir="conteudo"><svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg><div><b>${i + 1}. ${f.titulo}</b><br><span class="t-muted">${POR[f.id]}</span><div class="t-barra"><i style="width:${p}%"></i></div><span class="t-muted" style="font-size:13px">${d} de ${t} aulas · ${p}%</span></div></div>` }).join('')
+  const AULAS = [[8, 'Anticoagulantes', '17min', 1], [9, 'Contração cardíaca', '25min', 1], [10, 'Antiarrítmicos', '50min', 1], ['g', 'Síndromes coronarianas'], [11, 'Angina estável', '38min', 1], [12, 'Síndromes coronarianas agudas sem supra de ST', '48min', 0, 'Recursos 3'], [13, 'Síndromes coronarianas agudas com supra de ST', '52min', 0, 'Recursos 2'], ['g', 'Insuficiência cardíaca'], [14, 'Insuficiência cardíaca crônica', '1h 04min', 0, 'Recursos 4'], [15, 'Edema agudo de pulmão', '31min', 0], [16, 'Guia de estudos para provas: IC', 'leitura', 0, 'Recursos 7']]
+  const itens = AULAS.map(a => a[0] === 'g' ? `<div class="grupo">${a[1]}</div>` : `<div class="it${a[3] ? ' feita' : ''}${a[0] === 12 ? ' atual' : ''}" data-ir="aula">${a[3] ? '<svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : icone(a[2] === 'leitura' ? 'pdf' : 'tv')}<div>${a[0]}. ${a[1]}${a[4] ? `<small>${a[4]}</small>` : ''}</div><em>${a[2]}</em></div>`).join('')
+  $('#accD').innerHTML = D.trilha.fases.slice(0, 3).flatMap(f => f.mods.slice(0, f.id === 'clinica' ? 3 : 2).map(m => `<div class="${m[0] === 'Cardiologia' ? 'aberto' : ''}"><div class="cab">${desce}${m[0]}<span>${m[1]} aulas · ${m[2]} feitas</span></div><div class="itens">${m[0] === 'Cardiologia' ? itens : ''}</div></div>`)).join('')
+  $('#accD').addEventListener('click', e => { const h = e.target.closest('.cab'); if (h) h.parentElement.classList.toggle('aberto') })
+  const sec = s => { $$('[data-sec]').forEach(b => b.classList.toggle('on', b.dataset.sec === s)); $$('[data-pane]').forEach(p => p.hidden = p.dataset.pane !== s) }
+  $$('[data-sec]').forEach(b => b.addEventListener('click', () => sec(b.dataset.sec)))
+  $('#fasesD').addEventListener('click', e => { if (e.target.closest('.t-fase')) sec('conteudo') })
+  $('#anotD').innerHTML = D.notas.map(([s, x]) => `<div class="t-mat" data-ir="aula">${icone('tv')}<div><b>${fmt(s)} · Cardiologia, aula 12</b><br><span class="t-muted" style="font-size:14px">${esc(x)}</span></div></div>`).join('') + D.grifos.map(g => `<div class="t-mat" data-ir="pdf"><span style="width:18px;height:18px;border-radius:3px;background:var(--g-${g.cor});flex:none"></span><div><b>Apostila de Cardiologia, p. 87</b><br><span class="t-muted" style="font-size:14px">“${esc(g.texto)}”</span></div></div>`).join('')
+
+  // ---------- aula ----------
+  M1.player($('#playerD'), $('#notasD'), $('#escD'))
+  const contar = () => $('#nNotasD').textContent = `(${$$('#notasD .nota').length})`
+  new MutationObserver(contar).observe($('#notasD'), { childList: true }); contar()
+  $('#anotarD').onclick = () => document.dispatchEvent(new Event('nova-nota'))
+  $('#palavraD').onclick = () => aviso('Palavra nova com o trecho de ±4 s do vídeo')
+  const tab = t => { $$('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === t)); $$('[data-tabp]').forEach(p => p.classList.toggle('on', p.dataset.tabp === t)) }
+  $$('[data-tab]').forEach(b => b.addEventListener('click', () => tab(b.dataset.tab)))
+  $('#palavrasD').innerHTML = [['IAMSSST', 'infarto agudo do miocárdio sem supra de ST', '3:12'], ['troponina', 'proteína do músculo cardíaco; sobe na lesão', '11:40'], ['TIMI', 'escore de risco com 7 critérios', '27:05']].map(([p, s, t]) => `<div class="t-palavra"><b>${p}</b><span class="t-muted">${s}</span><button class="t-btn cont peq">▶ ${t}</button></div>`).join('')
+  $('#resumirD').onclick = () => $('#resumoD').innerHTML = `<div class="rascunho"><span class="rot">${icone('ia')} Gemini · rascunho</span>SCA sem supra: dor em aperto em repouso; ECG em até 10 min; troponina na chegada e repetida (uma normal não exclui); TIMI ≥ 3 é alto risco.<div class="lin" style="margin-top:8px"><button>Guardar como nota</button><button>Descartar</button></div></div>`
+  const lista = AULAS.filter(a => a[0] !== 'g' || true).map(a => a[0] === 'g' ? `<div class="gr">${a[1]}</div>` : `<div class="t-li${a[3] ? ' feita' : ''}${a[0] === 12 ? ' atual' : ''}"><span class="cx">${a[3] ? '<svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>' : ''}</span><div>${a[0]}. ${a[1]}<small>${icone(a[2] === 'leitura' ? 'pdf' : 'tv')} ${a[2]}${a[4] ? ` <span class="t-rec">${a[4]}</span>` : ''}</small></div></div>`).join('')
+  $('#listaD').innerHTML = lista
+  $('#concluirD').onclick = () => { const a = $('#listaD .t-li.atual'); a.classList.add('feita'); $('.cx', a).innerHTML = '<svg class="ico" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>'; aviso('Aula concluída: +48 min na linha do tempo') }
+  setTimeout(() => $('#listaD .atual')?.scrollIntoView({ block: 'center' }), 50)
+
+  // ---------- pdf e simulado (comuns) ----------
+  M1.pdf($('#folhaD'), $('#grifosD'))
+  M1.simulado($('#simD'))
+
+  // ---------- linha do tempo ----------
+  const max = Math.max(...D.horasSemana)
+  $('#barrasD').innerHTML = D.horasSemana.map(h => `<div style="height:${h / max * 100}%"><span>${String(h).replace('.', ',')}</span></div>`).join('')
+  $('#semD').innerHTML = D.semanas.map(s => `<span>${s}</span>`).join('')
+  const IC = { modulo: 'check', prova: 'prova', inicio: 'seta', cert: 'livro' }
+  $('#marcosD').innerHTML = D.linhaTempo.map(m => `<div class="t-marco"><span class="q">${m.quando}</span>${icone(IC[m.tipo])}<div><b>${esc(m.t)}</b><small>${esc(m.o)}</small></div></div>`).join('')
+}
+</script>
+<script>
+// M1 Estudos: base comum dos protótipos. Barra do protótipo (telas, tema, iPhone), dados fictícios e peças
+// (player com notas no tempo, PDF com grifos, simulado). Cada direção define window.DIRECAO antes deste script.
+(() => {
+  const html = document.documentElement, q = new URLSearchParams(location.search)
+  html.dataset.tema = q.get('tema') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'escuro' : 'claro')
+  if (q.has('embed')) html.classList.add('embutido')
+
+  // ---------- ícones (traços no estilo Lucide) ----------
+  const P = {
+    sala: '<path d="M3 21h18M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/>',
+    hoje: '<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',
+    trilha: '<circle cx="5" cy="18" r="2"/><circle cx="12" cy="8" r="2"/><circle cx="19" cy="15" r="2"/><path d="M6.5 16.5 10.5 9.5M13.5 9.5l4 4"/>',
+    tempo: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    play: '<path d="M7 4v16l13-8z" fill="currentColor"/>', pausa: '<path d="M7 4h3v16H7zM14 4h3v16h-3z" fill="currentColor"/>',
+    volta: '<path d="M11 17 6 12l5-5M18 17l-5-5 5-5"/>', avanca: '<path d="m13 17 5-5-5-5M6 17l5-5-5-5"/>',
+    nota: '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+    check: '<path d="M20 6 9 17l-5-5"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', seta: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+    livro: '<path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"/>', caixa: '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5h13L22 12v7a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-7z"/>',
+    raio: '<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>', pdf: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>',
+    prova: '<path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>',
+    mais: '<path d="M12 5v14M5 12h14"/>', ia: '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>', tv: '<rect x="2" y="7" width="20" height="14" rx="2"/><path d="m17 2-5 5-5-5"/>',
+    globo: '<circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15 15 0 0 1 0 20M12 2a15 15 0 0 0 0 20"/>', fogo: '<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.4-.5-2-1-3-1.1-2.1-.2-4 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.2.4-2.3 1-3.3.3 1.4 1.1 2.8 2.5 2.8z"/>',
+    tarefa: '<rect x="3" y="5" width="6" height="6" rx="1"/><path d="m3 17 2 2 4-4M13 6h8M13 12h8M13 18h8"/>',
+  }
+  const icone = (n, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" aria-hidden="true">${P[n] || ''}</svg>`
+
+  // ---------- dados fictícios ----------
+  const D = {
+    hoje: 'quinta, 17 de dezembro',
+    ponte: true,
+    sequencia: 6,
+    horasSemana: [3.2, 4.5, 2.1, 5.8, 6.4, 3.9, 7.2, 5.1, 6.6, 8.3, 4.4, 6.9],
+    semanas: ['24/9', '1/10', '8/10', '15/10', '22/10', '29/10', '5/11', '12/11', '19/11', '26/11', '3/12', '10/12'],
+    horasTotal: 64, aulasConcluidas: 93,
+    // Saúde Completa: trilha com fases (linhas do metrô) e módulos (estações).
+    trilha: {
+      titulo: 'Saúde Completa', cor: '#ff7a59',
+      fases: [
+        { id: 'base', titulo: 'Ciclo básico', cor: '#2dd2bf', mods: [['Embriologia', 6, 6], ['Microbiologia', 3, 3], ['Farmacologia geral', 9, 9], ['Fundamentos do cuidado', 64, 41], ['Primeiros socorros', 8, 2]] },
+        { id: 'exames', titulo: 'Exames e imagem', cor: '#ffb51f', mods: [['Exames laboratoriais', 14, 14], ['Radiologia', 3, 3], ['Raio X: fundamentos', 10, 4], ['Raio X de tórax', 52, 0], ['Raio X de abdome', 23, 0]] },
+        { id: 'clinica', titulo: 'Clínica médica', cor: '#ff4d5e', mods: [['Cardiologia', 51, 11], ['Pneumologia', 20, 0], ['Nefrologia', 23, 0], ['Endocrinologia', 41, 0], ['Gastro e hepato', 60, 0], ['Hematologia', 25, 0], ['Infectologia', 47, 0]] },
+        { id: 'cirurgia', titulo: 'Cirurgia e trauma', cor: '#5b8cff', mods: [['Cirurgia geral', 81, 0], ['Trauma', 18, 0], ['Vascular', 9, 0], ['Urologia', 27, 0]] },
+        { id: 'mulher', titulo: 'Saúde da mulher', cor: '#d38bff', mods: [['Ginecologia', 76, 0], ['Obstetrícia', 48, 0]] },
+        { id: 'crianca', titulo: 'Saúde da criança', cor: '#34d27f', mods: [['Pediatria', 123, 0], ['Cirurgia pediátrica', 8, 0]] },
+        { id: 'coletiva', titulo: 'Saúde coletiva', cor: '#8e8e94', mods: [['SUS e epidemiologia', 109, 0], ['Ética e gestão', 56, 0], ['Medicina legal', 20, 0]] },
+      ],
+      atual: ['clinica', 0],
+    },
+    cursos: [
+      { id: 'saude', titulo: 'Saúde Completa', tipo: 'Trilha · Telegram', cor: '#ff7a59', feitas: 93, total: 1576, horas: 51 },
+      { id: 'dados', titulo: 'Ciência de Dados', tipo: 'Videoaulas · YouTube', cor: '#5b8cff', feitas: 18, total: 101, horas: 13 },
+      { id: 'seg', titulo: 'Segurança da Informação', tipo: 'Videoaulas · Telegram', cor: '#2dd2bf', feitas: 0, total: 64, horas: 0 },
+      { id: 'libras', titulo: 'Libras', tipo: 'Idioma · Telegram', cor: '#ffb51f', feitas: 0, total: 42, horas: 0 },
+      { id: 'ingles', titulo: 'Inglês', tipo: 'Idioma', cor: '#d38bff', feitas: 0, total: 30, horas: 0 },
+      { id: 'frances', titulo: 'Francês', tipo: 'Idioma', cor: '#34d27f', feitas: 0, total: 30, horas: 0 },
+      { id: 'estat', titulo: 'Estatística Prática', tipo: 'Livro · 14 capítulos', cor: '#ff4d5e', feitas: 0, total: 14, horas: 0 },
+    ],
+    continuar: { curso: 'Saúde Completa', modulo: 'Cardiologia', n: 12, de: 51, titulo: 'Síndromes coronarianas agudas sem supra de ST', fontes: [['Medcel', '48:12', 2892], ['Estratégia MED', '1:05:40', 3940]], cor: '#ff4d5e', pdf: 'Apostila de Cardiologia, p. 87' },
+    proximas: ['Síndromes coronarianas agudas com supra de ST', 'Insuficiência cardíaca', 'Edema agudo de pulmão'],
+    paraEstudar: [
+      { tipo: 'tv', t: 'Como ler um ECG em 10 minutos', o: 'YouTube · guardado pelo Atalho, ontem' },
+      { tipo: 'pdf', t: 'Diretriz brasileira de hipertensão 2025', o: 'PDF · 3 dias atrás' },
+      { tipo: 'globo', t: 'Regressão logística, explicada com desenhos', o: 'Artigo · semana passada' },
+    ],
+    planejado: { h: '19:00', t: 'Cardiologia: aulas 12 e 13', dur: '1h30' },
+    notas: [[192, 'Dor típica: retroesternal, em aperto, mais de 20 min, irradia para braço esquerdo.'], [700, 'Troponina na chegada e repetir em 1 a 3 h. Uma só normal não exclui.'], [1625, 'Escore TIMI: 7 critérios, 1 ponto cada. ≥ 3 = alto risco.']],
+    slides: [
+      [0, 'SCA sem supra de ST', ['Angina instável', 'IAM sem supra (IAMSSST)', 'Mesma fisiopatologia: placa instável']],
+      [400, 'Quadro clínico', ['Dor em aperto, > 20 min, em repouso', 'Irradia para braço, mandíbula', 'Atípica em idoso, mulher e diabético']],
+      [1100, 'Diagnóstico', ['ECG em até 10 min', 'Troponina ultrassensível 0/1h ou 0/3h', 'Infra de ST, inversão de T']],
+      [1900, 'Estratificação', ['Escore TIMI (7 itens)', 'GRACE para mortalidade', 'Alto risco → estratégia invasiva precoce']],
+    ],
+    grifos: [
+      { id: 'g1', cor: 'ama', texto: 'a troponina ultrassensível é o marcador de escolha', comentario: '' },
+      { id: 'g2', cor: 'rosa', texto: 'Uma dosagem única normal não exclui o diagnóstico', comentario: 'Cai em prova!' },
+    ],
+    linhaTempo: [
+      { quando: 'dez 2026', t: 'Concluiu Exames laboratoriais', o: 'Saúde Completa · 14 aulas · 11h', tipo: 'modulo' },
+      { quando: 'dez 2026', t: 'Simulado de Cardiologia: 7 de 10', o: 'erros em Estratificação', tipo: 'prova' },
+      { quando: 'nov 2026', t: 'Concluiu o Ciclo básico (parcial)', o: 'Embriologia, Microbiologia, Farmacologia geral', tipo: 'modulo' },
+      { quando: 'out 2026', t: 'Começou Ciência de Dados', o: 'Fundamentos · Profa. do ICMC/USP', tipo: 'inicio' },
+      { quando: 'set 2026', t: 'Começou Saúde Completa', o: 'Medcel + Estratégia MED, 1.576 aulas', tipo: 'inicio' },
+      { quando: '2024', t: 'Certificado: Excel Avançado', o: 'virá da pasta de certificados (pendência)', tipo: 'cert' },
+    ],
+    vocab: [['to cope with', 'lidar com'], ['nevertheless', 'mesmo assim'], ['la boulangerie', 'a padaria'], ['OBRIGADO (Libras)', 'trecho 0:42']],
+    simulado: {
+      titulo: 'Simulado de Cardiologia', min: 20,
+      qs: [
+        { tema: 'Quadro clínico', e: 'Homem, 62 anos, dor retroesternal em aperto há 40 min, em repouso. Qual é a primeira conduta diagnóstica?', o: ['Troponina e aguardar o resultado', 'ECG de 12 derivações em até 10 minutos', 'Ecocardiograma transtorácico', 'Teste ergométrico'], c: 1, x: 'O ECG em até 10 minutos separa SCA com e sem supra e muda a conduta na hora.' },
+        { tema: 'Diagnóstico', e: 'Uma troponina ultrassensível normal na chegada, com dor há 1 hora:', o: ['Exclui IAM', 'Deve ser repetida (protocolo 0/1h ou 0/3h)', 'Indica angina estável', 'Dispensa novo ECG'], c: 1, x: 'Uma dosagem única precoce não exclui IAM: o protocolo pede a curva.' },
+        { tema: 'Estratificação', e: 'Quantos critérios tem o escore TIMI para SCA sem supra?', o: ['5', '6', '7', '9'], c: 2, x: 'São 7 itens, 1 ponto cada; ≥ 3 é alto risco.' },
+        { tema: 'Estratificação', e: 'Qual achado indica estratégia invasiva imediata (< 2 h)?', o: ['TIMI 2', 'Instabilidade hemodinâmica', 'Dor resolvida com nitrato', 'Troponina negativa'], c: 1, x: 'Instabilidade, arritmia grave, dor refratária e IC aguda pedem cateterismo imediato.' },
+        { tema: 'Tratamento', e: 'Qual medicamento é contraindicado com uso recente de sildenafila?', o: ['AAS', 'Nitrato', 'Heparina', 'Betabloqueador'], c: 1, x: 'Nitrato com inibidor da PDE-5 pode causar hipotensão grave.' },
+      ],
+    },
+  }
+
+  // ---------- utilidades ----------
+  const fmt = s => { s = Math.max(0, Math.round(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, ss = String(s % 60).padStart(2, '0'); return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}` }
+  const aviso = t => { let e = document.querySelector('.toast'); if (!e) { e = document.createElement('div'); e.className = 'toast'; document.body.append(e) }
+    e.textContent = t; e.classList.remove('v'); void e.offsetWidth; e.classList.add('v'); clearTimeout(aviso.t); aviso.t = setTimeout(() => e.classList.remove('v'), 2400) }
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
+
+  // ---------- navegação entre telas ----------
+  const TELAS = window.DIRECAO?.telas || [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['aula', 'Aula', 'tv'], ['pdf', 'PDF', 'pdf'], ['simulado', 'Simulado', 'prova'], ['tempo', 'Linha do tempo', 'tempo']]
+  const ABAS = window.DIRECAO?.abas || [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['tempo', 'Tempo', 'tempo']]
+  let atual = ''
+  function ir(t) {
+    if (!$(`.tela[data-tela="${t}"]`)) t = 'sala'
+    atual = t
+    $$('.tela').forEach(s => s.classList.toggle('on', s.dataset.tela === t))
+    $$('[data-ir-barra]').forEach(b => b.setAttribute('aria-pressed', b.dataset.irBarra === t))
+    $$('.abas button').forEach(b => b.classList.toggle('on', b.dataset.ir === t))
+    $('.fab-nota')?.classList.toggle('on', t === 'aula')
+    if (history.replaceState) history.replaceState(null, '', '#' + t)
+    $('.miolo')?.scrollTo(0, 0)
+    document.dispatchEvent(new CustomEvent('tela', { detail: t }))
+    const f = $('.palco iframe'); if (f?.contentWindow?.M1) f.contentWindow.M1.ir(t)
+  }
+
+  addEventListener('DOMContentLoaded', () => {
+    const DIR = window.DIRECAO || { letra: '?', nome: '' }
+    const bar = document.createElement('div'); bar.className = 'pbar'
+    bar.innerHTML = `<a href="index.html">← M1 Estudos</a><b>${DIR.letra} · ${DIR.nome}</b>` +
+      TELAS.map(([id, n]) => `<button data-ir-barra="${id}">${n}</button>`).join('') +
+      `<span class="esp"></span><button data-a="tema">Claro / escuro</button><button data-a="iphone">iPhone</button>`
+    document.body.prepend(bar)
+    const abas = document.createElement('nav'); abas.className = 'abas'
+    abas.innerHTML = ABAS.map(([id, n, i]) => `<button data-ir="${id}">${icone(i)}${n}</button>`).join('')
+    $('.app').append(abas)
+    const fab = document.createElement('button'); fab.className = 'fab-nota'; fab.setAttribute('aria-label', 'Nova nota no minuto atual'); fab.innerHTML = icone('nota').replace('class="ico ', 'style="width:28px;height:28px" class="ico ')
+    fab.onclick = () => document.dispatchEvent(new Event('nova-nota'))
+    $('.app').append(fab)
+    const palco = document.createElement('div'); palco.className = 'palco'; document.body.append(palco)
+    bar.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b) return
+      if (b.dataset.irBarra) ir(b.dataset.irBarra)
+      if (b.dataset.a === 'tema') { html.dataset.tema = html.dataset.tema === 'escuro' ? 'claro' : 'escuro'; const f = $('iframe', palco); if (f) f.contentDocument.documentElement.dataset.tema = html.dataset.tema; document.dispatchEvent(new Event('tema')) }
+      if (b.dataset.a === 'iphone') { const on = html.classList.toggle('modo-iphone'); b.setAttribute('aria-pressed', on)
+        palco.innerHTML = on ? `<div class="iphone"><iframe title="iPhone" src="${location.pathname}?embed=1&tema=${html.dataset.tema}#${atual}"></iframe></div>` : '' }
+    })
+    document.addEventListener('click', e => { const a = e.target.closest('[data-ir]'); if (a) { e.preventDefault(); ir(a.dataset.ir) } })
+    window.DIRECAO?.montar?.()
+    ir(location.hash.slice(1) || 'sala')
+  })
+
+  // ---------- player simulado com notas no tempo ----------
+  // el: onde desenhar o player; lista: onde ficam as notas; escrever: o campo da nota (div .escrever com input).
+  function player(el, lista, escrever, { dur = 2892, fonte = 'Medcel · via ponte' } = {}) {
+    let t = 805, tocando = false, vel = 1, timer, notas = D.notas.map(([s, x]) => ({ s, x }))
+    el.innerHTML = `<div class="player"><div class="quadro"><div class="slide"></div></div><span class="fonte">${esc(fonte)}</span>
+      <div class="ctrl"><div class="linha"><i></i></div><div class="bts"><button data-p="tog" aria-label="Tocar ou pausar">${icone('play')}</button>
+      <button data-p="j" aria-label="Voltar 10 s">${icone('volta')}</button><button data-p="l" aria-label="Avançar 10 s">${icone('avanca')}</button>
+      <span class="num tt"></span><span style="flex:1"></span><button data-p="vel" class="vel">1×</button><button data-p="nota" aria-label="Nova nota">${icone('nota')}</button></div></div></div>`
+    const linha = $('.linha', el), barra = $('i', linha), tt = $('.tt', el), tog = $('[data-p=tog]', el), slide = $('.slide', el)
+    function desenhar() {
+      barra.style.width = (t / dur * 100) + '%'; tt.textContent = `${fmt(t)} / ${fmt(dur)}`
+      tog.innerHTML = icone(tocando ? 'pausa' : 'play')
+      const s = [...D.slides].reverse().find(x => t >= x[0]); slide.innerHTML = `<h4>${s[1]}</h4><ul>${s[2].map(i => `<li>${i}</li>`).join('')}</ul>`
+      $$('b', linha).forEach(b => b.remove())
+      notas.forEach(n => { const b = document.createElement('b'); b.style.left = (n.s / dur * 100) + '%'; b.title = fmt(n.s); linha.append(b) })
+    }
+    function listar(nova) {
+      lista.innerHTML = notas.slice().sort((a, b) => a.s - b.s).map(n => `<button class="nota${n === nova ? ' nova' : ''}" data-s="${n.s}"><span class="t">${fmt(n.s)}</span><span>${esc(n.x)}</span></button>`).join('')
+    }
+    const tocar = on => { tocando = on; clearInterval(timer); if (on) timer = setInterval(() => { t = Math.min(dur, t + vel); desenhar() }, 1000); desenhar() }
+    const pular = d => { t = Math.max(0, Math.min(dur, t + d)); desenhar() }
+    const input = $('input', escrever)
+    function abrirNota() { tocar(false); escrever.classList.add('on'); $('.quando', escrever).textContent = fmt(t); input.value = ''; input.focus() }
+    function salvar() { const x = input.value.trim(); escrever.classList.remove('on'); if (!x) return; const n = { s: Math.round(t), x }; notas.push(n); listar(n); desenhar(); aviso(`Nota presa em ${fmt(n.s)}`) }
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') salvar(); if (e.key === 'Escape') { escrever.classList.remove('on') } e.stopPropagation() })
+    $('[data-p=salvar]', escrever)?.addEventListener('click', salvar)
+    el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return
+      ({ tog: () => tocar(!tocando), j: () => pular(-10), l: () => pular(10), nota: abrirNota,
+        vel: () => { vel = vel >= 2 ? 1 : vel + .25; b.textContent = vel + '×' } })[b.dataset.p]?.() })
+    linha.addEventListener('click', e => { const r = linha.getBoundingClientRect(); t = (e.clientX - r.left) / r.width * dur; desenhar() })
+    lista.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { t = +b.dataset.s; desenhar(); aviso(`Voltou para ${fmt(t)}`) } })
+    document.addEventListener('keydown', e => { if (atual !== 'aula' || e.target.matches('input,textarea')) return
+      const k = e.key.toLowerCase(); if (k === 'n') { e.preventDefault(); abrirNota() } else if (k === 'j') pular(-10); else if (k === 'l') pular(10); else if (k === ' ') { e.preventDefault(); tocar(!tocando) }
+      else if (k === '.') { vel = Math.min(2, vel + .25); $('.vel', el).textContent = vel + '×' } else if (k === ',') { vel = Math.max(.5, vel - .25); $('.vel', el).textContent = vel + '×' } })
+    document.addEventListener('nova-nota', abrirNota)
+    document.addEventListener('tela', e => { if (e.detail !== 'aula') tocar(false) })
+    desenhar(); listar()
+    return { concluir: () => { t = dur * .9; desenhar() } }
+  }
+
+  // ---------- PDF com grifos ----------
+  const TEXTO_PDF = `<h3>Síndromes coronarianas agudas sem supra de ST</h3>
+    <p>As síndromes coronarianas agudas sem supradesnivelamento do segmento ST incluem a angina instável e o infarto agudo do miocárdio sem supra. Ambas nascem da ruptura ou erosão de uma placa aterosclerótica, com trombo que reduz, sem ocluir por completo, o fluxo da artéria.</p>
+    <h5>Diagnóstico</h5>
+    <p>O eletrocardiograma deve ser feito e lido em até dez minutos da chegada. Infradesnivelamento de ST e inversão de onda T sugerem isquemia, mas um traçado normal não afasta o quadro. Entre os marcadores, a troponina ultrassensível é o marcador de escolha, dosada na chegada e repetida segundo o protocolo de uma ou de três horas. Uma dosagem única normal não exclui o diagnóstico quando a dor começou há pouco tempo.</p>
+    <h5>Estratificação de risco</h5>
+    <p>O escore TIMI soma um ponto para cada um de sete critérios: idade de 65 anos ou mais, três ou mais fatores de risco, doença coronariana conhecida, uso de AAS nos últimos sete dias, angina grave recente, desvio de ST e marcador de necrose positivo. Pacientes de alto risco se beneficiam de estratégia invasiva precoce.</p>
+    <p>O escore GRACE estima a mortalidade hospitalar e em seis meses e orienta o momento do cateterismo.</p>
+    <span class="pg">p. 87 de 214</span>`
+  const NOMES_COR = { ama: 'amarelo', verde: 'verde', azul: 'azul', rosa: 'rosa' }
+  function pdf(folha, lista) {
+    folha.innerHTML = TEXTO_PDF
+    let grifos = D.grifos.map(g => ({ ...g }))
+    // Marca os grifos iniciais pelo texto.
+    grifos.forEach(g => { folha.innerHTML = folha.innerHTML.replace(g.texto, `<mark class="${g.cor}" data-g="${g.id}">${g.texto}</mark>`) })
+    const paleta = document.createElement('div'); paleta.className = 'paleta'
+    paleta.innerHTML = Object.keys(NOMES_COR).map(c => `<button data-cor="${c}" aria-label="Grifar de ${NOMES_COR[c]}" style="background:var(--g-${c})"></button>`).join('') + `<button class="x" data-wiki>O que é?</button>`
+    folha.parentElement.style.position = 'relative'; folha.parentElement.append(paleta)
+    let faixa = null
+    function listar() {
+      lista.innerHTML = grifos.length ? grifos.map(g => `<div class="grifo" style="--gc:var(--g-${g.cor})" data-id="${g.id}"><q>${esc(g.texto)}</q>
+        ${g.comentario ? `<div class="peq"><b>Comentário:</b> ${esc(g.comentario)}</div>` : ''}
+        <div class="lin"><button data-acao="explicar">${icone('ia')} Explicar</button><button data-acao="questoes">Gerar questões</button><button data-acao="apagar">Apagar</button></div><div class="ia"></div></div>`).join('')
+        : '<p class="suave peq">Selecione um trecho do texto para grifar.</p>'
+    }
+    function onSel() {
+      const s = getSelection(); if (!s.rangeCount || s.isCollapsed || !folha.contains(s.anchorNode)) { paleta.classList.remove('on'); return }
+      faixa = s.getRangeAt(0).cloneRange()
+      const r = faixa.getBoundingClientRect(), p = folha.parentElement.getBoundingClientRect()
+      paleta.style.left = Math.max(0, r.left - p.left + r.width / 2 - 110) + 'px'; paleta.style.top = (r.top - p.top - 48) + 'px'
+      paleta.classList.add('on')
+    }
+    folha.addEventListener('mouseup', () => setTimeout(onSel, 0)); folha.addEventListener('touchend', () => setTimeout(onSel, 300))
+    paleta.addEventListener('mousedown', e => e.preventDefault())
+    paleta.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !faixa) return
+      const texto = faixa.toString().trim()
+      if (b.dataset.wiki) { paleta.classList.remove('on'); getSelection().removeAllRanges()
+        lista.insertAdjacentHTML('afterbegin', `<div class="rascunho"><span class="rot">Wikipedia · "${esc(texto.slice(0, 40))}"</span>Resumo da Wikipedia em português aparece aqui (sem IA). <a href="#" onclick="return false">Abrir o artigo</a></div>`); return }
+      const id = 'g' + Date.now(), m = document.createElement('mark'); m.className = b.dataset.cor; m.dataset.g = id
+      try { m.append(faixa.extractContents()); faixa.insertNode(m) } catch { return }
+      grifos.unshift({ id, cor: b.dataset.cor, texto, comentario: '' }); getSelection().removeAllRanges(); paleta.classList.remove('on'); listar(); aviso('Grifo salvo')
+    })
+    lista.addEventListener('click', e => {
+      const b = e.target.closest('[data-acao]'); if (!b) return
+      const card = b.closest('.grifo'), g = grifos.find(x => x.id === card.dataset.id)
+      if (b.dataset.acao === 'apagar') { const m = folha.querySelector(`[data-g="${g.id}"]`); m?.replaceWith(...m.childNodes); grifos = grifos.filter(x => x !== g); listar() }
+      if (b.dataset.acao === 'explicar') $('.ia', card).innerHTML = `<div class="rascunho" style="margin-top:8px"><span class="rot">${icone('ia')} Gemini · rascunho</span>Em outras palavras: ${g.texto.includes('troponina') ? 'a troponina é a proteína do músculo do coração que vaza para o sangue quando há lesão; a versão ultrassensível detecta quantidades mínimas, mais cedo.' : 'este trecho diz que o resultado precisa ser repetido antes de concluir.'}<div class="lin" style="margin-top:8px"><button>Guardar como nota</button><button>Descartar</button></div></div>`
+      if (b.dataset.acao === 'questoes') $('.ia', card).innerHTML = `<div class="rascunho" style="margin-top:8px"><span class="rot">${icone('ia')} Gemini · 2 questões em rascunho</span>1. Qual é o marcador de escolha na SCA sem supra?<br>2. Uma troponina única normal exclui IAM?<div class="lin" style="margin-top:8px"><button>Mandar para o simulado</button><button>Descartar</button></div></div>`
+    })
+    folha.addEventListener('click', e => { const m = e.target.closest('mark'); if (m) $(`.grifo[data-id="${m.dataset.g}"]`, lista)?.scrollIntoView({ behavior: 'smooth', block: 'center' }) })
+    listar()
+  }
+
+  // ---------- simulado ----------
+  function simulado(el, { aoFim } = {}) {
+    const S = D.simulado
+    let fila, i, erros, certas, resto, timer, respondida
+    function comecar(qs) { fila = qs; i = 0; erros = []; certas = 0; resto = S.min * 60 * qs.length / S.qs.length; clearInterval(timer); timer = setInterval(tique, 1000); mostrar() }
+    function tique() { resto--; const c = $('.cron', el); if (c) c.textContent = fmt(resto); if (resto <= 0) fim() }
+    function mostrar() {
+      respondida = false
+      const q = fila[i]
+      el.innerHTML = `<div class="entre" style="margin-bottom:12px"><span class="rot">${S.titulo} · ${i + 1} de ${fila.length} · ${q.tema}</span><span class="cron num">${fmt(resto)}</span></div>
+        <div class="barra" style="margin-bottom:18px"><i style="width:${i / fila.length * 100}%"></i></div>
+        <div class="questao"><p class="enun" style="font-size:18px;font-weight:600;margin:0 0 6px">${q.e}</p>
+        ${q.o.map((o, k) => `<button class="opc" data-k="${k}"><span class="l">${'ABCD'[k]}</span><span>${o}</span></button>`).join('')}
+        <div class="expl"></div></div>`
+    }
+    el.addEventListener('click', e => {
+      const b = e.target.closest('.opc'); const prox = e.target.closest('[data-sim]')
+      if (prox?.dataset.sim === 'prox') { i++; i < fila.length ? mostrar() : fim(); return }
+      if (prox?.dataset.sim === 'refazer') { comecar(erros.slice()); return }
+      if (prox?.dataset.sim === 'tudo') { comecar(S.qs.slice()); return }
+      if (!b || respondida) return
+      respondida = true
+      const q = fila[i], k = +b.dataset.k, ok = k === q.c
+      $$('.opc', el).forEach(o => { if (+o.dataset.k === q.c) o.classList.add('certa'); else if (o === b) o.classList.add('errada') })
+      ok ? certas++ : erros.push(q)
+      $('.expl', el).innerHTML = `<div class="cartao-res ${ok ? 'ok' : 'nao'}"><b>${ok ? icone('check') + ' Certo' : icone('x') + ' Errado'}</b> ${q.x}</div><button class="btn cor" data-sim="prox" style="margin-top:10px">Próxima ${icone('seta')}</button>`
+    })
+    function fim() {
+      clearInterval(timer)
+      const temas = {}; fila.forEach(q => { temas[q.tema] ??= [0, 0]; temas[q.tema][1]++ }); erros.forEach(q => temas[q.tema][0]++)
+      el.innerHTML = `<p class="rot">Resultado</p><div class="lin" style="align-items:baseline;gap:14px;margin:6px 0 18px"><span class="titulo" style="font-size:72px">${certas}/${fila.length}</span><span class="suave">${erros.length ? `${erros.length} para refazer` : 'sem erros'}</span></div>
+        <p class="rot" style="margin-bottom:8px">Mapa de erros por tema</p>
+        <div class="mapa-erros">${Object.entries(temas).map(([t, [e, n]]) => `<div class="tema"><span>${t}</span><div class="barra"><i style="width:${e / n * 100}%"></i></div><span class="num peq">${e} de ${n}</span></div>`).join('')}</div>
+        <div class="lin" style="margin-top:18px">${erros.length ? `<button class="btn cor" data-sim="refazer">Refazer só as que errei (${erros.length})</button>` : ''}<button class="btn s" data-sim="tudo">Refazer tudo</button></div>`
+      aoFim?.(certas, fila.length)
+    }
+    document.addEventListener('tela', e => { if (e.detail === 'simulado' && !fila) comecar(S.qs.slice()) })
+    return { comecar: () => comecar(S.qs.slice()) }
+  }
+
+
+  // ---------- mapa de metrô (cobra: cada fase é uma linha; as fases se ligam pelas pontas) ----------
+  const CARDIO = ['Anatomia e fisiologia cardiovascular', 'Eletrofisiologia cardíaca', 'Arritmias cardíacas', 'Síncope', 'Dislipidemia', 'Hipertensão: conceitos', 'Hipertensão: tratamento', 'Emergências hipertensivas', 'Dor torácica: diagnóstico diferencial', 'Angina estável', 'Bradiarritmias', 'Síndromes coronarianas agudas sem supra de ST', 'Síndromes coronarianas agudas com supra de ST', 'Insuficiência cardíaca', 'Edema agudo de pulmão', 'Valvopatias']
+  function aulasDo(nome, total, feitas) {
+    const base = nome === 'Cardiologia' ? CARDIO : []
+    return Array.from({ length: Math.min(total, 14) }, (_, k) => ({ n: k + 1, t: base[k] || `${nome}: aula ${k + 1}`, feita: k < feitas, atual: k === feitas, dur: 30 + (k * 17) % 50 }))
+  }
+  function metro({ largura = 1000, passo = 96, raio = 13, traco = 12, rotulo = 12, pendente = 'var(--linha)', fundoEst = 'var(--sup)', tinta = 'currentColor', giz = false } = {}) {
+    const F = D.trilha.fases, m0 = 90, m1 = largura - 90
+    let caminho = '', est = '', rot = '', prev = null, py = 70
+    const pos = []
+    F.forEach((f, k) => {
+      const y = 70 + k * passo, n = f.mods.length, ida = k % 2 === 0
+      const xs = f.mods.map((_, j) => n === 1 ? (m0 + m1) / 2 : m0 + (m1 - m0) * (ida ? j : n - 1 - j) / (n - 1))
+      const pts = xs.map(x => [x, y])
+      if (prev) { const [px] = prev; const lado = ida ? m0 - 40 : m1 + 40
+        caminho += `<path d="M${px} ${py} C ${lado} ${py}, ${lado} ${y}, ${pts[0][0]} ${y}" stroke="${f.cor}" stroke-width="${traco}" fill="none" stroke-linecap="round" ${giz ? 'filter="url(#giz)"' : ''} opacity=".9"/>` }
+      // trecho feito na cor da fase, o resto pendente
+      for (let j = 0; j < n - 1; j++) {
+        const feito = f.mods[j][2] >= f.mods[j][1] && f.mods[j + 1][2] > 0
+        caminho += `<line x1="${pts[j][0]}" y1="${y}" x2="${pts[j + 1][0]}" y2="${y}" stroke="${feito ? f.cor : f.cor}" stroke-opacity="${feito ? 1 : .35}" stroke-width="${traco}" stroke-linecap="round" ${giz ? 'filter="url(#giz)"' : ''}/>`
+      }
+      f.mods.forEach(([nome, total, feitas], j) => {
+        const [x] = pts[j], pct = feitas / total, atual = D.trilha.atual[0] === f.id && D.trilha.atual[1] === j
+        const c = 2 * Math.PI * (raio - 4)
+        est += `<g class="est${atual ? ' atual' : ''}" data-fase="${f.id}" data-mod="${j}" tabindex="0" role="button" aria-label="${nome}: ${feitas} de ${total} aulas" style="cursor:pointer">
+          ${atual ? `<circle cx="${x}" cy="${y}" r="${raio + 9}" fill="none" stroke="${f.cor}" stroke-width="3" class="pulso"/>` : ''}
+          <circle cx="${x}" cy="${y}" r="${raio}" fill="${pct >= 1 ? f.cor : fundoEst}" stroke="${pct > 0 ? f.cor : pendente}" stroke-width="4"/>
+          ${pct > 0 && pct < 1 ? `<circle cx="${x}" cy="${y}" r="${raio - 4}" fill="none" stroke="${f.cor}" stroke-width="${(raio - 4) * 2}" stroke-dasharray="${c * pct} ${c}" transform="rotate(-90 ${x} ${y})" opacity=".85"/>` : ''}
+        </g>`
+        const linhas = nome.length > 14 && nome.includes(' ') ? [nome.slice(0, nome.lastIndexOf(' ', 14) > 0 ? nome.lastIndexOf(' ', 14) : nome.indexOf(' ')), nome.slice((nome.lastIndexOf(' ', 14) > 0 ? nome.lastIndexOf(' ', 14) : nome.indexOf(' ')) + 1)] : [nome]
+        rot += `<text x="${x}" y="${y + raio + rotulo + 6}" text-anchor="middle" font-size="${rotulo}" font-weight="700" fill="${tinta}">${linhas.map((l, i) => `<tspan x="${x}" dy="${i ? rotulo + 2 : 0}">${esc(l)}</tspan>`).join('')}</text>`
+        if (atual) rot += `<g transform="translate(${x} ${y + raio + rotulo * 2 + 28})"><rect x="-62" y="-14" width="124" height="26" rx="13" fill="${f.cor}"/><text text-anchor="middle" y="4" font-size="12" font-weight="800" fill="#000">VOCÊ ESTÁ AQUI</text></g>`
+        pos.push({ x, y })
+      })
+      rot += `<text x="${ida ? m0 + 24 : m1 - 24}" y="${y - 26}" text-anchor="${ida ? 'start' : 'end'}" font-size="${rotulo - 1}" font-weight="800" fill="${f.cor}" letter-spacing=".06em">${esc(f.titulo.toUpperCase())}</text>`
+      prev = pts[n - 1]; py = y
+    })
+    const alt = 70 + (F.length - 1) * passo + 70
+    return `<svg viewBox="0 0 ${largura} ${alt}" class="metro" role="img" aria-label="Mapa da trilha ${D.trilha.titulo}">
+      <defs><filter id="giz" filterUnits="userSpaceOnUse" x="0" y="0" width="${largura}" height="${alt}"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" result="r"/><feDisplacementMap in="SourceGraphic" in2="r" scale="3"/></filter></defs>
+      ${caminho}${est}${rot}</svg>`
+  }
+
+  window.M1 = { D, icone, aviso, fmt, ir, player, pdf, simulado, metro, aulasDo, $, $$, esc }
+})()
+
+</script>
+</body>
+</html>

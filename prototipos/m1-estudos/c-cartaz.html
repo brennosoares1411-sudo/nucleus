@@ -445,8 +445,8 @@ function montar() {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 
   // ---------- navegação entre telas ----------
-  const TELAS = [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['aula', 'Aula', 'tv'], ['pdf', 'PDF', 'pdf'], ['simulado', 'Simulado', 'prova'], ['tempo', 'Linha do tempo', 'tempo']]
-  const ABAS = [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['tempo', 'Tempo', 'tempo']]
+  const TELAS = window.DIRECAO?.telas || [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['aula', 'Aula', 'tv'], ['pdf', 'PDF', 'pdf'], ['simulado', 'Simulado', 'prova'], ['tempo', 'Linha do tempo', 'tempo']]
+  const ABAS = window.DIRECAO?.abas || [['sala', 'Sala', 'sala'], ['hoje', 'Hoje', 'hoje'], ['trilha', 'Trilha', 'trilha'], ['tempo', 'Tempo', 'tempo']]
   let atual = ''
   function ir(t) {
     if (!$(`.tela[data-tela="${t}"]`)) t = 'sala'

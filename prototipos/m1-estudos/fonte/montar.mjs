@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 const aqui = dirname(fileURLToPath(import.meta.url))
-const SAIDA = { 'a.html': 'a-sala-de-aula.html', 'b.html': 'b-diorama.html', 'c.html': 'c-cartaz.html' }
+const SAIDA = { 'a.html': 'a-sala-de-aula.html', 'b.html': 'b-diorama.html', 'c.html': 'c-cartaz.html', 'd.html': 'd-como-hoje.html' }
 for (const [fonte, destino] of Object.entries(SAIDA)) {
   let s
   try { s = readFileSync(join(aqui, fonte), 'utf8') } catch { continue }
