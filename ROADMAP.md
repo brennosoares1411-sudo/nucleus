@@ -220,3 +220,14 @@ Protótipos em `prototipos/fase-12/` (abrir `index.html`; cada um tem variantes,
 
 Fora: widget do iPhone fica como está (limite do iOS).
 Riscos a validar na implementação: Google Shopping, Zoom e Buscapé podem bloquear o servidor também (testar antes; sem fonte grátis e estável, o caminho 3 cai); o Spotify em modo de desenvolvimento limita a busca a 10 por tipo; tocar no navegador só no PC.
+
+## Notificações no iPhone (17/12)
+- [x] Emoji da área no começo do título e o fato principal nele; detalhe no corpo, com quebra de linha.
+- [x] Aviso da manhã às 7h30, um só, no lugar do look (7h), do resumo (8h) e da rajada das 9h. Os interruptores continuam valendo por área.
+- [x] Número no ícone do app: tarefas de hoje e atrasadas + transações para revisar (vai em cada aviso e é atualizado ao abrir o app).
+- [x] Aviso de tarefa abre `/aviso/tarefa/[id]` com Feito, +1h e Amanhã.
+- [x] Compromissos e tarefas com prioridade alta; validade por tipo de aviso.
+
+Pendências técnicas:
+- Conferir no iPhone: número no ícone (iOS 16.4+, app instalado), quebras de linha do aviso da manhã e o +1h voltando a avisar.
+- O lembrete adiado volta na hora nova menos o "avisar antes" da tarefa.

@@ -1,6 +1,6 @@
 'use client'
 // Engrenagem da Agenda: conexão com o Google, aniversários e notificações (as camadas ficam no painel da esquerda).
-import { useState, useTransition } from 'react'
+import { Fragment, useState, useTransition } from 'react'
 import { RefreshCw, X } from 'lucide-react'
 import { useItens } from '../itens'
 import { apagarAniversario, salvarAniversario, salvarPreferencia, sincronizar } from '../acoes'
@@ -13,9 +13,11 @@ type Props = {
   fechar: () => void
 }
 
-const AVISOS = [['resumo', 'Resumo do dia (8h): compromissos, tarefas e aniversários'], ['compromissos', 'Compromissos'], ['tarefas', 'Tarefas com hora'], ['aniversarios', 'Aniversários (9h)'], ['wishlist', 'Wishlist: preço que baixou'],
-  ['gastos', 'Lembrete de gastos às 21h (só em dia sem lançamento)'], ['financas', 'Finanças: fatura, contas, orçamento, gasto fora do padrão (9h)'],
-  ['casa', 'Casa: rotinas atrasadas e o que vence no estoque (9h)'], ['look', 'Guarda-roupa: clima e look do dia (7h)'], ['episodios', 'Séries: episódio novo (9h)']] as const
+// O aviso da manhã (7h30) junta várias áreas numa notificação só; cada interruptor liga ou tira a linha da área.
+const AVISOS = [['compromissos', '🗓 Compromissos, na hora do lembrete'], ['tarefas', '✅ Tarefas com hora (o toque abre Feito, +1h e Amanhã)'],
+  ['gastos', '💸 Lembrete de gastos às 21h (só em dia sem lançamento)'], ['wishlist', '🏷️ Wishlist: preço que baixou']] as const
+const MANHA = [['resumo', '🗓 Agenda e tarefas do dia'], ['aniversarios', '🎂 Aniversários'], ['financas', '💳 Finanças: fatura, contas, orçamento, gasto fora do padrão'],
+  ['casa', '🏠 Casa: rotinas atrasadas e o que vence no estoque'], ['look', '👕 Look do dia'], ['episodios', '📺 Séries: episódio novo']] as const
 
 export function Ajustes({ avisos, pessoas, google, fechar }: Props) {
   const { avisar } = useItens()
@@ -46,9 +48,10 @@ export function Ajustes({ avisos, pessoas, google, fechar }: Props) {
       <p className="dica">Sem o ano? Use 1900. Os aniversários do Google ficam desligados para não aparecerem duas vezes.</p>
 
       <h3>Notificações</h3>
-      {AVISOS.map(([k, n]) => (
-        <label key={k} className="ag-linha interruptor">
-          <input type="checkbox" role="switch" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label>))}
+      {[...AVISOS, ...MANHA].map(([k, n], i) => (<Fragment key={k}>{i === AVISOS.length && <p className="dica">Aviso da manhã (7h30), uma notificação só com o dia e o clima. O que entra nele:</p>}
+        <label className="ag-linha interruptor">
+          <input type="checkbox" role="switch" checked={avisos[k] !== false} disabled={ocupado} onChange={e => rodar(() => salvarPreferencia('avisos', { ...avisos, [k]: e.target.checked }))} /><span>{n}</span></label></Fragment>))}
+      <p className="dica">O número no ícone do app mostra as tarefas de hoje e atrasadas mais as transações para revisar.</p>
       <Notificacoes />
     </div>
   )

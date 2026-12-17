@@ -2,7 +2,7 @@
 // Ações da página da pessoa (link secreto, sem login). Tudo confere o token e usa o service role só nas linhas dela.
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { enviarAviso } from '@/lib/avisos'
+import { EMOJI, enviarAviso } from '@/lib/avisos'
 import { amigoDoToken, infoDoVideo } from '@/lib/trocas-servidor'
 import { idNoTexto } from '@/lib/youtube'
 import { REACOES, reacaoValida } from '@/lib/trocas'
@@ -35,7 +35,7 @@ export async function enviarDaPessoa(token: string, link: string, mensagem: stri
     const msg = String(mensagem ?? '').trim().slice(0, 500) || null
     const { error } = await admin.from('musica_recs').insert({ user_id: a.user_id, amigo_id: a.id, de_mim: false, video_id: id, titulo: info.titulo, artista: info.artista || null, mensagem: msg })
     if (error) throw new Error('Não consegui guardar. Tente de novo.')
-    await enviarAviso(a.user_id, { titulo: `${a.nome} te mandou uma música`, corpo: `${info.titulo}${info.artista ? ` · ${info.artista}` : ''}${msg ? `\n“${msg}”` : ''}`, url: '/musica?aba=trocas', tag: `troca-${id}` })
+    await enviarAviso(a.user_id, { titulo: `${EMOJI.musica} ${a.nome} te mandou uma música`, corpo: `${info.titulo}${info.artista ? ` · ${info.artista}` : ''}${msg ? `\n“${msg}”` : ''}`, url: '/musica?aba=trocas', tag: `troca-${id}` })
   })
 }
 
@@ -51,7 +51,7 @@ export async function reagirPessoa(token: string, recId: string, reacao: string 
     if (!rec.de_mim) throw new Error('Só dá para reagir ao que recebeu.')
     const r = reacaoValida(reacao)
     await supabaseAdmin().from('musica_recs').update({ reacao: r, ouvida_em: new Date().toISOString() }).eq('id', rec.id)
-    if (r) await enviarAviso(rec.user_id, { titulo: `${a.nome} reagiu ${REACOES[r][0]}`, corpo: rec.titulo, url: '/musica?aba=trocas', tag: `reacao-${rec.id}` })
+    if (r) await enviarAviso(rec.user_id, { titulo: `${EMOJI.musica} ${a.nome} reagiu ${REACOES[r][0]}`, corpo: rec.titulo, url: '/musica?aba=trocas', tag: `reacao-${rec.id}` })
   })
 }
 

@@ -35,11 +35,15 @@ async function pagina(req, chave) {
   }
 }
 
+// Todo push vira um aviso visível (o iPhone corta a inscrição de quem recebe push sem mostrar nada).
+// badge: número de pendências no ícone do app (iOS 16.4+, app instalado); 0 apaga o número.
 self.addEventListener('push', e => {
   const d = e.data ? e.data.json() : {}
-  e.waitUntil(self.registration.showNotification(d.titulo || 'Nucleus', {
+  const numero = typeof d.badge === 'number' && self.navigator.setAppBadge
+    ? (d.badge > 0 ? self.navigator.setAppBadge(d.badge) : self.navigator.clearAppBadge()).catch(() => null) : null
+  e.waitUntil(Promise.all([numero, self.registration.showNotification(d.titulo || 'Nucleus', {
     body: d.corpo || '', tag: d.tag, icon: '/icon/192', badge: '/icon/192', data: { url: d.url || '/' },
-  }))
+  })]))
 })
 
 self.addEventListener('notificationclick', e => {

@@ -3,7 +3,7 @@ import { backupNoDrive, fotosNoDrive } from '@/lib/backup'
 import { lancarRecargas } from '@/lib/financas-alertas'
 import { hojeSP } from '@/lib/linguagem'
 import { conferirPrecos } from '@/lib/preco'
-import { enviarAviso } from '@/lib/avisos'
+import { EMOJI, enviarAviso } from '@/lib/avisos'
 import { atualizarEpisodios } from '@/lib/cultura-dados'
 import { sincronizarHevy, temHevy } from '@/lib/hevy'
 import { sincronizarPluggy, temPluggy } from '@/lib/pluggy-servidor'
@@ -38,7 +38,7 @@ export async function GET(req: Request) {
       const { data: pref } = await supabaseAdmin().from('preferencias').select('avisos').eq('user_id', u).maybeSingle()
       if (baratos.length && (pref?.avisos as Record<string, boolean> | null)?.wishlist !== false) {
         const brl = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(v)
-        await enviarAviso(u, { titulo: 'Baixou na Wishlist', corpo: baratos.slice(0, 3).map(b => `${b.nome}: ${brl(b.de)} → ${brl(b.para)}`).join(' · '), url: '/wishlist' })
+        await enviarAviso(u, { titulo: `${EMOJI.wishlist} ${baratos.length === 1 ? `${baratos[0].nome} baixou` : `${baratos.length} itens baixaram na Wishlist`}`, corpo: baratos.slice(0, 4).map(b => `${baratos.length === 1 ? '' : `${b.nome}: `}${brl(b.de)} → ${brl(b.para)}`).join('\n'), url: '/wishlist', tag: 'wishlist', validade: 24 * 3600 })
       }
     } catch (e) { resultado[`precos:${u}`] = (e as Error).message }
   }
