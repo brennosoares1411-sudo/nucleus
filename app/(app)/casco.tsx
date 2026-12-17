@@ -7,6 +7,7 @@ import { Book, BookOpen, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, G
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
+import { pendenciasAgora } from './acoes-push'
 import type { Categoria, Conta } from '@/lib/financas-banco'
 import type { Comodo } from './casa/dialogos'
 import { ProvedorItens, useItens } from './itens'
@@ -35,6 +36,14 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   useEffect(() => setTudo(false), [caminho])
   useEffect(() => { navigator.serviceWorker?.register('/sw.js').catch(() => null) }, [])
   useEffect(() => { guardarParaOffline().catch(() => null) }, [])
+  // Número no ícone do app (iPhone com o app instalado): pendências de agora, ao abrir, ao voltar para o app e ao trocar de página.
+  useEffect(() => {
+    if (!('setAppBadge' in navigator)) return
+    const atualizar = () => { if (document.visibilityState === 'visible') pendenciasAgora().then(n => n ? navigator.setAppBadge(n) : navigator.clearAppBadge()).catch(() => null) }
+    atualizar()
+    document.addEventListener('visibilitychange', atualizar)
+    return () => document.removeEventListener('visibilitychange', atualizar)
+  }, [caminho])
   useEffect(() => {
     let esperaG = 0
     const atalho = (e: KeyboardEvent) => {

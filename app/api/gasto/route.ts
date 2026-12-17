@@ -4,7 +4,7 @@ import { categoriaAuto, categoriaFixa, regraFixa, interpretarGasto } from '@/lib
 import { lancar, type Conta } from '@/lib/financas-banco'
 import { lerValor } from '@/lib/importar'
 import { hojeSP } from '@/lib/linguagem'
-import { enviarAviso } from '@/lib/avisos'
+import { EMOJI, enviarAviso } from '@/lib/avisos'
 
 // Gasto pelo iPhone, com a mesma chave do Atalho de Ajustes. Duas formas:
 //   Atalho "Gasto" (ditado ou digitado):  POST { texto: "mercado 87,50 nubank" }
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
   // A automação da Carteira roda sem tela: se não entender, avisa por notificação com o texto que chegou.
   const bruto = (corpo.texto ?? JSON.stringify(corpo)).slice(0, 300)
   if (!g.valor) {
-    await enviarAviso(userId, { titulo: 'Gasto não lançado', corpo: `Não entendi: ${bruto}`, url: '/financas?lancar=1', tag: `gasto:${Date.now()}` }).catch(() => 0)
+    await enviarAviso(userId, { titulo: `${EMOJI.gasto} Gasto não lançado`, corpo: `Não entendi “${bruto}”. Toque para lançar à mão.`, url: '/financas?lancar=1', tag: `gasto:${Date.now()}` }).catch(() => 0)
     return texto('Não entendi o valor. Ex.: "mercado 87,50 nubank".', 400)
   }
   const conta = ativas.find(c => c.id === g.conta_id) ?? ativas.find(c => c.tipo === 'cartao') ?? ativas[0]

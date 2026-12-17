@@ -42,7 +42,7 @@ export async function enviarParaPessoa(amigoId: string, link: string, mensagem: 
     const msg = texto(mensagem, 500)
     ok(await supabase.from('musica_recs').insert({ amigo_id: amigoId, de_mim: true, video_id: id, titulo: info.titulo, artista: info.artista || null, mensagem: msg }))
     const { data: a } = await supabase.from('musica_amigos').select('token').eq('id', amigoId).single()
-    if (a) await enviarAvisoAmigo(amigoId, { titulo: `${await nomeDoDono(userId)} te mandou uma música`, corpo: `${info.titulo}${info.artista ? ` · ${info.artista}` : ''}${msg ? `\n“${msg}”` : ''}`, url: `/r/${a.token}`, tag: `troca-${id}` })
+    if (a) await enviarAvisoAmigo(amigoId, { titulo: `🎵 ${await nomeDoDono(userId)} te mandou uma música`, corpo: `${info.titulo}${info.artista ? ` · ${info.artista}` : ''}${msg ? `\n“${msg}”` : ''}`, url: `/r/${a.token}`, tag: `troca-${id}` })
   })
 }
 
@@ -59,7 +59,7 @@ export async function reagirTroca(recId: string, reacao: string | null) {
     const r = reacaoValida(reacao)
     ok(await supabase.from('musica_recs').update({ reacao: r, ouvida_em: new Date().toISOString() }).eq('id', rec.id))
     const { data: a } = await supabase.from('musica_amigos').select('token').eq('id', rec.amigo_id).single()
-    if (r && a) await enviarAvisoAmigo(rec.amigo_id, { titulo: `${await nomeDoDono(userId)} reagiu ${REACOES[r][0]}`, corpo: rec.titulo, url: `/r/${a.token}`, tag: `reacao-${rec.id}` })
+    if (r && a) await enviarAvisoAmigo(rec.amigo_id, { titulo: `🎵 ${await nomeDoDono(userId)} reagiu ${REACOES[r][0]}`, corpo: rec.titulo, url: `/r/${a.token}`, tag: `reacao-${rec.id}` })
   })
 }
 
