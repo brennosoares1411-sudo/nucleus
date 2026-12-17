@@ -174,12 +174,3 @@ export async function concluirAula(id: string, feita: boolean) {
     certo(await supabase.from('estudos_aulas').update({ concluida_em: feita ? new Date().toISOString() : null }).eq('id', id))
   })
 }
-
-/** Onde parou e com qual professor. Não revalida a página (roda a cada poucos segundos durante o vídeo). */
-export async function guardarPosicao(id: string, segundos: number, fonte_id: string | null) {
-  try {
-    const { supabase } = await usuario()
-    ok(await supabase.from('estudos_aulas').update({ posicao: Math.max(0, Math.min(86400 * 2, Math.round(segundos) || 0)), ...(uuidOuNull(fonte_id) ? { fonte_id } : {}) }).eq('id', id))
-    return {}
-  } catch (e) { return { erro: (e as Error).message } }
-}

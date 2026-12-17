@@ -22,40 +22,46 @@ function api(): Promise<YTNs> {
 }
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
-export function PlayerYoutube({ videoId, inicio, duracao, incorporavel, aoTempo, aoVel, aoGuardar, aoFim }: {
-  videoId: string; inicio: number; duracao: number; incorporavel: boolean
+export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTempo, aoVel, aoGuardar, aoFim }: {
+  videoId: string; lerInicio: () => Promise<number>; duracao: number; incorporavel: boolean
   aoTempo?: (t: number) => void; aoVel?: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void
 }) {
   const caixa = useRef<HTMLDivElement>(null)
   const player = useRef<YTPlayer | null>(null)
   const [bloqueado, setBloqueado] = useState(!incorporavel)
-  const ref = useRef({ aoTempo, aoVel, aoGuardar, aoFim, fim: false, guardado: inicio })
+  const [inicio, setInicio] = useState(0)
+  const ref = useRef({ aoTempo, aoVel, aoGuardar, aoFim, fim: false, guardado: -1, tocou: false })
   ref.current.aoTempo = aoTempo; ref.current.aoVel = aoVel; ref.current.aoGuardar = aoGuardar; ref.current.aoFim = aoFim
 
   useEffect(() => {
     if (bloqueado) return
     let vivo = true, tique: ReturnType<typeof setInterval> | undefined
     const alvo = document.createElement('div'); caixa.current?.append(alvo)
-    api().then(YT => {
+    Promise.all([api(), lerInicio()]).then(([YT, ini]) => {
       if (!vivo) return
+      setInicio(ini); ref.current.guardado = ini; ref.current.aoTempo?.(ini)
       player.current = new YT.Player(alvo, {
         videoId, host: 'https://www.youtube-nocookie.com',
-        playerVars: { start: Math.max(0, Math.floor(inicio > 5 && (!duracao || inicio < duracao - 5) ? inicio - 2 : 0)), rel: 0, modestbranding: 1, playsinline: 1 },
+        playerVars: { start: Math.max(0, Math.floor(ini > 5 && (!duracao || ini < duracao - 5) ? ini - 2 : 0)), rel: 0, modestbranding: 1, playsinline: 1 },
         events: { onError: (e: { data: number }) => { if (e.data === 101 || e.data === 150 || e.data === 153) setBloqueado(true) } },
       })
       tique = setInterval(() => {
         const p = player.current
         if (!p?.getCurrentTime) return
+        if (p.getPlayerState() === 1) ref.current.tocou = true
+        if (!ref.current.tocou) return // antes do play o player diz 0: não pode gravar isso por cima de onde parou
         const agora = p.getCurrentTime(), dur = p.getDuration() || duracao
         ref.current.aoTempo?.(agora)
         if (Math.abs(agora - ref.current.guardado) >= 10) { ref.current.guardado = agora; ref.current.aoGuardar(agora) }
         if (!ref.current.fim && chegouAoFim(agora, dur)) { ref.current.fim = true; ref.current.aoFim() }
       }, 1000)
     })
-    const sair = () => { const p = player.current; if (p?.getCurrentTime) ref.current.aoGuardar(p.getCurrentTime()) }
+    const sair = () => { const p = player.current; if (p?.getCurrentTime && ref.current.tocou) ref.current.aoGuardar(p.getCurrentTime()) }
     window.addEventListener('pagehide', sair)
     return () => { vivo = false; clearInterval(tique); sair(); window.removeEventListener('pagehide', sair); player.current?.destroy?.(); player.current = null; alvo.remove() }
   }, [videoId, bloqueado]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => { if (bloqueado) lerInicio().then(setInicio) }, [bloqueado]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {

@@ -9,7 +9,7 @@ import { duracaoAula, durTxt, faltaAntes, progresso, relogio, TIPOS_FONTE, type 
 import { idDoYoutube } from '@/lib/youtube'
 import type { CursoCompleto } from '../../dados'
 import { FormAula, FormFonte, Logo, estiloH } from '../../comum'
-import { abrirCurso, apagarParte, concluirAula, guardarPosicao } from '../../acoes'
+import { abrirCurso, apagarParte, concluirAula } from '../../acoes'
 import { PlayerYoutube } from './player'
 
 const ICONE = { youtube: Play, telegram: Send, pdf: FileText, audio: Headphones, link: Link2, livro: BookOpen }
@@ -39,7 +39,15 @@ export function TelaAula({ curso, fases, modulos, aulas, aulaId }: CursoCompleto
     rodar(() => concluirAula(aula.id, v), undefined, () => { if (seguir && prox) router.push(`/estudos/aula/${prox.id}`) })
   }
   const aoFim = () => { if (!feita) { setFeita(true); rodar(() => concluirAula(aula.id, true), 'Aula concluída') } }
-  const guardar = (t: number) => { guardarPosicao(aula.id, Math.floor(t), fonte?.id ?? null).catch(() => {}) }
+  const guardar = (t: number) => {
+    fetch('/api/estudos/posicao', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aula: aula.id, segundos: Math.floor(t), fonte_id: fonte?.id ?? null }) }).catch(() => {})
+  }
+  // A posição vem do banco na hora (a página pode ter vindo do cache do aparelho, com a posição de antes).
+  const lerInicio = async () => {
+    const r = await fetch(`/api/estudos/posicao?aula=${aula.id}`, { cache: 'no-store' }).then(x => x.ok ? x.json() : null).catch(() => null) as { posicao: number; fonte_id: string | null } | null
+    const p = r ?? { posicao: aula.posicao, fonte_id: aula.fonte_id }
+    return !p.fonte_id || p.fonte_id === fonte?.id ? p.posicao : 0
+  }
   const apagarFonte = (f: Fonte) => {
     if (!confirm(`Tirar a fonte "${f.titulo || f.professor || TIPOS_FONTE[f.tipo]}"?`)) return
     rodar(() => apagarParte('estudos_fontes', f.id), 'Fonte tirada', () => { if (f.id === fonteId) setFonteId(aula.fontes.find(x => x.id !== f.id)?.id ?? null) })
@@ -62,7 +70,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aulaId }: CursoCompleto
       </header>
       <div className="es-aula">
         <section>
-          <Midia fonte={fonte} inicio={aula.fonte_id === fonte?.id || !aula.fonte_id ? aula.posicao : 0} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
+          <Midia fonte={fonte} lerInicio={lerInicio} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
           {falta.length > 0 && <div className="es-aviso">Antes desta, o curso pede: {falta.map((a, k) => <span key={a.id}>{k ? ', ' : ''}<Link href={`/estudos/aula/${a.id}`}>{a.titulo}</Link></span>)}.</div>}
           <div className="es-ferr">
             {fonte?.tipo === 'youtube' && <span className="tempo">{relogio(tempo)}{dur ? ` / ${relogio(dur)}` : ''} · {vel}×</span>}
@@ -141,10 +149,10 @@ export function TelaAula({ curso, fases, modulos, aulas, aulaId }: CursoCompleto
 }
 
 /** A área de cima: o player do YouTube ou a fonte que a aula tiver. */
-function Midia({ fonte, inicio, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: Fonte | null; inicio: number; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
+function Midia({ fonte, lerInicio, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: Fonte | null; lerInicio: () => Promise<number>; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
   if (!fonte) return <div className="es-video"><div className="es-sem-video"><div><b>Esta aula ainda não tem fonte</b><p>Ponha um vídeo, PDF ou link na aba Fontes.</p></div></div></div>
   const vid = fonte.tipo === 'youtube' ? (fonte.ref || idDoYoutube(fonte.url ?? '')) : null
-  if (vid) return <PlayerYoutube key={vid} videoId={vid} inicio={inicio} duracao={fonte.duracao ?? 0} incorporavel={fonte.titulo !== 'sem incorporar'} aoTempo={aoTempo} aoVel={aoVel} aoGuardar={aoGuardar} aoFim={aoFim} />
+  if (vid) return <PlayerYoutube key={vid} videoId={vid} lerInicio={lerInicio} duracao={fonte.duracao ?? 0} incorporavel={fonte.titulo !== 'sem incorporar'} aoTempo={aoTempo} aoVel={aoVel} aoGuardar={aoGuardar} aoFim={aoFim} />
   if (fonte.tipo === 'audio' && fonte.url) return <div className="es-video" style={{ aspectRatio: 'auto', padding: 24, display: 'grid', placeItems: 'center' }}><audio controls src={fonte.url} style={{ width: '100%', maxWidth: 640, position: 'static', height: 54 }} /></div>
   const textos: Record<string, [string, string]> = {
     telegram: ['Esta aula está no Telegram', 'Abra no Telegram. A ponte com o seu PC, para tocar aqui, vem depois.'],
