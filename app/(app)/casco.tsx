@@ -18,9 +18,9 @@ import { ProvedorRadio } from './radio/player'
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
 const IR_PARA: Record<string, string> = { i: '/', a: '/agenda', t: '/tarefas', f: '/financas', c: '/casa', k: '/compras', r: '/receitas', d: '/diario', p: '/pessoas',
-  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', v: '/filmes', b: '/livros', j: '/jogos', s: '/ajustes' }
+  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', v: '/filmes', b: '/livros', j: '/jogos', s: '/ajustes' }
 const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tarefas', f: 'Finanças', c: 'Casa', k: 'Compras', r: 'Receitas', d: 'Diário', p: 'Pessoas',
-  l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
+  l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', n: 'Banca', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[]; spotify: boolean }
