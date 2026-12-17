@@ -1,6 +1,8 @@
 # Estudos (M1)
 Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do Nucleus o app local "Trilhas" (repo `trilhas`), sem ainda nenhum progresso para migrar.
-Área nova **Estudos**, cor lima `#c6e03a` (camada própria na Agenda). Atalho `g s`.
+Área nova **Estudos** (camada própria na Agenda). Atalho `g u` (`g s` já é Ajustes).
+
+**Visual escolhido (17/12): D · Como hoje** (`prototipos/m1-estudos/d-como-hoje.html`): a mesma interface do app Trilhas (claro, faixa grafite, azul-petróleo `#00707a`), sem 3D, com tema escuro e versão iPhone. As direções A, B e C (sala 3D, diorama, cartaz) foram descartadas. Plano em [estudos-plano.md](estudos-plano.md).
 
 ## Escopo
 - **Cursos e trilhas, hierarquia flexível:** trilha (opcional, com fases e o "porquê" de cada uma) → curso → módulo (opcional) → aula. Tipos de curso: videoaulas, livro, idioma. Cada curso tem um matiz próprio (linha do metrô, lombada do fichário).
@@ -16,6 +18,7 @@ Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do 
 - **Hoje (3 blocos):** Continuar (próxima aula do último curso aberto), Para estudar (caixa do Atalho), Planejado (bloco de hoje na Agenda).
 - **Para estudar:** Atalho do iOS "Guardar para estudar" (qualquer link) e "+" do casco; depois encaixa num curso.
 - **Wikipedia:** termo selecionado em nota ou PDF → "o que é isso?" com o resumo em português (sem IA).
+- ~~Sala 3D como tela inicial~~ (saiu com a escolha da D; a tela inicial é "Meu aprendizado", com o bloco Hoje e os cursos). Texto original:
 - **Sala 3D = tela inicial do Estudos** (cada objeto navega):
   - lousa: a trilha como mapa de metrô (linha = fase ou curso, estação = módulo, enche com o progresso; tocar mostra as aulas; "você está aqui");
   - fichários: um por curso, lombada enchendo com o progresso;
@@ -39,11 +42,11 @@ Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do 
 - **Agenda:** camada "Estudos" com o que concluí no dia e os blocos que eu planejar. Só o bloco planejado gera aviso, pelo push que já existe.
 - **Diário:** fato do dia "concluiu 3 aulas de Cardiologia" (só o número; nada do Diário vem para o Estudos).
 - **Tarefas:** "virar tarefa" numa aula ou curso; concluir a aula fecha a tarefa.
-- Visual: o do Nucleus (Archivo, itálico 900, skewX, mola, claro e escuro), com a lima da área e o matiz por curso. Do app antigo só o matiz por curso e o leitor de PDF.
+- Visual: o do app Trilhas (direção D), dentro do casco do Nucleus, com tema claro e escuro. A trilha aparece como "O caminho, fase por fase" e "Conteúdo do curso" (sem mapa de metrô).
 - Backup: todas as tabelas do Estudos. Os arquivos do Telegram não entram (já estão guardados lá).
 
 ## Telas
-Sala (início), Hoje, Trilha (metrô), Curso, Aula (vídeo + notas, PDF + grifos, vocabulário), Simulado, Linha do tempo (horas por semana, cursos concluídos, certificados), Para estudar, Vocabulário/Treinar, Como funciona.
+Meu aprendizado (início, com o bloco Hoje), Curso (O caminho e Conteúdo), Aula (vídeo + notas, PDF + grifos, vocabulário), Simulado, Linha do tempo (horas por semana, cursos concluídos, certificados), Para estudar, Vocabulário/Treinar, Como funciona.
 
 ## Dados (proposta)
 Trilha, fase, curso, módulo, aula (pré-requisitos, concluída em), fonte, nota (com tempo), grifo, palavra, questão, simulado e respostas, item para estudar, bloco planejado, canal do Telegram (padrão de leitura), certificado (para a pendência).
@@ -61,6 +64,5 @@ Trilha, fase, curso, módulo, aula (pré-requisitos, concluída em), fonte, nota
 - Gemini com link do YouTube no plano grátis: confirmar suporte e limites.
 - Cota da YouTube Data API (10 mil unidades por dia): confirmar.
 - PDF.js (pdfjs-dist 6.5, Apache-2.0) no Next 16: worker e build.
-- Desempenho da sala 3D (three já no projeto) no iPhone.
 - Volume: ~1.600 aulas e ~5.200 fontes só do Saúde Completa no banco grátis (texto, cabe).
 - Conteúdo de terceiros (cursos dos canais, CC BY-NC-SA do curso de Dados): só uso pessoal, nada público.
