@@ -22,9 +22,13 @@ function api(): Promise<YTNs> {
 }
 const VELOCIDADES = [0.75, 1, 1.25, 1.5, 1.75, 2]
 
-export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTempo, aoVel, aoGuardar, aoFim }: {
+/** O que a tela da aula pode pedir ao player (anotar pausa; a nota leva de volta ao minuto). */
+export type Controle = { tempo(): number; tocando(): boolean; pausar(): void; tocar(): void; irPara(s: number): void }
+
+export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTempo, aoVel, aoGuardar, aoFim, controle }: {
   videoId: string; lerInicio: () => Promise<number>; duracao: number; incorporavel: boolean
   aoTempo?: (t: number) => void; aoVel?: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void
+  controle?: { current: Controle | null }
 }) {
   const caixa = useRef<HTMLDivElement>(null)
   const player = useRef<YTPlayer | null>(null)
@@ -43,7 +47,17 @@ export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTem
       player.current = new YT.Player(alvo, {
         videoId, host: 'https://www.youtube-nocookie.com',
         playerVars: { start: Math.max(0, Math.floor(ini > 5 && (!duracao || ini < duracao - 5) ? ini - 2 : 0)), rel: 0, modestbranding: 1, playsinline: 1 },
-        events: { onError: (e: { data: number }) => { if (e.data === 101 || e.data === 150 || e.data === 153) setBloqueado(true) } },
+        events: { onReady: () => {
+          if (!controle) return
+          const p = () => player.current
+          controle.current = {
+            tempo: () => p()?.getCurrentTime?.() ?? 0,
+            tocando: () => p()?.getPlayerState?.() === 1,
+            pausar: () => p()?.pauseVideo?.(),
+            tocar: () => p()?.playVideo?.(),
+            irPara: s => { const x = p(); if (!x?.seekTo) return; x.seekTo(Math.max(0, s), true); x.playVideo() },
+          }
+        }, onError: (e: { data: number }) => { if (e.data === 101 || e.data === 150 || e.data === 153) setBloqueado(true) } },
       })
       tique = setInterval(() => {
         const p = player.current
@@ -58,7 +72,7 @@ export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTem
     })
     const sair = () => { const p = player.current; if (p?.getCurrentTime && ref.current.tocou) ref.current.aoGuardar(p.getCurrentTime()) }
     window.addEventListener('pagehide', sair)
-    return () => { vivo = false; clearInterval(tique); sair(); window.removeEventListener('pagehide', sair); player.current?.destroy?.(); player.current = null; alvo.remove() }
+    return () => { vivo = false; clearInterval(tique); sair(); window.removeEventListener('pagehide', sair); player.current?.destroy?.(); player.current = null; if (controle) controle.current = null; alvo.remove() }
   }, [videoId, bloqueado]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => { if (bloqueado) lerInicio().then(setInicio) }, [bloqueado]) // eslint-disable-line react-hooks/exhaustive-deps

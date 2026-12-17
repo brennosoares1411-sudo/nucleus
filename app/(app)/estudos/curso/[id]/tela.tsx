@@ -20,6 +20,8 @@ export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoComp
   const [dlg, setDlg] = useState<Dlg>(null)
   const [editar, setEditar] = useState(false)
   const prog = progresso(aulas), prox = proximaAula(aulas)
+  const excluir = () => confirm(`Excluir o curso "${curso.titulo}" com todas as aulas, notas e o progresso? Não dá para desfazer.`)
+    && rodar(() => apagarCurso(curso.id), 'Curso excluído.', () => router.push('/estudos'))
   const total = aulas.reduce((t, a) => t + duracaoAula(a), 0)
   const atualMod = prox?.modulo_id ? modulos.find(m => m.id === prox.modulo_id) : null
   const aulasDe = (mid: string | null) => aulas.filter(a => a.modulo_id === mid)
@@ -91,6 +93,7 @@ export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoComp
             {prox ? <Link className="btn-t" href={`/estudos/aula/${prox.id}`}>{prog.feitas ? 'Continuar o curso' : 'Começar o curso'}</Link>
               : <button className="btn-t" onClick={() => setDlg({ aula: 'nova' })}>{aulas.length ? 'Curso concluído' : 'Pôr a primeira aula'}</button>}
             {prox && <div className="prox"><span className="muted">Próxima aula</span><br /><b>{atualMod ? `${atualMod.titulo}: ` : ''}{prox.titulo}</b></div>}
+            <div className="acoes"><button onClick={() => setDlg('curso')}><Pencil size={14} />Editar curso</button><button onClick={excluir}><Trash2 size={14} />Excluir curso</button></div>
           </div>
         </aside>
       </div></div>
@@ -132,7 +135,7 @@ export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoComp
           </div>
           {editar && <div className="es-edit" style={{ marginTop: 26 }}>
             <button className="es-mini" onClick={() => setDlg('curso')}><Pencil size={14} />Nome e descrição</button>
-            <button className="es-mini" onClick={() => confirm(`Apagar o curso "${curso.titulo}" com todas as aulas e o progresso?`) && rodar(() => apagarCurso(curso.id), 'Curso apagado.', () => router.push('/estudos'))}><Trash2 size={14} />Apagar o curso</button>
+            <button className="es-mini" onClick={excluir}><Trash2 size={14} />Excluir o curso</button>
           </div>}
         </>}
       </div><div /></div>

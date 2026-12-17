@@ -2,7 +2,9 @@
 // Estudos · Meu aprendizado: o bloco Hoje (continuar de onde parou) e todos os cursos.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Flame, Play, Plus } from 'lucide-react'
+import { Flame, Play, Plus, Trash2 } from 'lucide-react'
+import { useRodar } from '../mundo-comum'
+import { apagarCurso } from './acoes'
 import { durTxt, horasTxt, relogio, TIPOS_CURSO } from '@/lib/estudos'
 import type { Continuar, CursoResumo } from './dados'
 import { IconeCurso, NovoCurso, TopoEstudos, estiloH } from './comum'
@@ -15,6 +17,8 @@ export function TelaInicio(p: Props) {
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const cursos = p.cursos.filter(c => filtro === 'todos' || (filtro === 'concluidos' ? c.total > 0 && c.feitas === c.total : c.feitas > 0 && c.feitas < c.total))
   const c = p.continuar
+  const { rodar } = useRodar()
+  const excluir = (k: CursoResumo) => confirm(`Excluir o curso "${k.titulo}" com todas as aulas, notas e o progresso? Não dá para desfazer.`) && rodar(() => apagarCurso(k.id), 'Curso excluído.')
 
   return (
     <main className="es" data-faixa="estudos">
@@ -58,13 +62,16 @@ export function TelaInicio(p: Props) {
               {!p.temChave && <p className="muted" style={{ marginBottom: 0 }}>Para a playlist, falta a chave do YouTube no servidor (<code>YOUTUBE_API_KEY</code>).</p>}</div>
             : <div className="es-grade">
               {cursos.map(k => (
-                <Link key={k.id} href={`/estudos/curso/${k.id}`} className="es-curso" style={estiloH(k.matiz)}>
+                <div key={k.id} className="es-curso-cx">
+                <Link href={`/estudos/curso/${k.id}`} className="es-curso" style={estiloH(k.matiz)}>
                   <span className="img"><small>{TIPOS_CURSO[k.tipo]}</small><IconeCurso tipo={k.tipo} /></span>
                   <b>{k.titulo}</b>
                   <span className="meta">{k.fases ? `${k.fases} fases · ` : ''}{k.total.toLocaleString('pt-BR')} {k.total === 1 ? 'aula' : 'aulas'}{k.segundos ? ` · ${horasTxt(k.segundos)}` : ''}</span>
                   <span className="barra-t"><i style={{ width: `${k.pct}%` }} /></span>
                   <span className="rod"><span>{k.feitas === 0 ? 'Começar o curso' : k.feitas === k.total ? 'Concluído' : 'Continuar'}</span><span>{k.pct}%{k.feitosSeg ? ` · ${horasTxt(k.feitosSeg)}` : ''}</span></span>
                 </Link>
+                <button className="tirar" aria-label={`Excluir o curso ${k.titulo}`} title="Excluir curso" onClick={() => excluir(k)}><Trash2 size={16} /></button>
+                </div>
               ))}
               {cursos.length === 0 && <p className="muted">Nenhum curso aqui.</p>}
             </div>}

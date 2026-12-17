@@ -242,7 +242,7 @@ Pendências técnicas:
 Nova área Estudos no menu (`/estudos`; atalho "g u"), com a interface do app Trilhas sem 3D (direção D).
 
 - [x] E1 Base: cursos (videoaulas, livro, idioma), fases, módulos, aulas e fontes; curso inteiro a partir de uma playlist do YouTube (títulos, ordem, duração e professor pela YouTube Data API); Meu aprendizado (continue de onde parou, horas, sequência de dias, cursos); página do curso (O caminho, Conteúdo do curso, modo Editar com ordem, renomear e apagar); aula com player do YouTube que começa onde parou, guarda a posição e conclui sozinho aos 90%, teclas J/K/L e , . (velocidade), vídeo que não deixa incorporar abre no YouTube; pré-requisitos avisam o que falta; várias fontes por aula (YouTube, Telegram, PDF, áudio, link, livro). Precisa da migração 0031 e de YOUTUBE_API_KEY na Vercel (só para importar playlist e ler duração; sem ela, aulas à mão funcionam).
-- [ ] E2 Notas no tempo do vídeo, palavras, Wikipedia e Gemini (a pedido).
+- [x] E2 Notas no minuto do vídeo (tecla N ou "Anotar aqui", o vídeo pausa; botão do polegar no iPhone), a nota leva de volta ao minuto (e troca de professor se for de outro vídeo); palavras com significado, frase, trecho do vídeo (4 s antes) e voz do aparelho nos cursos de idioma; "O que é isso?" com o resumo da Wikipedia em português (sem IA); Gemini a pedido: resumir minhas notas, explicar uma nota ou trecho, resumir o vídeo do YouTube pelo link (rascunho; só vira nota se guardar). Página Anotações com todas as notas e palavras, busca e filtro por curso. Excluir curso visível no cartão do curso e na capa em Meu aprendizado. Precisa da migração 0032.
 - [ ] E3 Importar do Trilhas.
 - [ ] E4 Leitor de PDF.
 - [ ] E5 Ponte do PC (Telegram).

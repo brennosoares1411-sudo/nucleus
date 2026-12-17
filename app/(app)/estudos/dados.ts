@@ -77,3 +77,35 @@ export async function cursoDaAula(aulaId: string) {
   const r = await supabase.from('estudos_aulas').select('curso_id').eq('id', aulaId).maybeSingle()
   return (r.data?.curso_id as string | undefined) ?? null
 }
+
+export type Nota = { id: string; aula_id: string; fonte_id: string | null; segundo: number | null; texto: string; da_ia: boolean; criado_em: string }
+export type Palavra = { id: string; aula_id: string | null; fonte_id: string | null; segundo: number | null; palavra: string; significado: string | null; frase: string | null; criado_em: string }
+export type NotasDaAula = { pronto: boolean; notas: Nota[]; palavras: Palavra[] }
+
+/** Notas e palavras de uma aula. Sem a migração 0032, volta vazio com pronto = false. */
+export async function lerNotasDaAula(aulaId: string): Promise<NotasDaAula> {
+  const supabase = await supabaseServidor()
+  const [n, p] = await Promise.all([
+    supabase.from('estudos_notas').select('id, aula_id, fonte_id, segundo, texto, da_ia, criado_em').eq('aula_id', aulaId).order('criado_em'),
+    supabase.from('estudos_palavras').select('id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').eq('aula_id', aulaId).order('criado_em'),
+  ])
+  if (n.error || p.error) return { pronto: false, notas: [], palavras: [] }
+  return { pronto: true, notas: (n.data ?? []) as Nota[], palavras: (p.data ?? []) as Palavra[] }
+}
+
+export type Anotacoes = { pronto: boolean; cursos: { id: string; titulo: string; matiz: number; idioma: string | null }[]; aulas: { id: string; curso_id: string; titulo: string; ordem: number }[]; notas: (Nota & { curso_id: string })[]; palavras: (Palavra & { curso_id: string })[] }
+
+/** Todas as notas e palavras, de todos os cursos (página Anotações). */
+export async function lerAnotacoes(): Promise<Anotacoes> {
+  const supabase = await supabaseServidor()
+  const [n, p] = await Promise.all([
+    lerTudo<Nota & { curso_id: string }>((de, ate) => supabase.from('estudos_notas').select('id, curso_id, aula_id, fonte_id, segundo, texto, da_ia, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
+    lerTudo<Palavra & { curso_id: string }>((de, ate) => supabase.from('estudos_palavras').select('id, curso_id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
+  ])
+  if (!n || !p) return { pronto: false, cursos: [], aulas: [], notas: [], palavras: [] }
+  const ids = [...new Set([...n.map(x => x.aula_id), ...p.map(x => x.aula_id)].filter(Boolean) as string[])]
+  const aulas: Anotacoes['aulas'] = []
+  for (let i = 0; i < ids.length; i += 300) aulas.push(...((await supabase.from('estudos_aulas').select('id, curso_id, titulo, ordem').in('id', ids.slice(i, i + 300))).data ?? []) as Anotacoes['aulas'])
+  const cursos = ((await supabase.from('estudos_cursos').select('id, titulo, matiz, idioma').order('titulo')).data ?? []) as Anotacoes['cursos']
+  return { pronto: true, cursos, aulas, notas: n, palavras: p }
+}
