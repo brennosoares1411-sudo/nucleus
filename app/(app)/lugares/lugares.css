@@ -106,3 +106,58 @@
   .lv-corpo { grid-template-columns: 1fr; padding: 0 16px 60px; }
 }
 @keyframes lv-sobe { from { transform: translateY(30px); opacity: 0; } }
+
+/* ---------- Guia gastronômico (camada Comer) ---------- */
+.lv .lv-guia { background: #d6452b; color: #fff; border-color: #d6452b; }
+.gg { display: grid; gap: 18px; }
+.gg-capa { position: relative; padding: 22px 24px 20px; border-radius: 6px 18px 18px 6px; background: #c7372a; color: #fff; overflow: hidden;
+  box-shadow: inset 12px 0 0 #9e2a20, inset 14px 0 0 #7d1f17, 0 18px 34px -20px #000a; }
+.gg-capa::after { content: ''; position: absolute; inset: 10px 14px 10px 26px; border: 2px solid #ffffff40; border-radius: 4px 12px 12px 4px; pointer-events: none; }
+.gg-capa small { font-weight: 800; text-transform: uppercase; letter-spacing: .12em; font-size: 11px; opacity: .85; }
+.gg-capa h2 { margin: 4px 0 0; font-size: clamp(40px, 8vw, 64px); line-height: .9; transform: skewX(-6deg); transform-origin: left; }
+.gg-aviso { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: #0003; font-weight: 700; font-size: 13px; }
+.gg-sec { display: grid; gap: 10px; align-content: start; padding: 16px; border-radius: 16px; background: var(--superficie); }
+.gg-rot { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.gg-rot b { font-style: italic; font-weight: 900; font-size: 22px; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.gg-rot span { font-size: 12px; font-weight: 700; opacity: .6; }
+.gg-filtros { display: flex; flex-wrap: wrap; gap: 6px; }
+.gg-filtros .lv-chip[aria-pressed='true'] { background: #d6452b; color: #fff; border-color: #d6452b; }
+.gg-mapa { height: 240px; border-radius: 12px; overflow: hidden; }
+.gg-mapa .mapa { height: 100%; border-radius: 0; }
+.gg-lista { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.gg-it { display: grid; gap: 4px; padding: 12px 14px; border-radius: 12px; text-align: left; background: color-mix(in srgb, #d6452b 6%, var(--fundo, transparent)); border: 1px solid color-mix(in srgb, #d6452b 18%, transparent); }
+.gg-it:hover { border-color: #d6452b; }
+.gg-it-t { display: flex; justify-content: space-between; gap: 8px; align-items: center; }
+.gg-it small { opacity: .7; font-size: 12px; }
+.gg-it-b { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; font-size: 12px; }
+.gg-it-b em { font-style: normal; font-weight: 700; }
+.gg-talheres { display: inline-flex; gap: 1px; color: #d6452b; vertical-align: middle; }
+.gg-ab { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 800; background: #8883; }
+.gg-ab.on { background: #34d27f; color: #000; }
+.gg-duas { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.gg-rank { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.gg-rank button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 10px; align-items: center; padding: 8px 10px; border-radius: 10px; text-align: left; }
+.gg-rank button:hover { background: #8881; }
+.gg-rank li:first-child .gg-pos { color: #d6452b; }
+.gg-pos { font-size: 26px; text-align: center; }
+.gg-rank small { display: block; opacity: .65; font-size: 12px; }
+.gg-nota { color: #ffb51f; font-size: 13px; white-space: nowrap; }
+.gg-nota em { display: block; font-style: normal; font-size: 10px; font-weight: 800; color: #d6452b; text-transform: uppercase; text-align: right; }
+.gg-quero { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 6px 0; border-top: 1px dashed #8884; }
+.gg-quero button { text-align: left; display: grid; } .gg-quero small { opacity: .65; font-size: 12px; }
+.gg-stats { margin: 0; }
+.gg-gasto { display: grid; grid-template-columns: minmax(0, 1.2fr) 1fr auto; gap: 12px; align-items: center; padding: 8px 4px; text-align: left; border-top: 1px solid #8882; }
+.gg-gasto small { display: block; opacity: .65; font-size: 12px; font-weight: 600; }
+.gg-barra { height: 8px; border-radius: 4px; background: #8882; overflow: hidden; } .gg-barra i { display: block; height: 100%; background: #d6452b; transform: skewX(-20deg); transform-origin: left; }
+.gg-caixa { border-left: 4px solid #d6452b; }
+.gg-caixa-cab { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.gg-escolha { display: inline-flex; gap: 2px; }
+.gg-escolha button { width: 34px; height: 34px; border-radius: 8px; display: grid; place-items: center; color: #8889; }
+.gg-escolha button[aria-pressed='true'] { color: #d6452b; background: color-mix(in srgb, #d6452b 12%, transparent); }
+.gg-linha { margin: 6px 0; font-size: 14px; }
+.gg-pratos { display: grid; gap: 4px; margin-top: 6px; }
+.gg-prato { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-radius: 10px; background: #8881; }
+.gg-prato > span { flex: 1; display: grid; } .gg-prato small { opacity: .7; font-size: 12px; }
+.gg-prato.gg-v-sempre { box-shadow: inset 3px 0 0 #34d27f; } .gg-prato.gg-v-nunca { box-shadow: inset 3px 0 0 #ff6d4d; opacity: .7; } .gg-prato.gg-v-nunca b { text-decoration: line-through; }
+.gg-prato-f { padding: 10px; border-radius: 12px; background: #8881; margin: 6px 0; }
+@media (max-width: 700px) { .gg-duas { grid-template-columns: 1fr; } .gg-sec { padding: 12px; } .gg-gasto { grid-template-columns: 1fr auto; } .gg-gasto .gg-barra { display: none; } }

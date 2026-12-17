@@ -4,7 +4,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { ArrowLeft, Calendar, Dices, Lock, MapPin, MapPinPlus, Navigation, Pencil, Plus, Share, Stamp, Tag, Upload } from 'lucide-react'
+import { ArrowLeft, Calendar, Dices, Lock, Utensils, MapPin, MapPinPlus, Navigation, Pencil, Plus, Share, Stamp, Tag, Upload } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
 import './visual.css'
 import './lugares.css'
@@ -14,11 +14,14 @@ import { abrirLinkMapa, apagarCategoria, apagarLugar, apagarVisita, fotoVisita, 
 import { pessoaSo } from '../pessoas/acoes'
 import { CASA, CORES_CAT, ICONES, Icone, ROTINA, visualDe, type Categoria } from './categorias'
 import Mapa, { type Pino } from './mapa'
+import { CaixaGuia, Guia, Talheres, type Gasto } from './guia'
+import { ehComer, type Prato } from '@/lib/comer'
 
-export type Lugar = { id: string; nome: string; tipo: string; endereco: string | null; bairro: string | null; lat: number | null; lng: number | null; preco: number | null; indicou: string | null; indicou_id: string | null; link: string | null; notas: string | null; pessoa_id?: string | null }
+export type Lugar = { id: string; nome: string; tipo: string; endereco: string | null; bairro: string | null; lat: number | null; lng: number | null; preco: number | null; indicou: string | null; indicou_id: string | null; link: string | null; notas: string | null; pessoa_id?: string | null
+  /** Guia (migração 0025): ausentes antes dela. */ talheres?: number | null; ocasioes?: string[] | null; cozinha?: string | null; horario?: string | null; preco_pessoa?: number | string | null; indicacao_link?: string | null }
 export type Visita = { id: string; lugar_id: string; data: string; pessoas: string[]; comida: string | null; nota: number | null; texto: string | null; foto: string | null }
 type Pessoa = { id: string; nome: string; apelido: string | null }
-type Aba = 'mapa' | 'sorteio' | 'passaporte' | 'importar'
+type Aba = 'mapa' | 'comer' | 'sorteio' | 'passaporte' | 'importar'
 const preco = (n: number | null) => n == null ? '' : n ? '$'.repeat(n) : 'grátis'
 const estilo = (v: Record<string, string>) => v as React.CSSProperties
 const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
@@ -57,10 +60,10 @@ function entender(t: string, pessoas: Pessoa[], filtro: string | null) {
   return { tipo: 'nome' as const, nome: v, categoria: filtro && filtro !== CASA ? filtro : 'Restaurante' }
 }
 
-export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, categorias: doBanco, cats }: { hoje: string; abrir: string | null; novo: boolean; lugares: Lugar[]; visitas: Visita[]; pessoas: Pessoa[]; categorias: Categoria[]; cats: Categoria[] }) {
+export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, categorias: doBanco, cats, pratos, guiaPronto, gastos, abaInicial }: { hoje: string; abrir: string | null; novo: boolean; lugares: Lugar[]; visitas: Visita[]; pessoas: Pessoa[]; categorias: Categoria[]; cats: Categoria[]; pratos: Prato[]; guiaPronto: boolean; gastos: Record<string, Gasto>; abaInicial: Aba }) {
   const { ocupado, rodar, avisar } = useRodar()
   const celular = useCelular()
-  const [aba, setAba] = useState<Aba>('mapa')
+  const [aba, setAba] = useState<Aba>(abaInicial)
   const [aberto, setAberto] = useState<string | null>(abrir ?? lugares[0]?.id ?? null)
   const [fichaM, setFichaM] = useState(Boolean(abrir))
   const [editando, setEditando] = useState<Lugar | 'novo' | null>(novo ? 'novo' : null)
@@ -116,18 +119,21 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
   }
   const grupo = (titulo: string, l: Lugar[]) => l.length > 0 && <section key={titulo}><div className="lv-grupo"><span>{titulo}</span><span>{l.length}</span></div>{l.map(linha)}</section>
 
-  const ficha = lugar && <Ficha key={lugar.id} l={lugar} cats={cats} lugares={lugares} visitas={dele(lugar.id)} pessoas={pessoas} hoje={hoje} editar={() => setEditando(lugar)} voltar={() => setFichaM(false)} />
+  const icones = new Map(cats.map(c => [c.nome, c.icone]))
+  const ficha = lugar && <Ficha key={lugar.id} l={lugar} cats={cats} lugares={lugares} visitas={dele(lugar.id)} pessoas={pessoas} hoje={hoje} editar={() => setEditando(lugar)} voltar={() => setFichaM(false)}
+    guia={ehComer(lugar, icones) ? <CaixaGuia key={lugar.id} l={lugar} pratos={pratos.filter(p => p.lugar_id === lugar.id)} gasto={gastos[lugar.id]} pronto={guiaPronto} /> : null} />
 
   return (
     <main className="lugares-v lv" style={estilo({ '--cor': 'var(--mundo)' })}>
       <Topo icone={MapPin} titulo="Lugares" resumo={[`${lugares.length} ${lugares.length === 1 ? 'lugar' : 'lugares'}`, `${carimbados} carimbados`, casas.length ? `${lugares.filter(ehCasa).length} casas` : ''].filter(Boolean).join(' · ')}
         acoes={<><MenuMais itens={[
+          { nome: 'Guia: onde comer', icone: Utensils, onClick: () => setAba('comer') },
           { nome: 'Sorteio: onde vamos?', icone: Dices, onClick: () => setAba('sorteio') },
           { nome: 'Passaporte', icone: Stamp, n: carimbados || null, onClick: () => setAba('passaporte') },
           { nome: 'Nova categoria', icone: Tag, onClick: () => setNovaCat({ nome: '', icone: 'stethoscope', cor: CORES_CAT[7] }) },
           { nome: 'Importar do Google Maps', icone: Upload, onClick: () => setAba('importar') },
         ]} /><BotaoNovo nome="Lugar" onClick={() => setEditando('novo')} /></>} />
-      {aba !== 'mapa' && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mapa')}>← Lugares</button><b>{{ sorteio: 'Sorteio', passaporte: 'Passaporte', importar: 'Importar do Google Maps' }[aba]}</b></div>}
+      {aba !== 'mapa' && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mapa')}>← Lugares</button><b>{{ comer: 'Guia gastronômico', sorteio: 'Sorteio', passaporte: 'Passaporte', importar: 'Importar do Google Maps' }[aba]}</b></div>}
 
       {aba === 'mapa' && <div className="lv-app">
         <div className="lv-lado">
@@ -145,6 +151,7 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
 
           <div className="lv-cats">
             <button className="lv-chip" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todos {lugares.length}</button>
+            <button className="lv-chip lv-guia" onClick={() => setAba('comer')}><Utensils size={14} />Onde comer</button>
             <button className="lv-chip" aria-pressed={filtro === '__quero'} onClick={() => setFiltro('__quero')}>Quero ir</button>
             {usadas.map(c => <button key={c.nome} className="lv-chip" aria-pressed={filtro === c.nome} onClick={() => setFiltro(filtro === c.nome ? null : c.nome)}
               onDoubleClick={() => setNovaCat(doBanco.find(b => b.nome === c.nome) ?? { ...c })}><i className="lv-pt" style={estilo({ background: c.cor })} />{c.nome}</button>)}
@@ -163,6 +170,7 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
         {celular && fichaM && ficha && createPortal(<div className="lv lv-ficha lv-ficha-m">{ficha}</div>, document.body)}
       </div>}
 
+      {aba === 'comer' && <Guia lugares={lugares} visitas={visitas} pratos={pratos} gastos={gastos} cats={cats} pronto={guiaPronto} abrir={abrirL} />}
       {aba === 'sorteio' && <Sorteio lugares={lugares.filter(l => !ehCasa(l)).map(l => ({ ...l, visitas: dele(l.id).length }))} cats={cats} abrir={abrirL} />}
       {aba === 'passaporte' && <Passaporte lugares={lugares} visitas={visitas} pessoas={pessoas} cats={cats} abrir={abrirL} />}
       {aba === 'importar' && <Importar lugares={lugares} />}
@@ -195,7 +203,7 @@ function NovaCategoria({ c, fechar }: { c: Categoria; fechar: () => void; avisar
   )
 }
 
-function Ficha({ l, cats, lugares, visitas, pessoas, hoje, editar, voltar }: { l: Lugar; cats: Categoria[]; lugares: Lugar[]; visitas: Visita[]; pessoas: Pessoa[]; hoje: string; editar: () => void; voltar: () => void }) {
+function Ficha({ l, cats, lugares, visitas, pessoas, hoje, editar, voltar, guia }: { l: Lugar; cats: Categoria[]; lugares: Lugar[]; visitas: Visita[]; pessoas: Pessoa[]; hoje: string; editar: () => void; voltar: () => void; guia?: React.ReactNode }) {
   const { ocupado, rodar } = useRodar()
   const vazia: DadosVisita = { lugar_id: l.id, data: hoje, pessoas: [], comida: '', nota: null, texto: '', foto: null }
   const [nova, setNova] = useState<DadosVisita | null>(null)
@@ -224,7 +232,7 @@ function Ficha({ l, cats, lugares, visitas, pessoas, hoje, editar, voltar }: { l
     </div>
     <div className="lv-cab">
       <span className="lv-av lv-grande" style={estilo({ background: cor1, borderRadius: casa ? '50%' : '22px' })}><I size={36} /></span>
-      <div className="lv-cab-t"><h2 className="titulo">{l.nome}</h2>
+      <div className="lv-cab-t"><h2 className="titulo">{l.nome} <Talheres n={l.talheres} tam={20} /></h2>
         <div className="lv-rel">{[casa ? (dono ? `Casa de ${curto(dono)}` : CASA) : l.tipo, l.bairro, !casa && preco(l.preco), !casa && indicou && `indicado por ${indicou}`].filter(Boolean).join(' · ')}</div></div>
       <div className="lv-acoes">
         <button className="lv-btn" onClick={rota}><Navigation size={15} />Como chegar</button>
@@ -272,6 +280,7 @@ function Ficha({ l, cats, lugares, visitas, pessoas, hoje, editar, voltar }: { l
             {l.endereco ? <p className="lv-end">{mostrar ? l.endereco : mascarar(l.endereco)} <button className="lv-chip" onClick={() => setMostrar(!mostrar)}>{mostrar ? 'Esconder' : 'Mostrar'}</button></p> : <p className="lv-vazio">Sem endereço anotado.</p>}
             <div className="lv-priv"><Lock size={16} /><span>Endereço de casa fica só no Nucleus: não vai para o Gemini nem para serviços de fora. A rota só é buscada quando você toca em <b>Como chegar</b>.</span></div></div>
         </> : <>
+          {guia}
           {fotos.length > 0 && <div className="lv-box"><h3 className="lv-sec">Fotos</h3><div className="lv-fotos">{fotos.slice(0, 8).map(v => <a key={v.id} href={fotoMundo(v.foto!)} target="_blank" rel="noreferrer"><img src={fotoMundo(v.foto!)} alt={`Visita de ${dm(v.data)}`} loading="lazy" /></a>)}</div></div>}
           {comidas.length > 0 && <div className="lv-box"><h3 className="lv-sec">Pedir de novo</h3><div className="mu-chips">{comidas.map(x => <span key={x} className="lv-chip">{x}</span>)}</div></div>}
           {com.size > 0 && <div className="lv-box"><h3 className="lv-sec">Com quem</h3><div className="lv-arvore">{[...com].sort((a, b) => b[1] - a[1]).map(([id, n]) => { const p = pessoa(id)

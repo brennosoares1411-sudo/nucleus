@@ -89,3 +89,37 @@ export async function salvarCategoria(c: { id?: string; nome: string; icone: str
   })
 }
 export const apagarCategoria = async (id: string) => tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('lugar_categorias').delete().eq('id', id)) })
+
+// ---------- Guia (camada "Comer", migração 0025) ----------
+const semMigracao = (e: unknown) => /column|relation|does not exist|schema cache/i.test(String((e as Error)?.message ?? e))
+  ? new Error('Falta rodar a migração 0025 (guia gastronômico) no Supabase.') : e
+
+export type DadosGuia = { talheres: number | null; ocasioes: string[]; cozinha: string; horario: string; preco_pessoa: number | null; indicacao_link: string }
+export async function salvarGuia(id: string, g: DadosGuia) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const link = texto(g.indicacao_link, 600)
+    const r = await supabase.from('lugares').update({
+      talheres: g.talheres && g.talheres >= 1 && g.talheres <= 3 ? Math.round(g.talheres) : null,
+      ocasioes: [...new Set(g.ocasioes.map(o => o.trim().slice(0, 30)).filter(Boolean))].slice(0, 8),
+      cozinha: texto(g.cozinha, 40), horario: texto(g.horario, 300),
+      preco_pessoa: g.preco_pessoa != null && g.preco_pessoa >= 0 && g.preco_pessoa < 100000 ? g.preco_pessoa : null,
+      indicacao_link: link?.match(/^https?:\/\//) ? link : null,
+    }).eq('id', id)
+    if (r.error) throw semMigracao(r.error)
+  })
+}
+
+export type DadosPrato = { id?: string; lugar_id: string; nome: string; categoria: string; nota: number | null; veredito: 'sempre' | 'bom' | 'nunca'; preco: number | null; notas: string }
+export async function salvarPrato(p: DadosPrato) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const nome = texto(p.nome, 120)
+    if (!nome) throw new Error('Escreva o nome do prato.')
+    const linha = { lugar_id: p.lugar_id, nome, categoria: texto(p.categoria, 40), nota: p.nota && p.nota >= 1 && p.nota <= 5 ? p.nota : null,
+      veredito: ['sempre', 'bom', 'nunca'].includes(p.veredito) ? p.veredito : 'bom', preco: p.preco != null && p.preco >= 0 && p.preco < 100000 ? p.preco : null, notas: texto(p.notas, 1000) }
+    const r = p.id ? await supabase.from('pratos').update(linha).eq('id', p.id) : await supabase.from('pratos').insert(linha)
+    if (r.error) throw semMigracao(r.error)
+  })
+}
+export const apagarPrato = async (id: string) => tentar(async () => { const { supabase } = await usuario(); const r = await supabase.from('pratos').delete().eq('id', id); if (r.error) throw semMigracao(r.error) })
