@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M1 Estudos · C Cartaz</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* C · Cartaz: sem WebGL. A sala é um cartaz chapado em SVG (leve em qualquer iPhone); a trilha corre em raias. */
+.cartaz{background:#000;color:#fff;min-height:calc(100vh - 46px);display:flex;flex-direction:column}
+.embutido .cartaz{min-height:calc(100vh - 64px)}
+.cartaz .topo{padding:20px 24px 0;display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.cartaz .titulo{font-size:clamp(64px,11vw,150px);color:var(--estudos)}
+.cartaz .ponte{background:#1c1c1f;color:#fff}
+.cena-c{flex:1;display:flex;justify-content:center;overflow-x:auto;scrollbar-width:none}
+.cena-c svg{width:100%;display:block;max-height:calc(100vh - 300px)}
+.cartaz .obj{cursor:pointer;transition:transform .3s var(--mola);transform-box:fill-box;transform-origin:center bottom}
+.cartaz .obj:hover,.cartaz .obj:focus{transform:translateY(-8px) skewX(-3deg);outline:none}
+.cartaz .obj:hover .tag rect,.cartaz .obj:focus .tag rect{fill:#c6e03a}
+.cartaz .obj:hover .tag text,.cartaz .obj:focus .tag text{fill:#000}
+.cartaz .leg{display:flex;gap:8px;flex-wrap:wrap;padding:0 24px 20px}
+.cartaz .leg button{border:0;background:#1c1c1f;color:#fff;border-radius:99px;padding:8px 14px;font-weight:800;font-size:13px}
+.cartaz .leg button b{color:var(--estudos);margin-left:4px}
+.raia-t{font:italic 900 clamp(56px,9vw,120px)/.84 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0}
+.lousa-c{background:#000;color:#fff;border-radius:20px;padding:22px}
+html[data-tema=escuro] .lousa-c{background:#141416}
+/* hoje: placar */
+.placar{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;background:#000;border-radius:22px;overflow:hidden;margin:14px 0}
+.placar button{border:0;background:#111;color:#fff;text-align:left;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px;min-height:200px;position:relative}
+.placar button.on{background:var(--estudos);color:#000}
+.placar .g{font:italic 900 clamp(70px,9vw,124px)/.8 Archivo,system-ui,sans-serif;font-stretch:62%}
+.placar .rot{color:inherit;opacity:.7}
+.placar .s{font-weight:700;font-size:14px;opacity:.85;margin-top:auto}
+.abre{background:var(--sup);border-radius:20px;padding:18px;display:none;gap:12px;flex-direction:column}
+.abre.on{display:flex;animation:entra .35s var(--mola)}
+.abre h2{font:italic 900 clamp(28px,4vw,48px)/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0}
+/* trilha: raias */
+.raias{display:flex;flex-direction:column;gap:10px;margin-top:16px}
+.raia{display:grid;grid-template-columns:180px minmax(0,1fr) 70px;gap:12px;align-items:center}
+.raia .nome{font:italic 900 22px/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;color:var(--lc)}
+.pista{display:flex;gap:3px;height:46px;position:relative}
+.trecho{position:relative;flex:var(--n) 1 0;background:#1c1c1f;border-radius:4px;border:0;padding:0;min-width:10px}
+html[data-tema=claro] .lousa-c .trecho{background:#2a2a2e}
+.trecho i{position:absolute;inset:0 auto 0 0;background:var(--lc);width:var(--p);border-radius:4px}
+.trecho span{position:absolute;left:8px;max-width:calc(100% - 12px);overflow:hidden;text-overflow:ellipsis;top:50%;transform:translateY(-50%);font-size:12px;font-weight:800;white-space:nowrap;color:#fff;mix-blend-mode:normal;text-shadow:0 1px 2px #000a;pointer-events:none}
+.trecho:hover{outline:2px solid #fff;outline-offset:1px}
+.trecho.sel{outline:3px solid var(--estudos);outline-offset:2px}
+.corredor{position:absolute;top:-14px;font:900 11px Archivo,system-ui,sans-serif;background:var(--estudos);color:#000;padding:3px 7px;border-radius:6px;transform:translateX(-50%) skewX(-10deg);white-space:nowrap;z-index:2}
+.raia .pct{font:800 14px ui-monospace,monospace;text-align:right}
+.modulo{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:18px;margin-top:18px}
+/* aula: tempos como parciais */
+.aulac h1{font:italic 900 clamp(34px,5vw,64px)/.86 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:6px 0 14px}
+.aulac .grade{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px}
+.aulac .nota{background:transparent;border-bottom:2px solid var(--linha);border-radius:0;padding:12px 0}
+.aulac .nota .t{font:italic 900 30px/1 Archivo,system-ui,sans-serif;font-stretch:62%;background:none;color:var(--tinta);padding:0;min-width:70px}
+/* tempo: ano em raias */
+.ano{display:grid;grid-template-columns:repeat(12,1fr);gap:4px;align-items:end;height:240px;margin:14px 0 30px;position:relative}
+.ano div{background:var(--estudos);position:relative;transform:skewX(-8deg)}
+.ano div.vazio{background:var(--sup2);height:6px!important}
+.ano span{position:absolute;bottom:-22px;left:0;right:0;text-align:center;font:800 11px Archivo,system-ui,sans-serif;transform:skewX(8deg);color:var(--suave)}
+.ano b{position:absolute;top:-22px;left:0;right:0;text-align:center;font:800 12px ui-monospace,monospace;transform:skewX(8deg)}
+.bandeiras{display:flex;flex-direction:column;gap:2px}
+.bandeira{display:grid;grid-template-columns:110px minmax(0,1fr);gap:14px;padding:14px 0;border-top:2px solid var(--tinta)}
+.bandeira .q{font:italic 900 26px/1 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase}
+.bandeira.cert{opacity:.6;border-top-style:dashed}
+.enorme{display:flex;gap:24px;flex-wrap:wrap;align-items:baseline}
+.enorme b{font:italic 900 clamp(90px,14vw,190px)/.8 Archivo,system-ui,sans-serif;font-stretch:62%}
+@media (max-width:700px){
+  .placar{grid-template-columns:1fr}.placar button{min-height:0;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;gap:6px 14px}.placar .rot{grid-column:1/-1}.placar .g{font-size:54px;white-space:nowrap}.placar .s{margin-top:0;min-width:0}
+  .raia{grid-template-columns:1fr 46px}.raia .nome{grid-column:1/-1;font-size:18px}
+  .modulo,.aulac .grade{grid-template-columns:1fr}
+  .cena-c{justify-content:flex-start}.cena-c svg{height:56vh;width:auto;max-width:none;max-height:none;flex:none}
+  .teclas{display:none}
+  .bandeira{grid-template-columns:80px minmax(0,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trilho" aria-label="Nucleus"></nav>
+  <main class="miolo">
+    <section class="tela" data-tela="sala"><div class="cartaz">
+      <div class="topo"><h1 class="titulo">Estudos</h1><div class="lin" style="margin-bottom:14px"><span class="seq chip" style="background:#1c1c1f;color:#fff"></span><span class="ponte">Ponte ligada</span></div></div>
+      <div class="cena-c" id="cenaC"><svg id="salaC" viewBox="0 0 1000 600" role="img" aria-label="Cartaz da sala de estudos: toque num objeto"></svg></div>
+      <div class="leg" id="legC"></div>
+    </div></section>
+
+    <section class="tela" data-tela="hoje"><div class="pagina">
+      <span class="rot">quinta, 17 de dezembro</span><h1 class="raia-t">Hoje</h1>
+      <div class="placar" id="placarC"></div>
+      <div id="abreC"></div>
+    </div></section>
+
+    <section class="tela" data-tela="trilha"><div class="pagina">
+      <div class="lousa-c"><div class="entre" style="flex-wrap:wrap"><div><span class="rot" style="color:#aaa">trilha · cada raia é uma fase, cada trecho um módulo</span><h1 class="raia-t" style="color:#fff;font-size:clamp(44px,6vw,84px)">Saúde Completa</h1></div><span class="titulo" style="font-size:64px;color:var(--estudos)">6%</span></div>
+        <div class="raias" id="raiasC"></div></div>
+      <div class="modulo" id="moduloC"></div>
+    </div></section>
+
+    <section class="tela" data-tela="aula"><div class="pagina aulac">
+      <span class="rot">Saúde Completa › Cardiologia · aula 12 de 51</span>
+      <h1>Síndromes coronarianas agudas sem supra de ST</h1>
+      <div class="grade"><div><div id="playerC"></div>
+        <div class="escrever" id="escC" style="margin-top:10px"><span class="chip quando">0:00</span><input placeholder="Nota neste minuto"><button class="btn cor" data-p="salvar">Salvar</button></div>
+        <div class="lin" style="margin-top:12px"><button class="btn cor" id="concluirC">Concluir</button><button class="btn s">Estratégia MED · 1h05</button><button class="btn s" data-ir="pdf">Apostila</button><button class="btn s">Virar tarefa</button></div>
+        <p class="teclas"><kbd>N</kbd> nota · <kbd>J</kbd>/<kbd>L</kbd> ±10 s · <kbd>,</kbd>/<kbd>.</kbd> velocidade</p></div>
+        <aside><div class="entre"><span class="rot">Notas no tempo</span><button class="btn s" id="resumirC" style="padding:6px 10px">Resumir</button></div><div id="resumoC"></div><div class="notas" id="notasC"></div></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="pdf"><div class="pagina">
+      <span class="rot">Apostila de Cardiologia · p. 87</span><h1 class="raia-t" style="font-size:clamp(48px,7vw,90px);margin-bottom:14px">Grifos</h1>
+      <div class="pdf"><div><div class="folha" id="folhaC"></div></div><aside class="grifos" id="grifosC"></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="simulado"><div class="pagina" style="max-width:780px">
+      <h1 class="raia-t" style="font-size:clamp(48px,7vw,90px);margin-bottom:14px">Simulado</h1>
+      <div id="simC" style="border-top:4px solid var(--tinta);padding-top:16px"></div>
+    </div></section>
+
+    <section class="tela" data-tela="tempo"><div class="pagina">
+      <span class="rot">soma da duração das aulas concluídas</span>
+      <div class="enorme"><b>64 h</b><span class="suave">em 93 aulas · 6 dias seguidos</span></div>
+      <p class="rot" style="margin-top:20px">Horas por mês em 2026</p>
+      <div class="ano" id="anoC"></div>
+      <div class="bandeiras" id="bandC"></div>
+    </div></section>
+  </main>
+</div>
+<script>window.DIRECAO = { letra: 'C', nome: 'Cartaz', montar }
+function montar() {
+  const { D, icone, $, aviso, esc } = M1
+  document.querySelector('.trilho').innerHTML = `<span class="n">N</span><a href="#">${icone('hoje')}</a><hr style="--c:var(--casa)"><a href="#">${icone('caixa')}</a><hr style="--c:var(--eu)"><a href="#">${icone('fogo')}</a><hr style="--c:var(--estudos)"><a href="#" class="on">${icone('livro')}</a><hr style="--c:var(--cultura)"><a href="#">${icone('tv')}</a>`
+  document.querySelectorAll('.seq').forEach(e => e.innerHTML = `${icone('fogo')} ${D.sequencia} dias`)
+  document.getElementById('resumirC').textContent = 'Resumir com o Gemini'
+  // ---------- sala em cartaz (SVG chapado) ----------
+  const tag = (x, y, t) => `<g class="tag" transform="translate(${x} ${y})"><rect x="${-t.length * 4.6 - 12}" y="-17" width="${t.length * 9.2 + 24}" height="30" rx="8" fill="#fff"/><text text-anchor="middle" y="4" font-size="15" font-weight="800" fill="#000" font-family="Archivo,system-ui,sans-serif">${t}</text></g>`
+  const F = D.trilha.fases
+  let lousa = ''
+  F.forEach((f, k) => { const y = 120 + k * 28; lousa += `<line x1="300" y1="${y}" x2="650" y2="${y}" stroke="${f.cor}" stroke-width="9" stroke-linecap="round"/>`
+    f.mods.forEach((m, j) => { const x = 300 + 350 * j / Math.max(1, f.mods.length - 1); lousa += `<circle cx="${x}" cy="${y}" r="7" fill="${m[2] >= m[1] ? f.cor : '#16301f'}" stroke="#fff" stroke-width="3"/>` }) })
+  const fich = D.cursos.map((c, i) => { const x = 66 + i * 26, h = 120, p = c.feitas / c.total; return `<rect x="${x}" y="${330 - h}" width="22" height="${h}" fill="#2b2b2e"/><rect x="${x}" y="${330 - h * Math.max(.05, p)}" width="22" height="${h * Math.max(.05, p)}" fill="${c.cor}"/><rect x="${x + 5}" y="${330 - h + 10}" width="12" height="16" fill="#fff"/>` }).join('')
+  const ang = 6.9 / 12 * Math.PI * 2, ax = 830 + Math.sin(ang) * 46, ay = 130 - Math.cos(ang) * 46
+  $('#salaC').innerHTML = `
+    <rect width="1000" height="600" fill="#ff6d4d"/><rect y="430" width="1000" height="170" fill="#2b1d17"/>
+    <path d="M0 430h1000" stroke="#000" stroke-width="6"/>
+    <g class="obj" data-ir="trilha" tabindex="0" role="button" aria-label="Lousa: a trilha"><rect x="262" y="78" width="426" height="244" rx="6" fill="#7a4a24"/><rect x="276" y="92" width="398" height="216" fill="#16301f"/>${lousa}${tag(475, 64, 'LOUSA · A TRILHA')}</g>
+    <g class="obj" data-ir="trilha" tabindex="0" role="button" aria-label="Fichários: cursos"><rect x="50" y="190" width="200" height="290" fill="#c6e03a"/><rect x="58" y="200" width="184" height="130" fill="#a8bf2a"/>${fich}<rect x="58" y="340" width="184" height="130" fill="#a8bf2a"/><rect x="66" y="380" width="80" height="90" fill="#000"/><rect x="154" y="400" width="80" height="70" fill="#fff"/>${tag(150, 176, 'FICHÁRIOS · 7')}</g>
+    <g class="obj" data-ir="tempo" tabindex="0" role="button" aria-label="Relógio: 6,9 horas na semana"><circle cx="880" cy="118" r="58" fill="#fff" stroke="#000" stroke-width="10"/><path d="M880 118 L880 78 A40 40 0 1 1 ${ax.toFixed(1)} ${ay.toFixed(1)} Z" fill="#c6e03a"/><text x="880" y="128" text-anchor="middle" font-size="30" font-style="italic" font-weight="900" font-family="Archivo,system-ui,sans-serif">6,9h</text>${tag(880, 42, 'RELÓGIO · SEMANA')}</g>
+    <g class="obj" data-ir="tempo" tabindex="0" role="button" aria-label="Quadros: certificados"><rect x="722" y="196" width="104" height="80" fill="#c9a45c"/><rect x="732" y="206" width="84" height="60" fill="#fffdf5"/><text x="774" y="241" text-anchor="middle" font-size="11" font-weight="900" fill="#a3122a" font-family="Archivo,system-ui,sans-serif">CERTIFICADO</text><rect x="846" y="196" width="104" height="80" fill="#c9a45c"/><rect x="856" y="206" width="84" height="60" fill="#f2ead6" stroke="#999" stroke-dasharray="6 5" stroke-width="2"/>${tag(712, 186, 'QUADROS')}</g>
+    <rect x="300" y="400" width="520" height="22" fill="#000"/><rect x="320" y="422" width="18" height="150" fill="#000"/><rect x="782" y="422" width="18" height="150" fill="#000"/>
+    <g class="obj" data-ir="hoje" tabindex="0" role="button" aria-label="Caixa: 3 para estudar"><path d="M370 400 l14 -44 h150 l14 44 z" fill="#000"/>${D.paraEstudar.map((_, i) => `<rect x="${396 + i * 6}" y="${360 - i * 7}" width="110" height="34" fill="${i % 2 ? '#fff' : '#f2efe6'}" transform="rotate(${(i - 1) * 3} 450 370)"/>`).join('')}<path d="M360 400 l14 -30 h170 l14 30 z" fill="#1c1c1f"/>${tag(458, 330, 'CAIXA · 3')}</g>
+    <g class="obj" data-ir="hoje" tabindex="0" role="button" aria-label="Dicionários: idiomas"><rect x="690" y="376" width="110" height="24" fill="#d38bff"/><rect x="698" y="354" width="100" height="22" fill="#34d27f"/><rect x="686" y="334" width="106" height="20" fill="#ffb51f"/><rect x="696" y="316" width="92" height="18" fill="#5b8cff"/>${tag(744, 300, 'DICIONÁRIOS')}</g>
+    <rect x="860" y="380" width="70" height="100" fill="#fff"/><circle cx="895" cy="350" r="56" fill="#34d27f"/><circle cx="870" cy="330" r="30" fill="#2bbf6e"/>
+  `
+  $('#legC').innerHTML = [['trilha', 'Lousa', 'trilha'], ['trilha', 'Fichários', '7 cursos'], ['hoje', 'Caixa', '3'], ['hoje', 'Dicionários', '4 idiomas'], ['tempo', 'Relógio', '6,9 h'], ['tempo', 'Quadros', '1']].map(([i, n, d]) => `<button data-ir="${i}">${n}<b>${d}</b></button>`).join('')
+  requestAnimationFrame(() => { const c = $('#cenaC'); c.scrollLeft = (c.scrollWidth - c.clientWidth) / 2 })
+  $('#salaC').addEventListener('click', e => { const g = e.target.closest('[data-ir]'); if (g) M1.ir(g.dataset.ir) })
+  $('#salaC').addEventListener('keydown', e => { const g = e.target.closest('[data-ir]'); if (g && e.key === 'Enter') M1.ir(g.dataset.ir) })
+  // ---------- hoje: placar ----------
+  const c = D.continuar
+  const ABRE = {
+    cont: `<div class="abre on"><span class="rot">${c.curso} › ${c.modulo} · aula ${c.n} de ${c.de}</span><h2>${c.titulo}</h2><div class="barra"><i style="width:28%"></i></div><span class="peq suave">parou em 13:25 · Medcel 48 min ou Estratégia 1h05</span><div class="lin"><button class="btn cor" data-ir="aula">${icone('play')} Continuar</button><button class="btn s" data-ir="pdf">${icone('pdf')} Apostila p. 87</button></div></div>`,
+    guard: `<div class="abre on"><span class="rot">Para estudar · guardado pelo Atalho</span>${D.paraEstudar.map(p => `<div class="entre" style="border-top:2px solid var(--linha);padding-top:10px"><div>${icone(p.tipo)} <b>${p.t}</b><div class="peq suave">${p.o}</div></div><button class="btn s">Encaixar</button></div>`).join('')}</div>`,
+    plan: `<div class="abre on"><span class="rot">Planejado na Agenda · aviso 10 min antes</span><h2>${D.planejado.t}</h2><span class="peq suave">${D.planejado.h} · ${D.planejado.dur}</span><div class="lin"><button class="btn s">Mudar</button><button class="btn s">${icone('mais')} Planejar outro</button></div></div>`,
+  }
+  $('#placarC').innerHTML = `<button data-ab="cont" class="on"><span class="rot">1 · continuar</span><span class="g">Aula ${c.n}</span><span class="s">${c.modulo}: SCA sem supra</span></button>
+    <button data-ab="guard"><span class="rot">2 · para estudar</span><span class="g">${D.paraEstudar.length}</span><span class="s">ECG, diretriz, regressão</span></button>
+    <button data-ab="plan"><span class="rot">3 · planejado</span><span class="g">${D.planejado.h}</span><span class="s">Cardiologia, ${D.planejado.dur}</span></button>`
+  $('#abreC').innerHTML = ABRE.cont
+  $('#placarC').addEventListener('click', e => { const b = e.target.closest('[data-ab]'); if (!b) return; document.querySelectorAll('#placarC button').forEach(x => x.classList.toggle('on', x === b)); $('#abreC').innerHTML = ABRE[b.dataset.ab] })
+  // ---------- trilha: raias ----------
+  const T = D.trilha
+  $('#raiasC').innerHTML = T.fases.map(f => { const tot = f.mods.reduce((s, m) => s + m[1], 0), fe = f.mods.reduce((s, m) => s + m[2], 0)
+    return `<div class="raia" style="--lc:${f.cor}"><span class="nome">${f.titulo}</span><div class="pista">${f.mods.map(([n, t, fe2], j) => { const atual = T.atual[0] === f.id && T.atual[1] === j
+      return `<button class="trecho${atual ? ' sel' : ''}" style="--n:${Math.max(4, t)};--p:${fe2 / t * 100}%" data-fase="${f.id}" data-mod="${j}" title="${n}: ${fe2} de ${t}"><i></i><span>${t > 12 ? n : ''}</span>${atual ? `<b class="corredor" style="left:${fe2 / t * 100}%">VOCÊ</b>` : ''}</button>` }).join('')}</div><span class="pct">${Math.round(fe / tot * 100)}%</span></div>` }).join('')
+  function modulo(fi, mi) {
+    const f = T.fases.find(x => x.id === fi), [nome, total, feitas] = f.mods[mi]
+    document.querySelectorAll('.trecho').forEach(t => t.classList.toggle('sel', t.dataset.fase === fi && +t.dataset.mod === mi))
+    $('#moduloC').innerHTML = `<div><span class="rot" style="color:${f.cor}">${f.titulo}</span><h2 class="raia-t" style="font-size:clamp(40px,4.4vw,64px);overflow-wrap:anywhere">${nome}</h2><p class="suave">${feitas} de ${total} aulas · recomendado antes: Fisiologia (só aviso, nada é trancado)</p><button class="btn cor" data-ir="aula">${icone('play')} Próxima aula</button></div>
+      <div class="aulas">${M1.aulasDo(nome, total, feitas).map(a => `<a href="#" ${a.atual ? 'data-ir="aula"' : ''} class="${a.feita ? 'feita' : ''}${a.atual ? ' atual' : ''}"><span class="b">${a.feita ? icone('check') : ''}</span>${a.n}. ${esc(a.t)}<span class="d">${a.dur}min</span></a>`).join('')}</div>`
+  }
+  modulo('clinica', 0)
+  $('#raiasC').addEventListener('click', e => { const t = e.target.closest('.trecho'); if (t) modulo(t.dataset.fase, +t.dataset.mod) })
+  // ---------- aula, pdf, simulado ----------
+  M1.player($('#playerC'), $('#notasC'), $('#escC'))
+  $('#concluirC').onclick = () => aviso('Aula concluída: +48 min, na Agenda e no Diário')
+  $('#resumirC').onclick = () => $('#resumoC').innerHTML = `<div class="rascunho" style="margin:10px 0"><span class="rot">${icone('ia')} Gemini · rascunho</span>ECG em 10 min · troponina 0/1h · TIMI ≥ 3 = alto risco.<div class="lin" style="margin-top:8px"><button class="btn cor" style="padding:6px 10px">Guardar</button><button class="btn s" style="padding:6px 10px">Descartar</button></div></div>`
+  M1.pdf($('#folhaC'), $('#grifosC'))
+  M1.simulado($('#simC'))
+  // ---------- tempo ----------
+  const meses = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'], hs = [0, 0, 0, 0, 0, 0, 0, 0, 6, 19, 24, 15], mx = 24
+  $('#anoC').innerHTML = hs.map((h, i) => `<div class="${h ? '' : 'vazio'}" style="height:${h / mx * 100}%">${h ? `<b>${h}h</b>` : ''}<span>${meses[i]}</span></div>`).join('')
+  $('#bandC').innerHTML = D.linhaTempo.map(m => `<div class="bandeira ${m.tipo}"><span class="q">${m.quando}</span><div><b>${m.t}</b><div class="peq suave">${m.o}</div></div></div>`).join('')
+}
+</script>
+<!--INLINE base.js-->
+</body>
+</html>

@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · M1 Estudos: 3 direções</title>
+<style>
+:root{--fundo:#f3f3f3;--sup:#fff;--tinta:#0b0b0b;--suave:#666;--estudos:#c6e03a}
+@media (prefers-color-scheme:dark){:root{--fundo:#000;--sup:#151515;--tinta:#f3f3f3;--suave:#9a9a9a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.5 Archivo,system-ui,sans-serif;padding:32px clamp(16px,4vw,56px) 60px}
+h1{font:italic 900 clamp(48px,9vw,110px)/.85 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0 0 8px}
+h1 span{background:var(--estudos);color:#000;padding:0 .08em}
+.sub{color:var(--suave);max-width:720px;margin:0 0 26px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.p{background:var(--sup);border-radius:18px;padding:20px;text-decoration:none;color:inherit;border-top:5px solid var(--estudos);display:flex;flex-direction:column;gap:10px}
+.p:hover{outline:2px solid var(--estudos)}
+.p .n{font:italic 900 16px/1 Archivo,system-ui,sans-serif;color:var(--suave)}
+.p h2{font:italic 900 34px/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0}
+.p ul{margin:0;padding-left:18px;color:var(--suave);font-size:14px}
+.p .esc{margin-top:auto;font-size:13px;font-weight:800;background:var(--estudos);color:#000;align-self:flex-start;padding:4px 10px;border-radius:8px}
+.fora{background:var(--sup);border-radius:16px;padding:16px 20px;margin-top:18px;font-size:14px}
+.fora b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>M1 <span>Estudos</span></h1>
+<p class="sub">Três direções para o módulo. Todas têm as mesmas telas (sala, Hoje, trilha, aula com notas no tempo, PDF com grifos, simulado e linha do tempo), tema claro e escuro e um botão para ver como iPhone. Os dados são de mentira.</p>
+<div class="grade">
+  <a class="p" href="a-sala-de-aula.html"><span class="n">A</span><h2>Sala de aula</h2>
+    <ul><li>Sala em 3D com perspectiva, luz quente de noite</li><li>Lousa mostra a trilha em giz; fichários enchem com o progresso</li><li>Arraste para olhar em volta; “Ver em 2D” se o 3D pesar</li><li>Telas sóbrias com faixa lima no topo</li></ul>
+    <span class="esc">Mais imersiva, mais pesada</span></a>
+  <a class="p" href="b-diorama.html"><span class="n">B</span><h2>Diorama</h2>
+    <ul><li>Sala em miniatura vista de cima, gira de 90 em 90°</li><li>Hoje em forma de bilhetes com canhoto</li><li>Trilha como mapa de vagão; notas numa régua de tempo sob o vídeo</li><li>Linha do tempo com calendário de calor</li></ul>
+    <span class="esc">Meio-termo: 3D leve, telas lúdicas</span></a>
+  <a class="p" href="c-cartaz.html"><span class="n">C</span><h2>Cartaz</h2>
+    <ul><li>Sala desenhada em SVG plano, sem 3D (abre rápido em qualquer celular)</li><li>Hoje como placar de 3 números grandes</li><li>Trilha em raias: uma fase por raia, um trecho por módulo</li><li>Horas em número gigante e barras por mês</li></ul>
+    <span class="esc">Mais leve e mais gráfica</span></a>
+</div>
+<div class="fora"><b>Fora dos protótipos, por decisão sua</b>Revisão por gestos no iPhone, cartões, FSRS, bot, notificações e cronômetro. As horas vêm só da soma das aulas concluídas.</div>
+<div class="fora"><b>Dá para misturar</b>Por exemplo: a sala de A com a Hoje de C e a trilha de B. Diga o que quer de cada uma.</div>
+</body>
+</html>

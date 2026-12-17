@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M1 Estudos · A Sala de aula</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* A · Sala de aula: 3D em perspectiva, noite quente; a lousa é o fio condutor (giz) */
+.sala{position:relative;height:calc(100vh - 46px);min-height:520px;background:#1a1410;overflow:hidden}
+.embutido .sala{height:calc(100vh - 64px)}
+.sala canvas{display:block;width:100%;height:100%;touch-action:none}
+.sala .topo{position:absolute;left:0;right:0;top:0;padding:18px 22px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;color:#fff;background:linear-gradient(#000a,transparent)}
+.sala .topo>*{pointer-events:auto}
+.sala .topo .titulo{font-size:clamp(46px,7vw,84px);color:var(--estudos)}
+.sala .topo .lin{gap:6px}
+.sala .ponte{background:#0007;color:#fff}
+.seq{display:inline-flex;align-items:center;gap:5px;font-weight:800;font-size:13px;background:#0007;padding:4px 10px;border-radius:99px;color:#fff}
+.seq .ico{color:#ff9f1c}
+.etq{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#000;border:0;border-radius:10px;padding:6px 10px 6px 8px;font-size:12px;font-weight:800;white-space:nowrap;box-shadow:0 6px 16px #0007;display:flex;gap:6px;align-items:center;transition:transform .25s var(--mola)}
+.etq::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg)}
+.etq small{font-weight:600;color:#555}
+.etq:hover,.etq.quente{transform:translate(-50%,-100%) scale(1.08);background:var(--estudos)}
+.sala .dica{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);color:#fffa;font-size:12px;background:#0006;padding:5px 12px;border-radius:99px;white-space:nowrap}
+.sala .modo2d{position:absolute;right:16px;bottom:16px;background:#0008;color:#fff;border:0;border-radius:99px;padding:6px 12px;font-size:12px;font-weight:700}
+.plano2d{display:none;position:absolute;inset:0;background:#2b2118;padding:90px 22px 22px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;align-content:start;overflow:auto}
+.sala.em2d .plano2d{display:grid}.sala.em2d canvas,.sala.em2d .etq{display:none}
+.plano2d button{border:0;border-radius:16px;background:#3a2d22;color:#fff;padding:16px;text-align:left;min-height:110px;display:flex;flex-direction:column;justify-content:space-between}
+.plano2d b{font:italic 900 22px/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase}
+.faixa{background:var(--estudos);color:#000;border-radius:18px;padding:20px 24px;margin-bottom:18px;display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap}
+.faixa .titulo{font-size:clamp(48px,8vw,96px)}
+.faixa .ponte{background:#0002}
+.tres{display:grid;grid-template-columns:1.4fr 1fr;grid-template-rows:auto auto;gap:14px}
+.bloco{background:var(--sup);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px}
+.bloco.cont{grid-row:span 2;background:#16201a;color:#f2f2ea;position:relative;overflow:hidden}
+.bloco.cont .titulo{font-size:clamp(30px,4vw,46px);color:#fff}
+.bloco.cont .rot{color:#d7e9a5}
+.bloco.cont .miniaula{aspect-ratio:16/9;border-radius:12px;background:#22302a;display:grid;place-items:center;border:2px solid #ffffff14;position:relative}
+.giz{font-family:"Archivo";font-style:italic;font-weight:800;color:#f4f1e4;text-shadow:0 0 1px #fff8;opacity:.92}
+.bloco.cont .miniaula .giz{font-size:clamp(16px,2.2vw,24px);text-align:center;line-height:1.25}
+.bloco.cont .miniaula .play{position:absolute;width:64px;height:64px;border-radius:50%;background:var(--estudos);color:#000;display:grid;place-items:center;border:0;right:16px;bottom:16px;box-shadow:0 8px 20px #0007}
+.bloco.cont .barra{background:#ffffff22}
+.item{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
+.item:first-of-type{border-top:0}
+.item .q{width:34px;height:34px;border-radius:10px;background:var(--sup2);display:grid;place-items:center;flex:none}
+.item b{display:block;font-size:14px}
+.plan{display:flex;gap:14px;align-items:center}
+.plan .h{font:italic 900 44px/1 Archivo,system-ui,sans-serif;font-stretch:62%}
+/* trilha: lousa */
+.lousa{background:#1f3b2c;background-image:radial-gradient(circle at 20% 10%,#ffffff10,transparent 40%),radial-gradient(circle at 80% 90%,#0000002a,transparent 50%);border:14px solid #6b4a2b;border-radius:10px;box-shadow:inset 0 0 60px #0006,0 14px 30px #0004;padding:18px;color:#f4f1e4}
+.lousa .titulo{font-size:clamp(36px,5vw,60px);color:#f4f1e4;text-shadow:0 0 2px #fff6}
+.duas{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:16px;align-items:start}
+.painel{background:var(--sup);border-radius:18px;padding:16px;position:sticky;top:12px}
+/* aula */
+.aula{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:18px}
+.migalha{font-size:13px;color:var(--suave);margin-bottom:6px}
+.aula h1{font:italic 900 clamp(28px,3.6vw,44px)/.92 Archivo;font-stretch:62%;text-transform:uppercase;margin:0 0 12px}
+.fontes{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}
+.fontes button{border:0;border-radius:10px;padding:8px 12px;background:var(--sup);font-weight:700;font-size:13px;box-shadow:inset 0 0 0 1px var(--linha)}
+.fontes button[aria-pressed=true]{background:var(--tinta);color:var(--fundo)}
+/* tempo */
+.horas{display:grid;grid-template-columns:repeat(12,1fr);gap:6px;align-items:end;height:180px;padding-top:10px}
+.horas div{background:var(--estudos);border-radius:6px 6px 2px 2px;position:relative;min-height:4px}
+.horas div.ult{background:#000;outline:2px solid var(--estudos)}
+html[data-tema=escuro] .horas div.ult{background:#fff}
+.horas span{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:10px;color:var(--suave);white-space:nowrap}
+.tl{position:relative;padding-left:26px;display:flex;flex-direction:column;gap:14px;margin-top:10px}
+.tl::before{content:"";position:absolute;left:8px;top:6px;bottom:6px;width:3px;background:var(--linha);border-radius:2px}
+.tl>div{position:relative}
+.tl>div::before{content:"";position:absolute;left:-24px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--estudos);box-shadow:0 0 0 3px var(--fundo)}
+.tl>div.cert::before{background:none;border:3px dashed var(--suave);width:10px;height:10px}
+.tl .q{font:12px ui-monospace,monospace;color:var(--suave)}
+.numeros{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:14px}
+.numeros div{background:var(--sup);border-radius:16px;padding:14px}
+.numeros b{display:block;font:italic 900 52px/1 Archivo,system-ui,sans-serif;font-stretch:62%}
+@media (max-width:700px){
+  .teclas{display:none}.sala .topo .titulo{font-size:44px}.sala .topo{flex-direction:column;gap:8px}
+  .tres,.duas,.aula{grid-template-columns:1fr}.bloco.cont{grid-row:auto}
+  .sala{height:calc(100vh - 70px)}.embutido .sala{height:calc(100vh - 64px)}
+  .painel{position:static}
+  .numeros b{font-size:36px}
+  .lousa{border-width:8px;padding:12px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trilho" aria-label="Nucleus"><span class="n">N</span>
+    <a href="#"></a>
+  </nav>
+  <main class="miolo">
+    <section class="tela" data-tela="sala"><div class="sala" id="sala">
+      <canvas id="cena" aria-label="Sala de estudos em 3D: toque num objeto para abrir"></canvas>
+      <div class="topo"><div><h1 class="titulo">Estudos</h1></div><div class="lin"><span class="seq"></span><button class="ponte" title="Ponte no PC: toca os vídeos do Telegram">Ponte ligada</button></div></div>
+      <div id="etqs"></div>
+      <div class="plano2d" id="plano2d"></div>
+      <span class="dica">Arraste para olhar · toque num objeto</span>
+      <button class="modo2d" id="modo2d">Ver em 2D</button>
+    </div></section>
+
+    <section class="tela" data-tela="hoje"><div class="pagina">
+      <div class="faixa"><div><span class="rot" style="color:#0009">Quinta, 17 de dezembro</span><h1 class="titulo">Hoje</h1></div><div class="lin"><span class="seq" style="background:#0002;color:#000"></span><span class="ponte">Ponte ligada</span></div></div>
+      <div class="tres" id="hojeA"></div>
+    </div></section>
+
+    <section class="tela" data-tela="trilha"><div class="pagina">
+      <div class="duas"><div class="lousa"><div class="entre"><div><span class="rot" style="color:#cfe3b4">Trilha · 9 fases · 1.576 aulas</span><h1 class="titulo">Saúde Completa</h1></div><span class="giz peq">93 aulas · 6%</span></div>
+        <div class="metro-caixa" id="metroA"></div></div>
+        <aside class="painel" id="painelA"></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="aula"><div class="pagina"><div class="aula">
+      <div><div class="migalha">Saúde Completa › Clínica médica › Cardiologia · aula 12 de 51</div>
+        <h1>Síndromes coronarianas agudas sem supra de ST</h1>
+        <div id="playerA"></div>
+        <div class="fontes"><button aria-pressed="true">Medcel · 48 min</button><button aria-pressed="false">Estratégia MED · 1h05</button><button aria-pressed="false" data-ir="pdf">Apostila, p. 87</button></div>
+        <div class="escrever" id="escA"><span class="chip quando">0:00</span><input placeholder="Nota neste minuto (Enter salva, Esc cancela)"><button class="btn cor" data-p="salvar">Salvar</button></div>
+        <p class="teclas"><kbd>N</kbd> nota (pausa) · <kbd>J</kbd>/<kbd>L</kbd> ±10 s · <kbd>,</kbd>/<kbd>.</kbd> velocidade · <kbd>espaço</kbd> tocar</p>
+      </div>
+      <aside class="bloco"><div class="entre"><span class="rot">Notas no tempo</span><span class="chip">clique para voltar</span></div><div class="notas" id="notasA"></div>
+        <div class="lin"><button class="btn cor" id="concluirA">Concluir aula</button><button class="btn s">Virar tarefa</button></div>
+        <button class="btn s" id="resumirA">Resumir com o Gemini</button><div id="resumoA"></div></aside>
+    </div></div></section>
+
+    <section class="tela" data-tela="pdf"><div class="pagina">
+      <div class="migalha">Cardiologia › Apostila de Cardiologia (canal privado no Telegram, guardada no aparelho)</div>
+      <div class="pdf"><div><div class="folha" id="folhaA"></div></div><aside><p class="rot" style="margin:0 0 8px">Grifos desta página</p><div class="grifos" id="grifosA"></div></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="simulado"><div class="pagina" style="max-width:760px"><div class="bloco" id="simA"></div></div></section>
+
+    <section class="tela" data-tela="tempo"><div class="pagina">
+      <div class="faixa"><div><span class="rot" style="color:#0009">Soma da duração das aulas concluídas</span><h1 class="titulo">Linha do tempo</h1></div></div>
+      <div class="numeros"><div><span class="rot">Horas</span><b>64 h</b></div><div><span class="rot">Aulas</span><b>93</b></div><div><span class="rot">Sequência</span><b>6 dias</b></div></div>
+      <div class="duas"><div class="bloco"><span class="rot">Horas por semana</span><div class="horas" id="horasA"></div><div style="height:16px"></div></div>
+        <div class="bloco"><span class="rot">Marcos</span><div class="tl" id="tlA"></div></div></div>
+    </div></section>
+  </main>
+</div>
+<!--INLINE three.min.js-->
+<script>window.DIRECAO = { letra: 'A', nome: 'Sala de aula', montar }
+function montar() {
+  const { D, icone, $, ir, aviso, esc } = M1
+  document.querySelector('.trilho').innerHTML = `<span class="n">N</span><a href="#" title="Hoje">${icone('hoje')}</a><hr style="--c:var(--casa)"><a href="#">${icone('caixa')}</a><hr style="--c:var(--eu)"><a href="#">${icone('fogo')}</a><hr style="--c:var(--estudos)"><a href="#" class="on" title="Estudos">${icone('livro')}</a><hr style="--c:var(--cultura)"><a href="#">${icone('tv')}</a>`
+  document.querySelectorAll('.seq').forEach(e => e.innerHTML = `${icone('fogo')} ${D.sequencia} dias`)
+  // Hoje
+  const c = D.continuar
+  $('#hojeA').innerHTML = `<div class="bloco cont"><span class="rot">1 · Continuar · ${c.curso} › ${c.modulo}</span>
+      <div class="miniaula"><div class="giz">SCA sem supra de ST<br><small style="font-size:.6em;opacity:.8">ECG em 10 min · troponina 0/1h · TIMI</small></div><button class="play" data-ir="aula" aria-label="Assistir">${icone('play')}</button></div>
+      <h2 class="titulo">${c.titulo}</h2>
+      <div class="entre peq"><span>Aula ${c.n} de ${c.de} · ${c.fontes.map(f => `${f[0]} ${f[1]}`).join(' ou ')}</span><span>parou em 13:25</span></div>
+      <div class="barra"><i style="width:${c.n / c.de * 100}%"></i></div>
+      <div class="lin"><button class="btn cor" data-ir="aula">${icone('play')} Continuar</button><button class="btn s" style="color:#fff" data-ir="pdf">${icone('pdf')} Apostila p. 87</button></div>
+      <span class="peq" style="opacity:.7">Depois: ${D.proximas.join(' · ')}</span></div>
+    <div class="bloco"><div class="entre"><span class="rot">2 · Para estudar</span><span class="chip">${D.paraEstudar.length}</span></div>
+      ${D.paraEstudar.map(p => `<div class="item"><span class="q">${icone(p.tipo)}</span><div style="flex:1"><b>${p.t}</b><span class="peq suave">${p.o}</span></div><button class="btn s" style="padding:6px 10px">Encaixar</button></div>`).join('')}</div>
+    <div class="bloco"><span class="rot">3 · Planejado</span><div class="plan"><span class="h num">${D.planejado.h}</span><div><b>${D.planejado.t}</b><div class="peq suave">${D.planejado.dur} · na Agenda · aviso 10 min antes</div></div></div>
+      <button class="btn s" style="align-self:flex-start">${icone('mais')} Planejar outro bloco</button></div>`
+  // Trilha
+  $('#metroA').innerHTML = M1.metro({ fundoEst: '#1f3b2c', pendente: '#f4f1e455', tinta: '#f4f1e4', giz: true, traco: 10 })
+  function painel(fi, mi) {
+    const f = D.trilha.fases.find(x => x.id === fi), [nome, total, feitas] = f.mods[mi]
+    $('#painelA').innerHTML = `<span class="rot" style="color:${f.cor}">${f.titulo}</span><h2 class="titulo" style="font-size:40px;margin:4px 0 6px">${nome}</h2>
+      <div class="peq suave" style="margin-bottom:8px">${feitas} de ${total} aulas · pré-requisito: Fisiologia (recomendado)</div><div class="barra" style="margin-bottom:12px"><i style="width:${feitas / total * 100}%;background:${f.cor}"></i></div>
+      <div class="aulas">${M1.aulasDo(nome, total, feitas).map(a => `<a href="#" ${a.atual ? 'data-ir="aula"' : ''} class="${a.feita ? 'feita' : ''}${a.atual ? ' atual' : ''}"><span class="b">${a.feita ? icone('check') : ''}</span>${a.n}. ${esc(a.t)}<span class="d">${a.dur}min</span></a>`).join('')}</div>`
+  }
+  painel('clinica', 0)
+  $('#metroA').addEventListener('click', e => { const g = e.target.closest('.est'); if (g) painel(g.dataset.fase, +g.dataset.mod) })
+  // Aula, PDF, simulado
+  M1.player($('#playerA'), $('#notasA'), $('#escA'))
+  $('#concluirA').onclick = () => aviso('Aula concluída: +48 min nas horas, marcada na Agenda e no Diário')
+  $('#resumirA').onclick = () => $('#resumoA').innerHTML = `<div class="rascunho"><span class="rot">${icone('ia')} Gemini · rascunho do resumo</span>1. SCA sem supra = angina instável + IAM sem supra.<br>2. ECG em 10 min; troponina ultrassensível 0/1h.<br>3. TIMI ≥ 3 → invasiva precoce.<div class="lin" style="margin-top:8px"><button class="btn cor" style="padding:6px 10px">Guardar nas notas</button><button class="btn s" style="padding:6px 10px">Descartar</button></div></div>`
+  M1.pdf($('#folhaA'), $('#grifosA'))
+  M1.simulado($('#simA'))
+  // Tempo
+  const mx = Math.max(...D.horasSemana)
+  $('#horasA').innerHTML = D.horasSemana.map((h, i) => `<div class="${i === 11 ? 'ult' : ''}" style="height:${h / mx * 100}%" title="${h} h"><span>${D.semanas[i]}</span></div>`).join('')
+  $('#tlA').innerHTML = D.linhaTempo.map(m => `<div class="${m.tipo}"><span class="q">${m.quando}</span><b style="display:block">${m.t}</b><span class="peq suave">${m.o}</span></div>`).join('')
+  sala3d()
+}
+
+// ---------- sala 3D (three.js) ----------
+function sala3d() {
+  const { D, ir, icone } = M1
+  const cv = document.getElementById('cena'), box = document.getElementById('sala')
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true
+  R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = 1.05
+  const cena = new THREE.Scene(); cena.background = new THREE.Color('#1a1410'); cena.fog = new THREE.Fog('#1a1410', 9, 18)
+  const cam = new THREE.PerspectiveCamera(50, 1, .1, 50)
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .8, ...o })
+  const caixa = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; cena.add(b); return b }
+  const tela = (w, h, desenhar, res = 512) => { const c = document.createElement('canvas'); c.width = res; c.height = Math.round(res * h / w); desenhar(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
+  // sala: chão, paredes
+  const piso = tela(4, 4, (g, w, h) => { g.fillStyle = '#6e4a2e'; g.fillRect(0, 0, w, h); for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#7a5333' : '#68452a'; g.fillRect(0, i * h / 16, w, h / 16 - 2) } })
+  piso.wrapS = piso.wrapT = THREE.RepeatWrapping; piso.repeat.set(2, 2)
+  const chao = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), mat('#fff', { map: piso })); chao.rotation.x = -Math.PI / 2; chao.receiveShadow = true; cena.add(chao)
+  const parede = mat('#e9dcc5'), paredeEsc = mat('#d9c9ae')
+  caixa(12, 5, .2, parede, 0, 2.5, -3.2)
+  caixa(.2, 5, 8, paredeEsc, -4.6, 2.5, .6)
+  caixa(.2, 5, 8, paredeEsc, 4.6, 2.5, .6)
+  caixa(12, .3, .3, mat('#5a3d26'), 0, .15, -3.05)
+  // lousa com o metrô em giz
+  const lousaTex = tela(3.6, 1.8, (g, w, h) => {
+    g.fillStyle = '#1f3b2c'; g.fillRect(0, 0, w, h)
+    const gr = g.createRadialGradient(w * .3, h * .2, 10, w * .3, h * .2, w * .7); gr.addColorStop(0, '#ffffff14'); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(0, 0, w, h)
+    g.font = 'italic 900 64px Archivo, system-ui, sans-serif'; g.fillStyle = '#f4f1e4'; g.fillText('SAÚDE COMPLETA', 40, 86)
+    const F = D.trilha.fases, x0 = 80, x1 = w - 80
+    F.forEach((f, k) => { const y = 150 + k * 78, n = f.mods.length, ida = k % 2 === 0
+      g.strokeStyle = f.cor; g.lineWidth = 12; g.lineCap = 'round'; g.globalAlpha = .9
+      g.beginPath(); g.moveTo(x0, y); g.lineTo(x1, y); g.stroke()
+      if (k < F.length - 1) { g.beginPath(); const lx = ida ? x1 : x0; g.moveTo(lx, y); g.bezierCurveTo(lx + (ida ? 40 : -40), y, lx + (ida ? 40 : -40), y + 78, lx, y + 78); g.stroke() }
+      f.mods.forEach((m, j) => { const x = x0 + (x1 - x0) * (ida ? j : n - 1 - j) / Math.max(1, n - 1), p = m[2] / m[1]
+        g.globalAlpha = 1; g.fillStyle = p >= 1 ? f.cor : '#1f3b2c'; g.strokeStyle = '#f4f1e4'; g.lineWidth = 4; g.beginPath(); g.arc(x, y, 13, 0, 7); g.fill(); g.stroke()
+        if (D.trilha.atual[0] === f.id && D.trilha.atual[1] === j) { g.strokeStyle = '#c6e03a'; g.lineWidth = 6; g.beginPath(); g.arc(x, y, 24, 0, 7); g.stroke() } }) })
+    g.globalAlpha = 1
+  }, 1400)
+  caixa(3.9, 2.1, .08, mat('#6b4a2b'), 0, 2.55, -3.05)
+  const lousa = caixa(3.6, 1.8, .1, mat('#fff', { map: lousaTex, roughness: .95 }), 0, 2.55, -3.0)
+  // estante com fichários (um por curso; a lombada enche com o progresso)
+  caixa(1.5, 2.3, .5, mat('#5a3d26'), -3.1, 1.15, -2.85)
+  const fichs = []
+  D.cursos.forEach((c, i) => {
+    const pct = c.feitas / c.total, prat = i < 4 ? 0 : 1, k = prat ? i - 4 : i
+    const lomb = tela(.12, .5, (g, w, h) => { g.fillStyle = '#2b2b2e'; g.fillRect(0, 0, w, h); g.fillStyle = c.cor; g.fillRect(0, h * (1 - Math.max(.04, pct)), w, h); g.fillStyle = '#fff'; g.fillRect(w * .2, h * .08, w * .6, h * .12); g.save(); g.translate(w * .62, h * .5); g.rotate(-Math.PI / 2); g.font = `800 ${w * .32}px Archivo`; g.fillStyle = '#fff'; g.textAlign = 'center'; g.fillText(c.titulo.toUpperCase().slice(0, 18), 0, 0); g.restore() }, 128)
+    const f = caixa(.11, .62, .42, [mat('#333'), mat('#333'), mat('#333'), mat('#333'), mat('#fff', { map: lomb }), mat('#333')], -3.6 + k * .2, .5 + prat * 1.12, -2.55)
+    f.userData = { ir: 'trilha' }; fichs.push(f)
+  })
+  caixa(1.4, .05, .45, mat('#4a301d'), -3.1, 1.12, -2.6); caixa(1.4, .05, .45, mat('#4a301d'), -3.1, .16, -2.6)
+  // mesa, caixa de entrada, dicionários, abajur
+  caixa(2.6, .08, 1.2, mat('#8a5a35'), .4, 1.05, .9); [[-.8, .4], [1.6, .4], [-.8, 1.4], [1.6, 1.4]].forEach(([x, z]) => caixa(.08, 1.05, .08, mat('#5a3d26'), x, .52, z))
+  const bandeja = new THREE.Group(); bandeja.position.set(-.35, 1.12, .9); cena.add(bandeja)
+  const bmat = mat('#2b2b2e', { roughness: .4, metalness: .3 })
+  ;[[.7, .04, .5, 0, 0, 0], [.7, .12, .03, 0, .06, .25], [.7, .12, .03, 0, .06, -.25], [.03, .12, .5, .35, .06, 0], [.03, .12, .5, -.35, .06, 0]].forEach(([w, h, d, x, y, z]) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), bmat); m.position.set(x, y, z); m.castShadow = true; bandeja.add(m) })
+  D.paraEstudar.forEach((p, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.6, .012, .42), mat(i % 2 ? '#f5f1e6' : '#fffdf8')); m.position.set((i - 1) * .02, .03 + i * .014, (i - 1) * .015); m.rotation.y = (i - 1) * .08; bandeja.add(m) })
+  bandeja.userData = { ir: 'hoje' }
+  const dic = new THREE.Group(); dic.position.set(1.25, 1.09, .75); cena.add(dic)
+  ;['#d38bff', '#34d27f', '#ffb51f', '#5b8cff'].forEach((c, i) => { const m = new THREE.Mesh(new THREE.BoxGeometry(.42, .09, .3), mat(c)); m.position.y = .05 + i * .095; m.rotation.y = (i % 2 ? .1 : -.08); m.castShadow = true; dic.add(m) })
+  dic.userData = { ir: 'hoje' }
+  // relógio: horas da semana
+  const relTex = tela(1, 1, (g, w, h) => { g.fillStyle = '#fffdf5'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 4, 0, 7); g.fill(); g.lineWidth = 14; g.strokeStyle = '#222'; g.stroke()
+    for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; g.fillStyle = '#222'; g.fillRect(w / 2 + Math.sin(a) * w * .38 - 3, h / 2 - Math.cos(a) * h * .38 - 10, 6, 20) }
+    g.fillStyle = '#c6e03a'; g.beginPath(); g.moveTo(w / 2, h / 2); g.arc(w / 2, h / 2, w * .3, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (6.9 / 12)); g.fill()
+    g.fillStyle = '#000'; g.font = 'italic 900 70px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('6,9 h', w / 2, h * .74); g.font = '700 26px Archivo, system-ui, sans-serif'; g.fillText('nesta semana', w / 2, h * .82) }, 512); relTex.center.set(.5, .5); relTex.rotation = Math.PI / 2
+  const rel = new THREE.Mesh(new THREE.CylinderGeometry(.45, .45, .06, 48), [mat('#222'), mat('#fff', { map: relTex }), mat('#222')]); rel.rotation.set(Math.PI / 2, 0, -Math.PI / 2); rel.rotation.order = 'YXZ'
+  rel.rotation.set(Math.PI / 2, 0, 0); rel.position.set(2.85, 3.05, -3.05); cena.add(rel); rel.userData = { ir: 'tempo' }
+  // quadros (certificados)
+  const quadros = new THREE.Group(); cena.add(quadros); quadros.userData = { ir: 'tempo' }
+  ;[[-1.6, 3.1], [-2.3, 3.1]].forEach(([z, y], i) => { const t = tela(.7, .5, (g, w, h) => { g.fillStyle = i ? '#f2ead6' : '#fffdf5'; g.fillRect(0, 0, w, h); if (!i) { g.fillStyle = '#a3122a'; g.font = 'italic 900 40px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('CERTIFICADO', w / 2, h * .38); g.fillStyle = '#333'; g.font = '700 26px Archivo, system-ui, sans-serif'; g.fillText('Excel Avançado · 2024', w / 2, h * .58) } else { g.setLineDash([14, 10]); g.strokeStyle = '#9a8f78'; g.lineWidth = 5; g.strokeRect(20, 20, w - 40, h - 40); g.fillStyle = '#9a8f78'; g.font = '700 26px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('em breve', w / 2, h / 2 + 8) } }, 400)
+    const q = new THREE.Mesh(new THREE.BoxGeometry(.82, .62, .05), [mat('#c9a45c', { metalness: .5, roughness: .4 }), mat('#c9a45c'), mat('#c9a45c'), mat('#c9a45c'), mat('#c9a45c'), mat('#c9a45c')]); q.position.set(z === -1.6 ? 2.55 : 3.5, y - 1.15, -3.05)
+    const tq = new THREE.Mesh(new THREE.PlaneGeometry(.7, .5), mat('#fff', { map: t })); tq.position.set(z === -1.6 ? 2.55 : 3.5, y - 1.15, -3.0); quadros.add(q, tq) })
+  // cadeira
+  caixa(.6, .06, .6, mat('#3a2d22'), .4, .62, 1.9); caixa(.6, .7, .06, mat('#3a2d22'), .4, .97, 2.2)
+  // luz: abajur quente + janela fria
+  cena.add(new THREE.HemisphereLight('#ffe9c9', '#2a1d14', .55))
+  const sol = new THREE.DirectionalLight('#ffe2b8', 1.6); sol.position.set(-2, 6, 4); sol.castShadow = true; sol.shadow.mapSize.set(1024, 1024); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); cena.add(sol)
+  const abajur = new THREE.PointLight('#ffb867', 6, 6, 2); abajur.position.set(1.4, 1.9, .8); const luzEst = new THREE.PointLight('#ffd9a0', 4, 5, 2); luzEst.position.set(-2.6, 2.4, -1.2); cena.add(luzEst); cena.add(abajur)
+  const cup = new THREE.Mesh(new THREE.ConeGeometry(.18, .22, 24, 1, true), mat('#c6e03a', { side: THREE.DoubleSide, emissive: '#5a6a10', emissiveIntensity: .5 })); cup.position.set(1.4, 1.75, .8); cena.add(cup); caixa(.03, .6, .03, mat('#222'), 1.4, 1.4, .8)
+
+  // clicáveis e etiquetas
+  const alvos = [
+    { obj: lousa, nome: 'Lousa', det: 'a trilha', ir: 'trilha', ic: 'trilha' },
+    { obj: fichs[1], nome: 'Fichários', det: `${D.cursos.length} cursos`, ir: 'trilha', ic: 'livro', grupo: fichs },
+    { obj: bandeja, nome: 'Caixa', det: `${D.paraEstudar.length} para estudar`, ir: 'hoje', ic: 'caixa' },
+    { obj: dic, nome: 'Dicionários', det: 'idiomas', ir: 'hoje', ic: 'globo' },
+    { obj: rel, nome: 'Relógio', det: '6,9 h na semana', ir: 'tempo', ic: 'tempo' },
+    { obj: quadros, nome: 'Quadros', det: 'certificados', ir: 'tempo', ic: 'prova' },
+  ]
+  const etqs = document.getElementById('etqs')
+  alvos.forEach(a => { const b = document.createElement('button'); b.className = 'etq'; b.innerHTML = `${icone(a.ic)}${a.nome} <small>${a.det}</small>`; b.onclick = () => ir(a.ir); a.el = b; etqs.append(b) })
+  document.getElementById('plano2d').innerHTML = alvos.map(a => `<button data-ir="${a.ir}">${icone(a.ic)}<span><b>${a.nome}</b><br><span class="peq" style="opacity:.75">${a.det}</span></span></button>`).join('')
+  document.getElementById('modo2d').onclick = e => { const on = box.classList.toggle('em2d'); e.target.textContent = on ? 'Ver em 3D' : 'Ver em 2D' }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { box.classList.add('em2d'); document.getElementById('modo2d').textContent = 'Ver em 3D' }
+
+  // câmera: olhar arrastando (limitado), leve respiração
+  let yaw = 0, pitch = 0, alvoYaw = 0, alvoPitch = 0, arrastando = null
+  const reduz = matchMedia('(prefers-reduced-motion: reduce)').matches
+  cv.addEventListener('pointerdown', e => { arrastando = { x: e.clientX, y: e.clientY, yaw: alvoYaw, pitch: alvoPitch, mov: 0 }; cv.setPointerCapture(e.pointerId) })
+  cv.addEventListener('pointermove', e => { if (arrastando) { arrastando.mov = Math.hypot(e.clientX - arrastando.x, e.clientY - arrastando.y); alvoYaw = Math.max(-.55, Math.min(.55, arrastando.yaw - (e.clientX - arrastando.x) * .004)); alvoPitch = Math.max(-.2, Math.min(.15, arrastando.pitch - (e.clientY - arrastando.y) * .003)) } else passar(e) })
+  cv.addEventListener('pointerup', e => { if (arrastando && arrastando.mov < 6) tocar(e); arrastando = null })
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2()
+  const achar = e => { const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam)
+    const hit = ray.intersectObjects(alvos.flatMap(a => a.grupo || [a.obj]), true)[0]; if (!hit) return null
+    return alvos.find(a => (a.grupo || [a.obj]).some(o => o === hit.object || o.getObjectById(hit.object.id))) }
+  let quente = null
+  function passar(e) { const a = achar(e); if (a !== quente) { quente?.el.classList.remove('quente'); quente = a; a?.el.classList.add('quente'); cv.style.cursor = a ? 'pointer' : 'grab' } }
+  function tocar(e) { const a = achar(e); if (a) ir(a.ir) }
+
+  function ajustar() { const w = box.clientWidth, h = box.clientHeight; R.setSize(w, h, false); cam.aspect = w / h; const estreito = w < 600; cam.fov = estreito ? 64 : 50; base.set(estreito ? -.2 : .2, estreito ? 2.5 : 2.25, estreito ? 7.4 : 4.6); cam.updateProjectionMatrix() }
+  const base = new THREE.Vector3(.2, 2.25, 4.6)
+  new ResizeObserver(ajustar).observe(box); ajustar()
+  const olho = new THREE.Vector3(), v = new THREE.Vector3()
+  let ativo = true; document.addEventListener('tela', e => { ativo = e.detail === 'sala'; if (ativo) requestAnimationFrame(quadro) })
+  function quadro(ms) {
+    if (!ativo) return
+    yaw += (alvoYaw - yaw) * .08; pitch += (alvoPitch - pitch) * .08
+    const resp = reduz ? 0 : Math.sin(ms / 2400) * .03
+    cam.position.copy(base); cam.position.y += resp
+    olho.set(base.x + Math.sin(yaw) * -6, base.y - .35 + pitch * 6, base.z - Math.cos(yaw) * 6); cam.lookAt(olho)
+    R.render(cena, cam)
+    const w = box.clientWidth, h = box.clientHeight, alto = new THREE.Box3()
+    alvos.forEach(a => { alto.setFromObject(a.grupo ? a.grupo[3] : a.obj); v.set((alto.min.x + alto.max.x) / 2, alto.max.y + .08, (alto.min.z + alto.max.z) / 2).project(cam)
+      const vis = v.z < 1 && Math.abs(v.x) < 1.05 && Math.abs(v.y) < 1.05; a.el.style.display = vis ? '' : 'none'; a.el.style.left = (v.x + 1) / 2 * w + 'px'; a.el.style.top = (1 - v.y) / 2 * h + 'px' })
+    requestAnimationFrame(quadro)
+  }
+  requestAnimationFrame(quadro)
+}
+</script>
+<!--INLINE base.js-->
+</body>
+</html>

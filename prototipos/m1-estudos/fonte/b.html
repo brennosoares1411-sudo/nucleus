@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M1 Estudos · B Diorama</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* B · Diorama: a sala é uma maquete isométrica que gira; telas claras, a trilha é um mapa de vagão vertical */
+.dio{position:relative;height:calc(100vh - 46px);min-height:520px;overflow:hidden;background:light-dark(#eef1e4,#0f1316)}
+.embutido .dio{height:calc(100vh - 64px)}
+.dio canvas{display:block;width:100%;height:100%;touch-action:none}
+.dio .cab{position:absolute;left:22px;top:18px;right:22px;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.dio .cab>*{pointer-events:auto}
+.dio .cab .titulo{font-size:clamp(44px,6vw,76px)}
+.dio .cab .titulo span{display:inline-block;background:var(--estudos);color:#000;padding:0 .12em;transform:skewX(-10deg)}
+.dio .resumo{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.dio .resumo span{background:var(--sup);border-radius:99px;padding:5px 11px;font-size:12px;font-weight:800;box-shadow:0 2px 8px #0001}
+.giro{position:absolute;left:50%;bottom:20px;transform:translateX(-50%);display:flex;gap:8px;background:var(--sup);padding:6px;border-radius:99px;box-shadow:0 6px 20px #0002}
+.giro button{border:0;background:var(--sup2);border-radius:99px;width:40px;height:40px;font-weight:900;font-size:16px}
+.giro .peq{align-self:center;padding:0 6px;font-weight:700}
+.pin{position:absolute;transform:translate(-50%,-100%);border:0;background:var(--sup);color:var(--tinta);border-radius:14px;padding:7px 10px;font-size:12px;font-weight:800;display:flex;flex-direction:column;align-items:flex-start;box-shadow:0 6px 18px #0003;min-width:92px;transition:transform .25s var(--mola)}
+.pin small{font-weight:600;color:var(--suave)}
+.pin::after{content:"";position:absolute;left:50%;bottom:-9px;width:2px;height:9px;background:var(--tinta);transform:translateX(-50%)}
+.pin:hover,.pin.quente{transform:translate(-50%,-108%);background:var(--estudos);color:#000}.pin:hover small,.pin.quente small{color:#000a}
+.cab2{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.cab2 .titulo{font-size:clamp(44px,7vw,84px)}
+.cab2 .rot{display:block;margin-bottom:22px}
+.cab2 .titulo span{background:var(--estudos);color:#000;padding:0 .1em}
+/* hoje: bilhetes */
+.bilhetes{display:grid;gap:14px;max-width:880px}
+.bilhete{display:grid;grid-template-columns:150px minmax(0,1fr);background:var(--sup);border-radius:18px;overflow:hidden;box-shadow:0 1px 0 var(--linha)}
+.bilhete .canhoto{background:var(--estudos);color:#000;padding:16px;display:flex;flex-direction:column;justify-content:space-between;border-right:3px dashed #0003;position:relative}
+.bilhete .canhoto b{font:italic 900 36px/.88 Archivo,system-ui,sans-serif;font-stretch:62%}
+.bilhete .corpo{padding:16px 18px;display:flex;flex-direction:column;gap:10px}
+.bilhete .corpo h2{font:italic 900 clamp(24px,3vw,34px)/.92 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0}
+.bilhete.b2 .canhoto{background:#000;color:#fff}html[data-tema=escuro] .bilhete.b2 .canhoto{background:#fff;color:#000}
+.bilhete.b3 .canhoto{background:var(--hoje)}
+.guard{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px}
+.guard div{min-width:200px;background:var(--sup2);border-radius:12px;padding:10px 12px;font-size:13px}
+.guard b{display:block}
+/* trilha: mapa de vagão */
+.vagao{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:22px;align-items:start}
+.faixa-vagao{background:var(--sup);border-radius:20px;padding:20px 18px}
+.parada{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:10px;align-items:center;min-height:44px;cursor:pointer;border-radius:12px;padding:0 8px 0 0;position:relative}
+.parada:hover{background:var(--sup2)}
+.parada .trilho-v{position:relative;height:100%;min-height:44px;display:grid;place-items:center}
+.parada .trilho-v::before{content:"";position:absolute;top:0;bottom:0;left:50%;width:10px;transform:translateX(-50%);background:var(--lc);opacity:var(--op,1)}
+.parada.primeira .trilho-v::before{top:50%}.parada.ultima .trilho-v::before{bottom:50%}
+.parada .bola{position:relative;width:22px;height:22px;border-radius:50%;background:var(--sup);border:4px solid var(--lc);z-index:1}
+.parada.feita .bola{background:var(--lc)}
+.parada.atual .bola{width:30px;height:30px;border-width:5px;box-shadow:0 0 0 5px color-mix(in srgb,var(--lc) 30%,transparent)}
+.parada .nome{font-weight:700;font-size:15px}
+.parada.atual .nome{font:italic 900 22px/1 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase}
+.parada .q{font:12px ui-monospace,monospace;color:var(--suave)}
+.parada.sel{background:color-mix(in srgb,var(--lc) 15%,transparent)}
+.fase-t{display:flex;align-items:center;gap:8px;margin:14px 0 4px 6px;font:italic 900 15px Archivo,system-ui,sans-serif;font-stretch:70%;text-transform:uppercase;color:var(--lc)}
+.fase-t:first-child{margin-top:0}
+.fase-t i{flex:1;height:2px;background:var(--lc);opacity:.3}
+.det{position:sticky;top:14px;background:var(--sup);border-radius:20px;padding:18px}
+/* aula: régua do tempo embaixo do vídeo */
+.aulab{max-width:1060px}
+.aulab h1{font:italic 900 clamp(30px,4vw,52px)/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:6px 0 14px}
+.regua{position:relative;height:170px;margin:14px 0 6px;border-top:3px solid var(--tinta)}
+.regua .marca{position:absolute;top:-3px;width:2px;background:var(--tinta);height:14px}
+.regua .marca span{position:absolute;top:16px;left:-12px;font:11px ui-monospace,monospace;color:var(--suave)}
+.regua .notinha{position:absolute;top:36px;width:190px;transform:translateX(-12px);background:var(--estudos);color:#000;border-radius:4px 12px 12px 12px;padding:8px 10px;font-size:12px;line-height:1.3;border:0;text-align:left;box-shadow:0 4px 12px #0002}
+.regua .notinha::before{content:"";position:absolute;left:10px;top:-24px;width:2px;height:24px;background:#000}
+.regua .notinha b{font:800 11px ui-monospace,monospace;display:block}
+.aulab .acoes{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+#notasB{display:none}
+/* pdf: grifos na margem */
+.pdfb .pdf{grid-template-columns:minmax(0,1fr) 280px}
+.pdfb .grifo{border-left:0;border-top:6px solid var(--gc);border-radius:4px 4px 12px 12px}
+/* tempo: calendário de calor */
+.calor{display:grid;grid-template-rows:repeat(7,14px);grid-auto-flow:column;grid-auto-columns:14px;gap:4px;overflow-x:auto;padding:4px 0}
+.calor i{border-radius:3px;background:var(--sup2)}
+.calor i[data-n="1"]{background:color-mix(in srgb,var(--estudos) 35%,var(--sup2))}.calor i[data-n="2"]{background:color-mix(in srgb,var(--estudos) 65%,var(--sup2))}.calor i[data-n="3"]{background:var(--estudos)}.calor i[data-n="4"]{background:#7a8f12}
+.marcos{display:flex;gap:12px;overflow-x:auto;padding:6px 2px 12px;scroll-snap-type:x mandatory}
+.marco{flex:none;width:230px;background:var(--sup);border-radius:18px;padding:16px;scroll-snap-align:start;display:flex;flex-direction:column;gap:6px;position:relative}
+.marco .q{font:12px ui-monospace,monospace;color:var(--suave)}
+.marco.cert{background:transparent;border:2px dashed var(--linha)}
+.grandes{display:flex;gap:28px;flex-wrap:wrap;margin:6px 0 18px}
+.grandes b{display:block;font:italic 900 64px/.9 Archivo,system-ui,sans-serif;font-stretch:62%}
+@media (max-width:700px){
+  .vagao,.pdfb .pdf{grid-template-columns:1fr}.det{position:static}
+  .bilhete{grid-template-columns:92px minmax(0,1fr)}.bilhete .canhoto{padding:12px}.bilhete .canhoto b{font-size:25px}
+  .pin small{display:none}.pin{min-width:0;padding:6px 9px}
+  .dio .cab{flex-direction:column;gap:8px}.dio .resumo{justify-content:flex-start}
+  .regua{height:auto;padding-top:34px;display:grid;gap:8px}
+  .regua .notinha{position:relative;left:auto!important;top:auto!important;transform:none;width:auto}
+  .regua .notinha::before{display:none}
+  .regua .marca span{font-size:9px;left:-8px}
+  .teclas{display:none}
+  .grandes b{font-size:44px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="trilho" aria-label="Nucleus"></nav>
+  <main class="miolo">
+    <section class="tela" data-tela="sala"><div class="dio" id="dio">
+      <canvas id="cenaB" aria-label="Maquete da sala de estudos: toque num objeto para abrir"></canvas>
+      <div class="cab"><h1 class="titulo"><span>Estudos</span></h1><div class="resumo" id="resumoB"></div></div>
+      <div id="pinsB"></div>
+      <div class="giro"><button id="esqB" aria-label="Girar para a esquerda">↺</button><span class="peq">girar a sala</span><button id="dirB" aria-label="Girar para a direita">↻</button></div>
+    </div></section>
+
+    <section class="tela" data-tela="hoje"><div class="pagina">
+      <div class="cab2"><div><span class="rot">quinta, 17 de dezembro</span><h1 class="titulo"><span>Hoje</span></h1></div><span class="ponte">Ponte ligada</span></div>
+      <div class="bilhetes" id="hojeB"></div>
+    </div></section>
+
+    <section class="tela" data-tela="trilha"><div class="pagina">
+      <div class="cab2"><div><span class="rot">Trilha · 9 fases · 93 de 1.576 aulas</span><h1 class="titulo">Saúde Completa</h1></div><div class="lin"><button class="chip">Saúde Completa</button><button class="chip">Ciência de Dados</button><button class="chip">Inglês</button></div></div>
+      <div class="vagao"><div class="faixa-vagao" id="vagaoB"></div><aside class="det" id="detB"></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="aula"><div class="pagina aulab">
+      <span class="rot">Cardiologia · aula 12 de 51 · Medcel</span>
+      <h1>Síndromes coronarianas agudas sem supra de ST</h1>
+      <div id="playerB"></div>
+      <div class="regua" id="reguaB"></div>
+      <div class="escrever" id="escB"><span class="chip quando">0:00</span><input placeholder="Nota neste minuto (Enter salva)"><button class="btn cor" data-p="salvar">Salvar</button></div>
+      <div class="notas" id="notasB"></div>
+      <div class="acoes"><button class="btn cor" id="concluirB">Concluir aula</button><button class="btn s">Trocar professor: Estratégia MED · 1h05</button><button class="btn s" data-ir="pdf">Apostila p. 87</button><button class="btn s">Virar tarefa</button><button class="btn s" id="resumirB">Resumir com o Gemini</button></div>
+      <div id="resumoAulaB" style="margin-top:12px"></div>
+      <p class="teclas" style="margin-top:12px"><kbd>N</kbd> nota · <kbd>J</kbd>/<kbd>L</kbd> ±10 s · <kbd>,</kbd>/<kbd>.</kbd> velocidade</p>
+    </div></section>
+
+    <section class="tela" data-tela="pdf"><div class="pagina pdfb">
+      <div class="cab2"><div><span class="rot">Apostila de Cardiologia · p. 87 de 214</span><h1 class="titulo" style="font-size:44px">PDF</h1></div><span class="suave peq">selecione um trecho para grifar</span></div>
+      <div class="pdf"><div><div class="folha" id="folhaB"></div></div><aside class="grifos" id="grifosB"></aside></div>
+    </div></section>
+
+    <section class="tela" data-tela="simulado"><div class="pagina" style="max-width:720px">
+      <div class="cab2"><h1 class="titulo" style="font-size:48px">Simulado</h1></div>
+      <div id="simB" style="background:var(--sup);border-radius:20px;padding:20px"></div>
+    </div></section>
+
+    <section class="tela" data-tela="tempo"><div class="pagina">
+      <div class="cab2"><div><span class="rot">soma da duração das aulas concluídas</span><h1 class="titulo"><span>Linha do tempo</span></h1></div></div>
+      <div class="grandes"><div><span class="rot">horas</span><b>64</b></div><div><span class="rot">nesta semana</span><b>6,9</b></div><div><span class="rot">aulas</span><b>93</b></div><div><span class="rot">sequência</span><b>6 dias</b></div></div>
+      <p class="rot">Cada quadrado é um dia (últimos 4 meses)</p><div class="calor" id="calorB"></div>
+      <p class="rot" style="margin-top:22px">Marcos</p><div class="marcos" id="marcosB"></div>
+    </div></section>
+  </main>
+</div>
+<!--INLINE three.min.js-->
+<script>window.DIRECAO = { letra: 'B', nome: 'Diorama', montar }
+function montar() {
+  const { D, icone, $, aviso, esc, fmt } = M1
+  document.querySelector('.trilho').innerHTML = `<span class="n">N</span><a href="#">${icone('hoje')}</a><hr style="--c:var(--casa)"><a href="#">${icone('caixa')}</a><hr style="--c:var(--eu)"><a href="#">${icone('fogo')}</a><hr style="--c:var(--estudos)"><a href="#" class="on">${icone('livro')}</a><hr style="--c:var(--cultura)"><a href="#">${icone('tv')}</a>`
+  $('#resumoB').innerHTML = `<span>${icone('fogo')} ${D.sequencia} dias</span><span>6,9 h na semana</span><span class="ponte">Ponte ligada</span>`
+  const c = D.continuar
+  $('#hojeB').innerHTML = `<article class="bilhete"><div class="canhoto"><span class="rot" style="color:#0009">1</span><b>Con&shy;ti&shy;nuar</b><span class="peq">aula ${c.n}/${c.de}</span></div>
+      <div class="corpo"><span class="rot">${c.curso} › ${c.modulo}</span><h2>${c.titulo}</h2><div class="barra"><i style="width:28%"></i></div><span class="peq suave">parou em 13:25 de 48:12 · Medcel</span>
+      <div class="lin"><button class="btn cor" data-ir="aula">${icone('play')} Continuar</button><button class="btn s" data-ir="pdf">${icone('pdf')} Apostila</button></div></div></article>
+    <article class="bilhete b2"><div class="canhoto"><span class="rot" style="color:inherit;opacity:.6">2</span><b>Para es&shy;tudar</b><span class="peq">${D.paraEstudar.length} itens</span></div>
+      <div class="corpo"><div class="guard">${D.paraEstudar.map(p => `<div>${icone(p.tipo)}<b>${p.t}</b><span class="suave">${p.o}</span></div>`).join('')}</div><span class="peq suave">Toque num item para encaixar num curso.</span></div></article>
+    <article class="bilhete b3"><div class="canhoto"><span class="rot" style="color:#0009">3</span><b>${D.planejado.h}</b><span class="peq">${D.planejado.dur}</span></div>
+      <div class="corpo"><span class="rot">Planejado na Agenda</span><h2>${D.planejado.t}</h2><div class="lin"><button class="btn s">Mudar horário</button><button class="btn s">${icone('mais')} Planejar outro</button></div></div></article>`
+  // trilha vertical
+  const T = D.trilha
+  let html = ''
+  T.fases.forEach(f => {
+    html += `<div class="fase-t" style="--lc:${f.cor}">${f.titulo}<i></i></div>`
+    f.mods.forEach(([nome, total, feitas], j) => {
+      const atual = T.atual[0] === f.id && T.atual[1] === j
+      html += `<div class="parada ${feitas >= total ? 'feita' : ''} ${atual ? 'atual sel' : ''} ${j === 0 ? 'primeira' : ''} ${j === f.mods.length - 1 ? 'ultima' : ''}" style="--lc:${f.cor};--op:${feitas ? 1 : .3}" data-fase="${f.id}" data-mod="${j}" tabindex="0">
+        <span class="trilho-v"><span class="bola"></span></span><span class="nome">${nome}${atual ? '<br><span class="peq" style="font:700 12px Archivo,system-ui;text-transform:none">você está aqui</span>' : ''}</span><span class="q">${feitas}/${total}</span></div>`
+    })
+  })
+  $('#vagaoB').innerHTML = html
+  function det(fi, mi) {
+    const f = T.fases.find(x => x.id === fi), [nome, total, feitas] = f.mods[mi]
+    document.querySelectorAll('.parada').forEach(p => p.classList.toggle('sel', p.dataset.fase === fi && +p.dataset.mod === mi))
+    $('#detB').innerHTML = `<span class="rot" style="color:${f.cor}">${f.titulo}</span><h2 class="titulo" style="font-size:44px;margin:6px 0">${nome}</h2>
+      <p class="peq suave" style="margin:0 0 10px">${feitas} de ${total} aulas · ${Math.round(total * .7)} h no total · recomendado antes: Fisiologia</p>
+      <div class="aulas">${M1.aulasDo(nome, total, feitas).map(a => `<a href="#" ${a.atual ? 'data-ir="aula"' : ''} class="${a.feita ? 'feita' : ''}${a.atual ? ' atual' : ''}"><span class="b">${a.feita ? icone('check') : ''}</span>${a.n}. ${esc(a.t)}<span class="d">${a.dur}min</span></a>`).join('')}</div>`
+  }
+  det('clinica', 0)
+  $('#vagaoB').addEventListener('click', e => { const p = e.target.closest('.parada'); if (p) det(p.dataset.fase, +p.dataset.mod) })
+  // aula: notas na régua
+  const reg = $('#reguaB'), DUR = 2892
+  M1.player($('#playerB'), $('#notasB'), $('#escB'))
+  function regua() {
+    let h = ''; for (let m = 0; m <= 48; m += 6) h += `<span class="marca" style="left:${m * 60 / DUR * 100}%"><span>${m}min</span></span>`
+    const ns = [...document.querySelectorAll('#notasB .nota')].map(n => ({ s: +n.dataset.s, x: n.lastElementChild.textContent }))
+    ns.forEach((n, i) => h += `<button class="notinha" data-s="${n.s}" style="left:min(${n.s / DUR * 100}%, calc(100% - 190px));top:${36 + (i % 2) * 64}px"><b>${fmt(n.s)}</b>${esc(n.x.slice(0, 70))}</button>`)
+    reg.innerHTML = h
+  }
+  new MutationObserver(regua).observe($('#notasB'), { childList: true }); regua()
+  reg.addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) document.querySelector(`#notasB [data-s="${b.dataset.s}"]`)?.click() })
+  $('#concluirB').onclick = () => aviso('Aula concluída: +48 min, na Agenda e no Diário')
+  $('#resumirB').onclick = () => $('#resumoAulaB').innerHTML = `<div class="rascunho"><span class="rot">${icone('ia')} Gemini · rascunho</span>SCA sem supra: ECG em 10 min, troponina 0/1h, TIMI ≥ 3 é alto risco.<div class="lin" style="margin-top:8px"><button class="btn cor" style="padding:6px 10px">Guardar nas notas</button><button class="btn s" style="padding:6px 10px">Descartar</button></div></div>`
+  M1.pdf($('#folhaB'), $('#grifosB'))
+  M1.simulado($('#simB'))
+  // tempo
+  let cal = ''; for (let d = 0; d < 7 * 17; d++) { const n = d > 7 * 17 - 4 ? 0 : [0, 1, 2, 0, 3, 1, 2, 4, 0, 2, 3][(d * 7 + (d >> 3)) % 11]; cal += `<i data-n="${n}" title="${n ? n * .7 + ' h' : 'sem aula'}"></i>` }
+  $('#calorB').innerHTML = cal
+  $('#marcosB').innerHTML = D.linhaTempo.map(m => `<div class="marco ${m.tipo}"><span class="q">${m.quando}</span>${icone(m.tipo === 'cert' ? 'prova' : m.tipo === 'inicio' ? 'raio' : 'check')}<b>${m.t}</b><span class="peq suave">${m.o}</span></div>`).join('')
+  diorama()
+}
+
+function diorama() {
+  const { D, ir, icone } = M1
+  const cv = document.getElementById('cenaB'), box = document.getElementById('dio')
+  const R = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true }); R.setPixelRatio(Math.min(2, devicePixelRatio)); R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap
+  R.outputColorSpace = THREE.SRGBColorSpace
+  const cena = new THREE.Scene()
+  const cam = new THREE.OrthographicCamera(-5, 5, 5, -5, .1, 60)
+  const mundo = new THREE.Group(); cena.add(mundo)
+  const mat = (c, o = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: .9, ...o })
+  const bloco = (w, h, d, m, x, y, z, pai = mundo) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; pai.add(b); return b }
+  const tex = (w, h, f, res = 512) => { const c = document.createElement('canvas'); c.width = res; c.height = Math.round(res * h / w); f(c.getContext('2d'), c.width, c.height); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
+  // base da maquete
+  bloco(6.4, .3, 6.4, mat('#c6e03a'), 0, -.15, 0)
+  bloco(6, .1, 6, mat('#f3ead8'), 0, .05, 0)
+  const pFundo = bloco(6, 3.2, .2, mat('#ffffff', { transparent: true }), 0, 1.7, -2.9), pLado = bloco(.2, 3.2, 6, mat('#f6f4ef', { transparent: true }), -2.9, 1.7, 0)
+  // tapete
+  bloco(2.6, .02, 1.8, mat('#5b8cff'), .6, .11, .8)
+  // lousa (parede do fundo) com o metrô simplificado
+  const lt = tex(2.8, 1.4, (g, w, h) => { g.fillStyle = '#26413a'; g.fillRect(0, 0, w, h); const F = D.trilha.fases
+    F.forEach((f, k) => { const y = 60 + k * (h - 90) / (F.length - 1); g.strokeStyle = f.cor; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(60, y); g.lineTo(w - 60, y); g.stroke()
+      f.mods.forEach((m, j) => { const x = 60 + (w - 120) * j / Math.max(1, f.mods.length - 1); g.fillStyle = m[2] >= m[1] ? f.cor : '#26413a'; g.strokeStyle = '#fff'; g.lineWidth = 5; g.beginPath(); g.arc(x, y, 11, 0, 7); g.fill(); g.stroke() }) }) }, 900)
+  bloco(3, 1.6, .08, mat('#8a5a35'), .3, 2, -2.78)
+  const lousa = bloco(2.8, 1.4, .06, mat('#fff', { map: lt }), .3, 2, -2.73)
+  // estante na parede lateral com fichários
+  bloco(.5, 2.2, 1.9, mat('#d9a066'), -2.55, 1.2, -1.4)
+  const fichs = D.cursos.map((c, i) => { const prat = i < 4 ? 0 : 1, k = prat ? i - 4 : i, pct = c.feitas / c.total
+    const t = tex(.5, .12, (g, w, h) => { g.fillStyle = '#333'; g.fillRect(0, 0, w, h); g.fillStyle = c.cor; g.fillRect(0, 0, w * Math.max(.05, pct), h) }, 128)
+    return bloco(.42, .58, .14, [mat('#fff', { map: t }), mat('#333'), mat(c.cor), mat(c.cor), mat(c.cor), mat(c.cor)], -2.35, .45 + prat * 1.05, -2.1 + k * .2) })
+  bloco(.5, .05, 1.9, mat('#b97f4c'), -2.55, 1.05, -1.4)
+  // mesa, caixa, dicionários, cadeira
+  bloco(2.2, .1, 1.1, mat('#ffffff'), .6, 1.0, -1.7); [[-.4, -2.15], [1.6, -2.15], [-.4, -1.25], [1.6, -1.25]].forEach(([x, z]) => bloco(.08, .95, .08, mat('#222'), x, .52, z))
+  const caixa = new THREE.Group(); caixa.position.set(.1, 1.08, -1.65); mundo.add(caixa)
+  bloco(.6, .06, .42, mat('#ff6d4d'), 0, 0, 0, caixa); bloco(.6, .14, .04, mat('#ff6d4d'), 0, .07, .2, caixa); bloco(.6, .14, .04, mat('#ff6d4d'), 0, .07, -.2, caixa)
+  D.paraEstudar.forEach((_, i) => bloco(.5, .02, .34, mat('#fff'), 0, .05 + i * .025, 0, caixa))
+  const dic = new THREE.Group(); dic.position.set(1.25, 1.06, -1.8); mundo.add(dic)
+  ;['#d38bff', '#34d27f', '#ffb51f', '#5b8cff'].forEach((c, i) => bloco(.34, .08, .25, mat(c), 0, .04 + i * .085, 0, dic).rotation.y = i % 2 ? .12 : -.06)
+  bloco(.6, .08, .6, mat('#222'), .6, .6, -.7); bloco(.6, .6, .08, mat('#222'), .6, .9, -.42)
+  // relógio na parede lateral (horas da semana)
+  const rt = tex(1, 1, (g, w, h) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 6, 0, 7); g.fill(); g.lineWidth = 16; g.strokeStyle = '#000'; g.stroke(); g.fillStyle = '#c6e03a'; g.beginPath(); g.moveTo(w / 2, h / 2); g.arc(w / 2, h / 2, w * .34, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * 6.9 / 12); g.fill(); g.fillStyle = '#000'; g.font = 'italic 900 90px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('6,9h', w / 2, h / 2 + 30) })
+  const rel = new THREE.Mesh(new THREE.CircleGeometry(.42, 48), mat('#fff', { map: rt })); rel.position.set(-2.79, 2.65, .9); rel.rotation.y = Math.PI / 2; mundo.add(rel)
+  // quadros na parede lateral
+  const quadros = new THREE.Group(); mundo.add(quadros)
+  ;[[1.9, '#fffdf5', true], [1.9 + .0, '#f0ece2', false]].forEach(([y, c, cheio], i) => { const t = tex(.6, .45, (g, w, h) => { g.fillStyle = c; g.fillRect(0, 0, w, h); if (cheio) { g.fillStyle = '#a3122a'; g.font = 'italic 900 50px Archivo, system-ui, sans-serif'; g.textAlign = 'center'; g.fillText('CERTIFICADO', w / 2, h / 2) } else { g.setLineDash([16, 10]); g.lineWidth = 6; g.strokeStyle = '#999'; g.strokeRect(20, 20, w - 40, h - 40) } }, 400)
+    const m = bloco(.05, .5, .65, mat('#c9a45c'), -2.78, 1.6, .05 + i * .0 - .0 + (i ? -.9 : 0) + 1.9 - 1.9 + 2.1 - 2.1, quadros); m.position.z = i ? 2.05 : -.25; m.position.y = 1.45
+    const p = new THREE.Mesh(new THREE.PlaneGeometry(.55, .42), mat('#fff', { map: t })); p.rotation.y = Math.PI / 2; p.position.set(-2.75, 1.45, m.position.z); quadros.add(p) })
+  // planta
+  bloco(.4, .45, .4, mat('#ffffff'), 2.4, .3, -2.4); const folha = new THREE.Mesh(new THREE.IcosahedronGeometry(.42, 0), mat('#34d27f', { flatShading: true })); folha.position.set(2.4, .95, -2.4); folha.castShadow = true; mundo.add(folha)
+  // luzes
+  cena.add(new THREE.HemisphereLight('#ffffff', '#c9c3b5', 1.2))
+  const sol = new THREE.DirectionalLight('#fff4e0', 2.2); sol.position.set(6, 10, 6); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 }); sol.shadow.radius = 4; cena.add(sol)
+
+  const alvos = [
+    { obj: lousa, nome: 'Lousa', det: 'a trilha', ir: 'trilha' },
+    { obj: fichs[2], grupo: fichs, nome: 'Fichários', det: `${D.cursos.length} cursos`, ir: 'trilha' },
+    { obj: caixa, nome: 'Caixa', det: `${D.paraEstudar.length} para estudar`, ir: 'hoje' },
+    { obj: dic, nome: 'Dicionários', det: 'idiomas', ir: 'hoje' },
+    { obj: rel, nome: 'Relógio', det: '6,9 h na semana', ir: 'tempo' },
+    { obj: quadros, nome: 'Quadros', det: 'certificados', ir: 'tempo' },
+  ]
+  const pins = document.getElementById('pinsB')
+  alvos.forEach(a => { const b = document.createElement('button'); b.className = 'pin'; b.innerHTML = `${a.nome}<small>${a.det}</small>`; b.onclick = () => ir(a.ir); a.el = b; pins.append(b) })
+  // giro de 90°
+  let ang = Math.PI / 4, alvoAng = ang
+  document.getElementById('esqB').onclick = () => alvoAng -= Math.PI / 2
+  document.getElementById('dirB').onclick = () => alvoAng += Math.PI / 2
+  let arr = null
+  cv.addEventListener('pointerdown', e => { arr = { x: e.clientX, a: alvoAng, mov: 0 }; cv.setPointerCapture(e.pointerId) })
+  cv.addEventListener('pointermove', e => { if (arr) { arr.mov = Math.abs(e.clientX - arr.x); alvoAng = arr.a + (e.clientX - arr.x) * .006 } else passar(e) })
+  cv.addEventListener('pointerup', e => { if (arr) { if (arr.mov < 6) tocar(e); else alvoAng = Math.round((alvoAng - Math.PI / 4) / (Math.PI / 2)) * Math.PI / 2 + Math.PI / 4 } arr = null })
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2()
+  const achar = e => { const r = cv.getBoundingClientRect(); ptr.set((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1); ray.setFromCamera(ptr, cam)
+    const h = ray.intersectObjects(alvos.flatMap(a => a.grupo || [a.obj]), true)[0]; return h && alvos.find(a => (a.grupo || [a.obj]).some(o => o === h.object || o.getObjectById(h.object.id))) }
+  let quente = null
+  function passar(e) { const a = achar(e); if (a !== quente) { quente?.el.classList.remove('quente'); quente = a; a?.el.classList.add('quente'); cv.style.cursor = a ? 'pointer' : 'grab' } }
+  function tocar(e) { const a = achar(e); if (a) ir(a.ir) }
+  function ajustar() { const w = box.clientWidth, h = box.clientHeight, z = w < 600 ? 4.3 : 4.4, asp = w / h; R.setSize(w, h, false)
+    Object.assign(cam, asp > 1 ? { left: -z * asp, right: z * asp, top: z, bottom: -z } : { left: -z, right: z, top: z / asp, bottom: -z / asp }); cam.updateProjectionMatrix() }
+  new ResizeObserver(ajustar).observe(box); ajustar()
+  const v = new THREE.Vector3(), cx = new THREE.Box3(), reduz = matchMedia('(prefers-reduced-motion: reduce)').matches
+  let ativo = true; document.addEventListener('tela', e => { ativo = e.detail === 'sala'; if (ativo) requestAnimationFrame(quadro) })
+  function quadro(ms) {
+    if (!ativo) return
+    ang += (alvoAng - ang) * (reduz ? 1 : .1)
+    cam.position.set(Math.sin(ang) * 14, 11, Math.cos(ang) * 14); cam.lookAt(0, .9, 0)
+    if (!reduz) folha.rotation.y = ms / 3000
+    pFundo.material.opacity = cam.position.z > 0 ? 1 : .15; pLado.material.opacity = cam.position.x > 0 ? 1 : .15
+    R.render(cena, cam)
+    const w = box.clientWidth, h = box.clientHeight
+    alvos.forEach(a => { cx.setFromObject(a.grupo ? a.grupo[2] : a.obj); v.set((cx.min.x + cx.max.x) / 2, cx.max.y + .15, (cx.min.z + cx.max.z) / 2).project(cam); a.el.style.left = (v.x + 1) / 2 * w + 'px'; a.el.style.top = (1 - v.y) / 2 * h + 'px' })
+    requestAnimationFrame(quadro)
+  }
+  requestAnimationFrame(quadro)
+}
+</script>
+<!--INLINE base.js-->
+</body>
+</html>
