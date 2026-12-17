@@ -3,6 +3,9 @@
 import { hojeSP } from '@/lib/linguagem'
 import { normal, reconhecer, type Contato } from '@/lib/mundo'
 import type { Papel } from '@/lib/familia'
+import { STATUS, sortearAmigo, type Status } from '@/lib/presentes'
+import { supabaseAdmin } from '@/lib/supabase/server'
+import { novoToken } from '@/lib/trocas-servidor'
 import { lerTudo, apagarCom, dataOuNull, ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 export type DadosPessoa = {
@@ -117,10 +120,23 @@ export async function anotarEncontro(pessoa_id: string, data: string, nota: stri
     ok(await supabase.from('encontros').insert({ pessoa_id, data: dataOuNull(data) ?? hojeSP().data, nota: texto(nota, 500) }))
   })
 }
-export async function salvarPresente(p: { id?: string; pessoa_id: string; nome: string; dado_em: string | null; desejo_id?: string | null }) {
+export type DadosPresente = { id?: string; pessoa_id: string; nome: string; dado_em: string | null; desejo_id?: string | null
+  /** Migração 0026: só vão ao banco quando vêm preenchidos (a ficha antiga continua funcionando sem eles). */
+  status?: Status; ocasiao?: string; para_data?: string | null; preco?: number | null; link?: string; direcao?: 'dei' | 'recebi'; agradeci?: boolean; notas?: string }
+export async function salvarPresente(p: DadosPresente) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const linha = { pessoa_id: p.pessoa_id, nome: texto(p.nome), dado_em: dataOuNull(p.dado_em), desejo_id: uuidOuNull(p.desejo_id) }
+    const status = p.status && STATUS.includes(p.status) ? p.status : undefined
+    const link = texto(p.link, 600)
+    const linha = { pessoa_id: p.pessoa_id, nome: texto(p.nome), dado_em: status ? (status === 'entregue' ? dataOuNull(p.dado_em) ?? hojeSP().data : null) : dataOuNull(p.dado_em), desejo_id: uuidOuNull(p.desejo_id),
+      ...(status ? { status } : p.dado_em ? { status: 'entregue' } : {}),
+      ...(p.ocasiao !== undefined ? { ocasiao: texto(p.ocasiao, 40) ?? 'Aniversário' } : {}),
+      ...(p.para_data !== undefined ? { para_data: dataOuNull(p.para_data) } : {}),
+      ...(p.preco !== undefined ? { preco: p.preco != null && p.preco >= 0 && p.preco < 1e7 ? p.preco : null } : {}),
+      ...(p.link !== undefined ? { link: link?.match(/^https?:\/\//) ? link : null } : {}),
+      ...(p.direcao ? { direcao: p.direcao === 'recebi' ? 'recebi' : 'dei' } : {}),
+      ...(p.agradeci !== undefined ? { agradeci: Boolean(p.agradeci) } : {}),
+      ...(p.notas !== undefined ? { notas: texto(p.notas, 1000) } : {}) }
     if (!linha.nome) throw new Error('Escreva o presente.')
     ok(p.id ? await supabase.from('presentes').update(linha).eq('id', p.id) : await supabase.from('presentes').insert(linha))
   })
@@ -300,3 +316,42 @@ export async function responderEncontro(id: string, pessoa_id: string) {
     ok(await supabase.from('encontros_grupo').update({ confirmados: novo }).eq('id', id))
   })
 }
+
+// ---------- Presentes: orçamento e amigo secreto (migração 0026) ----------
+export async function salvarOrcamento(ano: number, ocasiao: string, valor: number | null) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const oc = texto(ocasiao, 40)
+    if (!oc || !Number.isInteger(ano)) throw new Error('Orçamento inválido.')
+    if (valor == null || !(valor >= 0)) ok(await supabase.from('presente_orcamentos').delete().eq('ano', ano).eq('ocasiao', oc))
+    else ok(await supabase.from('presente_orcamentos').upsert({ ano, ocasiao: oc, valor: Math.min(valor, 1e7) }, { onConflict: 'user_id,ano,ocasiao' }))
+  })
+}
+
+/** Cria o amigo secreto e já sorteia. O resultado é gravado só pelo servidor; o app nunca lê quem tirou quem. */
+export async function criarAmigoSecreto(a: { nome: string; data: string; valor: number | null; participantes: { nome: string; pessoa_id: string | null }[] }) {
+  return tentar<{ id: string }>(async () => {
+    const { supabase } = await usuario()
+    const nome = texto(a.nome, 80)
+    if (!nome) throw new Error('Dê um nome ao amigo secreto.')
+    const ps = a.participantes.map(p => ({ nome: texto(p.nome, 60), pessoa_id: uuidOuNull(p.pessoa_id) })).filter((p): p is { nome: string; pessoa_id: string | null } => Boolean(p.nome)).slice(0, 60)
+    if (ps.length < 3) throw new Error('Precisa de pelo menos 3 participantes.')
+    if (new Set(ps.map(p => normal(p.nome))).size !== ps.length) throw new Error('Tem dois participantes com o mesmo nome.')
+    const s = ok<{ id: string }>(await supabase.from('amigos_secretos').insert({ nome, data: dataOuNull(a.data), valor: a.valor != null && a.valor >= 0 ? a.valor : null }).select('id').single())
+    ok(await supabase.from('amigo_participantes').insert(ps.map(p => ({ sorteio_id: s.id, nome: p.nome, pessoa_id: p.pessoa_id, token: novoToken() }))))
+    await sortear(s.id)
+    return { id: s.id }
+  })
+}
+async function sortear(sorteioId: string) {
+  const { supabase } = await usuario()
+  const ps = ok<{ id: string }[]>(await supabase.from('amigo_participantes').select('id').eq('sorteio_id', sorteioId)) // RLS: só os seus
+  if (!ps.length) throw new Error('Amigo secreto não encontrado.')
+  const par = sortearAmigo(ps.map(p => p.id))
+  const admin = supabaseAdmin()
+  for (const [quem, tirou] of par) ok(await admin.from('amigo_participantes').update({ tirou_id: tirou, visto_em: null }).eq('id', quem).eq('sorteio_id', sorteioId))
+  ok(await supabase.from('amigos_secretos').update({ sorteado_em: new Date().toISOString() }).eq('id', sorteioId))
+}
+/** Sorteia de novo (os links continuam os mesmos; quem já viu verá o novo resultado). */
+export const resortearAmigo = async (id: string) => tentar(() => sortear(id))
+export const apagarAmigoSecreto = async (id: string) => tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('amigos_secretos').delete().eq('id', id)) })
