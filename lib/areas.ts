@@ -1,5 +1,5 @@
 import {
-  Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, Gamepad2, Gift,
+  Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, Earth, Gamepad2, Gift,
   Home, MapPin, Music, Newspaper, Radio, ShoppingCart, Shirt, Ticket, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 
@@ -30,6 +30,7 @@ export const AREAS: Area[] = [
     { nome: 'Música', href: '/musica', icone: Music, pronto: true },
     { nome: 'Rádio', href: '/radio', icone: Radio, pronto: true },
     { nome: 'Bilheteria', href: '/bilheteria', icone: Ticket, pronto: true },
+    { nome: 'Passaporte', href: '/passaporte', icone: Earth, pronto: true },
     { nome: 'Livros', href: '/livros', icone: Book, pronto: true },
     { nome: 'Jogos', href: '/jogos', icone: Gamepad2, pronto: true },
   ] },
