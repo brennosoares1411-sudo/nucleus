@@ -237,3 +237,15 @@ Riscos a validar na implementação: Google Shopping, Zoom e Buscapé podem bloq
 Pendências técnicas:
 - Conferir no iPhone: número no ícone (iOS 16.4+, app instalado), quebras de linha do aviso da manhã e o +1h voltando a avisar.
 - O lembrete adiado volta na hora nova menos o "avisar antes" da tarefa.
+
+## M1 Estudos (17/12; decisões em `modulos/estudos.md`, plano em `modulos/estudos-plano.md`)
+Nova área Estudos no menu (`/estudos`; atalho "g u"), com a interface do app Trilhas sem 3D (direção D).
+
+- [x] E1 Base: cursos (videoaulas, livro, idioma), fases, módulos, aulas e fontes; curso inteiro a partir de uma playlist do YouTube (títulos, ordem, duração e professor pela YouTube Data API); Meu aprendizado (continue de onde parou, horas, sequência de dias, cursos); página do curso (O caminho, Conteúdo do curso, modo Editar com ordem, renomear e apagar); aula com player do YouTube que começa onde parou, guarda a posição e conclui sozinho aos 90%, teclas J/K/L e , . (velocidade), vídeo que não deixa incorporar abre no YouTube; pré-requisitos avisam o que falta; várias fontes por aula (YouTube, Telegram, PDF, áudio, link, livro). Precisa da migração 0031 e de YOUTUBE_API_KEY na Vercel (só para importar playlist e ler duração; sem ela, aulas à mão funcionam).
+- [ ] E2 Notas no tempo do vídeo, palavras, Wikipedia e Gemini (a pedido).
+- [ ] E3 Importar do Trilhas.
+- [ ] E4 Leitor de PDF.
+- [ ] E5 Ponte do PC (Telegram).
+- [ ] E6 Hoje, Para estudar, Agenda, Diário, Tarefas, Atalho e Ctrl K.
+- [ ] E7 Simulados.
+- [ ] E8 Idiomas, Linha do tempo e conquistas.

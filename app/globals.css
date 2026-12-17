@@ -1,7 +1,7 @@
 /* Identidade Nucleus (ver DESIGN.md): menu preto e títulos condensados da Raia, cores chapadas das Faixas. */
 :root {
   color-scheme: light dark;
-  --hoje: #5b8cff; --casa: #ffb51f; --dinheiro: #34d27f; --eu: #ff6d4d; --cultura: #d38bff; --mundo: #2dd2bf;
+  --hoje: #5b8cff; --casa: #ffb51f; --dinheiro: #34d27f; --eu: #ff6d4d; --cultura: #d38bff; --mundo: #2dd2bf; --estudos: #14a3ad;
   --sobre-cor: #000;
   --fundo: light-dark(#f4f4f5, #000);
   --superficie: light-dark(#fff, #141416);
@@ -1221,7 +1221,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 
 /* ---------- Fase 8: faixa de cor da área no alto de cada tela (DESIGN.md, "Hierarquia") ---------- */
 main[data-faixa="hoje"] { --cor: var(--hoje); } main[data-faixa="casa"] { --cor: var(--casa); } main[data-faixa="dinheiro"] { --cor: var(--dinheiro); }
-main[data-faixa="eu"] { --cor: var(--eu); } main[data-faixa="cultura"] { --cor: var(--cultura); } main[data-faixa="mundo"] { --cor: var(--mundo); }
+main[data-faixa="eu"] { --cor: var(--eu); } main[data-faixa="cultura"] { --cor: var(--cultura); } main[data-faixa="mundo"] { --cor: var(--mundo); } main[data-faixa="estudos"] { --cor: var(--estudos); }
 main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) { background: var(--cor); color: #000; border-radius: 22px; padding: 22px 26px; margin-bottom: 20px; position: relative; overflow: hidden; }
 main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab)::after { content: ''; position: absolute; right: -40px; top: -50px; width: 240px; height: 240px; border-radius: 50%; background: #fff3; pointer-events: none; }
 main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) > * { position: relative; z-index: 1; }
