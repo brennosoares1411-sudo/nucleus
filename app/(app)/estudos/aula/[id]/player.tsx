@@ -6,7 +6,7 @@ import { ExternalLink } from 'lucide-react'
 import { chegouAoFim, relogio } from '@/lib/estudos'
 
 type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(s: number, a: boolean): void; getPlayerState(): number; pauseVideo(): void; playVideo(): void
-  getPlaybackRate(): number; setPlaybackRate(r: number): void; destroy(): void }
+  getPlaybackRate(): number; setPlaybackRate(r: number): void; destroy(): void; isMuted(): boolean; mute(): void; unMute(): void; getIframe(): HTMLIFrameElement }
 type YTNs = { Player: new (el: HTMLElement, o: object) => YTPlayer }
 declare global { interface Window { YT?: YTNs; onYouTubeIframeAPIReady?: () => void } }
 
@@ -77,14 +77,31 @@ export function PlayerYoutube({ videoId, lerInicio, duracao, incorporavel, aoTem
 
   useEffect(() => { if (bloqueado) lerInicio().then(setInicio) }, [bloqueado]) // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Clicar no vídeo leva o teclado para dentro do player do YouTube (outra página), e aí o N e as outras teclas não chegam aqui.
+  // Logo depois do clique, o foco volta para a página; o clique em si (play, barra, tela cheia) continua valendo lá dentro.
+  useEffect(() => {
+    const voltar = () => setTimeout(() => {
+      const a = document.activeElement
+      if (a instanceof HTMLIFrameElement && caixa.current?.contains(a)) { a.blur(); window.focus() }
+    }, 0)
+    window.addEventListener('blur', voltar)
+    return () => window.removeEventListener('blur', voltar)
+  }, [])
+
+  // As teclas do YouTube, agora tratadas aqui: J/L ±10 s, K ou espaço pausa, ← → ±5 s, F tela cheia, M mudo, , . velocidade.
   useEffect(() => {
     const tecla = (e: KeyboardEvent) => {
       const p = player.current
       if (!p?.getCurrentTime || e.ctrlKey || e.metaKey || e.altKey) return
-      if ((e.target as HTMLElement).closest('input, textarea, select, [contenteditable]')) return
+      const alvo = e.target as HTMLElement
+      if (alvo.closest('input, textarea, select, [contenteditable], dialog')) return
       const k = e.key.toLowerCase()
-      if (k === 'j' || k === 'l') p.seekTo(Math.max(0, p.getCurrentTime() + (k === 'j' ? -10 : 10)), true)
-      else if (k === 'k') p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo()
+      const pular = (s: number) => p.seekTo(Math.max(0, p.getCurrentTime() + s), true)
+      if (k === 'j' || k === 'l') pular(k === 'j' ? -10 : 10)
+      else if (k === 'arrowleft' || k === 'arrowright') pular(k === 'arrowleft' ? -5 : 5)
+      else if (k === 'k' || (k === ' ' && !alvo.closest('button, a'))) p.getPlayerState() === 1 ? p.pauseVideo() : p.playVideo()
+      else if (k === 'm') p.isMuted() ? p.unMute() : p.mute()
+      else if (k === 'f') document.fullscreenElement ? document.exitFullscreen() : p.getIframe()?.requestFullscreen?.()
       else if (k === ',' || k === '.') {
         const i = VELOCIDADES.indexOf(p.getPlaybackRate()), n = VELOCIDADES[Math.max(0, Math.min(VELOCIDADES.length - 1, (i < 0 ? 1 : i) + (k === ',' ? -1 : 1)))]
         p.setPlaybackRate(n); ref.current.aoVel?.(n)

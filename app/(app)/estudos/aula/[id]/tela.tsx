@@ -77,8 +77,9 @@ export function TelaAula({ curso, fases, modulos, aulas, aulaId, pronto, notas, 
     controle.current?.pausar()
     return { segundo: agora(), retomar }
   }
-  const abrirNota = () => { if (!pronto) return avisar(FALTA_0032); setEscrita(e => e ?? pausarParaEscrever()) }
-  const abrirPalavra = () => { if (!pronto) return avisar(FALTA_0032); setAba('palavras'); setNovaPalavra(e => e ?? pausarParaEscrever()) }
+  const sairDaTelaCheia = () => { if (document.fullscreenElement) document.exitFullscreen().catch(() => {}) } // a caixa de escrever fica fora do vídeo
+  const abrirNota = () => { if (!pronto) return avisar(FALTA_0032); sairDaTelaCheia(); setEscrita(e => e ?? pausarParaEscrever()) }
+  const abrirPalavra = () => { if (!pronto) return avisar(FALTA_0032); sairDaTelaCheia(); setAba('palavras'); setNovaPalavra(e => e ?? pausarParaEscrever()) }
   const fecharEscrita = (e: Escrita | null) => { if (e?.retomar) controle.current?.tocar() }
 
   /** Volta ao minuto de uma nota ou palavra (trocando de professor se for de outro vídeo). */
