@@ -7,7 +7,7 @@ import { useRouter } from 'next/navigation'
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
   Calendar, Check, ChevronDown, ChevronLeft, ChevronRight, CircleCheck, CirclePlus, Cloud, CloudDrizzle, CloudFog, CloudLightning, CloudRain, CloudSun,
-  Keyboard, ListTodo, Menu, Plus, Search, Settings, Shirt, Snowflake, Star, Sun, Trash2, X,
+  Keyboard, ListTodo, Menu, Plus, Search, Settings, Shirt, Snowflake, Star, Sun, Ticket, Trash2, X,
 } from 'lucide-react'
 import { CORES_CAMADA, itemDeTarefa, minutos, type Agenda, type Item, type Tarefa } from '@/lib/agenda'
 import { DIAS_PROG, domingo, nDias, passo, precisa, VISOES, type Visao } from '@/lib/agenda-vista'
@@ -31,7 +31,23 @@ type Props = {
   agendas: Agenda[]; camadas: Record<string, boolean>; avisos: Record<string, boolean>
   pessoas: { id: string; nome: string; aniversario: string }[]
   clima: Clima | null; previsao: Record<string, DiaPrevisao>; look: { usado: boolean; nomes: string[] } | null
+  vr?: Vr | null
   google: { conectado: boolean; erro: string | null; retorno: string | null }
+}
+
+type Vr = { saldo: number; porDia: number; dias: number; recarga: string }
+const brlVr = (v: number) => v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v < 100 ? 2 : 0 })
+
+/** VR do dia como um tíquete: quanto dá para usar hoje; o canhoto mostra o saldo e os dias até a recarga. */
+function VrDia({ vr, curto }: { vr: Vr; curto?: boolean }) {
+  const acabou = vr.saldo <= 0
+  return (
+    <Link href="/financas" className={`g-vr${curto ? ' curto' : ''}${acabou ? ' acabou' : ''}`} title={`Saldo do VR ${brlVr(vr.saldo)} · recarga em ${vr.recarga.slice(8, 10)}/${vr.recarga.slice(5, 7)}`}>
+      <Ticket size={curto ? 14 : 18} />
+      <span className="g-vr-v"><small>VR hoje</small><b>{acabou ? 'acabou' : brlVr(vr.porDia)}</b></span>
+      {!curto && <span className="g-vr-c"><b>{brlVr(Math.max(0, vr.saldo))}</b><small>{vr.dias} {vr.dias === 1 ? 'dia' : 'dias'} até a recarga</small></span>}
+    </Link>
+  )
 }
 
 type Mudanca = { data: string; ini: number | null; fim: number | null }
@@ -72,6 +88,9 @@ export function Calendario(p: Props) {
   const toque = useRef<{ x: number; y: number } | null>(null)
 
   const [celular, setCelular] = useState(false)
+  // Perto do almoço (10h às 15h), o VR do dia aparece também na barra do celular.
+  const [almoco, setAlmoco] = useState(false)
+  useEffect(() => { const ver = () => { const m = hojeSP().minuto; setAlmoco(m >= 600 && m < 900) }; ver(); const i = setInterval(ver, 60_000); return () => clearInterval(i) }, [])
   const [nav, setNav] = useState<{ foco: string; visao: Visao }>({ foco: p.foco, visao: p.visao ?? 'semana' })
   const [mini, setMini] = useState(p.foco.slice(0, 7))
   const [esq, setEsq] = useState(false) // fechado até saber o tamanho da tela: no celular nunca abre sozinho
@@ -405,7 +424,8 @@ export function Calendario(p: Props) {
         </div>
         {celular && <button className={`g-ic${tarefasAbertas ? ' on' : ''}`} onClick={() => mostrarTarefas(!tarefasAbertas)} aria-label="Tarefas"><ListTodo size={22} /></button>}
       </header>
-      <div className="g-mvis">{VISOES.map(v => <button key={v} aria-pressed={visao === v} onClick={() => ir(foco, v)}>{nomeVisao(v)}</button>)}</div>
+      <div className="g-mvis">{VISOES.map(v => <button key={v} aria-pressed={visao === v} onClick={() => ir(foco, v)}>{nomeVisao(v)}</button>)}
+        {p.vr && almoco && foco === p.hoje && <VrDia vr={p.vr} curto />}</div>
 
       <div className="g-corpo">
         <aside className="g-esq" aria-label="Calendário e agendas">
@@ -428,12 +448,13 @@ export function Calendario(p: Props) {
             </div>
           </div>
 
-          {(p.clima || p.look?.nomes.length) && (
+          {(p.clima || p.look?.nomes.length || p.vr) && (
             <div className="g-diac">
               <h5>Hoje, {SEML[diaDaSemana(p.hoje)]}</h5>
               {p.clima && <div className="g-clima"><IconeTempo codigo={p.clima.codigo} /><div><b>{p.clima.max}°</b>
                 <small>mín. {p.clima.min}° · {p.clima.chuva >= 50 ? `chuva${p.clima.chuvaHora ? ` às ${p.clima.chuvaHora}` : ` ${p.clima.chuva}%`}` : tempoTexto(p.clima.codigo).toLowerCase()}</small></div></div>}
               {p.look && p.look.nomes.length > 0 && <Link className="g-look" href="/guarda-roupa"><Shirt size={18} /><span>{p.look.usado ? 'Look de hoje' : 'Look'}: {p.look.nomes.join(', ').toLowerCase()}.</span></Link>}
+              {p.vr && <VrDia vr={p.vr} />}
             </div>)}
 
           <div className="g-cals">

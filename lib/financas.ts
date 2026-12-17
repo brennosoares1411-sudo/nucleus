@@ -400,6 +400,14 @@ export const saldoAtual = (saldo: number | null, saldoEm: string | null, txs: Pi
 /** Dia da recarga no mês (dia 31 em mês curto = último dia). */
 export const diaNoMes = (mes: string, dia: number) => { const [a, m] = mes.split('-').map(Number); return ymd(a, m, Math.min(dia, new Date(Date.UTC(a, m, 0)).getUTCDate())) }
 
+/** VR do dia: o saldo dividido pelos dias até a próxima recarga (hoje conta; o dia da recarga já é do mês seguinte). */
+export function vrDoDia(saldo: number, hoje: string, recargaDia = 1) {
+  let recarga = diaNoMes(hoje.slice(0, 7), recargaDia)
+  if (recarga <= hoje) recarga = diaNoMes(somarMeses(hoje.slice(0, 7), 1), recargaDia)
+  const dias = Math.max(1, Math.round((Date.parse(`${recarga}T00:00:00Z`) - Date.parse(`${hoje}T00:00:00Z`)) / 864e5))
+  return { porDia: Math.max(0, saldo) / dias, dias, recarga }
+}
+
 /** Quitar uma dívida hoje: quanto de juros deixa de pagar (parcelas restantes × parcela − saldo). */
 export function quitarAntes(saldo: number, parcela: number, juros: number) {
   const i = juros / 100

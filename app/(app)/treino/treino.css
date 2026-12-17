@@ -119,3 +119,24 @@
 .corrida-plano { display: grid; gap: 10px; margin-top: 10px; }
 .corrida-plano ul { margin: 2px 0 0; padding-left: 18px; font-size: 14px; }
 @media (prefers-reduced-motion: reduce) { .garrafa .agua::before { animation: none; } }
+
+/* Academia 3D como navegação: painel ao lado do aparelho escolhido */
+.ac3d-palco { position: relative; container-type: inline-size; }
+.ac-lado { position: absolute; left: 0; top: 0; width: 280px; padding: 12px 14px; border-radius: 14px; background: light-dark(#fff, #1d1d21); color: var(--texto, inherit);
+  box-shadow: 0 16px 36px -16px #0008; display: grid; gap: 8px; animation: ac-lado-in .25s var(--mola) both; will-change: transform; }
+.ac-lado-cab { display: flex; justify-content: space-between; align-items: center; }
+.ac-lado-cab b { font-style: italic; font-weight: 900; font-size: 20px; font-variation-settings: 'wdth' 62; text-transform: uppercase; }
+.ac-lado-cab button { width: 28px; height: 28px; border-radius: 8px; font-size: 20px; line-height: 1; background: #8882; }
+.ac-lado-chips { display: flex; flex-wrap: wrap; gap: 4px; }
+.ac-lado-chips button { padding: 3px 8px; border-radius: 8px; font-size: 11px; font-weight: 700; background: #8882; }
+.ac-lado-chips button[aria-pressed='true'] { background: var(--eu); color: #000; }
+.ac-barras { height: 90px; display: flex; align-items: flex-end; gap: 4px; }
+.ac-barras i { flex: 1; background: var(--eu); border-radius: 3px 3px 0 0; transform-origin: bottom; animation: ac-sobe .5s var(--mola) both; }
+.ac-barras i:last-child { background: #ff8a3d; }
+.ac-lado-num { margin: 0; font-size: 13px; }
+.ac-lado-num .sobe { color: #1f9d5a; font-weight: 800; } .ac-lado-num .desce { color: #d6452b; font-weight: 800; }
+.ac-lado-ir { justify-self: start; padding: 8px 12px; border-radius: 10px; background: #000; color: #fff; font-weight: 800; font-size: 13px; transform: skewX(-8deg); }
+@keyframes ac-sobe { from { transform: scaleY(0) } }
+@keyframes ac-lado-in { from { opacity: 0 } }
+@container (max-width: 640px) { .ac-lado { left: 8px; right: 8px; top: auto; bottom: 8px; width: auto; transform: none !important; } .ac-barras { height: 60px; } }
+@media (prefers-reduced-motion: reduce) { .ac-lado, .ac-barras i { animation: none; } }

@@ -197,7 +197,8 @@ export function Ferramentas({ hoje, rotinas, pref, dados, abrirExercicio }: { ho
       <div className="mu-pilha">
         <div className="mu-bloco tr-acad">
           <div className="mu-rot">Academia<small>{rotina ? `os do ${rotina.titulo} acendem` : 'toque num aparelho'}</small></div>
-          <Academia3D aparelhos={pref.aparelhos ?? APARELHOS.map(a => a.key)} acesos={acesos} sel={aparelho} tocar={setAparelho} altura={460} />
+          <Academia3D aparelhos={pref.aparelhos ?? APARELHOS.map(a => a.key)} acesos={acesos} sel={aparelho} tocar={setAparelho} altura={460}
+            lado={aparelho && <EvolucaoAparelho nome={APARELHOS.find(a => a.key === aparelho)?.nome ?? ''} exs={doAparelho(aparelho)} abrir={abrirExercicio} fechar={() => setAparelho(null)} />} />
         </div>
         {aparelho && <div className="mu-bloco">
           <div className="mu-rot">{APARELHOS.find(a => a.key === aparelho)?.nome}<small>{doAparelho(aparelho).length} exercícios já feitos aqui</small></div>
@@ -210,6 +211,24 @@ export function Ferramentas({ hoje, rotinas, pref, dados, abrirExercicio }: { ho
       <div className="mu-pilha"><AguaDia /><Anilhas inicial={60} /><PlanoCorridaIA /></div>
     </div>
   )
+}
+
+/** Painel ao lado do aparelho na academia 3D: barras da carga por semana, recorde e atalho para o exercício. */
+function EvolucaoAparelho({ nome, exs, abrir, fechar }: { nome: string; exs: DadosTreino['exercicios']; abrir: (nome: string) => void; fechar: () => void }) {
+  const [qual, setQual] = useState(exs[0]?.nome ?? null)
+  const e = exs.find(x => x.nome === qual) ?? exs[0]
+  const pts = e?.evolucao.slice(-10) ?? [], max = Math.max(1, ...pts.map(p => p.peso_kg)), min = Math.min(max, ...pts.map(p => p.peso_kg))
+  const subiu = pts.length > 1 ? pts[pts.length - 1].peso_kg - pts[0].peso_kg : 0
+  return <>
+    <div className="ac-lado-cab"><b>{nome}</b><button onClick={fechar} aria-label="Fechar">×</button></div>
+    {!e ? <p className="mu-suave">Nenhum exercício feito aqui ainda.</p> : <>
+      {exs.length > 1 && <div className="ac-lado-chips">{exs.slice(0, 4).map(x => <button key={x.nome} aria-pressed={x.nome === e.nome} onClick={() => setQual(x.nome)}>{x.nome}</button>)}</div>}
+      <div className="ac-barras" key={e.nome}>{pts.map((p, k) => <i key={p.semana} title={`${dm(p.semana)} · ${fmt(p.peso_kg)} kg`}
+        style={{ height: `${20 + ((p.peso_kg - min) / Math.max(1, max - min)) * 80}%`, animationDelay: `${k * 40}ms` }} />)}</div>
+      <p className="ac-lado-num"><b>{fmt(e.recorde.peso_kg)} kg</b> × {e.recorde.reps} recorde{subiu ? <> · <span className={subiu > 0 ? 'sobe' : 'desce'}>{subiu > 0 ? '+' : ''}{fmt(subiu)} kg</span> em {pts.length} semanas</> : null}</p>
+      <button className="ac-lado-ir" onClick={() => abrir(e.nome)}>Ver evolução completa</button>
+    </>}
+  </>
 }
 
 /** Ainda não há A, B e C: leva ao "Novo treino" (IA monta o ABC e manda pro Hevy) ou a Rotinas (ligar rotinas que já existem). */

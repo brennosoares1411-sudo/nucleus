@@ -103,4 +103,22 @@ console.log('casa.check: tudo certo')
   assert.equal(fatorPorIngrediente({ nome: 'leite', q: 1, un: 'xícara' }, 300, 'g'), null)
   assert.equal(fatorPorIngrediente({ nome: 'sal a gosto', q: null, un: '' }, 1, ''), null)
   assert.equal(fmtPorcoes(2.5), '2,5'); assert.equal(fmtPorcoes(3), '3')
+
+  // "O que eu faço hoje?": vencendo sobe e vira o motivo; o que não cabe no tempo livre desce.
+  const { tresCartas } = await import('./receitas.ts')
+  const est = (nome: string, validade: string | null = null) => ({ id: nome, nome, quantidade: 1, unidade: 'un', validade, estado: 'ok' })
+  const rs = [
+    { id: 'a', nome: 'Frango assado', tempo: 90, ingredientes: [{ nome: 'frango', q: 1, un: 'un' }, { nome: 'batata', q: 2, un: 'un' }] },
+    { id: 'b', nome: 'Omelete', tempo: 10, ingredientes: [{ nome: 'ovos', q: 2, un: 'un' }] },
+    { id: 'c', nome: 'Sopa de legumes', tempo: 30, ingredientes: [{ nome: 'cenoura', q: 1, un: 'un' }, { nome: 'batata', q: 1, un: 'un' }] },
+    { id: 'd', nome: 'Bolo', tempo: 50, ingredientes: [{ nome: 'farinha', q: 1, un: 'un' }] },
+  ]
+  const e = [est('frango', '2026-12-18'), est('batata'), est('ovos'), est('cenoura')]
+  const c1 = tresCartas(rs, e, '2026-12-17')
+  assert.equal(c1[0].receita.id, 'a'); assert.equal(c1[0].motivo, 'usa frango que vence amanhã')
+  assert.ok(!c1.some(c => c.receita.id === 'd'))
+  const c2 = tresCartas(rs, e, '2026-12-17', { livre: { min: 40, antes: 'Reunião' }, clima: { max: 17, min: 12, chuva: 80 } })
+  assert.notEqual(c2[0].receita.id, 'a')
+  assert.ok(c2.find(c => c.receita.id === 'b')!.motivo.includes('antes de Reunião'))
+  assert.ok(c2.length <= 3)
 }

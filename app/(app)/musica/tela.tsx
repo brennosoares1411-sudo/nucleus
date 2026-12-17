@@ -8,7 +8,7 @@ import dynamic from 'next/dynamic'
 import { Disc3, ExternalLink, Library, Link2, ListMusic, Music, Pause, Play, Plus, Repeat2, Search, SkipBack, Sparkles, SkipForward, Smartphone, Speaker, Laptop, Volume2 } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
 import { BotaoNovo, MenuMais } from '../topo'
-import { useSom, useRelogio, mmss, type Aparelho, type ItemSp } from './som'
+import { useSom, useRelogio, mmss, posAgora, type Aparelho, type ItemSp } from './som'
 import type { AlbumSp, FaixaSp } from '@/lib/spotify'
 import { itemSp } from '@/lib/spotify-itens'
 import { Dialogo, useRodar } from '../mundo-comum'
@@ -67,7 +67,10 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
     <main className={`ms ms-${modo}`} style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <div className="ms-fundo" aria-hidden={!tresD}>
         {tresD ? <Vitrola3D discos={discos.map(x => ({ id: x.id, titulo: x.titulo, artista: x.artista, capa: x.capa }))} sel={a ? { id: a.id, titulo: a.titulo, artista: a.artista, capa: a.capa } : null}
-          girando={girando && tocandoEste} escolher={setSel} alternar={() => a && void tocarAlbum(a)} />
+          girando={girando && tocandoEste} escolher={setSel} alternar={() => a && void tocarAlbum(a)}
+          progresso={() => som.tocando && tocandoEste && som.tocando.dur ? posAgora(som.tocando) / som.tocando.dur : 0}
+          ir={pr => { if (som.tocando?.dur) void som.ir(pr * som.tocando.dur) }}
+          tocarDisco={id => { const x = albuns.find(y => y.id === id); setSel(id); if (x) void tocarAlbum(x) }} />
           : <Sala2D discos={discos} girando={girando} capa={som.tocando?.capa ?? a?.capa ?? null} />}
         <div className={`ms-sombra${modo === 'sala' ? '' : ' forte'}`} />
       </div>

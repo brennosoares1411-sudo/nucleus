@@ -3,10 +3,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
   ArrowLeft, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
-  Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
+  Hand, Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
 } from 'lucide-react'
 import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
-import { baixa, casar, daPraFazer, diasDoLote, escalar, fmtPorcoes, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
+import { baixa, casar, daPraFazer, tresCartas, type ClimaCartas, diasDoLote, escalar, fmtPorcoes, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
 import type { Rascunho } from '@/lib/receitas-ia'
 import { useItens } from '../itens'
 import { BotaoNovo, Topo } from '../topo'
@@ -15,6 +15,7 @@ import { DialogoRefeicao, Semana } from './semana'
 import { DialogoAdaptar, colarImagem } from './adaptar'
 import './receitas.css'
 import { FerramentasCozinha } from './ideias'
+import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
 
 export type Receita = {
@@ -26,6 +27,7 @@ export type Est = { id: string; nome: string; quantidade: number; unidade: strin
 export type DadosReceitas = {
   hoje: string; inicio: string; abaInicial: 'caderno' | 'semana'; abrir: string | null; daPra: boolean
   receitas: Receita[]; estoque: Est[]; refeicoes: Refeicao[]; preparos: { receita_id: string | null; data: string }[]; horarios: Record<string, string>
+  livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null
 }
 export type Ctx = DadosReceitas & { avisar: (t: string) => void; abrirDlg: (n: React.ReactNode) => void; fechar: () => void; verReceita: (id: string | null) => void }
 
@@ -108,6 +110,7 @@ function Caderno(p: Ctx) {
           </button>))}</div>
         <div className="fc-caixa"><span className="fc-etiqueta titulo">Receitas</span></div>
       </div>}
+      <TresCartas {...p} feitas={ultima} />
       {daPra}
       <FerramentasCozinha estoque={estoque} hoje={hoje} avisar={p.avisar} />
       <div className="rc-barra">
@@ -169,6 +172,19 @@ export function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number
     }
   }, [timer, resta])
   const passo = r.passos[k]
+  const [livre, setLivre] = useState(false)
+  const irPara = (n: number) => { if (n < 0 || n >= r.passos.length) return; setK(n); setTimer(null) }
+  const agir = (c: Comando) => {
+    if (c === 'proximo') { if (k === r.passos.length - 1) falar('Último passo. Quando terminar, toque em Cozinhei.'); else irPara(k + 1) }
+    else if (c === 'voltar') irPara(k - 1)
+    else if (c === 'timer' && passo.timer) setTimer({ fim: Date.now() + passo.timer * 60000, total: passo.timer })
+    else if (c === 'parar') { setTimer(null); if ('speechSynthesis' in window) speechSynthesis.cancel() }
+    else if (c === 'repetir') falar(passo.t)
+  }
+  const sensor = useMaosLivres(livre, agir)
+  useEffect(() => { if (livre) falar(`Passo ${k + 1}. ${r.passos[k].t}`) }, [k, livre]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (livre && timer && resta === 0) falar('Tempo! O timer acabou.') }, [livre, timer, resta])
+  useEffect(() => () => { if ('speechSynthesis' in window) speechSynthesis.cancel() }, [])
   const usados = r.ingredientes.filter(i => normalizar(passo.t).includes(normalizar(i.nome).split(' ')[0]))
   const ultimo = k === r.passos.length - 1
   const mmss = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
@@ -177,19 +193,61 @@ export function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number
     <div className="cozinha" role="dialog" aria-label="Modo cozinha">
       <header><span>{r.nome}</span>
         <span className="acesa">{acesa ? <><Sun />tela acesa</> : acesa === false ? 'a tela pode apagar: toque nela de vez em quando' : ''}</span>
+        <button className={`livre${livre ? ' on' : ''}`} onClick={() => setLivre(!livre)} aria-pressed={livre} title="Mãos livres: acene para a câmera ou fale"><Hand size={20} /><span>Mãos livres</span></button>
         <button onClick={sair} aria-label="Sair do modo cozinha"><X size={22} /></button></header>
+      {livre && <p className="livre-ajuda" role="status">
+        {sensor.camera ? 'Acene na frente da câmera para o próximo passo' : sensor.camera === false ? 'Sem câmera' : 'Ligando a câmera…'}
+        {' · '}{sensor.voz ? <>Fale “próximo”, “voltar”, “timer”, “parar” ou “repetir”{sensor.ouviu && <i> · ouvi “{sensor.ouviu}”</i>}</> : sensor.voz === false ? 'voz indisponível neste navegador' : ''}
+      </p>}
       <div className="barra-passos">{r.passos.map((_, n) => <i key={n} className={n <= k ? 'on' : ''} />)}</div>
       <div className="passo-n titulo">{k + 1}<small>/{r.passos.length}</small></div>
       <p className="passo-t">{passo.t}</p>
       {usados.length > 0 && <div className="passo-ing">{usados.map((i, n) => <span key={n}>{linhaIng(escalar(i, fator))}</span>)}</div>}
+      {r.passos[k + 1] && <p className="passo-prox"><small>Depois</small>{r.passos[k + 1].t}</p>}
       {passo.timer ? <button className={`timer${timer ? ' rodando' : ''}`} onClick={() => setTimer(timer ? null : { fim: Date.now() + passo.timer! * 60000, total: passo.timer! })}>
         <Timer /><b>{timer ? (resta ? mmss(resta) : 'Pronto!') : mmss(passo.timer * 60)}</b><small>{timer ? 'toque para parar' : 'toque para começar'}</small></button> : null}
       <footer>
-        <button disabled={k === 0} onClick={() => { setK(k - 1); setTimer(null) }}><ChevronLeft size={20} />Anterior</button>
+        <button disabled={k === 0} onClick={() => irPara(k - 1)}><ChevronLeft size={20} />Anterior</button>
         {ultimo ? <button className="fim" onClick={fim}><Check size={20} />Cozinhei</button>
-          : <button className="fim" onClick={() => { setK(k + 1); setTimer(null) }}>Próximo<ChevronRight size={20} /></button>}
+          : <button className="fim" onClick={() => irPara(k + 1)}>Próximo<ChevronRight size={20} /></button>}
       </footer>
     </div>
+  )
+}
+
+// ---------- "O que eu faço hoje?": 3 cartas; arraste para a direita para abrir, para a esquerda para passar ----------
+function TresCartas({ feitas, ...p }: Ctx & { feitas: Map<string, string> }) {
+  const cartas = useMemo(() => tresCartas(p.receitas.filter(r => !r.rascunho), p.estoque, p.hoje, { livre: p.livre, clima: p.clima, feitas }), [p.receitas, p.estoque, p.hoje, p.livre, p.clima, feitas])
+  const [k, setK] = useState(0)
+  const [dx, setDx] = useState(0)
+  const ini = useRef<number | null>(null)
+  if (!cartas.length) return null
+  const fim = k >= cartas.length
+  const soltar = () => {
+    if (ini.current == null) return; ini.current = null
+    if (dx > 90) p.verReceita(cartas[k].receita.id); else if (dx < -90) setK(k + 1)
+    setDx(0)
+  }
+  return (
+    <section className="tres-sec" aria-label="O que eu faço hoje?">
+      <h2 className="sub-t">O que eu faço hoje?<small>{p.livre ? `${p.livre.min >= 120 ? `${Math.floor(p.livre.min / 60)}h` : `${p.livre.min} min`} livres` : ''}{p.livre && p.clima ? ' · ' : ''}{p.clima ? `${p.clima.min}°–${p.clima.max}°${p.clima.chuva >= 50 ? `, ${p.clima.chuva}% de chuva` : ''}` : ''}</small></h2>
+      <div className="tres">
+        {fim ? <div className="tres-fim"><b>Essas eram as três.</b><button className="botao secundario" onClick={() => setK(0)}>Ver de novo</button></div>
+          : cartas.map((c, n) => n < k ? null : (
+            <div key={c.receita.id} className={`tres-c${n === k ? ' topo' : ''}`} style={{ '--rc': corDa(c.receita), '--n': n - k, ...(n === k && dx ? { transform: `translateX(${dx}px) rotate(${dx / 18}deg)`, transition: 'none' } : {}) } as React.CSSProperties}
+              onPointerDown={n === k ? e => { if ((e.target as HTMLElement).closest('button')) return; ini.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) } : undefined}
+              onPointerMove={n === k ? e => { if (ini.current != null) setDx(e.clientX - ini.current) } : undefined}
+              onPointerUp={n === k ? soltar : undefined} onPointerCancel={() => { ini.current = null; setDx(0) }}>
+              {c.receita.tem_foto && /* eslint-disable-next-line @next/next/no-img-element */ <img src={fotoDa(c.receita)} alt="" draggable={false} />}
+              <span className={`tres-selo${dx > 40 && n === k ? ' on' : ''}`}>Essa!</span><span className={`tres-selo nao${dx < -40 && n === k ? ' on' : ''}`}>Outra</span>
+              <div className="tres-txt"><small>{n + 1} de {cartas.length}</small><b className="titulo">{c.receita.nome}</b><span>{c.motivo}</span></div>
+              {n === k && <div className="tres-bot">
+                <button onClick={() => setK(k + 1)} aria-label="Passar"><X size={20} /></button>
+                <button className="sim" onClick={() => p.verReceita(c.receita.id)}><ChefHat size={18} />Essa</button>
+              </div>}
+            </div>)).reverse()}
+      </div>
+    </section>
   )
 }
 

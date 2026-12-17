@@ -141,3 +141,26 @@
 .subst-lista { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
 .subst-lista li { display: grid; background: var(--fundo); border-radius: 12px; padding: 8px 12px; }
 .subst-lista span { font-size: 14px; color: var(--suave); }
+
+/* "O que eu faço hoje?": 3 cartas empilhadas, arrasta para escolher */
+.tres-sec { margin: 0 0 22px; }
+.tres { position: relative; height: 300px; max-width: 420px; }
+.tres-c { position: absolute; inset: 0; border-radius: 18px; overflow: hidden; background: var(--rc); color: #000; touch-action: pan-y; user-select: none; -webkit-user-select: none;
+  transform: translateY(calc(var(--n) * 10px)) scale(calc(1 - var(--n) * .04)); transition: transform .3s var(--mola); box-shadow: 0 14px 30px -16px #0007; }
+.tres-c.topo { cursor: grab; }
+.tres-c img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+.tres-c img + .tres-selo ~ .tres-txt { background: linear-gradient(transparent, #000d 45%); color: #fff; }
+.tres-txt { position: absolute; inset: auto 0 0; display: grid; gap: 4px; padding: 60px 18px 74px; }
+.tres-txt small { font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; opacity: .7; }
+.tres-txt b { font-size: clamp(26px, 6vw, 34px); line-height: .95; }
+.tres-txt span { font-weight: 700; font-size: 15px; }
+.tres-txt span::first-letter { text-transform: uppercase; }
+.tres-bot { position: absolute; inset: auto 14px 14px; display: flex; justify-content: space-between; gap: 10px; }
+.tres-bot button { display: inline-flex; align-items: center; gap: 8px; height: 46px; padding: 0 16px; border-radius: 12px; background: #fff; color: #000; font-weight: 800; }
+.tres-bot .sim { background: #000; color: #fff; transform: skewX(-8deg); }
+.tres-selo { position: absolute; top: 18px; left: 18px; padding: 6px 12px; border: 3px solid #fff; color: #fff; font-style: italic; font-weight: 900; text-transform: uppercase; background: #34d27f;
+  transform: rotate(-10deg); opacity: 0; transition: opacity .1s; z-index: 1; }
+.tres-selo.nao { left: auto; right: 18px; background: #ff6d4d; transform: rotate(10deg); }
+.tres-selo.on { opacity: 1; }
+.tres-fim { position: absolute; inset: 0; display: grid; place-content: center; gap: 12px; justify-items: center; border: 2px dashed currentColor; border-radius: 18px; opacity: .8; }
+@media (prefers-reduced-motion: reduce) { .tres-c { transition: none; } }

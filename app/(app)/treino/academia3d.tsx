@@ -1,13 +1,14 @@
 'use client'
 // Academia em 3D, simples: os aparelhos marcados em fileiras (não é a planta real). Os do treino de hoje acendem.
-// Tocar num aparelho escolhe ele (a tela mostra os exercícios, recordes e evolução). Carregado só no navegador (next/dynamic).
+// Tocar num aparelho escolhe ele: o aparelho sobe e a evolução dos exercícios feitos nele aparece ao lado. Carregado só no navegador (next/dynamic).
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { APARELHOS, type Modelo3D } from '@/lib/treino-plano'
 
-type Props = { aparelhos: string[]; acesos: Record<string, number>; sel: string | null; tocar: (key: string | null) => void; altura?: number }
+type Props = { aparelhos: string[]; acesos: Record<string, number>; sel: string | null; tocar: (key: string | null) => void; altura?: number
+  /** Painel que flutua ao lado do aparelho escolhido (a evolução dos exercícios feitos nele). */ lado?: React.ReactNode }
 
 const METAL = '#2b2d31', ESTOFADO = '#3c3f46', ACESO = '#ff8a3d'
 const mat = (cor: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: .6, metalness: .15, ...extra })
@@ -94,10 +95,12 @@ function limites(pos: { x: number; z: number }[]) {
   return { x0: Math.min(0, ...xs) - 1.6, x1: Math.max(0, ...xs) + 1.6, z0: Math.min(0, ...zs) - 1.6, z1: Math.max(0, ...zs) + 1.6 }
 }
 
-export default function Academia3D({ aparelhos, acesos, sel, tocar, altura = 480 }: Props) {
+export default function Academia3D({ aparelhos, acesos, sel, tocar, altura = 480, lado }: Props) {
   const caixaRef = useRef<HTMLDivElement>(null)
   const est = useRef<{ mundo: THREE.Group; camera: THREE.OrthographicCamera; controles: OrbitControls; alvos: THREE.Object3D[]; luzes: THREE.Object3D[] } | null>(null)
   const tocarRef = useRef(tocar); tocarRef.current = tocar
+  const selRef = useRef(sel); selRef.current = sel
+  const ladoRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
     const el = caixaRef.current!, leve = matchMedia('(pointer: coarse)').matches
@@ -120,6 +123,16 @@ export default function Academia3D({ aparelhos, acesos, sel, tocar, altura = 480
       laco = requestAnimationFrame(quadro); if (document.hidden) return
       controles.update()
       for (const l of est.current!.luzes) (l as THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>).material.opacity = .35 + Math.sin(t / 380) * .15
+      // O escolhido sobe um pouco; o painel ao lado segue a posição dele na tela.
+      for (const g of est.current!.alvos) {
+        const on = g.userData.key === selRef.current, k = .16
+        g.position.y += ((on ? .25 : 0) - g.position.y) * k; g.scale.setScalar(g.scale.x + ((on ? 1.08 : 1) - g.scale.x) * k)
+        if (on && ladoRef.current && el.clientWidth > 640) {
+          const v = new THREE.Vector3(g.position.x + 1, 1.4, g.position.z).project(camera)
+          const x = Math.min(el.clientWidth - 300, Math.max(8, (v.x + 1) / 2 * el.clientWidth + 16)), y = Math.min(el.clientHeight - 200, Math.max(8, (1 - v.y) / 2 * el.clientHeight - 90))
+          ladoRef.current.style.transform = `translate(${x}px, ${y}px)`
+        }
+      }
       render.render(cena, camera)
     }
     laco = requestAnimationFrame(quadro)
@@ -172,5 +185,8 @@ export default function Academia3D({ aparelhos, acesos, sel, tocar, altura = 480
     s.controles.target.set(cx, .5, cz); s.camera.position.set(cx + 9, 11, cz + 12); s.camera.zoom = 8 / (tam * 1.05); s.camera.updateProjectionMatrix(); s.controles.update()
   }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  return <div ref={caixaRef} className="ac3d" style={{ height: altura }} />
+  return <div className="ac3d-palco" style={{ height: altura }}>
+    <div ref={caixaRef} className="ac3d" style={{ height: altura }} />
+    {sel && lado && <div ref={ladoRef} className="ac-lado" key={sel}>{lado}</div>}
+  </div>
 }

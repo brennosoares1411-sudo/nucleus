@@ -267,3 +267,18 @@ main.ag {
 .g-dlg .painel h3 { margin: 18px 0 6px; }
 @media (max-width: 700px) { .g-pop { z-index: 48; } }
 .g-busca input:focus-visible { outline: 0; }
+
+/* VR do dia (E31): um tíquete com picote; o canhoto mostra o saldo e os dias até a recarga. */
+.g-vr { display: flex; align-items: stretch; gap: 0; border-radius: 10px; background: color-mix(in srgb, #00a443 14%, var(--sf)); color: var(--tinta); position: relative; overflow: hidden; }
+.g-vr > svg { flex: none; align-self: center; margin: 0 4px 0 10px; color: #00a443; }
+.g-vr-v, .g-vr-c { display: flex; flex-direction: column; justify-content: center; padding: 8px 10px; }
+.g-vr-v small, .g-vr-c small { font-size: 11px; color: var(--mu); }
+.g-vr-v b { font-style: italic; font-weight: 900; font-size: 22px; line-height: 1; font-variation-settings: 'wdth' 62; }
+.g-vr-c { margin-left: auto; text-align: right; border-left: 2px dashed color-mix(in srgb, #00a443 45%, transparent); }
+.g-vr-c b { font-size: 14px; font-weight: 700; }
+.g-vr.acabou { background: color-mix(in srgb, var(--suave) 14%, var(--sf)); }
+.g-vr.acabou > svg { color: var(--suave); }
+.g-vr.curto { margin-left: auto; flex: none; border-radius: 8px; }
+.g-vr.curto .g-vr-v { flex-direction: row; align-items: baseline; gap: 6px; padding: 4px 10px 4px 0; }
+.g-vr.curto .g-vr-v b { font-size: 16px; }
+.g-vr.curto > svg { margin: 0 6px 0 8px; }

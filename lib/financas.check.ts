@@ -3,7 +3,7 @@ import assert from 'node:assert'
 import {
   salarioPrevisto, mesFinanceiro, limitesDoMes, vencimentoDaCompra, periodoDaFatura, parcelar, lerParcela, idParcela,
   chaveRegra, generica, categorizar, categoriaAuto, podeIrAoGemini, interpretarGasto, somarMeses,
-  resumoDoMes, contraMedia, previsaoSaldo, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe,
+  resumoDoMes, contraMedia, previsaoSaldo, seloOrcamento, saldoAtual, quitarAntes, simular, parcelaPrice, dataQueConta, diaNoMes, recorrenciaDe, vrDoDia,
 } from './financas.ts'
 import { lerOFX, lerCSV, lerArquivo, lerValor, lerData, decodificar } from './importar.ts'
 
@@ -201,6 +201,11 @@ const s5 = simular({ ...base, blocos: [{ tipo: 'compra', nome: 'Moto', valor: 10
 assert.equal(s5.linhas[0].sai, 1500 + 2500 + 400 + 2000) // entrada no mês 0, parcelas a partir do 1
 assert.equal(s5.linhas[1].fatura, 400 + 800)
 assert.equal(s5.livreLimite![0], 6000 - (400 + 400 + 800 * 10))
+// VR do dia: saldo ÷ dias até a recarga (hoje conta).
+assert.deepEqual(vrDoDia(150, '2026-12-17'), { porDia: 10, dias: 15, recarga: '2027-01-01' })
+assert.deepEqual(vrDoDia(360, '2027-01-01'), { porDia: 360 / 31, dias: 31, recarga: '2027-02-01' }) // no dia da recarga, vale até a próxima
+assert.equal(vrDoDia(-5, '2026-12-17').porDia, 0)
+assert.equal(vrDoDia(100, '2026-02-10', 31).recarga, '2026-02-28')
 console.log('financas ok')
 
 // Transferência entre contas próprias: mesmo valor, sinal trocado, outra conta, até 2 dias

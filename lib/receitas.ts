@@ -106,3 +106,39 @@ export function fatorPorIngrediente(ing: Ing, tenho: number, un: string): number
 }
 /** Porções com uma casa quando não é inteiro (2,5 porções). */
 export const fmtPorcoes = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
+
+// ---------- "O que eu faço hoje?" ----------
+export type ClimaCartas = { max: number; min: number; chuva: number }
+export type Carta<R> = { receita: R; motivo: string; pontos: number }
+const QUENTE = /sopa|caldo|ensopad|cozid|risot|forno|gratin|lasanh|feijoad|creme|pure|purê|massa|macarr|nhoque|polenta|chili/
+const FRESCO = /salada|grelhad|wrap|sandu[ií]ch|ceviche|poke|tabule|carpaccio|gelad|fria?\b|bowl|tapioca/
+const quando = (dias: number) => dias <= 0 ? 'vence hoje' : dias === 1 ? 'vence amanhã' : `vence em ${dias} dias`
+
+/** Três sugestões para hoje: o que vence no estoque, o tempo livre até o próximo compromisso e o clima. Sem IA. */
+export function tresCartas<R extends { id: string; nome: string; tempo: number | null; ingredientes: Ing[] }>(
+  receitas: R[], estoque: ItemEstoque[], hoje: string, o: { livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null; feitas?: Map<string, string> } = {},
+): Carta<R>[] {
+  const frio = o.clima ? o.clima.max < 21 || o.clima.chuva >= 60 : false, calor = o.clima ? o.clima.max >= 28 : false
+  const cartas = daPraFazer(receitas, estoque, hoje).map(x => {
+    const r = x.receita, nome = normalizar(r.nome), motivos: [number, string][] = []
+    let pontos = x.nota
+    if (x.usa.length) {
+      const e = [...x.usa].sort((a, b) => (a.validade ?? '').localeCompare(b.validade ?? ''))[0]
+      motivos.push([3, `usa ${e.nome.toLowerCase()} que ${quando(diasEntre(hoje, e.validade!))}`])
+    }
+    if (o.livre && r.tempo) {
+      if (r.tempo <= o.livre.min) { pontos += .25; motivos.push([2, `pronta em ${r.tempo} min${o.livre.antes ? `, antes de ${o.livre.antes}` : ''}`]) }
+      else pontos -= .6
+    }
+    if (frio && QUENTE.test(nome)) { pontos += .3; motivos.push([1, o.clima!.chuva >= 60 ? 'dia de chuva pede algo quente' : `máxima de ${o.clima!.max}°, combina com algo quente`]) }
+    if (calor && FRESCO.test(nome)) { pontos += .3; motivos.push([1, `${o.clima!.max}° lá fora, algo fresco cai bem`]) }
+    if (calor && QUENTE.test(nome)) pontos -= .15
+    const ultima = o.feitas?.get(r.id)
+    if (ultima && diasEntre(ultima, hoje) <= 3) pontos -= .5
+    if (!x.falta.length) motivos.push([.5, 'tem tudo em casa'])
+    else if (x.falta.length <= 2) motivos.push([.2, `falta só ${x.falta.map(i => i.nome.toLowerCase()).join(' e ')}`])
+    motivos.sort((a, b) => b[0] - a[0])
+    return { receita: r, motivo: motivos[0]?.[1] ?? `tem ${x.tem} de ${x.total} ingredientes`, pontos }
+  }).filter(c => c.pontos > .3).sort((a, b) => b.pontos - a.pontos)
+  return cartas.slice(0, 3)
+}

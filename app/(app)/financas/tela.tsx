@@ -281,6 +281,7 @@ function Cartao({ f, cartoes, categorias, hoje, ir }: { f: Fatura; cartoes: Cont
   return (
     <>
       {cartoes.length > 1 && <div className="bancos-f" style={{ marginBottom: 16 }}>{cartoes.map(c => <button key={c.id} aria-pressed={c.id === f.cartao.id} onClick={() => ir({ cartao: c.id, f: null })}><Logo conta={c} t={26} />{c.nome}</button>)}</div>}
+      <CartaoObjeto f={f} faturas={faturas.filter(v => v >= f.aberta)} valor={v => total(porFatura(v))} usado={usado} />
       <section className="fatura-d">
         <div className="boleto" style={{ '--bc': (BANCOS[f.cartao.banco] ?? BANCOS.outro).cor } as React.CSSProperties}>
           <header className="boleto-cab"><Logo conta={f.cartao} t={40} /><b>{f.cartao.nome}</b><span className="boleto-cod num">{f.sel.replaceAll('-', '')}.{String(Math.round(total(itens) * 100)).padStart(8, '0')}</span></header>
@@ -314,6 +315,48 @@ function Cartao({ f, cartoes, categorias, hoje, ir }: { f: Fatura; cartoes: Cont
         </div>
       </section>
     </>
+  )
+}
+
+// O cartão como objeto: frente com o limite usado; toque vira e mostra as próximas faturas. CSS 3D puro, funciona no iPhone.
+function CartaoObjeto({ f, faturas, valor, usado }: { f: Fatura; faturas: string[]; valor: (v: string) => number; usado: number }) {
+  const [virado, setVirado] = useState(false)
+  const ref = useRef<HTMLButtonElement>(null)
+  const lim = f.cartao.limite ?? 0
+  const pct = lim ? Math.min(100, (usado / lim) * 100) : 0
+  const max = Math.max(1, ...faturas.map(valor))
+  const inclinar = (e: React.PointerEvent) => {
+    if (e.pointerType !== 'mouse' || !ref.current) return
+    const r = ref.current.getBoundingClientRect()
+    ref.current.style.setProperty('--rx', `${((e.clientY - r.top) / r.height - .5) * -10}deg`)
+    ref.current.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - .5) * 14}deg`)
+  }
+  const soltar = () => { ref.current?.style.setProperty('--rx', '0deg'); ref.current?.style.setProperty('--ry', '0deg') }
+  return (
+    <div className="cobj-palco">
+      <button ref={ref} className={`cobj${virado ? ' virado' : ''}`} style={{ '--bc': (BANCOS[f.cartao.banco] ?? BANCOS.outro).cor } as React.CSSProperties}
+        onClick={() => setVirado(!virado)} onPointerMove={inclinar} onPointerLeave={soltar}
+        aria-label={virado ? 'Ver frente do cartão' : 'Virar o cartão e ver as próximas faturas'}>
+        <span className="cobj-gira">
+          <span className="cobj-face cobj-frente">
+            <span className="cobj-topo"><Logo conta={f.cartao} t={30} /><b>{f.cartao.nome}</b></span>
+            <span className="cobj-chip" />
+            {lim ? <>
+              <span className="cobj-valor num">{brl0(lim - usado)}<small> livres</small></span>
+              <span className="cobj-lim"><i style={{ width: `${pct}%` }} /></span>
+              <span className="cobj-sub">{brl0(usado)} usados de {brl0(lim)}</span>
+            </> : <span className="cobj-valor num">{brl0(usado)}<small> pela frente</small></span>}
+            <span className="cobj-dica">toque para virar</span>
+          </span>
+          <span className="cobj-face cobj-verso">
+            <span className="cobj-tarja" />
+            <span className="cobj-barras">{faturas.map(v => <span key={v} className="cobj-b">
+              <b className="num">{brl0(valor(v))}</b><i style={{ height: `${Math.max(4, (valor(v) / max) * 100)}%` }} /><small>{nomeMes(v).slice(0, 3)}</small>
+            </span>)}</span>
+          </span>
+        </span>
+      </button>
+    </div>
   )
 }
 

@@ -122,7 +122,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
         <Link href="/" prefetch className={caminho === '/' ? 'ativo' : ''}><CalendarDays size={22} />Agenda</Link>
         <BotaoCriar />
         <Link href="/financas" prefetch className={caminho.startsWith('/financas') ? 'ativo' : ''}><Wallet size={22} />Finanças</Link>
-        <button className="btn-tudo" onClick={() => setTudo(!tudo)}><LayoutGrid size={22} />Tudo</button>
+        <BotaoTudo tocar={() => setTudo(!tudo)} ir={h => router.push(h)} />
       </nav>
 
       <Busca dialogo={busca} emBreve={emBreve} />
@@ -147,6 +147,64 @@ async function guardarParaOffline() {
       if (!await cache.match(arquivo)) await cache.add(arquivo).catch(() => null)
   }
   localStorage.setItem('nucleus-offline', String(Date.now()))
+}
+
+// "Tudo" no polegar: tocar abre a grade; segurar (ou arrastar para cima) abre a roda das áreas.
+// Deslize até uma área para ver os módulos dela; solte num módulo para ir a ele, ou na área para abrir o primeiro. Soltar no meio fecha.
+const R_AREA = 96, R_MOD = 168
+type Roda = { cx: number; cy: number; area: number | null; mod: number | null }
+const angArea = (i: number) => (98 + i * (78 / (AREAS.length - 1))) * Math.PI / 180 // de quase reto para cima até a esquerda
+const angMod = (i: number, n: number, base: number) => base + (i - (n - 1) / 2) * .3
+const pos = (cx: number, cy: number, a: number, r: number) => ({ left: cx + Math.cos(a) * r, top: cy - Math.sin(a) * r })
+
+function BotaoTudo({ tocar, ir }: { tocar: () => void; ir: (href: string) => void }) {
+  const [roda, setRodaEst] = useState<Roda | null>(null)
+  const atual = useRef<Roda | null>(null)
+  const setRoda = (r: Roda | null) => { atual.current = r; setRodaEst(r) }
+  const g = useRef<{ x: number; y: number; t: number; aberta: boolean; cx: number; cy: number } | null>(null)
+  const abrir = () => { const x = g.current; if (!x || x.aberta) return; x.aberta = true; setRoda({ cx: x.cx, cy: x.cy, area: null, mod: null }) }
+  const mirar = (e: React.PointerEvent) => {
+    const x = g.current!; const dx = e.clientX - x.cx, dy = x.cy - e.clientY, d = Math.hypot(dx, dy), a = Math.atan2(dy, dx)
+    const r = atual.current; if (!r) return
+    setRoda((() => {
+      if (d < R_AREA * .55) return { ...r, area: null, mod: null }
+      let area = r.area, mod: number | null = null
+      if (d < (R_AREA + R_MOD) / 2 || area == null) {
+        let melhor = Infinity
+        AREAS.forEach((_, i) => { const dif = Math.abs(angArea(i) - a); if (dif < melhor) { melhor = dif; area = i } })
+        if (melhor > .4) area = null
+      }
+      if (area != null && d >= (R_AREA + R_MOD) / 2) {
+        const ms = AREAS[area].modulos.filter(m => m.pronto); let melhor = .2
+        ms.forEach((_, i) => { const dif = Math.abs(angMod(i, ms.length, angArea(area!)) - a); if (dif < melhor) { melhor = dif; mod = i } })
+      }
+      return { ...r, area, mod }
+    })())
+  }
+  useEffect(() => () => { if (g.current) clearTimeout(g.current.t) }, [])
+  return <>
+    <button className="btn-tudo"
+      onPointerDown={e => {
+        const b = e.currentTarget.getBoundingClientRect(); e.currentTarget.setPointerCapture(e.pointerId)
+        g.current = { x: e.clientX, y: e.clientY, aberta: false, cx: b.left + b.width / 2, cy: b.top + b.height / 2, t: window.setTimeout(abrir, 280) }
+      }}
+      onPointerMove={e => { const x = g.current; if (!x) return; if (!x.aberta && x.y - e.clientY > 14) abrir(); if (x.aberta) mirar(e) }}
+      onPointerUp={() => {
+        const x = g.current; g.current = null; if (!x) return; clearTimeout(x.t)
+        if (!x.aberta) { tocar(); return }
+        const r = atual.current; setRoda(null)
+        if (r?.area != null) { const ms = AREAS[r.area].modulos.filter(m => m.pronto); const m = r.mod != null ? ms[r.mod] : ms[0]; if (m) ir(m.href) }
+      }}
+      onPointerCancel={() => { if (g.current) clearTimeout(g.current.t); g.current = null; setRoda(null) }}
+      onContextMenu={e => e.preventDefault()}><LayoutGrid size={22} />Tudo</button>
+    {roda && <div className="roda" aria-hidden>
+      <span className="roda-miolo" style={{ left: roda.cx, top: roda.cy }} />
+      {roda.area != null && <b className="roda-tit titulo" style={cor(AREAS[roda.area].id)}>{roda.mod != null ? AREAS[roda.area].modulos.filter(m => m.pronto)[roda.mod]?.nome : AREAS[roda.area].nome}</b>}
+      {AREAS.map((a, i) => <span key={a.id} className={`roda-area${roda.area === i ? ' sel' : ''}`} style={{ ...cor(a.id), ...pos(roda.cx, roda.cy, angArea(i), R_AREA) }}>{a.nome}</span>)}
+      {roda.area != null && AREAS[roda.area].modulos.filter(m => m.pronto).map((m, i, ms) =>
+        <span key={m.href} className={`roda-mod${roda.mod === i ? ' sel' : ''}`} style={{ ...cor(AREAS[roda.area!].id), ...pos(roda.cx, roda.cy, angMod(i, ms.length, angArea(roda.area!)), R_MOD) }}><m.icone size={20} strokeWidth={2.25} /><small>{m.nome}</small></span>)}
+    </div>}
+  </>
 }
 
 // O "+" abre a criação rápida em linguagem natural (evento ou tarefa) e os outros módulos.

@@ -1,6 +1,7 @@
 'use client'
 // Vitrola em 3D (só no PC): toca-discos sobre um aparador, o disco com a capa no selo, e duas prateleiras de parede com as capas.
 // Tocar numa capa põe o disco na vitrola; tocar na vitrola toca/pausa (a agulha desce e o disco gira a 33⅓).
+// A agulha anda com a música; arrastar o braço pula para aquele ponto; arrastar uma capa até o prato toca o álbum.
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
@@ -8,9 +9,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { capaLegivel } from '@/lib/estante'
 
 export type Disco = { id: string; titulo: string; artista: string; capa: string | null }
-type Props = { discos: Disco[]; sel: Disco | null; girando: boolean; escolher: (id: string) => void; alternar: () => void }
+type Props = { discos: Disco[]; sel: Disco | null; girando: boolean; escolher: (id: string) => void; alternar: () => void
+  /** 0 a 1: quanto da faixa já tocou. */ progresso?: () => number; /** Pula para esse ponto (0 a 1). */ ir?: (p: number) => void; tocarDisco?: (id: string) => void }
 
 const TOPO = .56, TX = -.38, PR = .152, CAPA = .31
+const BORDA = -.42, MIOLO = -.78 // ângulo do braço na beira e perto do selo
 const mat = (cor: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: cor, roughness: .7, ...extra })
 const hue = (s: string) => [...s].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7)
 const loader = new THREE.TextureLoader()
@@ -44,10 +47,10 @@ function sulcos() {
 
 type Est = { camera: THREE.PerspectiveCamera; controles: OrbitControls; capas: THREE.Group; selo: THREE.MeshStandardMaterial; disco: THREE.Group; braco: THREE.Group; alvos: THREE.Object3D[]; perto: string | null }
 
-export default function Vitrola3D({ discos, sel, girando, escolher, alternar }: Props) {
+export default function Vitrola3D({ discos, sel, girando, escolher, alternar, progresso, ir, tocarDisco }: Props) {
   const caixaRef = useRef<HTMLDivElement>(null)
   const est = useRef<Est | null>(null)
-  const ref = useRef({ escolher, alternar, girando, sel }); ref.current = { escolher, alternar, girando, sel }
+  const ref = useRef({ escolher, alternar, girando, sel, progresso, ir, tocarDisco }); ref.current = { escolher, alternar, girando, sel, progresso, ir, tocarDisco }
 
   useEffect(() => {
     const el = caixaRef.current!
@@ -102,16 +105,22 @@ export default function Vitrola3D({ discos, sel, girando, escolher, alternar }: 
     const ro = new ResizeObserver(ajustar); ro.observe(el); ajustar()
 
     let laco = 0, antes = 0, vel = 0
+    let arrasto: { tipo: 'braco'; ang: number } | { tipo: 'capa'; g: THREE.Object3D; alvo: THREE.Vector3; sobre: boolean } | null = null
     const quadro = (t: number) => {
       laco = requestAnimationFrame(quadro); const dt = Math.min(.1, (t - (antes || t)) / 1000); antes = t; if (document.hidden) return
       controles.update()
       const toca = ref.current.girando
       vel += ((toca ? 3.49 : 0) - vel) * Math.min(1, dt * (toca ? 2.5 : 1.2)) // 33⅓ rpm, com arranque e freio
       disco.rotation.y -= vel * dt
-      braco.rotation.y += ((toca ? -.42 : 0) - braco.rotation.y) * Math.min(1, dt * 3)
+      const pr = Math.min(1, Math.max(0, ref.current.progresso?.() ?? 0))
+      const angBraco = arrasto?.tipo === 'braco' ? arrasto.ang : toca ? BORDA + (MIOLO - BORDA) * pr : 0
+      braco.rotation.y += (angBraco - braco.rotation.y) * Math.min(1, dt * (arrasto?.tipo === 'braco' ? 14 : 3))
       for (const c of capas.children) {
+        const k = Math.min(1, dt * 10)
+        if (arrasto?.tipo === 'capa' && arrasto.g === c) { c.position.lerp(arrasto.alvo, Math.min(1, dt * 18)); c.rotation.x += ((arrasto.sobre ? -1.45 : -.1) - c.rotation.x) * k; continue }
         const alvoZ = c.userData.id === ref.current.sel?.id ? .07 : c.userData.id === est.current!.perto ? .035 : 0
-        c.position.z += (c.userData.z0 + alvoZ - c.position.z) * Math.min(1, dt * 10)
+        c.position.x += (c.userData.x0 - c.position.x) * k; c.position.y += (c.userData.y0 - c.position.y) * k
+        c.position.z += (c.userData.z0 + alvoZ - c.position.z) * k; c.rotation.x += (-.1 - c.rotation.x) * k
       }
       render.render(cena, camera)
     }
@@ -124,13 +133,41 @@ export default function Vitrola3D({ discos, sel, girando, escolher, alternar }: 
       while (o && !o.userData.id && o !== disco) o = o.parent
       return o === disco ? '@vitrola' : (o?.userData.id as string | undefined) ?? null
     }
-    let ini: { x: number; y: number } | null = null
-    const desce = (e: PointerEvent) => { ini = { x: e.clientX, y: e.clientY } }
-    const sobe = (e: PointerEvent) => {
-      if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 6) { const id = achar(e); if (id === '@vitrola') ref.current.alternar(); else if (id) ref.current.escolher(id) }
-      ini = null
+    const mirar = (e: PointerEvent) => { const r = render.domElement.getBoundingClientRect(); p.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(p, camera) }
+    const noBraco = (e: PointerEvent) => { mirar(e); return ray.intersectObject(braco, true).length > 0 }
+    // Plano do tampo da vitrola (para o braço) e plano à frente das prateleiras (para a capa arrastada).
+    const tampo = new THREE.Plane(new THREE.Vector3(0, 1, 0), -(TOPO + .1)), frente = new THREE.Plane(new THREE.Vector3(0, 0, 1), -.12), q = new THREE.Vector3()
+    const angDo = (e: PointerEvent) => { mirar(e); if (!ray.ray.intersectPlane(tampo, q)) return null
+      return Math.min(BORDA, Math.max(MIOLO, Math.atan2(q.x - braco.position.x, q.z - braco.position.z))) }
+    const sobreODisco = (e: PointerEvent) => { mirar(e); return ray.intersectObject(disco, true).length > 0 }
+    let ini: { x: number; y: number; id: string | null } | null = null
+    const desce = (e: PointerEvent) => {
+      ini = { x: e.clientX, y: e.clientY, id: null }
+      if (ref.current.girando && ref.current.ir && noBraco(e)) { const a = angDo(e); arrasto = { tipo: 'braco', ang: a ?? braco.rotation.y }; controles.enabled = false; return }
+      const id = achar(e); if (id && id !== '@vitrola') ini.id = id
+      if (ini.id && ref.current.tocarDisco) controles.enabled = false
     }
-    const passa = (e: PointerEvent) => { if (ini) return; const id = achar(e); est.current!.perto = id; render.domElement.style.cursor = id ? 'pointer' : 'grab' }
+    const sobe = (e: PointerEvent) => {
+      if (arrasto?.tipo === 'braco') { ref.current.ir?.((arrasto.ang - BORDA) / (MIOLO - BORDA)); arrasto = null }
+      else if (arrasto?.tipo === 'capa') { const id = arrasto.g.userData.id as string; if (sobreODisco(e)) ref.current.tocarDisco?.(id); arrasto = null }
+      else if (ini && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) < 6) { const id = achar(e); if (id === '@vitrola') ref.current.alternar(); else if (id) ref.current.escolher(id) }
+      ini = null; controles.enabled = true
+    }
+    const passa = (e: PointerEvent) => {
+      if (arrasto?.tipo === 'braco') { const a = angDo(e); if (a != null) arrasto.ang = a; return }
+      if (ini?.id && !arrasto && ref.current.tocarDisco && Math.hypot(e.clientX - ini.x, e.clientY - ini.y) >= 6) {
+        const g = capas.children.find(c => c.userData.id === ini!.id); if (g) arrasto = { tipo: 'capa', g, alvo: g.position.clone(), sobre: false }
+      }
+      if (arrasto?.tipo === 'capa') {
+        arrasto.sobre = sobreODisco(e)
+        if (arrasto.sobre) arrasto.alvo.set(disco.position.x - CAPA / 2 + .02, disco.position.y + .06, disco.position.z + CAPA / 2)
+        else { mirar(e); if (ray.ray.intersectPlane(frente, q)) arrasto.alvo.set(q.x, q.y - CAPA / 2, .12) }
+        render.domElement.style.cursor = 'grabbing'; return
+      }
+      if (ini) return
+      const id = achar(e), braco_ = ref.current.girando && ref.current.ir && noBraco(e); est.current!.perto = id
+      render.domElement.style.cursor = braco_ ? 'ew-resize' : id ? 'pointer' : 'grab'
+    }
     render.domElement.addEventListener('pointerdown', desce); render.domElement.addEventListener('pointerup', sobe); render.domElement.addEventListener('pointermove', passa)
     return () => {
       cancelAnimationFrame(laco); ro.disconnect(); controles.dispose()
@@ -148,11 +185,11 @@ export default function Vitrola3D({ discos, sel, girando, escolher, alternar }: 
     const lado = mat('#d9d2c4', { roughness: .8 })
     discos.slice(0, 8).forEach((d, i) => {
       const fila = Math.floor(i / 4), k = i % 4
-      const g = new THREE.Group(); g.userData = { id: d.id, z0: -.205 }
+      const g = new THREE.Group(), x0 = -.27 + k * .335, y0 = (fila === 0 ? 1.42 : .98) + .025; g.userData = { id: d.id, x0, y0, z0: -.205 }
       const capa = new THREE.Mesh(new THREE.BoxGeometry(CAPA, CAPA, .005), [lado, lado, lado, lado, materialCapa(d), lado])
       capa.position.y = CAPA / 2; capa.castShadow = true; capa.receiveShadow = true
       g.add(capa); g.rotation.x = -.1
-      g.position.set(-.27 + k * .335, (fila === 0 ? 1.42 : .98) + .025, -.205)
+      g.position.set(x0, y0, -.205)
       s.capas.add(g)
     })
   }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
