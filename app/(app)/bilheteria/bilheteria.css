@@ -1,0 +1,116 @@
+/* Bilheteria (M43): marquise de teatro com lâmpadas, ingressos com picote e uma parede de canhotos. */
+.bl { --papel: #f6efe0; --tinta-b: #1d1712; }
+.bl-vazio { color: var(--suave); padding: 24px; text-align: center; display: grid; gap: 12px; justify-items: center; }
+.bl-dica { font-size: 12.5px; color: var(--suave); }
+.bl-rot { font-size: 13px; font-weight: 800; color: var(--suave); text-transform: uppercase; letter-spacing: .06em; margin: 0 0 10px; }
+.bl-sec { margin-top: 22px; display: grid; gap: 12px; }
+.bl-aviso { background: var(--superficie); border-radius: 14px; padding: 12px 14px; font-size: 13.5px; color: var(--suave); margin: 0; }
+
+/* Letreiro */
+.bl-letreiro { position: relative; border-radius: 22px 22px 14px 14px; padding: 16px; background: linear-gradient(#3a1414, #200a0a); color: #fff5dc; box-shadow: 0 16px 36px #0004; overflow: hidden; }
+.bl-letreiro::before { content: ''; position: absolute; inset: 7px; border-radius: 16px 16px 9px 9px; pointer-events: none;
+  background: radial-gradient(circle, #ffe7a8 0 2.6px, #ffb51f55 3.4px, #0000 5px) 0 0 / 18px 18px;
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 9px; animation: bl-luzes 1.6s steps(2) infinite; }
+.bl-marquise { position: relative; margin: 14px; padding: 20px clamp(14px, 3vw, 28px); border-radius: 10px; background: #fff8e6; color: var(--tinta-b); text-align: center; cursor: pointer;
+  box-shadow: inset 0 0 0 3px var(--tinta-b), inset 0 0 0 6px #fff8e6, inset 0 0 0 7px var(--t); }
+.bl-l-sobre { display: block; font-size: 11px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: #1d1712aa; }
+.bl-l-tit { display: block; font-size: clamp(36px, 7vw, 84px); line-height: .92; margin: 6px 0; text-transform: uppercase; overflow-wrap: anywhere; transform: skewX(-8deg); }
+.bl-l-info { font-weight: 700; font-size: 14px; }
+.bl-l-pe { position: relative; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; padding: 0 14px 10px; }
+.bl-cont { font-size: 26px; color: #ffd36a; margin-right: auto; text-shadow: 0 0 12px #ffb51f88; }
+.bl-letreiro.hoje .bl-cont { animation: bl-pisca 1.2s ease-in-out infinite; }
+.bl-l-pe .botao.secundario { background: #ffffff1f; color: #fff5dc; }
+
+.bl-foi { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; padding: 12px 14px; border-radius: 14px; background: var(--superficie); }
+.bl-foi span { flex: 1; min-width: 200px; }
+
+/* Ingressos */
+.bl-ingressos { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+.bl-ing { display: flex; min-height: 118px; filter: drop-shadow(0 6px 12px #0002); }
+.bl-ing-corpo, .bl-ing-canhoto { background: var(--papel); color: var(--tinta-b); }
+.bl-ing-corpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px 16px; text-align: left; border-radius: 12px 0 0 12px; border-left: 8px solid var(--t);
+  -webkit-mask: radial-gradient(circle at 100% 0, #0000 9px, #000 9.5px) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 9px, #000 9.5px) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at 100% 0, #0000 9px, #000 9.5px) top / 100% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 9px, #000 9.5px) bottom / 100% 51% no-repeat; }
+.bl-ing-corpo b { font-size: 24px; line-height: 1; overflow-wrap: anywhere; }
+.bl-ing-corpo span { font-size: 13px; color: #1d1712b0; }
+.bl-ing-tipo { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--t); filter: brightness(.7); }
+.bl-ing-canhoto { position: relative; width: 84px; flex: none; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 0 12px 12px 0;
+  background-image: linear-gradient(#1d171766 50%, #0000 0); background-size: 2px 9px; background-repeat: repeat-y; background-position: left;
+  -webkit-mask: radial-gradient(circle at 0 0, #0000 9px, #000 9.5px) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 9px, #000 9.5px) bottom / 100% 51% no-repeat;
+  mask: radial-gradient(circle at 0 0, #0000 9px, #000 9.5px) top / 100% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 9px, #000 9.5px) bottom / 100% 51% no-repeat; }
+.bl-ing-canhoto b { font-size: 34px; line-height: .9; }
+.bl-ing-canhoto small { font-size: 11px; font-weight: 800; text-transform: uppercase; }
+.bl-ing-canhoto small:nth-of-type(2) { text-transform: none; font-weight: 600; color: #1d171799; }
+.bl-ing-canhoto button { margin-top: 4px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: var(--t); color: #000; }
+.bl-quero .bl-ing-corpo, .bl-quero .bl-ing-canhoto { background-color: color-mix(in srgb, var(--papel) 82%, var(--fundo)); }
+.bl-quero .bl-ing-corpo { border-left-style: dashed; }
+
+/* Mural */
+.bl-resumo { margin: 0; } .bl-resumo b { font-size: 40px; color: var(--cor); margin-right: 4px; }
+.bl-parede { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 22px 16px; padding: 26px 18px; border-radius: 20px;
+  background: radial-gradient(#0000 1px, #00000012 1.5px) 0 0 / 8px 8px, linear-gradient(135deg, #7a4f2e, #5c3a20); }
+.bl-canhoto { position: relative; display: flex; flex-direction: column; gap: 3px; padding: 12px 12px 14px; text-align: left; background: var(--papel); color: var(--tinta-b); border-top: 6px solid var(--t);
+  transform: rotate(var(--g)) translateY(var(--s)); box-shadow: 0 8px 16px #0005; transition: transform .4s var(--mola);
+  -webkit-mask: radial-gradient(circle at 0 50%, #0000 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 7px, #000 7.5px) right / 51% 100% no-repeat;
+  mask: radial-gradient(circle at 0 50%, #0000 7px, #000 7.5px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, #0000 7px, #000 7.5px) right / 51% 100% no-repeat; }
+.bl-canhoto:hover, .bl-canhoto:focus-visible { transform: rotate(0) translateY(-4px) scale(1.03); z-index: 1; }
+.bl-canhoto img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; filter: sepia(.25) contrast(1.05); margin-bottom: 4px; }
+.bl-canhoto b { font-size: 20px; line-height: 1; overflow-wrap: anywhere; }
+.bl-canhoto span { font-size: 13px; font-weight: 700; }
+.bl-canhoto small { font-size: 11.5px; color: #1d1712a8; }
+.bl-c-tipo { font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--tinta-b) !important; }
+.bl-c-set { display: inline-flex; align-items: center; gap: 4px; }
+.bl-estrelas { color: #e0a100; letter-spacing: 1px; } .bl-estrelas i { color: #1d171726; font-style: normal; }
+/* A picotagem: o furo do ingresso usado. */
+.bl-furo { position: absolute; right: 10px; top: var(--f); width: 14px; height: 14px; border-radius: 50%; background: #5c3a20; box-shadow: inset 0 2px 3px #0008; }
+.bl-perdi { font-size: 13px; color: var(--suave); margin: 0; }
+
+/* Turnês */
+.bl-seguir { display: flex; gap: 6px; flex-wrap: wrap; }
+.bl-seguir input { flex: 1; min-width: 180px; padding: 10px 12px; border-radius: 10px; border: 0; background: var(--superficie); color: inherit; font: inherit; }
+.bl-sug, .bl-seguidos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.bl-sug small, .bl-seguidos small { color: var(--suave); font-size: 12.5px; margin-right: 4px; }
+.bl-sug .chip:first-of-type, .bl-seguidos .chip:first-of-type { background: var(--fundo); color: inherit; }
+.bl-seguidos .chip { gap: 6px; font-weight: 600; } .bl-seguidos .chip button { display: grid; place-items: center; opacity: .6; }
+.bl-turne { background: var(--superficie); border-radius: 18px; padding: 14px 16px; }
+.bl-turne header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+.bl-turne header b { font-size: 24px; }
+.bl-br { font-size: 12px; font-weight: 800; padding: 3px 8px; border-radius: 6px; background: var(--dinheiro); color: #000; transform: skewX(-10deg); }
+.bl-turne ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bl-turne li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-top: 1px solid var(--linha); }
+.bl-turne li > span:nth-child(2) { flex: 1; min-width: 0; display: grid; font-weight: 700; font-size: 14px; }
+.bl-turne li small { font-weight: 500; color: var(--suave); font-size: 12px; }
+.bl-t-data { width: 82px; flex: none; font-variant-numeric: tabular-nums; font-weight: 800; font-size: 13px; }
+
+/* Ficha */
+.bl-form { display: grid; gap: 10px; }
+.bl-tipos, .bl-status { display: flex; flex-wrap: wrap; gap: 5px; }
+.bl-tipos button, .bl-status button { padding: 7px 11px; border-radius: 9px; font-weight: 700; font-size: 13px; background: var(--fundo); color: var(--suave); }
+.bl-tipos button[aria-pressed="true"] { background: var(--t); color: #000; transform: skewX(-8deg); }
+.bl-status button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.bl-linha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.bl-ing-up { display: flex; gap: 12px; align-items: center; padding: 10px; border-radius: 14px; background: var(--fundo); }
+.bl-ing-up img, .bl-ing-vazio { width: 64px; height: 84px; flex: none; border-radius: 8px; object-fit: cover; background: var(--superficie); display: grid; place-items: center; color: var(--suave); }
+.bl-ing-up > div { display: grid; gap: 3px; } .bl-ing-up small { font-size: 12px; color: var(--suave); }
+.bl-ing-bt { display: flex; gap: 6px; align-items: center; margin-top: 4px; }
+.bl-pessoas { display: flex; flex-wrap: wrap; gap: 6px; } .bl-pessoas .chip { gap: 6px; background: var(--fundo); color: inherit; }
+.bl-depois { border: 0; padding: 12px; margin: 0; border-radius: 14px; background: var(--fundo); display: grid; gap: 10px; }
+.bl-depois legend { font-weight: 800; font-size: 13px; text-transform: uppercase; letter-spacing: .05em; color: var(--suave); padding: 0; float: left; }
+.bl-nota { display: flex; gap: 2px; } .bl-nota button { color: var(--linha); } .bl-nota button[aria-pressed="true"] { color: #e0a100; } .bl-nota button[aria-pressed="true"] svg { fill: currentColor; }
+.bl-foto { display: flex; align-items: center; gap: 10px; } .bl-foto img { width: 72px; height: 54px; object-fit: cover; border-radius: 8px; }
+.bl-acoes { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; } .bl-acoes .btn-ic { margin-left: auto; }
+
+/* Na porta */
+.bl-porta { display: grid; gap: 10px; justify-items: center; }
+.bl-porta-info { margin: 0; font-weight: 700; text-align: center; }
+.bl-porta-img { width: 100%; max-height: 70dvh; object-fit: contain; border-radius: 12px; background: #fff; }
+
+@keyframes bl-luzes { 50% { filter: brightness(.55); } }
+@keyframes bl-pisca { 50% { opacity: .55; } }
+@media (max-width: 700px) {
+  .bl-marquise { margin: 12px 8px; padding: 16px 12px; }
+  .bl-l-pe { justify-content: stretch; } .bl-cont { width: 100%; text-align: center; margin: 0 0 4px; }
+  .bl-parede { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 20px 12px; gap: 18px 12px; }
+  .bl-ingressos { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) { .bl-letreiro::before, .bl-letreiro.hoje .bl-cont { animation: none; } .bl-canhoto { transition: none; } }

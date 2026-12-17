@@ -1345,3 +1345,13 @@ main[data-faixa] > :is(.cab-fin, .cab-agenda, .mu-cab) .btn-mes { color: #000; }
 @keyframes roda-in { from { opacity: 0 } }
 @media (prefers-reduced-motion: reduce) { .roda, .roda-mod { animation: none; } .roda-area, .roda-mod { transition: none; } }
 .roda > .roda-tit { left: 50%; top: 22%; transform: translate(-50%, -50%) skewX(-8deg); color: var(--cor); font-size: clamp(44px, 14vw, 72px); line-height: .9; text-align: center; white-space: nowrap; }
+
+/* Bilheteria: no dia do evento, o ingresso no topo do app. */
+.ing-hoje { position: fixed; top: calc(env(safe-area-inset-top) + 10px); left: 50%; transform: translateX(-50%); z-index: 45; display: flex; align-items: center; max-width: calc(100vw - 24px);
+  border-radius: 14px; background: #2a0d0d; color: #fff5dc; box-shadow: 0 10px 28px #0005, inset 0 0 0 1.5px #ffd36a66; animation: sobe .4s var(--mola); }
+.ing-hoje a { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 12px; min-width: 0; color: inherit; font-size: 13.5px; }
+.ing-hoje a span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ing-hoje em { font-style: normal; font-weight: 800; font-size: 12px; padding: 4px 8px; border-radius: 7px; background: #ffd36a; color: #2a0d0d; transform: skewX(-8deg); }
+.ing-hoje button { width: 32px; height: 32px; display: grid; place-items: center; color: inherit; opacity: .7; }
+@media (min-width: 701px) { .ing-hoje { top: auto; bottom: 20px; left: auto; right: 20px; transform: none; } body:has(.som-mini, .radio-mini) .ing-hoje { bottom: 90px; } }
+@media (prefers-reduced-motion: reduce) { .ing-hoje { animation: none; } }

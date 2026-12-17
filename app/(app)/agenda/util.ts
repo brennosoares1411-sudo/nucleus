@@ -48,11 +48,11 @@ export function colunas(itens: Item[]) {
 /** Camada a que o item pertence (liga e desliga no painel da esquerda). */
 export function camadaDe(i: Item) {
   if (i.evento) return `g:${i.evento.agenda_id}`
-  return ({ tarefa: 'tarefas', aniversario: 'aniversarios', conta: 'contas', casa: 'casa', refeicao: 'refeicoes', treino: 'treino', evento: 'g:' } as const)[i.tipo]
+  return ({ tarefa: 'tarefas', aniversario: 'aniversarios', conta: 'contas', casa: 'casa', refeicao: 'refeicoes', treino: 'treino', bilheteria: 'bilheteria', evento: 'g:' } as const)[i.tipo]
 }
 
 export const NOME_CAMADA: Record<string, string> = {
-  tarefas: 'Tarefas', aniversarios: 'Aniversários', treino: 'Treino', contas: 'Contas', casa: 'Casa', refeicoes: 'Refeições',
+  tarefas: 'Tarefas', aniversarios: 'Aniversários', treino: 'Treino', contas: 'Contas', casa: 'Casa', refeicoes: 'Refeições', bilheteria: 'Bilheteria',
 }
 
 /** Os campos que salvarTarefa recebe, a partir de uma tarefa carregada. */

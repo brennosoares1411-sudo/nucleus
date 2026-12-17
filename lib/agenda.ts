@@ -23,7 +23,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'bilheteria'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -35,7 +35,7 @@ export type Item = {
 }
 
 // Cores de camada na paleta de eventos do Google (revisão de 14/12).
-export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73' }
+export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73', bilheteria: '#d81b60' }
 const COR_TAREFA = CORES_CAMADA.tarefas
 const COR_ANIVERSARIO = CORES_CAMADA.aniversarios
 
@@ -105,6 +105,7 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...(base.camadas.casa !== false ? await casaDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.refeicoes !== false ? await refeicoesDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.treino !== false ? await treinosDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.bilheteria !== false ? await bilheteriaDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -176,6 +177,18 @@ async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: str
       const ini = minutos(r.tipo === 'extra' ? r.hora_extra : horarios[r.tipo as keyof typeof HORARIOS])
       return { chave: `m:${r.id}`, tipo: 'refeicao' as const, titulo: `${r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo]}: ${o_que}`, data: r.data,
         ini, fim: ini == null ? null : ini + 30, cor: CORES_CAMADA.refeicoes, href: '/receitas?aba=semana' }
+    })
+  } catch { return [] }
+}
+
+/** Camada "Bilheteria": shows e peças com ingresso (e os "quero ir" com data). Tocar abre o ingresso. */
+async function bilheteriaDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const { data } = await supabase.from('bilheteria').select('id, titulo, status, data, hora').in('status', ['comprado', 'quero']).gte('data', de).lte('data', ate)
+    return (data ?? []).map(e => {
+      const ini = minutos(e.hora)
+      return { chave: `b:${e.id}`, tipo: 'bilheteria' as const, titulo: `${e.status === 'quero' ? 'Quero ir: ' : '🎟 '}${e.titulo}`, data: e.data as string, ini, fim: ini == null ? null : Math.min(1440, ini + 150),
+        cor: CORES_CAMADA.bilheteria, href: `/bilheteria?e=${e.id}${e.status === 'comprado' ? '&ingresso=1' : ''}` }
     })
   } catch { return [] }
 }

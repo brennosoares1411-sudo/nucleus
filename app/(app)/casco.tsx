@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Book, BookOpen, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Wallet, Wrench } from 'lucide-react'
+import { Book, BookOpen, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Ticket, Wallet, Wrench, X } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -18,12 +18,13 @@ import { ProvedorRadio } from './radio/player'
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
 const IR_PARA: Record<string, string> = { i: '/', a: '/agenda', t: '/tarefas', f: '/financas', c: '/casa', k: '/compras', r: '/receitas', d: '/diario', p: '/pessoas',
-  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', v: '/filmes', b: '/livros', j: '/jogos', s: '/ajustes' }
+  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', h: '/bilheteria', v: '/filmes', b: '/livros', j: '/jogos', s: '/ajustes' }
 const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tarefas', f: 'Finanças', c: 'Casa', k: 'Compras', r: 'Receitas', d: 'Diário', p: 'Pessoas',
-  l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', n: 'Banca', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
+  l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', n: 'Banca', h: 'Bilheteria', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
 
-type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[]; spotify: boolean }
+type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[]; spotify: boolean
+  ingressoHoje?: { id: string; titulo: string; hora: string | null; temIngresso: boolean } | null }
 
 export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: Usuario; recolhidaInicial: boolean; base: Base; children: React.ReactNode }) {
   const caminho = usePathname()
@@ -118,6 +119,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
       </aside>
 
       {children}
+      <IngressoHoje i={base.ingressoHoje ?? null} caminho={caminho} />
 
       <nav className="barra-inferior" aria-label="Navegação">
         <Link href="/compras" prefetch className={caminho.startsWith('/compras') ? 'ativo' : ''}><ShoppingCart size={22} />Compras</Link>
@@ -282,5 +284,18 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
         ))}
       </ul>
     </dialog>
+  )
+}
+
+/** No dia do evento, o ingresso fica à mão no topo de qualquer página (dá para esconder até amanhã). */
+function IngressoHoje({ i, caminho }: { i: Base['ingressoHoje']; caminho: string }) {
+  const [oculto, setOculto] = useState(true)
+  useEffect(() => { if (i) setOculto(sessionStorage.getItem('ingresso-oculto') === i.id) }, [i])
+  if (!i || oculto || caminho.startsWith('/bilheteria')) return null
+  return (
+    <div className="ing-hoje" role="status">
+      <Link href={`/bilheteria?e=${i.id}${i.temIngresso ? '&ingresso=1' : ''}`}><Ticket size={16} /><span>Hoje: <b>{i.titulo}</b>{i.hora ? ` · ${i.hora.replace(':', 'h')}` : ''}</span><em>{i.temIngresso ? 'Ingresso' : 'Abrir'}</em></Link>
+      <button aria-label="Esconder até amanhã" onClick={() => { sessionStorage.setItem('ingresso-oculto', i.id); setOculto(true) }}><X size={14} /></button>
+    </div>
   )
 }
