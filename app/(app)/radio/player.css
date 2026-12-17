@@ -1,0 +1,20 @@
+/* Mini do Rádio: fica à esquerda do mini do Spotify no PC; no iPhone, sobe quando os dois aparecem juntos. */
+.radio-mini { position: fixed; right: 20px; bottom: 20px; z-index: 40; width: 340px; display: flex; align-items: center; gap: 4px; padding: 7px 8px 7px 7px; border-radius: 18px;
+  background: #1d1410ee; color: #fff3e0; border: 1px solid #ffb35a33; backdrop-filter: blur(18px); box-shadow: 0 14px 40px #0006; overflow: hidden; animation: sobe .35s var(--mola); }
+body:has(.som-mini, .som-flutua) .radio-mini { right: 336px; }
+.radio-mini-cp { position: relative; width: 42px; height: 42px; flex: none; border-radius: 10px; background: #3a2618; display: grid; place-items: center; overflow: hidden; color: #ffb35a; }
+.radio-mini-cp img { width: 100%; height: 100%; object-fit: cover; }
+.radio-valv { position: absolute; right: 3px; bottom: 3px; width: 7px; height: 7px; border-radius: 50%; background: #5a3a22; }
+.radio-mini.ligado .radio-valv { background: #ffb35a; box-shadow: 0 0 8px 2px #ff8a1f; animation: valvula 2.4s ease-in-out infinite; }
+.radio-mini-txt { min-width: 0; flex: 1; display: grid; padding: 0 6px; }
+.radio-mini-txt b, .radio-mini-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio-mini-txt b { font-size: 13.5px; } .radio-mini-txt small { font-size: 11.5px; opacity: .7; font-variant-numeric: tabular-nums; }
+.radio-mini button { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; color: inherit; }
+.radio-mini button.g { width: 38px; height: 38px; background: #ffb35a; color: #1d1410; }
+.radio-mini-prog { position: absolute; left: 0; bottom: 0; height: 2px; background: #ffb35a; }
+@keyframes valvula { 50% { box-shadow: 0 0 14px 4px #ff8a1f; } }
+@media (max-width: 760px) {
+  .radio-mini, body:has(.som-mini, .som-flutua) .radio-mini { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom)); }
+  body:has(.som-mini) .radio-mini { bottom: calc(146px + env(safe-area-inset-bottom)); }
+}
+@media (prefers-reduced-motion: reduce) { .radio-mini, .radio-mini.ligado .radio-valv { animation: none; } }
