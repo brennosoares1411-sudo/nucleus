@@ -174,3 +174,11 @@ export async function concluirAula(id: string, feita: boolean) {
     certo(await supabase.from('estudos_aulas').update({ concluida_em: feita ? new Date().toISOString() : null }).eq('id', id))
   })
 }
+
+/** O texto de uma aula (a lista do curso não traz, para ficar leve). */
+export async function textoDaAula(id: string): Promise<{ erro?: string; texto?: string | null }> {
+  try {
+    const { supabase } = await usuario()
+    return { texto: certo<{ texto: string | null }>(await supabase.from('estudos_aulas').select('texto').eq('id', id).single()).texto }
+  } catch (e) { return { erro: (e as Error).message } }
+}

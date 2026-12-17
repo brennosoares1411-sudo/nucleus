@@ -5,24 +5,30 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Check, ChevronDown, FileText, Pencil, Play, Plus, Trash2 } from 'lucide-react'
 import { Campo, Dialogo, useRodar } from '../../../mundo-comum'
-import { duracaoAula, durTxt, horasTxt, progresso, proximaAula, TIPOS_CURSO, type Aula, type Fase, type Modulo } from '@/lib/estudos'
-import type { CursoCompleto } from '../../dados'
+import { durTxt, horasTxt, progresso, proximaAula, TIPOS_CURSO, type Fase, type Modulo } from '@/lib/estudos'
+import type { AulaLista, CursoCompleto } from '../../dados'
 import { EditarCurso, FormAula, IconeCurso, TopoEstudos, estiloH, type AulaEditavel } from '../../comum'
-import { apagarCurso, apagarParte, mover, salvarFase, salvarModulo } from '../../acoes'
+import { apagarCurso, apagarParte, mover, salvarFase, salvarModulo, textoDaAula } from '../../acoes'
 
 type Sec = 'caminho' | 'conteudo'
 type Dlg = null | 'curso' | { fase: Fase | 'nova' } | { modulo: Modulo | 'novo' } | { aula: AulaEditavel | 'nova'; noModulo?: string }
 
 export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoCompleto & { sequencia: number }) {
-  const { rodar } = useRodar()
+  const { rodar, avisar } = useRodar()
   const router = useRouter()
   const [sec, setSec] = useState<Sec>(fases.length ? 'caminho' : 'conteudo')
   const [dlg, setDlg] = useState<Dlg>(null)
   const [editar, setEditar] = useState(false)
   const prog = progresso(aulas), prox = proximaAula(aulas)
+  // O texto da aula não vem na lista (pode ser grande): busca na hora de editar.
+  const editarAula = async (a: AulaLista) => {
+    const r = await textoDaAula(a.id)
+    if (r.erro) return avisar(r.erro)
+    setDlg({ aula: { id: a.id, titulo: a.titulo, texto: r.texto ?? null, modulo_id: a.modulo_id, requisitos: a.requisitos } })
+  }
   const excluir = () => confirm(`Excluir o curso "${curso.titulo}" com todas as aulas, notas e o progresso? Não dá para desfazer.`)
     && rodar(() => apagarCurso(curso.id), 'Curso excluído.', () => router.push('/estudos'))
-  const total = aulas.reduce((t, a) => t + duracaoAula(a), 0)
+  const total = aulas.reduce((t, a) => t + a.dur, 0)
   const atualMod = prox?.modulo_id ? modulos.find(m => m.id === prox.modulo_id) : null
   const aulasDe = (mid: string | null) => aulas.filter(a => a.modulo_id === mid)
   const soltas = aulas.filter(a => !a.modulo_id || !modulos.some(m => m.id === a.modulo_id))
@@ -38,20 +44,20 @@ export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoComp
   const Ordem = ({ tabela, lista, id }: { tabela: 'estudos_fases' | 'estudos_modulos' | 'estudos_aulas'; lista: { id: string }[]; id: string }) => editar
     ? <span className="es-ordem" onClick={e => e.preventDefault()}><button aria-label="Subir" onClick={() => ordem(tabela, lista, id, -1)}><ArrowUp size={15} /></button><button aria-label="Descer" onClick={() => ordem(tabela, lista, id, 1)}><ArrowDown size={15} /></button></span> : null
 
-  const itemAula = (a: Aula & { texto: string | null }, lista: Aula[]) => {
-    const d = duracaoAula(a)
+  const itemAula = (a: AulaLista, lista: AulaLista[]) => {
+    const d = a.dur
     return (
       <Link key={a.id} href={`/estudos/aula/${a.id}`} className={`es-it${a.concluida_em ? ' feita' : ''}${prox?.id === a.id ? ' atual' : ''}`}>
-        {a.concluida_em ? <Check size={18} /> : a.fontes.some(f => f.tipo === 'youtube' || f.tipo === 'telegram') ? <Play size={18} /> : <FileText size={18} />}
+        {a.concluida_em ? <Check size={18} /> : a.midia === 'video' ? <Play size={18} /> : <FileText size={18} />}
         <span>{aulas.indexOf(a) + 1}. {a.titulo}</span>
-        <em>{d ? durTxt(d) : a.fontes.length ? 'leitura' : ''}</em>
+        <em>{d ? durTxt(d) : a.midia === 'leitura' ? 'leitura' : ''}</em>
         <Ordem tabela="estudos_aulas" lista={lista} id={a.id} />
-        {editar && <button className="es-ordem" style={{ border: 0, background: 'none', color: 'var(--t-t2)' }} aria-label="Editar aula" onClick={e => { e.preventDefault(); setDlg({ aula: { id: a.id, titulo: a.titulo, texto: a.texto, modulo_id: a.modulo_id, requisitos: a.requisitos } }) }}><Pencil size={15} /></button>}
+        {editar && <button className="es-ordem" style={{ border: 0, background: 'none', color: 'var(--t-t2)' }} aria-label="Editar aula" onClick={e => { e.preventDefault(); editarAula(a) }}><Pencil size={15} /></button>}
       </Link>
     )
   }
   const blocoModulo = (m: Modulo, lista: Modulo[]) => {
-    const as = aulasDe(m.id), p = progresso(as), dur = as.reduce((t, a) => t + duracaoAula(a), 0)
+    const as = aulasDe(m.id), p = progresso(as), dur = as.reduce((t, a) => t + a.dur, 0)
     return (
       <details key={m.id} open={atualMod?.id === m.id || editar}>
         <summary><ChevronDown size={18} />{m.titulo}<span>{as.length} {as.length === 1 ? 'aula' : 'aulas'}{dur ? ` · ${durTxt(dur)}` : ''}{p.feitas ? ` · ${p.feitas} feitas` : ''}</span>

@@ -9,7 +9,7 @@ import { useRodar } from '../../../mundo-comum'
 import { duracaoAula, durTxt, faltaAntes, progresso, relogio, TIPOS_FONTE, type Fonte } from '@/lib/estudos'
 import type { Resumo } from '@/lib/wikipedia'
 import { idDoYoutube } from '@/lib/youtube'
-import type { CursoCompleto, Nota, NotasDaAula, Palavra } from '../../dados'
+import type { AulaInteira, CursoCompleto, Nota, NotasDaAula, Palavra } from '../../dados'
 import { FormAula, FormFonte, Logo, estiloH } from '../../comum'
 import { abrirCurso, apagarParte, concluirAula } from '../../acoes'
 import { apagarNota, apagarPalavra, iaExplicar, iaResumirNotas, iaResumirVideo, oQueE, salvarNota, salvarPalavra } from '../../acoes-notas'
@@ -21,11 +21,12 @@ const FALTA_0032 = 'Para anotar, falta rodar a migração 0032_estudos_notas.sql
 type Aba = 'visao' | 'notas' | 'palavras' | 'fontes'
 type Escrita = { segundo: number | null; retomar: boolean }
 
-export function TelaAula({ curso, fases, modulos, aulas, aulaId, pronto, notas, palavras, pedido }: CursoCompleto & NotasDaAula & { aulaId: string; pedido: number | null }) {
+export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, palavras, pedido }: CursoCompleto & NotasDaAula & { aula: AulaInteira; pedido: number | null }) {
   const { rodar, avisar } = useRodar()
   const router = useRouter()
+  const aulaId = aula.id
   const i = aulas.findIndex(a => a.id === aulaId)
-  const aula = aulas[i], ant = aulas[i - 1], prox = aulas[i + 1]
+  const ant = aulas[i - 1], prox = aulas[i + 1]
   const [fonteId, setFonteId] = useState<string | null>(aula.fonte_id && aula.fontes.some(f => f.id === aula.fonte_id) ? aula.fonte_id : aula.fontes[0]?.id ?? null)
   const fonte = aula.fontes.find(f => f.id === fonteId) ?? null
   const [aba, setAba] = useState<Aba>(pedido != null && notas.length ? 'notas' : 'visao')
@@ -244,7 +245,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aulaId, pronto, notas, 
               <div key={k}>
                 {g.titulo && <div className="gr">{g.titulo}</div>}
                 {g.aulas.map(a => {
-                  const ok = a.id === aulaId ? feita : Boolean(a.concluida_em), d = duracaoAula(a)
+                  const ok = a.id === aulaId ? feita : Boolean(a.concluida_em), d = a.dur
                   return (
                     <Link key={a.id} href={`/estudos/aula/${a.id}`} className={`es-li${a.id === aulaId ? ' atual' : ''}${ok ? ' feita' : ''}`} aria-current={a.id === aulaId ? 'page' : undefined}>
                       <span className="cx">{ok && <Check size={13} strokeWidth={3} />}</span>
