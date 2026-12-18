@@ -142,3 +142,25 @@ export async function corrigirHoje(minutos: number) {
     certo(await supabase.from('teclado_dias').upsert({ dia: d.dia, segundos: Math.round(minutos * 60), musicas: d.musicas }, { onConflict: 'user_id,dia' }))
   })
 }
+
+// ---------- T5: gravação do mês ----------
+/** Liga a fita (que já está na fila do aparelho) à música e ao mês de hoje. */
+export async function criarGravacao(d: { musica: string; fita: string; duracao: number }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const duracao = Number(d.duracao)
+    const r = await supabase.from('teclado_gravacoes').insert({
+      musica_id: idCerto(d.musica), fita_id: idCerto(d.fita), mes: hojeSP().data.slice(0, 7) + '-01',
+      duracao: Number.isFinite(duracao) ? Math.min(3600, Math.max(0, Math.round(duracao * 10) / 10)) : null,
+    })
+    if (r.error) throw new Error(/teclado_gravacoes|does not exist|schema cache/.test(r.error.message) ? 'Falta rodar a migração 0050_teclado_gravacoes.sql no Supabase.' : r.error.message)
+  })
+}
+
+/** Tira a gravação da música (o áudio sai do Drive pela ação das fitas). */
+export async function apagarGravacao(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo(await supabase.from('teclado_gravacoes').delete().eq('id', idCerto(id)))
+  })
+}

@@ -177,3 +177,17 @@
 .tk-linha-meta { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--margem); pointer-events: none; }
 .tk-link { border: 0; background: none; padding: 0; color: var(--tk-cor); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; }
 @media (max-width: 700px) { .tk-relogio small { display: none; } }
+
+/* T5: gravação do mês */
+.tk-gravacoes .botao { align-self: flex-start; }
+.tk-falta-grav { margin: 0; font-weight: 700; color: #ff4d5e; font-size: 14px; }
+.tk-take audio { width: 100%; }
+.tk-meses { display: flex; flex-direction: column; gap: 6px; }
+.tk-meses div { display: grid; grid-template-columns: 1fr auto auto auto; gap: 8px; align-items: center; background: light-dark(#f1efe9, #1f1f23); border-radius: 10px; padding: 6px 8px 6px 12px; }
+.tk-meses small { color: var(--suave); }
+.tk-ab { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tk-ab-lado { border: 0; border-radius: 12px; padding: 6px 12px; display: flex; flex-direction: column; align-items: flex-start; background: light-dark(#ececee, #232327); color: var(--tinta); }
+.tk-ab-lado small { font-weight: 900; font-size: 10px; color: var(--suave); }
+.tk-ab-lado b { font-style: italic; font-weight: 900; text-transform: uppercase; }
+.tk-ab-lado.on { background: var(--tk-cor); color: #000; } .tk-ab-lado.on small { color: #0009; }
+.tk-ab .tk-dica { flex-basis: 100%; margin: 0; }

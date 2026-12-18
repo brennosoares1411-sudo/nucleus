@@ -44,7 +44,7 @@ export async function registrarFita(f: NovaFita) {
       musica_id: uuidOuNull(f.musica_id),
       criada_em: !isNaN(Date.parse(f.criada_em)) ? new Date(f.criada_em).toISOString() : new Date().toISOString(),
     }
-    const papel = papelValido(f.papel)
+    const papel = papelValido(f.papel) ?? (f.papel === 'teclado' ? 'teclado' : null) // teclado: gravação do mês (M18), fora da parede de Fitas
     const r = await supabase.from('estudio_fitas').upsert({ ...linha, ...daAnalise(f.analise), ...(papel && { papel }) }, { onConflict: 'id', ignoreDuplicates: true })
     // Sem a 0042 ainda: guarda sem o tom e o BPM (a fita não espera a migração).
     certo(r.error && semExtra(r.error.message) ? await supabase.from('estudio_fitas').upsert(linha, { onConflict: 'id', ignoreDuplicates: true }) : r)

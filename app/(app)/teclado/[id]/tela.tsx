@@ -12,6 +12,7 @@ import type { MusicaTeclado } from '../dados'
 import { Rolo, Teclas, type Acesa } from './teclas'
 import * as som from './som'
 import { usePratica } from '../pratica'
+import { Gravacoes } from './gravacoes'
 import { META } from '@/lib/teclado-pratica'
 import '../teclado.css'
 
@@ -26,9 +27,9 @@ function usePrefs(id: string) {
   return [p, mudar] as const
 }
 
-export function TelaTocar({ m, trecho }: { m: MusicaTeclado; trecho?: string }) {
+export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: string; gravar?: boolean }) {
   const [p, mudar] = usePrefs(m.id)
-  const [ajustes, setAjustes] = useState(false)
+  const [ajustes, setAjustes] = useState(Boolean(gravar))
   const [tocando, setTocando] = useState(false)
   const [k, setK] = useState(-1)
   const [conta, setConta] = useState(0)
@@ -350,6 +351,7 @@ export function TelaTocar({ m, trecho }: { m: MusicaTeclado; trecho?: string }) 
           <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
           {mel.some(n => n.b >= tr.ini && n.b < tr.fim) && <button className="tk-chip" onClick={apagarMelodiaTrecho}>Apagar a melodia deste trecho</button>}
         </section>
+        <Gravacoes musica={m.id} titulo={m.titulo} inicial={m.gravacoes} />
         <Nivel id={m.id} estado={m.estado} />
         <Editar m={m} />
       </div>}

@@ -6,13 +6,14 @@ import { useState, useTransition } from 'react'
 import { Play, Plus } from 'lucide-react'
 import { COR_ESTADO, ESTADOS } from '@/lib/teclado'
 import { BOM, META, classeDia, sequencia, sugestaoDoDia, ultimosDias, type Dia } from '@/lib/teclado-pratica'
+import { mesDe, nomeMesLongo } from '@/lib/teclado-gravacao'
 import { corrigirHoje, criarExemplo, criarMusica } from './acoes'
 import type { ItemLista } from './dados'
 import './teclado.css'
 
 const diaLongo = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' })
 
-export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias }: { pronto: boolean; erro: string | null; musicas: ItemLista[]; hoje: string; nova: boolean; dias: Dia[] | null }) {
+export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas }: { pronto: boolean; erro: string | null; musicas: ItemLista[]; hoje: string; nova: boolean; dias: Dia[] | null; gravadas: string[] | null }) {
   const router = useRouter()
   const [criando, setCriando] = useState(nova)
   const [falha, setFalha] = useState('')
@@ -21,6 +22,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias }: { pront
   if (!pronto) return <div className="tk"><div className="tk-folha"><h1 className="titulo">Teclado</h1><p>Falta rodar a migração <code>0047_teclado.sql</code> no Supabase.</p><p className="tk-dica">{erro}</p></div></div>
 
   const licao = sugestaoDoDia(musicas, hoje)
+  const paraGravar = gravadas && licao[0] && !gravadas.includes(licao[0].id) ? licao[0] : null
   const link = (id: string, trecho?: string) => '/teclado/' + id + (trecho && trecho !== 'Inteira' ? '?trecho=' + encodeURIComponent(trecho) : '')
   const exemplo = () => iniciar(async () => { const r = await criarExemplo(); if (r.erro) setFalha(r.erro); else if (r.id) router.push('/teclado/' + r.id) })
 
@@ -33,6 +35,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias }: { pront
           {licao.length ? <ol className="tk-licao">
             {licao.map((l, i) => <li key={l.id}>{i > 0 && <span className="tk-cx" />}<Link href={link(l.id, l.trecho)}><b>{l.titulo}{l.trecho && l.trecho !== 'Inteira' ? ` · ${l.trecho}` : ''}</b><small>{l.detalhe}</small></Link>
               {i === 0 && <Link className="tk-play" href={link(l.id, l.trecho)} aria-label={'Tocar ' + l.titulo}><Play size={18} fill="currentColor" /></Link>}</li>)}
+            {paraGravar && <li><span className="tk-cx" /><Link href={`/teclado/${paraGravar.id}?gravar=1`}><b>Gravar {nomeMesLongo(mesDe(hoje))}</b><small>{paraGravar.titulo} · uma gravação por mês, para comparar</small></Link></li>}
           </ol> : <div className="tk-licao-vazia">
             <p>Nenhuma música ainda. Comece pelo exemplo (tem acordes e melodia) ou cole a cifra de uma música sua.</p>
             <button className="botao" onClick={exemplo} disabled={ocupado}><Play size={16} />Brilha, brilha, estrelinha</button>
