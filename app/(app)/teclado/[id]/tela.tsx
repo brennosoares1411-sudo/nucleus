@@ -4,18 +4,18 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { ArrowLeft, Check, Minus, Pause, Play, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
-import { duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, type Nota, acordeEm, acordeFinal, COR_ESTADO, ESTADOS, janela, lerCifra, lerDuracoes, linhaDoTempo, toques as calcToques, totalDe, trechosDe, type Opcoes } from '@/lib/teclado'
+import { ArrowLeft, ArrowRight, Check, Volume2, X, Minus, Pause, Play, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { estrelasDe, passoFeito, passosDaAula, subir, type Progresso, duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, type Nota, acordeEm, acordeFinal, COR_ESTADO, ESTADOS, janela, lerCifra, lerDuracoes, linhaDoTempo, toques as calcToques, totalDe, trechosDe, type Opcoes } from '@/lib/teclado'
 import { transporTom } from '@/lib/teoria'
-import { apagarMusica, mudarEstado, salvarDuracoes, salvarMelodia, salvarMusica, tocou } from '../acoes'
+import { registrarVolta, apagarMusica, mudarEstado, salvarDuracoes, salvarMelodia, salvarMusica, tocou } from '../acoes'
 import type { MusicaTeclado } from '../dados'
 import { Rolo, Teclas, type Acesa } from './teclas'
 import * as som from './som'
 import '../teclado.css'
 
 type Prefs = { modo: 'acordes' | 'melodia'; nivel: 1 | 2 | 3; arpejo: boolean; comAcordes: boolean; transp: number; facil: boolean; tempo: number
-  trecho: string; contagem: boolean; metronomo: boolean; vista: 'cifra' | 'rolo'; nomes: boolean; todas: boolean }
-const PADRAO: Prefs = { modo: 'acordes', nivel: 1, arpejo: false, comAcordes: true, transp: 0, facil: false, tempo: 0.8, trecho: 'tudo', contagem: true, metronomo: false, vista: 'cifra', nomes: true, todas: false }
+  trecho: string; contagem: boolean; metronomo: boolean; vista: 'cifra' | 'rolo'; nomes: boolean; todas: boolean; aula: 'seguir' | 'esperar'; subir: boolean }
+const PADRAO: Prefs = { modo: 'acordes', nivel: 1, arpejo: false, comAcordes: true, transp: 0, facil: false, tempo: 0.8, trecho: 'tudo', contagem: true, metronomo: false, vista: 'cifra', nomes: true, todas: false, aula: 'seguir', subir: false }
 
 function usePrefs(id: string) {
   const [p, setP] = useState<Prefs>(PADRAO)
@@ -48,6 +48,12 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const fimGrav = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [salvando, iniciarSalvar] = useTransition()
   const [msgSalvo, setMsgSalvo] = useState('')
+  // T3: aula "esperar e confirmar" e progresso por trecho
+  const [progresso, setProgresso] = useState<Progresso>(m.progresso)
+  const [passo, setPasso] = useState<number | null>(null)
+  const [voltaAula, setVoltaAula] = useState(1)
+  const tocadas = useRef<number[]>([])
+  const [avisoVolta, setAvisoVolta] = useState('')
   metro.current = p.metronomo
 
   const cifra = useMemo(() => lerCifra(m.letra), [m.letra])
@@ -112,11 +118,13 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   }, [chave, tr.id, p.contagem]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (tocando) void som.mudarAndamento(bpm) }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { void som.parar() }, [])
+  // espaço: bate o tempo, avança a aula ou toca/para (a função muda a cada render; o ouvinte chama a mais nova)
+  const espaco = useRef<() => void>(() => {})
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat && !(e.target as HTMLElement).closest('input, textarea, select, button')) { e.preventDefault(); if (gravando === 'tempo') bater(); else if (gravando) return; else if (tocando) pausar(); else void comecar() } }
+    const tecla = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat && !(e.target as HTMLElement).closest('input, textarea, select, button')) { e.preventDefault(); espaco.current() } }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
-  }, [tocando, pausar, comecar, gravando]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
 
   // ---------- T2: marcar as trocas no ritmo ----------
@@ -160,6 +168,7 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
   const apertar = (n: number) => {
     void som.nota(n)
+    if (passo != null && passos[passo]) { tocadas.current.push(n); if (passoFeito(passos[passo], tocadas.current)) avancar() }
     if (gravando !== 'melodia') return
     const b = agoraNaMusica()
     if (b != null) abertos.current.set(n, b)
@@ -191,6 +200,40 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   moverRef.current = dur
   const aoMover = useCallback((kk: number, b: number) => setDurLocal(moverTroca(moverRef.current, kk, b)), [])
 
+
+  // ---------- T3: esperar e confirmar ----------
+  const passos = useMemo(() => passosDaAula(lista, tr.ini, tr.fim), [lista, tr.ini, tr.fim])
+  useEffect(() => {
+    if (passo == null) return
+    const ps = passos[Math.min(passo, passos.length - 1)]
+    if (!ps) return
+    pos.current = ps.b
+    setK(acordeEm(ev, ps.b))
+    setAcesas(new Map(ps.notas.map(t => [t.n, { mao: t.mao, dedo: t.dedo }] as const)))
+  }, [passo, passos, ev])
+  const comecarAula = () => { pausar(); tocadas.current = []; setVoltaAula(1); setPasso(0) }
+  const sairAula = () => { setPasso(null); tocadas.current = [] }
+  const avancar = useCallback((delta = 1) => {
+    tocadas.current = []
+    setPasso(i => {
+      if (i == null) return i
+      const n = i + delta
+      if (n >= passos.length) { setVoltaAula(v => v + 1); return 0 }
+      return Math.max(0, n)
+    })
+  }, [passos.length])
+  useEffect(() => { if (passo != null && passo >= passos.length) setPasso(0) }, [passos.length, passo])
+
+  // ---------- T3: volta limpa (e subir aos poucos) ----------
+  const voltaLimpa = () => {
+    const tempo = p.tempo
+    if (p.subir) mudar({ tempo: subir(tempo) })
+    setAvisoVolta(p.subir && tempo < 1 ? `Volta limpa a ${Math.round(tempo * 100)}%. Agora ${Math.round(subir(tempo) * 100)}%.` : `Volta limpa a ${Math.round(tempo * 100)}%.`)
+    setProgresso(v => ({ ...v, [tr.nome]: { melhor: Math.max(v[tr.nome]?.melhor ?? 0, tempo), voltas: (v[tr.nome]?.voltas ?? 0) + 1, em: '' } }))
+    void registrarVolta(m.id, tr.nome, tempo).then(r => { if (r.erro) setAvisoVolta(r.erro); else if (r.progresso) setProgresso(r.progresso) })
+  }
+
+  espaco.current = () => { if (gravando === 'tempo') bater(); else if (gravando) return; else if (passo != null) avancar(); else if (tocando) pausar(); else if (p.aula === 'esperar') comecarAula(); else void comecar() }
   const trocarMudo = (h: 'd' | 'e') => { mudo.current = { ...mudo.current, [h]: !mudo.current[h] }; setMudoV(mudo.current) }
 
   return (
@@ -217,6 +260,7 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
             ? <Cifra cifra={cifra} nomes={nomes.map(x => x.nome)} k={k} />
             : <Rolo lo={lo} hi={hi} toques={lista} eventos={nomes} nomes={p.nomes} pos={pos} ini={tr.ini} fim={tr.fim} porCompasso={m.compasso} parado={!tocando && !gravando} aoMover={aoMover} />}
           {conta > 0 && <div className="tk-conta" aria-live="assertive">{conta}</div>}
+          {passo != null && <button className="tk-avancar" onClick={() => avancar()} aria-label="Avançar para o próximo passo"><small>toque para avançar</small></button>}
           {gravando === 'tempo' && conta === 0 && <button className="tk-bater" onPointerDown={e => { e.preventDefault(); bater() }}>
             <b>Troca!</b><small>toque aqui (ou espaço) quando entrar cada acorde · {batidos} de {cifra.acordes.length}{cifra.acordes[batidos] ? ' · próximo: ' + nomes[batidos]?.nome : ''}</small></button>}
           {!cifra.acordes.length && <div className="tk-vazio"><b>Sem acordes ainda.</b> Abra “Ajustes” e cole a cifra.</div>}
@@ -236,15 +280,23 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
         <button className="botao secundario" onClick={() => { setDurLocal(null); setMelLocal(null) }}><Undo2 size={16} />Desfazer</button>
         {msgSalvo && <span className="tk-erro">{msgSalvo}</span>}
       </div>}
-      <div className="tk-transporte">
-        <button className="tk-play" onClick={() => tocando ? pausar() : void comecar()} disabled={!total || !!gravando} aria-label={tocando ? 'Parar' : 'Tocar'}>{tocando ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}</button>
+      {passo != null ? <div className="tk-transporte tk-aula-barra">
+        <button className="tk-ic" onClick={sairAula} aria-label="Sair da aula"><X size={18} /></button>
+        <button className="tk-ic" onClick={() => avancar(-1)} aria-label="Passo anterior"><ArrowLeft size={18} /></button>
+        <div className="tk-aula-info"><b>Passo {Math.min(passo, passos.length - 1) + 1} de {passos.length}</b><small>{tr.nome} · volta {voltaAula} · toque as teclas acesas e confirme</small></div>
+        <button className="tk-ic" onClick={() => void som.acorde((passos[passo]?.notas ?? []).map(t => t.n))} aria-label="Ouvir este passo"><Volume2 size={18} /></button>
+        <button className="tk-play" onClick={() => avancar()} aria-label="Próximo passo"><ArrowRight size={24} /></button>
+      </div> : <div className="tk-transporte">
+        <button className="tk-play" onClick={() => tocando ? pausar() : p.aula === 'esperar' ? comecarAula() : void comecar()} disabled={!total || !!gravando} aria-label={tocando ? 'Parar' : 'Tocar'}>{tocando ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}</button>
         <label className="tk-andamento"><span className="tk-rot">Andamento</span>
           <input type="range" min={40} max={100} step={5} value={Math.round(p.tempo * 100)} onChange={e => mudar({ tempo: Number(e.target.value) / 100 })} />
           <b>{Math.round(p.tempo * 100)}%</b><small>{Math.round(bpm)} bpm</small></label>
         <div className="tk-trechos" role="group" aria-label="Trecho em laço">
           {trechos.map(t => <button key={t.id} className={'tk-chip' + (t.id === tr.id ? ' on' : '')} onClick={() => mudar({ trecho: t.id })}>{t.nome}</button>)}
         </div>
-      </div>
+        {tocando && !gravando && <button className="botao tk-volta" onClick={voltaLimpa}><Check size={16} />Volta limpa{p.subir && p.tempo < 1 ? ' · +5%' : ''}</button>}
+        {avisoVolta && <span className="tk-dica tk-aviso-volta">{avisoVolta}</span>}
+      </div>}
 
       {ajustes && <div className="tk-ajustes">
         <section><h3>Mãos</h3>
@@ -273,6 +325,14 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
           <label className="tk-chk"><input type="checkbox" checked={p.nomes} onChange={e => mudar({ nomes: e.target.checked })} /> Nome das notas (Dó, Ré, Mi)</label>
           <label className="tk-chk"><input type="checkbox" checked={p.todas} onChange={e => mudar({ todas: e.target.checked })} /> Ver as 61 teclas</label>
           <p className="tk-dica">Espaço toca e para.</p>
+        </section>
+        <section><h3>Aula</h3>
+          <div className="tk-seg">{([['seguir', 'Seguir o andamento'], ['esperar', 'Esperar e confirmar']] as const).map(([v, n]) => <button key={v} className={p.aula === v ? 'on' : ''} onClick={() => mudar({ aula: v })}>{n}</button>)}</div>
+          <p className="tk-dica">{p.aula === 'seguir' ? 'O Nucleus toca no andamento e você acompanha. Ao terminar uma volta sem erro, toque em “Volta limpa”.' : 'Ele acende o próximo acorde ou nota e espera. Toque na tela (ou espaço) para avançar, ou toque as teclas certas na tela.'}</p>
+          <label className="tk-chk"><input type="checkbox" checked={p.subir} onChange={e => mudar({ subir: e.target.checked })} /> Subir aos poucos (+5% a cada volta limpa)</label>
+          <div className="tk-progresso">{trechos.filter(t => t.id !== 'tudo' || trechos.length === 1).map(t => { const g = progresso[t.nome]; return (
+            <div key={t.id}><span>{t.nome}</span><span className="tk-estrelas" aria-label={`${estrelasDe(g?.melhor)} de 5`}>{[1, 2, 3, 4, 5].map(i => <i key={i} className={i <= estrelasDe(g?.melhor) ? 'on' : ''} />)}</span>
+              <small>{g ? `${Math.round(g.melhor * 100)}% · ${g.voltas} ${g.voltas === 1 ? 'volta' : 'voltas'}` : 'sem voltas'}</small></div>) })}</div>
         </section>
         <section><h3>Tempo e melodia</h3>
           <button className="botao secundario" onClick={() => void marcarTempo()} disabled={!cifra.acordes.length}>Marcar as trocas no ritmo</button>

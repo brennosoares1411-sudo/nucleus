@@ -143,3 +143,20 @@
 .tk-rec { width: 12px; height: 12px; border-radius: 50%; background: #ff3b4f; animation: tk-pisca 1s infinite; flex: none; }
 @keyframes tk-pisca { 50% { opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .tk-rec { animation: none; } }
+
+/* T3: aula e progresso */
+.tk-avancar { position: absolute; inset: 0; border: 0; background: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 10px; cursor: pointer; }
+.tk-avancar small { background: var(--papel); color: var(--suave); padding: 4px 10px; border-radius: 999px; font-size: 12px; box-shadow: 0 1px 4px #0002; }
+.tk-aula-barra { justify-content: flex-start; }
+.tk-aula-info { flex: 1; display: flex; flex-direction: column; min-width: 160px; }
+.tk-aula-info b { font-style: italic; font-weight: 900; text-transform: uppercase; font-size: 18px; }
+.tk-aula-info small { color: var(--suave); }
+.tk-volta { margin-left: auto; }
+.tk-aviso-volta { flex-basis: 100%; text-align: right; margin: 0; }
+.tk-progresso { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.tk-progresso div { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; align-items: center; background: light-dark(#f1efe9, #1f1f23); border-radius: 10px; padding: 7px 10px; }
+.tk-progresso small { grid-column: 1 / -1; color: var(--suave); font-size: 12px; }
+.tk-estrelas { display: inline-flex; gap: 3px; }
+.tk-estrelas i { width: 11px; height: 11px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: var(--linha); }
+.tk-estrelas i.on { background: #ffd23f; }
+@media (max-width: 700px) { .tk-volta { margin-left: 0; } .tk-aviso-volta { text-align: left; } }

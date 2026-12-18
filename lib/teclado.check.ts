@@ -1,6 +1,6 @@
 // node lib/teclado.check.ts
 import assert from 'node:assert/strict'
-import { duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, acordeEm, acordeFinal, dedos, duracoesValidas, facil, janela, lerCifra, lerDuracoes, linhaDoTempo, melodiaValida, posicaoNoLaco, segPorBatida, subir, toques, totalDe, trechosDe, type Opcoes } from './teclado.ts'
+import { comVolta, estrelasDe, passoFeito, passosDaAula, progressoValido, duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, acordeEm, acordeFinal, dedos, duracoesValidas, facil, janela, lerCifra, lerDuracoes, linhaDoTempo, melodiaValida, posicaoNoLaco, segPorBatida, subir, toques, totalDe, trechosDe, type Opcoes } from './teclado.ts'
 import { EXEMPLO } from './teclado-exemplo.ts'
 
 // cifra → acordes e seções
@@ -96,5 +96,18 @@ assert.deepEqual(moverTroca([4, 4], 0, 1), [4, 4])
 const grav = melodiaGravada([{ b0: 16.1, b1: 16.6, n: 67 }, { b0: 17.02, b1: 19, n: 65 }, { b0: 15, b1: 15.5, n: 60 }, { b0: 31.9, b1: 40, n: 62 }], 16, 32)
 assert.deepEqual(grav, [{ b: 16, d: 0.5, n: 67 }, { b: 17, d: 2, n: 65 }], 'fora do trecho fica de fora')
 assert.deepEqual(trocarMelodia([{ b: 0, d: 1, n: 60 }, { b: 16, d: 1, n: 70 }], grav, 16, 32).map(n => n.b), [0, 16, 17])
+
+// T3: aula e progresso
+const pas = passosDaAula(n2, 0, 16)
+assert.equal(pas.length, 7, 'um passo por acorde da Parte A')
+assert.equal(pas[0].notas.length, 4, 'acorde + baixo')
+assert.ok(passoFeito(pas[0], [48, 64, 67, 72]), 'oitava livre')
+assert.ok(!passoFeito(pas[0], [64, 67]))
+assert.equal(passosDaAula(m, 16, 32).length, 14, 'melodia da Parte B nota a nota')
+assert.deepEqual([0, 0.5, 0.6, 0.75, 0.9, 1].map(x => estrelasDe(x)), [0, 1, 2, 3, 4, 5])
+const pg = comVolta(comVolta({}, 'Parte B', 0.6, '2026-12-18'), 'Parte B', 0.55, '2026-12-19')
+assert.deepEqual(pg, { 'Parte B': { melhor: 0.6, voltas: 2, em: '2026-12-19' } })
+assert.deepEqual(progressoValido({ a: { melhor: 2, voltas: 1 }, b: { melhor: 0.5, voltas: 3, em: 'x' } }), { b: { melhor: 0.5, voltas: 3, em: '' } })
+assert.deepEqual(progressoValido([1]), {})
 
 console.log('teclado ok')

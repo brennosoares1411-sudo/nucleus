@@ -54,3 +54,10 @@ export async function nota(n: number) {
   const { piano } = await preparar()
   piano.triggerAttackRelease(notaTone(n), 0.9, undefined, 0.7)
 }
+
+/** Um passo da aula, para ouvir. */
+export async function acorde(ns: number[]) {
+  const { piano, T } = await preparar()
+  const t = T.now()
+  ns.forEach(n => piano.triggerAttackRelease(notaTone(n), 1.2, t, 0.6))
+}

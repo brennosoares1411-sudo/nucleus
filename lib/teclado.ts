@@ -201,3 +201,38 @@ export function melodiaGravada(apertos: { b0: number; b1: number; n: number }[],
 /** Troca a melodia de um trecho [ini, fim) pela nova, mantendo o resto. */
 export const trocarMelodia = (antiga: Nota[], nova: Nota[], ini: number, fim: number) =>
   [...antiga.filter(n => n.b < ini || n.b >= fim), ...nova].sort((x, y) => x.b - y.b || x.n - y.n)
+
+// ---------- T3: modo aula e progresso por trecho ----------
+
+export type Passo = { b: number; notas: Toque[] }
+/** "Esperar e confirmar": cada passo é um instante do trecho em que algo começa (acorde, baixo ou nota). */
+export function passosDaAula(ts: Toque[], ini: number, fim: number): Passo[] {
+  const por = new Map<number, Toque[]>()
+  for (const t of ts) if (t.b >= ini && t.b < fim) por.set(t.b, [...(por.get(t.b) ?? []), t])
+  return [...por].sort((x, y) => x[0] - y[0]).map(([b, notas]) => ({ b, notas }))
+}
+
+/** O passo está feito quando cada nota dele foi tocada na tela (oitava livre para quem toca no teclado de verdade). */
+export const passoFeito = (p: Passo, tocadas: number[]) => p.notas.every(t => tocadas.some(n => n % 12 === t.n % 12))
+
+export type Progresso = Record<string, { melhor: number; voltas: number; em: string }>
+/** Estrelas de 1 a 5 pelo maior andamento tocado limpo (0 = ainda nada). */
+export const estrelasDe = (melhor: number | undefined) => !melhor ? 0 : melhor >= 1 ? 5 : melhor >= 0.85 ? 4 : melhor >= 0.7 ? 3 : melhor >= 0.55 ? 2 : 1
+
+/** Registra uma volta limpa no trecho, no andamento em que foi tocada. */
+export function comVolta(p: Progresso, trecho: string, tempo: number, dia: string): Progresso {
+  const a = p[trecho]
+  return { ...p, [trecho]: { melhor: Math.max(a?.melhor ?? 0, Math.round(tempo * 100) / 100), voltas: (a?.voltas ?? 0) + 1, em: dia } }
+}
+
+/** Progresso limpo do banco: só trechos com nome curto e números válidos. */
+export function progressoValido(v: unknown): Progresso {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return {}
+  const out: Progresso = {}
+  for (const [k, x] of Object.entries(v as Record<string, { melhor?: unknown; voltas?: unknown; em?: unknown }>).slice(0, 100)) {
+    const melhor = Number(x?.melhor), voltas = Number(x?.voltas)
+    if (k.length > 80 || !Number.isFinite(melhor) || melhor < 0 || melhor > 1 || !Number.isInteger(voltas) || voltas < 0) continue
+    out[k] = { melhor, voltas, em: typeof x?.em === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x.em) ? x.em : '' }
+  }
+  return out
+}

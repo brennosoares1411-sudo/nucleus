@@ -1,9 +1,9 @@
 // Sala de teclado: leitura do banco (lista do caderno e uma música).
 import { supabaseServidor } from '@/lib/supabase/server'
-import { duracoesValidas, lerCifra, melodiaValida, type Nota } from '@/lib/teclado'
+import { duracoesValidas, lerCifra, melodiaValida, progressoValido, type Nota, type Progresso } from '@/lib/teclado'
 
 export type ItemLista = { id: string; titulo: string; artista: string | null; tom: string | null; estado: number; acordes: number; melodia: boolean; mexida_em: string }
-export type MusicaTeclado = { id: string; titulo: string; artista: string | null; tom: string | null; bpm: number; compasso: number; letra: string; duracoes: number[]; melodia: Nota[]; estado: number }
+export type MusicaTeclado = { id: string; titulo: string; artista: string | null; tom: string | null; bpm: number; compasso: number; letra: string; duracoes: number[]; melodia: Nota[]; estado: number; progresso: Progresso }
 
 const FALTA = /teclado_|does not exist|schema cache/
 
@@ -20,9 +20,10 @@ export async function lerLista() {
 
 export async function lerMusicaTeclado(id: string): Promise<MusicaTeclado | null> {
   const supabase = await supabaseServidor()
-  const r = await supabase.from('teclado_musicas').select('id, titulo, artista, tom, bpm, compasso, letra, duracoes, melodia, estado').eq('id', id).maybeSingle()
+  const r = await supabase.from('teclado_musicas').select('*').eq('id', id).maybeSingle()
   if (r.error || !r.data) return null
   const m = r.data
   const n = lerCifra(m.letra).acordes.length
-  return { ...m, bpm: Number(m.bpm) || 90, duracoes: duracoesValidas(m.duracoes, n, m.compasso), melodia: melodiaValida(m.melodia) }
+  return { id: m.id, titulo: m.titulo, artista: m.artista, tom: m.tom, compasso: m.compasso, letra: m.letra, estado: m.estado,
+    bpm: Number(m.bpm) || 90, duracoes: duracoesValidas(m.duracoes, n, m.compasso), melodia: melodiaValida(m.melodia), progresso: progressoValido(m.progresso) }
 }

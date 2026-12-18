@@ -2,7 +2,8 @@
 // Sala de teclado (M18), fase T1: criar (colando a cifra), editar, mudar o nível e apagar músicas.
 import { converterCifra } from '@/lib/cifra-site'
 import { tomValido } from '@/lib/estudio'
-import { duracoesValidas, lerCifra, melodiaValida } from '@/lib/teclado'
+import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido } from '@/lib/teclado'
+import { hojeSP } from '@/lib/linguagem'
 import { EXEMPLO } from '@/lib/teclado-exemplo'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
@@ -91,5 +92,19 @@ export async function salvarDuracoes(id: string, duracoes: number[]) {
     const { supabase } = await usuario()
     const m = certo<{ letra: string; compasso: number }>(await supabase.from('teclado_musicas').select('letra, compasso').eq('id', idCerto(id)).single())
     certo(await supabase.from('teclado_musicas').update({ duracoes: duracoesValidas(duracoes, lerCifra(m.letra).acordes.length, m.compasso), mexida_em: agora() }).eq('id', idCerto(id)))
+  })
+}
+
+/** Uma volta limpa num trecho, no andamento em que foi tocada (de 0,4 a 1). Devolve o progresso novo. */
+export async function registrarVolta(id: string, trecho: string, tempo: number) {
+  return tentar<{ progresso: ReturnType<typeof progressoValido> }>(async () => {
+    const nome = texto(trecho, 80)
+    if (!nome || !Number.isFinite(tempo) || tempo < 0.3 || tempo > 1) throw new Error('Volta inválida.')
+    const { supabase } = await usuario()
+    const r = await supabase.from('teclado_musicas').select('progresso').eq('id', idCerto(id)).single()
+    if (r.error) throw new Error(/progresso/.test(r.error.message) ? 'Falta rodar a migração 0048_teclado_aula.sql no Supabase.' : r.error.message)
+    const progresso = comVolta(progressoValido(r.data.progresso), nome, tempo, hojeSP().data)
+    certo(await supabase.from('teclado_musicas').update({ progresso, mexida_em: agora() }).eq('id', idCerto(id)))
+    return { progresso }
   })
 }
