@@ -146,7 +146,9 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     clearTimeout(espera.current)
     espera.current = setTimeout(() => { if (pdfPronto) guardarPagina(f.id, n) }, 1500)
   }
-  const pdf = { pronto: pdfPronto, enviando, enviar: enviarPdf, grifos, controle: leitor, inicial: paginaInicial, aoPagina: mudouPagina, aoCriar: criarGrifo, aoMudar: mudarGrifo, aoApagar: tirarGrifo, aoExplicar: explicarGrifo }
+  const pdf = { pronto: pdfPronto, enviando, enviar: enviarPdf, grifos, controle: leitor, inicial: paginaInicial, aoPagina: mudouPagina, aoCriar: criarGrifo, aoMudar: mudarGrifo, aoApagar: tirarGrifo,
+    aoExplicar: (g: Grifo) => g.texto.trim() ? iaExplicarGrifo(aula.id, g.id) : Promise.resolve({ erro: 'Grifo de área não tem texto para a IA ler. Escreva no comentário o que está ali, ou grife o texto.' }),
+    aoGuardarNota: async (t: string) => { const r: { erro?: string } = await salvarNota({ aula_id: aula.id, texto: t, da_ia: true }); avisar(r.erro ?? 'Guardado nas notas'); return !r.erro } }
 
   // Minuto do vídeo agora (nulo se a aula não é vídeo ou o player ainda não abriu).
   const agora = () => ehVideo && controle.current ? Math.floor(controle.current.tempo()) : null
@@ -450,7 +452,8 @@ function ItemPalavra({ p, voz, irPara }: { p: Palavra; voz?: string; irPara: () 
 type PdfDaAula = {
   pronto: boolean; enviando: string | null; enviar: (a: File | undefined, f?: FonteAberta) => void; grifos: Grifo[]; controle: { current: ControlePdf | null }
   inicial: (f: FonteAberta) => number; aoPagina: (f: FonteAberta) => (n: number) => void; aoCriar: (fonteId: string) => (g: Pick<Grifo, 'pagina' | 'cor' | 'rects' | 'texto' | 'comentario'>) => string
-  aoMudar: (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => void; aoApagar: (id: string) => void; aoExplicar: (g: Grifo) => void
+  aoMudar: (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => void; aoApagar: (id: string) => void
+  aoExplicar: (g: Grifo) => Promise<{ erro?: string; texto?: string }>; aoGuardarNota: (t: string) => Promise<boolean>
 }
 
 /** O PDF da aula: o enviado (link temporário), ou o do link; se só existe no PC, oferece enviar. */
@@ -458,7 +461,7 @@ function MidiaPdf({ fonte, pdf }: { fonte: FonteAberta; pdf: PdfDaAula }) {
   const [inicial] = useState(() => pdf.inicial(fonte))
   const url = fonte.pdf ?? (fonte.url && /^https?:/.test(fonte.url) ? fonte.url : null)
   if (url) return <LeitorPdf url={url} titulo={nomeFonte(fonte)} inicial={inicial} grifos={pdf.grifos.filter(g => g.fonte_id === fonte.id)} controle={pdf.controle}
-    aoPagina={pdf.aoPagina(fonte)} aoCriar={pdf.aoCriar(fonte.id)} aoMudar={pdf.aoMudar} aoApagar={pdf.aoApagar} aoExplicar={pdf.aoExplicar} abrirFora={fonte.pdf ? null : fonte.url} />
+    aoPagina={pdf.aoPagina(fonte)} aoCriar={pdf.aoCriar(fonte.id)} aoMudar={pdf.aoMudar} aoApagar={pdf.aoApagar} aoExplicar={pdf.aoExplicar} aoGuardarNota={pdf.aoGuardarNota} abrirFora={fonte.pdf ? null : fonte.url} />
   const noPc = arquivoDoPc(fonte.ref)
   return (
     <div className="es-video"><div className="es-sem-video"><div>

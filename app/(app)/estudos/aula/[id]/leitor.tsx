@@ -23,10 +23,11 @@ function pdfjs() {
   return carregando
 }
 
-export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, aoCriar, aoMudar, aoApagar, aoExplicar, abrirFora }: {
+export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, aoCriar, aoMudar, aoApagar, aoExplicar, aoGuardarNota, abrirFora }: {
   url: string; titulo: string; inicial: number; grifos: Grifo[]; controle?: { current: ControlePdf | null }
   aoPagina: (n: number) => void; aoCriar: (g: Pick<Grifo, 'pagina' | 'cor' | 'rects' | 'texto' | 'comentario'>) => string
-  aoMudar: (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => void; aoApagar: (id: string) => void; aoExplicar: (g: Grifo) => void
+  aoMudar: (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => void; aoApagar: (id: string) => void
+  aoExplicar: (g: Grifo) => Promise<{ erro?: string; texto?: string }>; aoGuardarNota: (t: string) => Promise<boolean>
   abrirFora?: string | null
 }) {
   const [lib, setLib] = useState<Pdfjs | null>(null)
@@ -39,6 +40,14 @@ export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, ao
   const [cor, setCor] = useState<Cor>('amarelo')
   const [balao, setBalao] = useState<Balao>(null)
   const [arrasto, setArrasto] = useState<Ret | null>(null)
+  // Explicação do Gemini dentro do balão do grifo (rascunho: só vira nota se guardar).
+  const [versao, setVersao] = useState(0) // "Pôr no comentário" troca o texto do campo
+  const [ia, setIa] = useState<{ id: string; texto: string | null; erro?: string } | null>(null)
+  const explicar = async (g: Grifo) => {
+    setIa({ id: g.id, texto: null })
+    const r = await aoExplicar(g).catch(e => ({ erro: (e as Error).message, texto: undefined }))
+    setIa(x => x?.id === g.id ? { id: g.id, texto: r.texto ?? null, erro: r.texto ? undefined : r.erro ?? 'O Gemini não respondeu.' } : x)
+  }
   const tela = useRef<HTMLCanvasElement>(null)
   const caixa = useRef<HTMLDivElement>(null)
   const folha = useRef<HTMLDivElement>(null)
@@ -93,6 +102,7 @@ export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, ao
 
   const daPagina = grifos.filter(g => g.pagina === pagina)
   const grifoAberto = balao?.tipo === 'grifo' ? grifos.find(g => g.id === balao.id) : undefined
+  const iaAqui = ia && ia.id === grifoAberto?.id ? ia : null
 
   const ir = (n: number) => {
     const total = doc?.numPages ?? n
@@ -222,7 +232,7 @@ export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, ao
           <div className="textLayer" ref={camada} />
           {ferr === 'area' && <div className="es-pdf-captura" onPointerDown={baixar} onPointerMove={mover} onPointerUp={subir} />}
           {balao && ondeBalao && (
-            <div className="es-pdf-balao" style={{ left: `${Math.min(ondeBalao[0], 0.55) * 100}%`, top: `${(ondeBalao[1] + ondeBalao[3]) * 100}%` }} onMouseUp={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
+            <div className="es-pdf-balao" style={{ left: `${Math.min(ondeBalao[0], 0.5) * 100}%`, top: `${(ondeBalao[1] + ondeBalao[3]) * 100}%` }} onMouseUp={e => e.stopPropagation()} onPointerDown={e => e.stopPropagation()}>
               {balao.tipo === 'sel' ? (
                 <div className="lin">
                   {cores(null, c => criar(balao.rects, balao.texto, c))}
@@ -233,11 +243,22 @@ export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, ao
                 <>
                   <div className="lin">
                     {cores(grifoAberto.cor, c => aoMudar(grifoAberto.id, { cor: c }))}
-                    <button className="btn-t cont peq" onClick={() => aoExplicar(grifoAberto)} title="Explicar com o Gemini"><Sparkles size={14} />Explicar</button>
+                    <button className="btn-t cont peq" disabled={Boolean(iaAqui && !iaAqui.texto && !iaAqui.erro)} onClick={() => explicar(grifoAberto)} title="Explicar com o Gemini"><Sparkles size={14} />Explicar</button>
                     <button className="btn-t cont peq" onClick={() => { aoApagar(grifoAberto.id); setBalao(null) }}><Trash2 size={14} />Apagar</button>
                     <button className="btn-ic" onClick={() => setBalao(null)} aria-label="Fechar"><X size={16} /></button>
                   </div>
-                  <Comentario key={grifoAberto.id} inicial={grifoAberto.comentario} focar={balao.focar} salvar={t => aoMudar(grifoAberto.id, { comentario: t })} />
+                  <Comentario key={`${grifoAberto.id}:${versao}`} inicial={grifoAberto.comentario} focar={balao.focar} salvar={t => aoMudar(grifoAberto.id, { comentario: t })} />
+                  {iaAqui && (
+                    <div className="es-pdf-ia">
+                      <span className="rot"><Sparkles size={13} />Gemini · rascunho</span>
+                      {iaAqui.erro ? <p className="erro">{iaAqui.erro}</p> : iaAqui.texto ? <div className="es-texto">{iaAqui.texto}</div> : <p className="muted">Pensando…</p>}
+                      {(iaAqui.texto || iaAqui.erro) && <div className="lin">
+                        {iaAqui.texto && <button className="btn-t peq" onClick={async () => { if (await aoGuardarNota(iaAqui.texto!)) setIa(null) }}>Guardar como nota</button>}
+                        {iaAqui.texto && !grifoAberto.comentario && <button className="btn-t cont peq" onClick={() => { aoMudar(grifoAberto.id, { comentario: iaAqui.texto!.slice(0, 5000) }); setVersao(v => v + 1); setIa(null) }}>Pôr no comentário</button>}
+                        <button className="btn-t cont peq" onClick={() => setIa(null)}>Descartar</button>
+                      </div>}
+                    </div>
+                  )}
                 </>
               )}
             </div>

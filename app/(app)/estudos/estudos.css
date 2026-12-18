@@ -299,6 +299,11 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
 @media (max-width: 700px) { .es-imp-est { grid-template-columns: 1fr; gap: 4px; } }
 
 /* ---------- E4: leitor de PDF e grifos ---------- */
+.es-pdf-ia { border-top: 1px solid var(--t-linha2); padding-top: 8px; display: grid; gap: 6px; max-height: 45vh; overflow: auto; }
+.es-pdf-ia .rot { display: inline-flex; gap: 6px; align-items: center; font-size: 12px; font-weight: 700; color: var(--t-acao); text-transform: uppercase; letter-spacing: .04em; }
+.es-pdf-ia .es-texto { font-size: 14px; white-space: pre-wrap; }
+.es-pdf-ia .erro { margin: 0; color: #c92a2a; font-size: 14px; }
+.es-pdf-ia .lin { display: flex; gap: 8px; flex-wrap: wrap; }
 .es .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .es .btn-t.ocupado { opacity: .6; pointer-events: none; }
 .es label.btn-t { cursor: pointer; }
@@ -325,7 +330,7 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
 .es-pdf-grifos i.ativo { outline: 2px solid #16191c; opacity: .7; }
 .es-pdf-grifos i.com::after { content: ''; position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: #16191c; }
 .es-pdf-captura { position: absolute; inset: 0; z-index: 3; cursor: crosshair; touch-action: none; }
-.es-pdf-balao { position: absolute; z-index: 4; margin-top: 6px; background: var(--t-fundo); color: var(--t-tinta); border: 1px solid var(--t-linha); box-shadow: var(--t-sombra); border-radius: 6px; padding: 10px; display: grid; gap: 8px; min-width: 260px; max-width: min(380px, 90vw); }
+.es-pdf-balao { position: absolute; z-index: 4; margin-top: 6px; background: var(--t-fundo); color: var(--t-tinta); border: 1px solid var(--t-linha); box-shadow: var(--t-sombra); border-radius: 6px; padding: 10px; display: grid; gap: 8px; width: min(430px, 92vw); }
 .es-pdf-balao .lin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .es-pdf-balao .btn-t.peq { height: 32px; padding: 0 10px; font-size: 13px; gap: 6px; }
 .es-pdf-balao textarea { width: 100%; min-height: 70px; border: 1px solid var(--t-linha); border-radius: 4px; padding: 8px; font: inherit; resize: vertical; background: var(--t-fundo); color: var(--t-tinta); }
