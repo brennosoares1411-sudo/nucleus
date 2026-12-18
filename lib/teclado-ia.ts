@@ -1,0 +1,36 @@
+// Sala de teclado · T8: rascunho de acordes pela IA (Gemini, a pedido). Vai só o título, o artista e o tom: nada mais.
+// A resposta entra como rascunho "não conferido". Só acordes, sem a letra. Puro: roda em `node lib/teclado-ia.check.ts`.
+import { escreverAcorde, lerAcorde } from './teoria.ts'
+import { tomValido } from './estudio.ts'
+
+export function pedidoAcordes(titulo: string, artista: string | null, tom: string | null) {
+  return `Você ajuda um iniciante a tocar teclado. Para a música "${titulo.slice(0, 120)}"${artista ? ` de ${artista.slice(0, 120)}` : ''}${tom ? `, no tom ${tom}` : ''}, escreva a progressão de acordes por seção.
+Não escreva a letra. Use cifra americana (C, Am, F7M, G/B). Cada item de "compassos" é UM compasso; se dois acordes dividem o compasso, escreva os dois no mesmo item separados por espaço ("C G"). Repita o acorde em compassos seguidos quando ele continua.
+Se não conhecer a música, devolva "secoes": [].
+Responda só JSON: {"tom": "C", "bpm": 90, "secoes": [{"nome": "Verso", "compassos": ["C", "G", "Am F"]}]}`
+}
+
+export type RascunhoIA = { letra: string; duracoes: number[]; tom: string | null; bpm: number | null; acordes: number }
+/** Lê a resposta: acordes válidos, até 16 seções e 256 acordes; letra em ChordPro e as batidas de cada acorde. */
+export function lerAcordesIA(r: unknown, porCompasso: number): RascunhoIA | null {
+  const o = r as { tom?: unknown; bpm?: unknown; secoes?: unknown }
+  if (!o || !Array.isArray(o.secoes)) return null
+  const linhas: string[] = [], duracoes: number[] = []
+  for (const s of o.secoes.slice(0, 16) as { nome?: unknown; compassos?: unknown }[]) {
+    if (!s || !Array.isArray(s.compassos)) continue
+    const nome = typeof s.nome === 'string' && s.nome.trim() ? s.nome.trim().replace(/[#\[\]\n]/g, '').slice(0, 40) : 'Parte'
+    const barras: string[][] = []
+    for (const c of s.compassos.slice(0, 64)) {
+      if (typeof c !== 'string') continue
+      const as = c.trim().split(/\s+/).map(x => lerAcorde(x.replace(/[\[\]]/g, ''))).filter(a => a != null).slice(0, 4).map(a => escreverAcorde(a))
+      if (as.length) barras.push(as)
+    }
+    if (!barras.length || duracoes.length >= 256) continue
+    linhas.push(`# ${nome}`)
+    for (let i = 0; i < barras.length; i += 4) linhas.push(barras.slice(i, i + 4).map(b => b.map(a => `[${a}]`).join(' ')).join('  '))
+    for (const b of barras) for (const _ of b) duracoes.push(Math.max(0.5, Math.round(porCompasso / b.length * 2) / 2))
+  }
+  if (!duracoes.length) return null
+  const bpm = Number(o.bpm)
+  return { letra: linhas.join('\n'), duracoes: duracoes.slice(0, 256), tom: tomValido(o.tom), bpm: isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null, acordes: Math.min(256, duracoes.length) }
+}

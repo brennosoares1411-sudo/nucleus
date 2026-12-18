@@ -191,3 +191,45 @@
 .tk-ab-lado b { font-style: italic; font-weight: 900; text-transform: uppercase; }
 .tk-ab-lado.on { background: var(--tk-cor); color: #000; } .tk-ab-lado.on small { color: #0009; }
 .tk-ab .tk-dica { flex-basis: 100%; margin: 0; }
+
+/* T6: partitura e exercícios */
+.tk-partitura { color: var(--tinta); }
+.tk-partitura svg { max-width: 100%; }
+.tk-pt-vista { position: absolute; inset: 0; overflow: auto; padding: 10px 14px; background: var(--papel); }
+.tk-ex .tk-topo { margin-bottom: 12px; }
+.tk-ex-abas { flex-wrap: wrap; margin-bottom: 14px; }
+.tk-ex-caixa { display: flex; flex-direction: column; gap: 12px; background: var(--papel); border-radius: 18px; padding: 18px; box-shadow: inset 0 0 0 1px var(--linha); animation: tk-abre .4s var(--mola) both; }
+.tk-ex-caixa .tk-seg, .tk-ex-caixa > .botao { align-self: flex-start; }
+.tk-ex-perg { font-style: italic; font-weight: 900; text-transform: uppercase; font-size: clamp(26px, 4vw, 40px); line-height: 1; margin: 0; }
+.tk-ex-nota { max-width: 240px; margin: 0 auto; width: 100%; }
+.tk-ex-opcoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.tk-ex-opcoes .tk-chip { font-size: 17px; padding: 10px 16px; min-width: 56px; }
+.tk-chip.errada { background: #ff4d5e; color: #fff; }
+.tk-ex-campo { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; text-align: center; font-weight: 800; }
+.tk-ex-campo span { display: flex; flex-direction: column; background: var(--tk-faixa); border-radius: 8px; padding: 6px 2px; }
+.tk-ex-campo small { color: var(--suave); font-size: 11px; }
+.tk-placar { margin: 0; font-size: 15px; } .tk-placar b { font-style: italic; font-weight: 900; }
+.tk-ex-msg { color: var(--suave); }
+.tk-ex-link { display: inline-block; margin-top: 14px; }
+
+/* T7: microfone */
+.tk-af-nota { display: flex; flex-direction: column; align-items: center; }
+.tk-af-nota b { font-style: italic; font-weight: 900; font-size: clamp(64px, 12vw, 120px); line-height: 1; transform: skewX(-6deg); }
+.tk-af-nota small { color: var(--suave); }
+.tk-af-barra { position: relative; height: 10px; border-radius: 99px; background: linear-gradient(90deg, #ff4d5e33, #3ddc8433 40% 60%, #ff4d5e33); }
+.tk-af-barra::after { content: ""; position: absolute; left: 50%; top: -4px; bottom: -4px; width: 2px; background: var(--suave); }
+.tk-af-barra i { position: absolute; top: -6px; width: 6px; height: 22px; margin-left: -3px; border-radius: 3px; background: #ff4d5e; transition: left .12s ease-out; }
+.tk-af-barra i.ok { background: #3ddc84; }
+.tk-cantada { position: absolute; right: 12px; top: 12px; background: var(--tk-cor); color: #000; border-radius: 14px; padding: 6px 12px; display: flex; gap: 6px; align-items: baseline; font-weight: 900; font-style: italic; }
+.tk-cantada b { font-size: 22px; text-transform: uppercase; }
+.tk-voz { margin: 10px 0 0; }
+
+/* T8: original e IA */
+.tk-ia { background: light-dark(#fff4d6, #2b2414); }
+.tk-orig.on { animation: tk-pulsa 1.6s ease-in-out infinite; }
+@keyframes tk-pulsa { 50% { box-shadow: 0 0 0 4px #ff4fb055; } }
+.tk-campo { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; margin-bottom: 8px; }
+.tk-campo input { font: inherit; font-weight: 500; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--fundo, transparent); color: var(--tinta); }
+.tk-vazio small { display: block; margin-top: 6px; }
+@media (max-width: 700px) { .tk-ex-caixa { padding: 14px; } .tk-ex-campo { font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .tk-orig.on, .tk-ex-caixa { animation: none; } .tk-af-barra i { transition: none; } }

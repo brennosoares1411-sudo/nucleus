@@ -42,6 +42,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas 
           </div>}
           {falha && <p className="tk-erro">{falha}</p>}
           {dias ? <Pratica dias={dias} hoje={hoje} /> : <p className="tk-dica">Para contar os minutos de prática, rode a migração <code>0049_teclado_pratica.sql</code> no Supabase.</p>}
+          <Link className="tk-link tk-ex-link" href="/teclado/exercicios">Exercícios: notas, campo, inversões, escalas, afinador e voz →</Link>
         </section>
         <section className="tk-pag">
           {criando ? <NovaMusica fechar={() => setCriando(false)} /> : <>

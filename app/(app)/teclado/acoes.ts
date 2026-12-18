@@ -7,6 +7,10 @@ import { hojeSP } from '@/lib/linguagem'
 import { somarNoDia } from '@/lib/teclado-pratica'
 import { EXEMPLO } from '@/lib/teclado-exemplo'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import { lerLinkRef } from '@/lib/estudio-refs'
+import { podeIrAoGemini } from '@/lib/estudio-ia'
+import { geminiJSON } from '@/lib/gemini'
+import { lerAcordesIA, pedidoAcordes } from '@/lib/teclado-ia'
 
 const FALTA = 'Falta rodar a migração 0047_teclado.sql no Supabase.'
 const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
@@ -162,5 +166,48 @@ export async function apagarGravacao(id: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
     certo(await supabase.from('teclado_gravacoes').delete().eq('id', idCerto(id)))
+  })
+}
+
+// ---------- T8: a original (Spotify) e o rascunho de acordes da IA ----------
+const FALTA_51 = 'Falta rodar a migração 0051_teclado_original.sql no Supabase.'
+const certo51 = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
+  if (r.error) throw new Error(/original|conferido|schema cache/.test(r.error.message) ? FALTA_51 : r.error.message)
+  return r.data as T
+}
+
+/** Faixa do Spotify da música e o segundo em que entra o primeiro acorde. Link vazio tira a original. */
+export async function salvarOriginal(id: string, link: string, ini: number) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const bruto = String(link ?? '').trim()
+    const l = bruto ? lerLinkRef(bruto) : null
+    if (bruto && l?.fonte !== 'spotify') throw new Error('Cole o link de uma faixa do Spotify.')
+    const s = Math.round(Number(ini) * 100) / 100
+    certo51(await supabase.from('teclado_musicas').update({ original: l?.externo ?? null, original_ini: Number.isFinite(s) ? Math.min(3600, Math.max(0, s)) : 0 }).eq('id', idCerto(id)))
+  })
+}
+
+/** Rascunho de acordes pelo Gemini: vai só título, artista e tom. Entra como "não conferido". */
+export async function rascunhoIA(id: string) {
+  return tentar<{ acordes: number }>(async () => {
+    if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
+    const { supabase } = await usuario()
+    const m = certo<{ titulo: string; artista: string | null; tom: string | null; compasso: number; bpm: number }>(
+      await supabase.from('teclado_musicas').select('titulo, artista, tom, compasso, bpm').eq('id', idCerto(id)).single())
+    const r = lerAcordesIA(await geminiJSON([{ text: pedidoAcordes(m.titulo, m.artista, m.tom) }], 25000, 0.2), m.compasso)
+    if (!r) throw new Error('A IA não conhece esta música (ou não devolveu acordes). Cole a cifra de um site.')
+    const muda: Record<string, unknown> = { letra: r.letra, duracoes: r.duracoes, conferido: false, mexida_em: agora() }
+    if (!m.tom && r.tom) muda.tom = r.tom
+    if (Number(m.bpm) === 90 && r.bpm) muda.bpm = r.bpm
+    certo51(await supabase.from('teclado_musicas').update(muda).eq('id', idCerto(id)))
+    return { acordes: r.acordes }
+  })
+}
+
+export async function marcarConferido(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo51(await supabase.from('teclado_musicas').update({ conferido: true }).eq('id', idCerto(id)))
   })
 }

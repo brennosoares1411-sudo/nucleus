@@ -11,5 +11,5 @@ Modelo: linha do tempo em batidas. Cifra em ChordPro (`# Seção` + `[Acorde]`),
 | T4 Prática | cronômetro, meta, sequência, sugestão do dia | 0049 (dias de prática) | lib/teclado-pratica.ts |
 | T5 Gravação do mês | gravar, Drive, A/B | 0050 | reusa estudio-drive e estudio-ab |
 | T6 Partitura e exercícios | abcjs (MIT), 4 exercícios | — | lib/teclado-abc.ts |
-| T7 Microfone | afinador, cantar melodia, aula pelo mic, voz | — | lib/teclado-mic.ts (pitchy, MIT) |
-| T8 Original e IA | Spotify, rascunho de acordes "não conferido" | — | reusa o player e lib/gemini.ts |
+| T7 Microfone | afinador, cantar melodia, aula pelo mic, voz | — | lib/teclado-mic.ts (YIN e cromas próprios, sem pacote) |
+| T8 Original e IA | Spotify, rascunho de acordes "não conferido" | 0051 | reusa o player e lib/gemini.ts |

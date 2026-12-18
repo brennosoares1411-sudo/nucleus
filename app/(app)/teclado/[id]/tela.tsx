@@ -4,21 +4,28 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { ArrowLeft, ArrowRight, Check, Volume2, X, Minus, Pause, Play, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { Disc3, Sparkles, ArrowLeft, ArrowRight, Check, Volume2, X, Minus, Pause, Play, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
 import { estrelasDe, passoFeito, passosDaAula, subir, type Progresso, duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, type Nota, acordeEm, acordeFinal, COR_ESTADO, ESTADOS, janela, lerCifra, lerDuracoes, linhaDoTempo, toques as calcToques, totalDe, trechosDe, type Opcoes } from '@/lib/teclado'
 import { transporTom } from '@/lib/teoria'
-import { registrarVolta, apagarMusica, mudarEstado, salvarDuracoes, salvarMelodia, salvarMusica, tocou } from '../acoes'
+import { marcarConferido, rascunhoIA, salvarOriginal, registrarVolta, apagarMusica, mudarEstado, salvarDuracoes, salvarMelodia, salvarMusica, tocou } from '../acoes'
 import type { MusicaTeclado } from '../dados'
 import { Rolo, Teclas, type Acesa } from './teclas'
 import * as som from './som'
 import { usePratica } from '../pratica'
 import { Gravacoes } from './gravacoes'
 import { META } from '@/lib/teclado-pratica'
+import { abcDe } from '@/lib/teclado-abc'
+import { classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
+import { linkNoPonto } from '@/lib/estudio-refs'
+import { Partitura } from '../partitura'
+import { lerVoz, useMic } from '../mic'
+import { posAgora, useSom, type Som } from '../../musica/som'
 import '../teclado.css'
 
 type Prefs = { modo: 'acordes' | 'melodia'; nivel: 1 | 2 | 3; arpejo: boolean; comAcordes: boolean; transp: number; facil: boolean; tempo: number
-  trecho: string; contagem: boolean; metronomo: boolean; vista: 'cifra' | 'rolo'; nomes: boolean; todas: boolean; aula: 'seguir' | 'esperar'; subir: boolean }
-const PADRAO: Prefs = { modo: 'acordes', nivel: 1, arpejo: false, comAcordes: true, transp: 0, facil: false, tempo: 0.8, trecho: 'tudo', contagem: true, metronomo: false, vista: 'cifra', nomes: true, todas: false, aula: 'seguir', subir: false }
+  trecho: string; contagem: boolean; metronomo: boolean; vista: 'cifra' | 'rolo' | 'partitura'; nomes: boolean; todas: boolean; aula: 'seguir' | 'esperar'; subir: boolean
+  micAula: boolean; cantar: boolean; latencia: number }
+const PADRAO: Prefs = { modo: 'acordes', nivel: 1, arpejo: false, comAcordes: true, transp: 0, facil: false, tempo: 0.8, trecho: 'tudo', contagem: true, metronomo: false, vista: 'cifra', nomes: true, todas: false, aula: 'seguir', subir: false, micAula: false, cantar: false, latencia: 150 }
 
 function usePrefs(id: string) {
   const [p, setP] = useState<Prefs>(PADRAO)
@@ -59,6 +66,18 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
   const [avisoVolta, setAvisoVolta] = useState('')
   const pr = usePratica(m.id, m.hojeSeg, tocando || !!gravando || passo != null)
   metro.current = p.metronomo
+  // T7/T8: contagem do que está tocando, voz cantada, a original no Spotify
+  const cont = useRef(0), ultX = useRef(0), aoVoltar = useRef(() => {}), aoParar = useRef(() => {})
+  const amostras = useRef<Amostra[]>([]), silencio = useRef(0), acerto = useRef(0)
+  const [cantada, setCantada] = useState<{ n: number; cents: number } | null>(null)
+  const [voz, setVoz] = useState<Faixa | null>(null)
+  useEffect(() => setVoz(faixaValida(lerVoz())), [])
+  const sp = useSom()
+  const comOrig = useRef(false)
+  const [comOriginal, setComOriginal] = useState(false)
+  const [conferido, setConferido] = useState(m.conferido)
+  const [iaMsg, setIaMsg] = useState('')
+  const [iaOcupado, iniciarIA] = useTransition()
 
   const cifra = useMemo(() => lerCifra(m.letra), [m.letra])
   const dur = durLocal ?? m.duracoes, mel = melLocal ?? m.melodia
@@ -79,15 +98,17 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
 
   // a cada quadro: posição, acorde atual e teclas acesas
   const quadro = useCallback((b: number) => {
-    const contagem = p.contagem ? m.compasso : 0
+    const contagem = cont.current
     const x = b < contagem ? tr.ini + b - contagem : tr.ini + (b - contagem)
+    if (x < ultX.current - 1) aoVoltar.current()
+    ultX.current = x
     pos.current = x
     setConta(x < tr.ini ? Math.ceil(tr.ini - x) : 0)
     setK(acordeEm(ev, Math.max(x, tr.ini)))
     const a = new Map<number, Acesa>()
     for (const t of lista) if (t.b <= x && x < t.b + t.d - 0.03 && t.b >= tr.ini && t.b < tr.fim && !mudo.current[t.mao]) a.set(t.n, { mao: t.mao, dedo: t.dedo })
     setAcesas(v => { const s = (mp: Map<number, Acesa>) => [...mp].map(([n, q]) => n + q.mao).join(); return s(v) === s(a) ? v : a })
-  }, [p.contagem, m.compasso, tr.ini, tr.fim, ev, lista])
+  }, [tr.ini, tr.fim, ev, lista])
 
   useEffect(() => {
     if (!tocando) return
@@ -110,19 +131,20 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
 
   const comecar = useCallback(async () => {
     if (!avisado.current) { avisado.current = true; void tocou(m.id) }
+    cont.current = p.contagem ? m.compasso : 0; ultX.current = -Infinity; amostras.current = []
     batidas.current = await som.tocar({ toques: lista, ini: tr.ini, fim: tr.fim, bpm, contagem: p.contagem ? m.compasso : 0, porCompasso: m.compasso, metronomo: metro, mudo })
     setTocando(true)
   }, [lista, tr.ini, tr.fim, bpm, p.contagem, m.compasso, m.id])
-  const pausar = useCallback(() => { void som.parar(); batidas.current = null; setTocando(false) }, [])
+  const pausar = useCallback(() => { aoParar.current(); void som.parar(); batidas.current = null; setTocando(false) }, [])
 
   // mudou o que toca ou o trecho: recomeça do início do trecho
   const antes = useRef('')
   useEffect(() => {
     const agora = chave + tr.id + p.contagem
-    if (tocando && antes.current && antes.current !== agora) void comecar()
+    if (tocando && antes.current && antes.current !== agora) { if (comOrig.current) pausar(); else void comecar() }
     antes.current = agora
   }, [chave, tr.id, p.contagem]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => { if (tocando) void som.mudarAndamento(bpm) }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { if (tocando && !comOrig.current) void som.mudarAndamento(bpm) }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { void som.parar() }, [])
   // espaço: bate o tempo, avança a aula ou toca/para (a função muda a cada render; o ouvinte chama a mais nova)
   const espaco = useRef<() => void>(() => {})
@@ -167,6 +189,7 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
     apertos.current = []; abertos.current.clear()
     const guia = calcToques(ev, [], { ...opcoes, modo: 'acordes', nivel: 2, arpejo: false }).filter(t => t.mao === 'e')
     const contagem = m.compasso
+    cont.current = contagem; ultX.current = -Infinity
     batidas.current = await som.tocar({ toques: guia, ini: tr.ini, fim: tr.fim, bpm, contagem, porCompasso: m.compasso, metronomo: { current: true }, mudo: { current: { d: false, e: false } } })
     setGravando('melodia'); setTocando(true); mudar({ vista: 'rolo' })
     fimGrav.current = setTimeout(terminarMelodia, ((contagem + tr.fim - tr.ini) * 60 / bpm) * 1000 + 150)
@@ -242,7 +265,71 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
     void registrarVolta(m.id, tr.nome, tempo).then(r => { if (r.erro) setAvisoVolta(r.erro); else if (r.progresso) setProgresso(r.progresso) })
   }
 
+  // ---------- T7: microfone (aula pelo teclado de verdade, cantar a melodia) ----------
+  const micLig = (p.micAula && passo != null) || (p.cantar && tocando && modo === 'melodia')
+  const mic = useMic(micLig, (b, taxa) => {
+    if (passo != null && p.micAula) {
+      const ps = passos[passo]
+      if (!ps || Date.now() < silencio.current) return
+      const pcs = classesNoQuadro(b, taxa, 0.015)
+      if (!pcs.length) { acerto.current = 0; return }
+      pr.sinal()
+      const ok = ps.notas.length === 1 ? pcs[0] === ps.notas[0].n % 12 : ps.notas.every(t => pcs.includes(t.n % 12))
+      acerto.current = ok ? acerto.current + 1 : 0
+      if (acerto.current >= 2) { acerto.current = 0; silencio.current = Date.now() + 400; avancar() }
+      return
+    }
+    if (p.cantar && tocando) {
+      const r = rms(b) > 0.01 ? yin(b, taxa) : null
+      if (!r || r.clareza < 0.85) { setCantada(null); return }
+      const mm = midiDe(r.freq)
+      amostras.current.push({ b: pos.current, n: mm.n })
+      setCantada(mm)
+    }
+  }, 4096)
+  const avaliarVoz = () => {
+    if (!p.cantar || amostras.current.length < 5) { amostras.current = []; return }
+    const alvos = lista.filter(t => t.mao === 'd' && t.b >= tr.ini && t.b < tr.fim)
+    const r = notasCantadas(alvos, amostras.current, (p.latencia / 1000) * bpm / 60)
+    amostras.current = []
+    if (r.total) setAvisoVolta(`Voz: ${r.certas} de ${r.total} notas da melodia${r.certas === r.total ? '. Perfeito.' : '.'}`)
+  }
+  const voz0 = useMemo(() => voz && temMelodia ? tomFacil(m.melodia.map(n => n.n), voz) : null, [voz, temMelodia, m.melodia])
+
+  // ---------- T8: tocar com a original (Spotify, no PC) ----------
+  const iniOriginal = () => m.originalIni + tr.ini * 60 / m.bpm
+  const comecarOriginal = async () => {
+    if (!m.original) return
+    if (!(sp?.conectado && sp.pc)) {
+      window.open(linkNoPonto({ fonte: 'spotify', externo: m.original, tempo: Math.floor(iniOriginal()) }), '_blank', 'noopener')
+      setAvisoVolta(sp?.conectado ? 'No celular a original abre no app do Spotify, sem sincronia: toque junto de ouvido.' : 'Para tocar junto aqui, conecte o Spotify em Música (no PC). Abrindo no app.')
+      return
+    }
+    pausar(); setAvisoVolta('Carregando a original…')
+    if (!await sp.tocar('spotify:track:' + m.original)) { setAvisoVolta('O Spotify não tocou. Confira em Música.'); return }
+    await espera(900); await sp.ir(iniOriginal() * 1000); await espera(300)
+    comOrig.current = true; setComOriginal(true); setAvisoVolta('')
+    cont.current = 0; ultX.current = -Infinity; amostras.current = []
+    batidas.current = await som.tocar({ toques: lista, ini: tr.ini, fim: tr.fim, bpm: m.bpm, contagem: 0, porCompasso: m.compasso, metronomo: { current: false }, mudo: { current: { d: true, e: true } } })
+    setTocando(true)
+  }
+  aoVoltar.current = () => { avaliarVoz(); if (comOrig.current && sp) void sp.ir(iniOriginal() * 1000) }
+  aoParar.current = () => {
+    avaliarVoz(); setCantada(null)
+    if (comOrig.current) { comOrig.current = false; setComOriginal(false); if (sp?.tocando && !sp.tocando.pausado) void sp.alternar() }
+  }
+  const pedirIA = () => {
+    if (cifra.acordes.length && !confirm('Trocar a cifra atual pelo rascunho da IA?')) return
+    setIaMsg('Perguntando à IA…')
+    iniciarIA(async () => {
+      const r = await rascunhoIA(m.id)
+      if (r.erro) { setIaMsg(r.erro); return }
+      setIaMsg(`${r.acordes} acordes no rascunho. Confira com a original.`); setConferido(false); setDurLocal(null); router.refresh()
+    })
+  }
+
   espaco.current = () => { if (gravando === 'tempo') bater(); else if (gravando) return; else if (passo != null) avancar(); else if (tocando) pausar(); else if (p.aula === 'esperar') comecarAula(); else void comecar() }
+  const partitura = useMemo(() => p.vista === 'partitura' ? abcDe({ toques: lista, acordes: nomes.map(x => ({ b: x.e.b, nome: x.nome })), ini: tr.ini, fim: tr.fim, porCompasso: m.compasso, bpm, tom: m.tom, transp: p.transp }) : '', [p.vista, lista, nomes, tr.ini, tr.fim, m.compasso, bpm, m.tom, p.transp])
   const trocarMudo = (h: 'd' | 'e') => { mudo.current = { ...mudo.current, [h]: !mudo.current[h] }; setMudoV(mudo.current) }
 
   return (
@@ -254,13 +341,16 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
         <button className={'botao secundario tk-aj-bt' + (ajustes ? ' on' : '')} aria-expanded={ajustes} onClick={() => setAjustes(!ajustes)}><SlidersHorizontal size={16} />Ajustes</button>
       </header>
 
+      {!conferido && cifra.acordes.length > 0 && <div className="tk-gravando tk-ia" role="status"><Sparkles size={16} />
+        <span>Acordes da IA, <b>não conferidos</b>. Ouça a original e corrija em Ajustes → Editar.</span>
+        <button className="botao secundario" onClick={() => { setConferido(true); void marcarConferido(m.id) }}><Check size={16} />Conferi</button></div>}
       <div className="tk-barra-modo">
         <div className="tk-modo" role="tablist" aria-label="O que toca">
           <button role="tab" aria-selected={modo === 'acordes'} className={modo === 'acordes' ? 'on' : ''} onClick={() => mudar({ modo: 'acordes' })}>Só acordes</button>
           <button role="tab" aria-selected={modo === 'melodia'} className={modo === 'melodia' ? 'on' : ''} disabled={!temMelodia} title={temMelodia ? undefined : 'Esta música ainda não tem melodia'} onClick={() => mudar({ modo: 'melodia' })}>Acordes + melodia</button>
         </div>
         <div className="tk-seg" role="tablist" aria-label="Vista">
-          {(['cifra', 'rolo'] as const).map(v => <button key={v} role="tab" aria-selected={p.vista === v} className={p.vista === v ? 'on' : ''} onClick={() => mudar({ vista: v })}>{v === 'cifra' ? 'Cifra' : 'Rolo'}</button>)}
+          {(['cifra', 'rolo', 'partitura'] as const).map(v => <button key={v} role="tab" aria-selected={p.vista === v} className={p.vista === v ? 'on' : ''} onClick={() => mudar({ vista: v })}>{v === 'cifra' ? 'Cifra' : v === 'rolo' ? 'Rolo' : 'Partitura'}</button>)}
         </div>
       </div>
 
@@ -268,12 +358,14 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
         <div className="tk-vista">
           {p.vista === 'cifra'
             ? <Cifra cifra={cifra} nomes={nomes.map(x => x.nome)} k={k} />
+            : p.vista === 'partitura' ? <div className="tk-pt-vista">{total ? <Partitura abc={partitura} /> : null}</div>
             : <Rolo lo={lo} hi={hi} toques={lista} eventos={nomes} nomes={p.nomes} pos={pos} ini={tr.ini} fim={tr.fim} porCompasso={m.compasso} parado={!tocando && !gravando} aoMover={aoMover} />}
           {conta > 0 && <div className="tk-conta" aria-live="assertive">{conta}</div>}
           {passo != null && <button className="tk-avancar" onClick={() => avancar()} aria-label="Avançar para o próximo passo"><small>toque para avançar</small></button>}
           {gravando === 'tempo' && conta === 0 && <button className="tk-bater" onPointerDown={e => { e.preventDefault(); bater() }}>
             <b>Troca!</b><small>toque aqui (ou espaço) quando entrar cada acorde · {batidos} de {cifra.acordes.length}{cifra.acordes[batidos] ? ' · próximo: ' + nomes[batidos]?.nome : ''}</small></button>}
-          {!cifra.acordes.length && <div className="tk-vazio"><b>Sem acordes ainda.</b> Abra “Ajustes” e cole a cifra.</div>}
+          {!cifra.acordes.length && <div className="tk-vazio"><b>Sem acordes ainda.</b> Abra “Ajustes” e cole a cifra, ou <button className="tk-chip" onClick={pedirIA} disabled={iaOcupado}><Sparkles size={13} /> peça um rascunho à IA</button>{iaMsg && <small>{iaMsg}</small>}</div>}
+          {p.cantar && tocando && modo === 'melodia' && <div className="tk-cantada" aria-live="polite">{mic.erro || (cantada ? <><b>{NOTA_VOZ[((cantada.n % 12) + 12) % 12]}</b><small>{cantada.cents > 0 ? '+' : ''}{cantada.cents}</small></> : <small>cante…</small>)}</div>}
         </div>
         <Teclas lo={lo} hi={hi} acesas={acesas} nomes={p.nomes} aoTocar={apertar} aoSoltar={soltar} />
       </div>
@@ -294,7 +386,7 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
         <button className="tk-ic" onClick={sairAula} aria-label="Sair da aula"><X size={18} /></button>
         <button className="tk-ic" onClick={() => avancar(-1)} aria-label="Passo anterior"><ArrowLeft size={18} /></button>
         <div className="tk-aula-info"><b>Passo {Math.min(passo, passos.length - 1) + 1} de {passos.length}</b><small>{tr.nome} · volta {voltaAula} · toque as teclas acesas e confirme</small></div>
-        <button className="tk-ic" onClick={() => void som.acorde((passos[passo]?.notas ?? []).map(t => t.n))} aria-label="Ouvir este passo"><Volume2 size={18} /></button>
+        <button className="tk-ic" onClick={() => { silencio.current = Date.now() + 1500; void som.acorde((passos[passo]?.notas ?? []).map(t => t.n)) }} aria-label="Ouvir este passo"><Volume2 size={18} /></button>
         <button className="tk-play" onClick={() => avancar()} aria-label="Próximo passo"><ArrowRight size={24} /></button>
       </div> : <div className="tk-transporte">
         <button className="tk-play" onClick={() => tocando ? pausar() : p.aula === 'esperar' ? comecarAula() : void comecar()} disabled={!total || !!gravando} aria-label={tocando ? 'Parar' : 'Tocar'}>{tocando ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}</button>
@@ -304,7 +396,8 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
         <div className="tk-trechos" role="group" aria-label="Trecho em laço">
           {trechos.map(t => <button key={t.id} className={'tk-chip' + (t.id === tr.id ? ' on' : '')} onClick={() => mudar({ trecho: t.id })}>{t.nome}</button>)}
         </div>
-        {tocando && !gravando && <button className="botao tk-volta" onClick={voltaLimpa}><Check size={16} />Volta limpa{p.subir && p.tempo < 1 ? ' · +5%' : ''}</button>}
+        {m.original && <button className={'tk-chip tk-orig' + (comOriginal ? ' on' : '')} onClick={() => comOriginal ? pausar() : void comecarOriginal()} disabled={!!gravando || !total}><Disc3 size={13} /> Com a original</button>}
+        {tocando && !gravando && !comOriginal && <button className="botao tk-volta" onClick={voltaLimpa}><Check size={16} />Volta limpa{p.subir && p.tempo < 1 ? ' · +5%' : ''}</button>}
         {avisoVolta && <span className="tk-dica tk-aviso-volta">{avisoVolta}</span>}
       </div>}
 
@@ -326,6 +419,8 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
             <b className="tk-tom">{m.tom ? transporTom(m.tom, p.transp) : p.transp ? (p.transp > 0 ? '+' : '') + p.transp : 'Original'}</b>
             <button className="tk-ic" onClick={() => mudar({ transp: Math.min(11, p.transp + 1) })} aria-label="Meio tom acima"><Plus size={16} /></button>
             {p.transp !== 0 && <button className="tk-chip" onClick={() => mudar({ transp: 0 })}>Voltar ao tom</button>}</div>
+          {voz0 ? <button className="tk-chip tk-voz" onClick={() => mudar({ transp: voz0.transp })}>Tom fácil para sua voz: {m.tom ? transporTom(m.tom, voz0.transp) : (voz0.transp > 0 ? '+' : '') + voz0.transp}{voz0.fora ? ` · ${voz0.fora} notas ainda fora` : ''}</button>
+            : temMelodia && !voz && <Link className="tk-link" href="/teclado/exercicios">Meça sua extensão (Exercícios → Voz) para o tom fácil de cantar →</Link>}
           <div className="tk-seg" style={{ marginTop: 10 }}>{([[false, 'Original'], [true, 'Fácil']] as const).map(([v, n]) => <button key={n} className={p.facil === v ? 'on' : ''} onClick={() => mudar({ facil: v })}>{n}</button>)}</div>
           <p className="tk-dica">{p.facil ? 'Só tríades, sem baixo trocado: C7M vira C, G7sus4 vira G.' : 'Como está na cifra.'}</p>
         </section>
@@ -351,6 +446,14 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
           <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
           {mel.some(n => n.b >= tr.ini && n.b < tr.fim) && <button className="tk-chip" onClick={apagarMelodiaTrecho}>Apagar a melodia deste trecho</button>}
         </section>
+        <section><h3>Microfone</h3>
+          <label className="tk-chk"><input type="checkbox" checked={p.micAula} onChange={e => mudar(e.target.checked ? { micAula: true, aula: 'esperar' } : { micAula: false })} /> Aula pelo microfone: avança quando ouvir as teclas certas no seu teclado</label>
+          <label className="tk-chk"><input type="checkbox" checked={p.cantar} disabled={!temMelodia} onChange={e => { mudar({ cantar: e.target.checked }); if (e.target.checked && !mudo.current.d) trocarMudo('d') }} /> Cantar a melodia: no fim de cada volta, conta as notas certas</label>
+          <label className="tk-andamento"><span className="tk-rot">Atraso</span><input type="range" min={0} max={400} step={10} value={p.latencia} onChange={e => mudar({ latencia: Number(e.target.value) })} /><b>{p.latencia} ms</b></label>
+          <p className="tk-dica">Use fones se puder: o som do Nucleus no alto-falante confunde o microfone. Se acertar tudo um pouco depois, aumente o atraso. O áudio não sai do aparelho.</p>
+          {mic.erro && <p className="tk-erro">{mic.erro}</p>}
+        </section>
+        <Original m={m} sp={sp} aoIA={pedirIA} iaMsg={iaMsg} iaOcupado={iaOcupado} />
         <Gravacoes musica={m.id} titulo={m.titulo} inicial={m.gravacoes} />
         <Nivel id={m.id} estado={m.estado} />
         <Editar m={m} />
@@ -419,6 +522,38 @@ function Editar({ m }: { m: MusicaTeclado }) {
       <label>Batidas de cada acorde, na ordem ({lidas.length} de {n})<input value={dur} onChange={e => setDur(e.target.value)} placeholder={Array(Math.min(n, 8)).fill(d.compasso).join(' ')} /></label>
       <p className="tk-dica">Um compasso = {d.compasso}. Faltando, o acorde dura um compasso. Mais fácil: “Marcar as trocas no ritmo”.</p>
       <div className="tk-form-lin"><button className="botao" onClick={salvar} disabled={ocupado}>Salvar</button><button className="botao secundario" onClick={apagar} disabled={ocupado}>Apagar música</button>{msg && <span className="tk-dica">{msg}</span>}</div>
+    </section>
+  )
+}
+
+const NOTA_VOZ = ['Dó', 'Dó♯', 'Ré', 'Mi♭', 'Mi', 'Fá', 'Fá♯', 'Sol', 'Lá♭', 'Lá', 'Si♭', 'Si']
+const espera = (ms: number) => new Promise(r => setTimeout(r, ms))
+
+/** T8: a faixa do Spotify, onde entra o primeiro acorde, e o rascunho de acordes pela IA. */
+function Original({ m, sp, aoIA, iaMsg, iaOcupado }: { m: MusicaTeclado; sp: Som | null; aoIA: () => void; iaMsg: string; iaOcupado: boolean }) {
+  const router = useRouter()
+  const [link, setLink] = useState(m.original ? `https://open.spotify.com/track/${m.original}` : '')
+  const [ini, setIni] = useState(m.originalIni)
+  const [msg, setMsg] = useState('')
+  const [ocupado, iniciar] = useTransition()
+  const salvar = () => iniciar(async () => { const r = await salvarOriginal(m.id, link, ini); setMsg(r.erro ?? 'Salvo.'); if (!r.erro) router.refresh() })
+  const tocandoEsta = sp?.tocando && m.original && sp.tocando.uri === 'spotify:track:' + m.original
+  return (
+    <section><h3>Original e IA</h3>
+      <label className="tk-campo">Faixa no Spotify<input value={link} onChange={e => setLink(e.target.value)} placeholder="https://open.spotify.com/track/…" inputMode="url" /></label>
+      <div className="tk-lin">
+        <span className="tk-rot">Primeiro acorde em</span>
+        <button className="tk-ic" onClick={() => setIni(v => Math.max(0, Math.round((v - 0.1) * 10) / 10))} aria-label="Um décimo antes"><Minus size={14} /></button>
+        <b className="tk-tom">{ini.toFixed(1)} s</b>
+        <button className="tk-ic" onClick={() => setIni(v => Math.round((v + 0.1) * 10) / 10)} aria-label="Um décimo depois"><Plus size={14} /></button>
+        {tocandoEsta && <button className="tk-chip" onClick={() => setIni(Math.round(posAgora(sp!.tocando) / 100) / 10)}>Marcar agora</button>}
+      </div>
+      <button className="botao secundario" onClick={salvar} disabled={ocupado}>Salvar a original</button>
+      {msg && <span className="tk-dica"> {msg}</span>}
+      <p className="tk-dica">“Com a original” toca a faixa no PC (Spotify conectado em Música) e acende as teclas no BPM da música, em silêncio. O BPM precisa ser o da gravação; se escorregar, ajuste o primeiro acorde. No celular, abre o app.</p>
+      <button className="botao secundario" onClick={aoIA} disabled={iaOcupado}><Sparkles size={15} />Rascunho de acordes pela IA</button>
+      {iaMsg && <span className="tk-dica"> {iaMsg}</span>}
+      <p className="tk-dica">Vai ao Gemini só o título, o artista e o tom. Volta só a cifra (sem letra), marcada “não conferida” até você ouvir e confirmar.</p>
     </section>
   )
 }

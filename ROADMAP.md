@@ -274,6 +274,6 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] T3 Modo aula: seguir o andamento ou esperar e confirmar (toque na tela, espaço ou as teclas certas na tela; ouvir o passo), "Volta limpa" com "subir aos poucos" (+5%) e estrelas por trecho pelo maior andamento limpo. Migração 0048_teclado_aula.sql (rodar no Supabase).
 - [x] T4 Prática: cronômetro que conta sozinho (tocando, gravando ou na aula, e até 2 min depois do último toque), relógio na música, meta de 10 min e 25 "dia bom", sequência, semana e "corrigir os minutos" no caderno, lição do dia (trecho mais fraco + música parada) abrindo no trecho. Migração 0049_teclado_pratica.sql (rodar no Supabase).
 - [x] T5 Gravação do mês no Google Drive, por música, com A/B (Ajustes → Gravação do mês; lição "Gravar <mês>" no caderno). Migração `0050_teclado_gravacoes.sql` (tabela `teclado_gravacoes` e papel `teclado` em `estudio_fitas`): rodar no Supabase.
-- [ ] T6 Partitura (abcjs, MIT) e exercícios (leitura, campo harmônico, inversões, escalas).
-- [ ] T7 Microfone: afinador, melodia cantada, aula pelo microfone, extensão da voz e tom fácil.
-- [ ] T8 Tocar com a original (Spotify) e rascunho de acordes pela IA, marcado "não conferido".
+- [x] T6 Partitura (abcjs 6.7.3, MIT) na vista "Partitura" e exercícios em /teclado/exercicios (leitura, campo harmônico, inversões, escalas).
+- [x] T7 Microfone (YIN e cromas próprios, sem pacote): afinador, melodia cantada com atraso ajustável, aula pelo microfone, extensão da voz (guardada no aparelho) e tom fácil.
+- [x] T8 Tocar com a original (Spotify, no PC) e rascunho de acordes pela IA (só título, artista e tom), marcado "não conferido". Migração `0051_teclado_original.sql`: rodar no Supabase.
