@@ -255,6 +255,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 
 - [x] S1 Base: área, mesa (fader = etapa), músicas, projetos, etapas com checklist e anexos. Migração 0038_estudio.sql (rodar no Supabase).
 - [x] S2 Letra e estrutura: blocos com energia, folha da letra, sílabas, rascunho e versões. Migração 0039_estudio_letra.sql (rodar no Supabase).
+  - Refeito (dez/2026): tela única, letra inteira num campo (`# Nome` começa um bloco), faixa com arrastar, × e ajustes na hora; checklist saiu da tela; etapa e links num toque no cabeçalho. Sem migração nova.
 - [ ] S3 Rimas: camada de rimas, dicionário dicts-br, lista pessoal e Gemini a pedido. Migração 0040.
 - [ ] S4 Cifra e Harmonia: acordes na letra, colar cifra, graus, transpor, teclado, campo harmônico e tocador (Tone.js). Sem migração.
 - [ ] S5 Modo palco. Sem migração.

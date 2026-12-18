@@ -3,6 +3,7 @@
 import { bpmValido, ehTipoBloco, ESTRUTURA_PADRAO, fotoDaLetra, mesmaFoto, nomeNovo, sessaoAcabou, TIPOS_BLOCO, tomValido, versoesParaApagar, type FotoLetra, type TipoBloco } from '@/lib/estudio'
 import { hojeSP } from '@/lib/linguagem'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import { lerTexto, reconciliar } from '@/lib/letra-texto'
 
 const FALTA = 'Falta rodar a migração 0039_estudio_letra.sql no Supabase.'
 const traduzir = (m: string) => /estudio_(blocos|versoes|rascunho)|letra_em|does not exist|schema cache/.test(m) ? FALTA : m
@@ -133,6 +134,39 @@ export async function apagarBloco(id: string) {
 }
 
 // ---------- letra ----------
+/**
+ * Salva a letra inteira escrita como um texto só ("# Refrão" começa um bloco).
+ * Blocos casam pelo nome e pela posição; os que sumiram do texto saem. Mesma regra de sessão das versões.
+ */
+export async function salvarTexto(musica: string, txt: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const mid = idCerto(musica)
+    if (txt.length > 100000) throw new Error('Letra longa demais.')
+    const secoes = lerTexto(txt)
+    if (secoes.length > 80) throw new Error('Blocos demais (máx. 80).')
+    if (secoes.some(x => x.letra.length > 20000)) throw new Error('Um bloco passou do tamanho máximo.')
+    const existentes = certo<(BlocoFoto & { tipo: string })[]>(await supabase.from('estudio_blocos').select('id, nome, tipo, letra, repete_de, ordem').eq('musica_id', mid))
+    const plano = reconciliar(secoes, existentes, () => crypto.randomUUID())
+    const mudou = plano.criar.length || plano.apagar.length || plano.manter.some(m => {
+      const e = existentes.find(x => x.id === m.id)!
+      return e.nome !== m.nome || e.letra !== m.letra || e.ordem !== m.ordem || e.repete_de !== m.repete_de
+    })
+    if (!mudou) return
+    const m = certo<{ letra_em: string | null }>(await supabase.from('estudio_musicas').select('letra_em').eq('id', mid).single())
+    if (sessaoAcabou(m.letra_em)) await guardarFoto(supabase, mid, null)
+    // primeiro solta as repetições (um bloco pode passar a repetir um que ainda vai ser criado)
+    const soltar = plano.manter.filter(x => existentes.find(e => e.id === x.id)!.repete_de).map(x => x.id)
+    if (soltar.length) certo(await supabase.from('estudio_blocos').update({ repete_de: null }).in('id', soltar))
+    if (plano.criar.length) certo(await supabase.from('estudio_blocos').insert(plano.criar.map(c => ({ ...c, repete_de: null, musica_id: mid,
+      compassos: c.tipo === 'intro' || c.tipo === 'outro' || c.tipo === 'pre' ? 4 : 8, energia: c.tipo === 'refrao' || c.tipo === 'drop' ? 4 : c.tipo === 'intro' || c.tipo === 'outro' ? 1 : 2 }))))
+    if (plano.apagar.length) certo(await supabase.from('estudio_blocos').delete().in('id', plano.apagar))
+    await Promise.all([...plano.manter, ...plano.criar.filter(c => c.repete_de)].map(async x => certo(await supabase.from('estudio_blocos')
+      .update({ nome: x.nome, letra: x.letra, ordem: x.ordem, repete_de: x.repete_de }).eq('id', x.id))))
+    certo(await mexerMusica(supabase, mid, { letra_em: agora() }))
+  })
+}
+
 /** Salva a letra de um bloco. Se a última edição foi há mais de 10 min, a sessão anterior vira versão antes. */
 export async function salvarLetra(bloco: string, letra: string) {
   return tentar(async () => {

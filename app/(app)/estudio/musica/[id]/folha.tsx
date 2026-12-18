@@ -1,51 +1,75 @@
 'use client'
-// Estúdio · a folha da letra: calma, dividida nos blocos. Cifra e Sílabas são camadas; Rascunho e Versões abrem numa gaveta.
-import { useEffect, useOptimistic, useRef, useState } from 'react'
-import { History, NotebookPen, RotateCcw, Trash2, X } from 'lucide-react'
+// Estúdio · a letra inteira num texto só. "# Refrão" começa um bloco; salva sozinho.
+// Sílabas aparecem na margem de cada linha; "Ler" mostra a cifra sobre a sílaba. Rascunho e Versões abrem numa gaveta.
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Check, History, NotebookPen, RotateCcw, Trash2, X } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
 import { lerLinha, linhasDe } from '@/lib/chordpro'
 import { diffPalavras, resumoDiff } from '@/lib/diff-palavras'
-import { fotoDaLetra, letraDoBloco, SESSAO_MS, textoDaFoto, TIPOS_BLOCO, type TipoBloco } from '@/lib/estudio'
-import { mediana, metrica } from '@/lib/silabas'
+import { fotoDaLetra, letraDoBloco, SESSAO_MS, textoDaFoto } from '@/lib/estudio'
+import { lerTexto, paraTexto, TEXTO_PADRAO, tipoPeloNome, tituloDe } from '@/lib/letra-texto'
+import { mediana, metrica, type Metrica } from '@/lib/silabas'
 import type { Bloco, Versao } from '../../dados'
-import { alternarElisao, apagarVersao, fecharSessao, marcarVersao, restaurarVersao, salvarLetra, salvarRascunho } from '../../acoes-letra'
+import { alternarElisao, apagarVersao, fecharSessao, marcarVersao, restaurarVersao, salvarRascunho, salvarTexto } from '../../acoes-letra'
 import { corDoTipo } from './estrutura'
 
-const INSTRUMENTAIS = new Set(['intro', 'instr', 'drop', 'outro'])
 const QUANDO = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+const ESPERA = 1200
 
-export function Folha({ musicaId, blocos, versoes, rascunho, sel, escolher }: { musicaId: string; blocos: Bloco[]; versoes: Versao[]; rascunho: string; sel: string | null; escolher: (id: string) => void }) {
+export function Folha({ musicaId, blocos, versoes, rascunho }: { musicaId: string; blocos: Bloco[]; versoes: Versao[]; rascunho: string }) {
   const { rodar } = useRodar()
-  const [cifra, setCifra] = useState(true)
+  const [modo, setModo] = useState<'escrever' | 'ler'>('escrever')
   const [sil, setSil] = useState(false)
   const [gaveta, setGaveta] = useState<null | 'ras' | 'ver'>(null)
-  const [letras, mudarLetra] = useOptimistic(new Map(blocos.map(b => [b.id, b.letra])), (m, [id, l]: [string, string]) => new Map(m).set(id, l))
-  const comLetra = blocos.map(b => ({ ...b, letra: letras.get(b.id) ?? b.letra }))
+  const derivado = paraTexto(blocos)
+  const [texto, setTexto] = useState(derivado)
+  const [estado, setEstado] = useState<'' | 'esperando' | 'salvando' | 'salvo'>('')
+  const focado = useRef(false), pendente = useRef<ReturnType<typeof setTimeout> | null>(null), ultimo = useRef(derivado)
 
-  // sessão de escrita: 10 min sem salvar a letra, ou sair da página, guarda uma versão automática (o servidor ignora se nada mudou)
+  // o que mudou fora daqui (faixa da estrutura, versão restaurada) entra no texto, se não estiver escrevendo
+  useEffect(() => {
+    if (!focado.current && !pendente.current) { setTexto(derivado); ultimo.current = derivado }
+  }, [derivado])
+
+  // sessão de escrita: 10 min sem mexer, ou sair da página, guarda uma versão automática (o servidor ignora se nada mudou)
   const sujo = useRef(false), relogio = useRef<ReturnType<typeof setTimeout> | null>(null)
   const fechar = () => { if (sujo.current) { sujo.current = false; void fecharSessao(musicaId) } }
-  useEffect(() => {
-    const sair = () => { if (document.visibilityState === 'hidden') fechar() }
-    document.addEventListener('visibilitychange', sair)
-    return () => { document.removeEventListener('visibilitychange', sair); if (relogio.current) clearTimeout(relogio.current); fechar() }
-  }, [musicaId]) // eslint-disable-line react-hooks/exhaustive-deps
+  const textoAtual = useRef(texto)
+  useEffect(() => { textoAtual.current = texto }, [texto])
 
-  const salvar = (b: Bloco, texto: string) => {
-    if (texto === (letras.get(b.id) ?? b.letra)) return
-    rodar(async () => { mudarLetra([b.id, texto]); return salvarLetra(b.id, texto) }, undefined, () => {
+  function gravar() {
+    if (pendente.current) { clearTimeout(pendente.current); pendente.current = null }
+    const t = textoAtual.current
+    if (t === ultimo.current) { setEstado(e => e === 'esperando' ? 'salvo' : e); return }
+    ultimo.current = t; setEstado('salvando')
+    rodar(async () => { const r = await salvarTexto(musicaId, t); setEstado(r.erro ? '' : 'salvo'); return r }, undefined, () => {
       sujo.current = true
       if (relogio.current) clearTimeout(relogio.current)
       relogio.current = setTimeout(fechar, SESSAO_MS)
     })
   }
+  useEffect(() => {
+    const sair = () => { if (document.visibilityState === 'hidden') { gravar(); fechar() } }
+    document.addEventListener('visibilitychange', sair)
+    return () => { document.removeEventListener('visibilitychange', sair); if (relogio.current) clearTimeout(relogio.current); fechar() }
+  }, [musicaId]) // eslint-disable-line react-hooks/exhaustive-deps
+
+  const mudar = (t: string) => {
+    setTexto(t); textoAtual.current = t; setEstado('esperando')
+    if (pendente.current) clearTimeout(pendente.current)
+    pendente.current = setTimeout(gravar, ESPERA)
+  }
 
   return (
     <div className="folha">
       <div className="ferr">
-        <div className="camadas" role="group" aria-label="Camadas">
-          <button aria-pressed={cifra} onClick={() => setCifra(!cifra)}>Cifra</button>
-          <button aria-pressed={sil} onClick={() => setSil(!sil)}>Sílabas</button>
+        <div className="lin-ferr">
+          <div className="camadas" role="group" aria-label="Modo">
+            <button aria-pressed={modo === 'escrever'} onClick={() => setModo('escrever')}>Escrever</button>
+            <button aria-pressed={modo === 'ler'} onClick={() => { gravar(); setModo('ler') }}>Ler com cifra</button>
+          </div>
+          <button className="camada-sil" aria-pressed={sil} onClick={() => setSil(!sil)}>Sílabas</button>
+          <span className="est-cont salvo">{estado === 'salvando' ? 'Salvando…' : estado === 'salvo' ? <><Check size={13} /> Salvo</> : estado === 'esperando' ? '…' : ''}</span>
         </div>
         <div className="acoes">
           <button className={gaveta === 'ras' ? 'on' : ''} onClick={() => setGaveta(gaveta === 'ras' ? null : 'ras')}><NotebookPen size={15} /> Rascunho</button>
@@ -53,79 +77,146 @@ export function Folha({ musicaId, blocos, versoes, rascunho, sel, escolher }: { 
         </div>
       </div>
 
-      <div className={`letra${cifra ? '' : ' sem-cifra'}`}>
-        {comLetra.map(b => <BlocoLetra key={b.id} b={b} todos={comLetra} sil={sil} sel={sel === b.id} escolher={() => escolher(b.id)} salvar={t => salvar(b, t)}
-          elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))} />)}
-      </div>
+      {modo === 'escrever'
+        ? <Editor texto={texto} mudar={mudar} sil={sil} blocos={blocos} aoFocar={f => { focado.current = f; if (!f) gravar() }}
+          elisao={(b, linha, i) => rodar(() => alternarElisao(b, linha, i))} />
+        : <div className="letra" onDoubleClick={() => setModo('escrever')}>
+          {!blocos.length && <p className="est-dica">Nada escrito ainda.</p>}
+          {blocos.map(b => <BlocoLido key={b.id} b={b} todos={blocos} sil={sil} elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))} />)}
+        </div>}
 
       <aside className={`gaveta${gaveta ? ' on' : ''}`} aria-hidden={!gaveta}>
         <div className="gaveta-cab"><b className="est-rot">{gaveta === 'ver' ? 'Versões da letra' : 'Rascunho desta música'}</b>
-          <button className="btn-mes" onClick={() => setGaveta(null)} aria-label="Fechar"><X size={16} /></button></div>
+          <button className="btn-mes" onClick={() => setGaveta(null)} aria-label="Fechar a gaveta"><X size={16} /></button></div>
         {gaveta === 'ras' && <Rascunho musicaId={musicaId} inicial={rascunho} />}
-        {gaveta === 'ver' && <Versoes musicaId={musicaId} versoes={versoes} agora={textoDaFoto(fotoDaLetra(comLetra))} />}
+        {gaveta === 'ver' && <Versoes musicaId={musicaId} versoes={versoes} agora={textoDaFoto(fotoDaLetra(blocos))} />}
       </aside>
     </div>
   )
 }
 
-function BlocoLetra({ b, todos, sil, sel, escolher, salvar, elisao }: { b: Bloco; todos: Bloco[]; sil: boolean; sel: boolean; escolher: () => void; salvar: (t: string) => void; elisao: (linha: string, i: number) => void }) {
-  const [editando, setEditando] = useState(false)
-  const [rascunho, setRascunho] = useState('')
+// ---------- o editor: um textarea e, por trás, um espelho que mede onde cada linha cai ----------
+type InfoLinha = { titulo: string | null; secao: number; m: Metrica | null; texto: string }
+
+function Editor({ texto, mudar, sil, blocos, aoFocar, elisao }: { texto: string; mudar: (t: string) => void; sil: boolean; blocos: Bloco[]; aoFocar: (f: boolean) => void; elisao: (bloco: string, linha: string, i: number) => void }) {
+  const area = useRef<HTMLTextAreaElement>(null), espelho = useRef<HTMLDivElement>(null)
+  const [tops, setTops] = useState<number[]>([])
+  const [altura, setAltura] = useState(0)
+  const [aberta, setAberta] = useState<number | null>(null)
+  const linhas = texto.split('\n')
+  const ordem = [...blocos].sort((a, b) => a.ordem - b.ordem)
+
+  // cada linha: é título? de qual seção? quantas sílabas?
+  let secao = -1
+  const info: InfoLinha[] = linhas.map(l => {
+    const t = tituloDe(l)
+    if (t) { secao++; return { titulo: t, secao, m: null, texto: l } }
+    if (secao < 0 && l.trim()) secao = 0
+    const b = ordem[Math.max(0, secao)]
+    return { titulo: null, secao, texto: l, m: l.trim() ? metrica(l, b?.elisoes?.[l.slice(0, 500)] ?? []) : null }
+  })
+  const porSecao = new Map<number, number[]>()
+  info.forEach(x => { if (x.m) porSecao.set(x.secao, [...(porSecao.get(x.secao) ?? []), x.m.poeticas]) })
+  const meio = new Map([...porSecao].map(([k, v]) => [k, mediana(v)]))
+  const secoes = lerTexto(texto)
+
+  const medir = () => {
+    const a = area.current
+    if (a) { a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; setAltura(a.scrollHeight) }
+    if (espelho.current) setTops([...espelho.current.children].map(c => (c as HTMLElement).offsetTop))
+  }
+  useLayoutEffect(medir, [texto, sil])
+  useEffect(() => {
+    const ro = new ResizeObserver(medir)
+    if (area.current) ro.observe(area.current)
+    return () => ro.disconnect()
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  // faixas de cor na margem: de um título até o próximo
+  const faixas: { top: number; fim: number; cor: string }[] = []
+  info.forEach((x, i) => {
+    if (!x.titulo || tops[i] == null) return
+    const prox = info.findIndex((y, j) => j > i && y.titulo)
+    faixas.push({ top: tops[i], fim: prox >= 0 ? tops[prox] - 6 : altura - 14, cor: corDoTipo(tipoPeloNome(x.titulo)) })
+  })
+  const aberto = aberta != null ? info[aberta] : null
+  const blocoAberto = aberto ? ordem[aberto.secao] : undefined
+
+  return (
+    <div className={`editor${sil ? ' com-sil' : ''}`}>
+      {faixas.map((f, i) => <span key={i} className="faixa-bloco" style={{ top: f.top, height: Math.max(20, f.fim - f.top), background: f.cor }} />)}
+      <div ref={espelho} className="espelho" aria-hidden>{linhas.map((l, i) => <div key={i} className={info[i].titulo ? 'tit' : ''}>{l || '\u200b'}</div>)}</div>
+      <textarea ref={area} className="editor-texto" value={texto} spellCheck onChange={e => mudar(e.target.value)} onFocus={() => aoFocar(true)} onBlur={() => aoFocar(false)}
+        placeholder={'# Verso 1\n[Am]A cidade apaga a [F]luz devagar\n…\n\n# Refrão\n…\n\nUma linha “# Nome” começa um bloco. Um “# Refrão” repetido e sem letra repete o refrão.'}
+        aria-label="Letra da música" />
+      {!texto.trim() && <button className="btn-mes texto comecar" onClick={() => mudar(TEXTO_PADRAO)}>Começar com verso, refrão e ponte</button>}
+      {info.map((x, i) => {
+        if (tops[i] == null) return null
+        if (x.titulo) {
+          const s = secoes[x.secao], rep = s && !s.letra.trim() && secoes.slice(0, x.secao).some(o => o.nome.trim().toLowerCase() === s.nome.trim().toLowerCase() && o.letra.trim())
+          return rep ? <span key={i} className="nota-rep" style={{ top: tops[i] }}>repete</span> : null
+        }
+        if (!sil || !x.m) return null
+        const fora = Math.abs(x.m.poeticas - (meio.get(x.secao) ?? x.m.poeticas)) >= 3
+        return <button key={i} className={`contagem${fora ? ' fora' : ''}${aberta === i ? ' on' : ''}`} style={{ top: tops[i] }} onMouseDown={e => e.preventDefault()}
+          onClick={() => setAberta(aberta === i ? null : i)} title="Sílabas poéticas (gramaticais). Tocar mostra a divisão."><b>{x.m.poeticas}</b> ({x.m.gramaticais})</button>
+      })}
+      {sil && aberto?.m && tops[aberta!] != null && <div className="divisao solta" style={{ top: tops[aberta!] + 30 }} onMouseDown={e => e.preventDefault()}>
+        <Divisao m={aberto.m} podeMudar={Boolean(blocoAberto)} mudar={i => blocoAberto && elisao(blocoAberto.id, aberto.texto.slice(0, 500), i)} />
+        <button className="btn-mes" onClick={() => setAberta(null)} aria-label="Fechar a divisão"><X size={14} /></button>
+      </div>}
+    </div>
+  )
+}
+
+const podeJuntar = (a: string, b: string) => /[aeiouáéíóúâêôãõàü]$/i.test(a) && /^h?[aeiouáéíóúâêôàü]/i.test(b)
+function Divisao({ m, podeMudar, mudar }: { m: Metrica; podeMudar: boolean; mudar: (i: number) => void }) {
+  return (
+    <span>
+      {m.partes.map(p => (
+        <span key={p.i}>{p.silabas.map((s, k) => k === p.silabas.length - 1 && (p.junta || (m.partes[p.i + 1] && podeJuntar(p.palavra, m.partes[p.i + 1].palavra)))
+          ? <button key={k} className={`el${p.junta ? '' : ' desfeita'}`} disabled={!podeMudar} onClick={() => mudar(p.i)} title={p.junta ? 'Tocar desfaz a junção' : 'Tocar junta de novo'}>{s}{p.junta ? '‿' : '·'}</button>
+          : <span key={k}>{s}{k < p.silabas.length - 1 ? '-' : ''}</span>)}{' '}</span>
+      ))}
+      <span className="suave">→ <b>{m.poeticas} poéticas</b> (para na última tônica{m.atonasFinais ? `, sem ${m.atonasFinais === 1 ? 'a átona' : `as ${m.atonasFinais} átonas`} do fim` : ''}) · {m.gramaticais} gramaticais</span>
+    </span>
+  )
+}
+
+// ---------- ler: a cifra sobre a sílaba ----------
+function BlocoLido({ b, todos, sil, elisao }: { b: Bloco; todos: Bloco[]; sil: boolean; elisao: (linha: string, i: number) => void }) {
   const [aberta, setAberta] = useState<number | null>(null)
   const origem = b.repete_de ? todos.find(x => x.id === b.repete_de && !x.repete_de) : undefined
   const letra = letraDoBloco(b, todos)
   const linhas = letra ? linhasDe(letra) : []
-  const ms = linhas.map(l => l.trim() ? metrica(l, b.elisoes?.[l.slice(0, 500)] ?? origem?.elisoes?.[l.slice(0, 500)] ?? []) : null)
+  const elis = (origem ?? b).elisoes ?? {}
+  const ms = linhas.map(l => l.trim() ? metrica(l, elis[l.slice(0, 500)] ?? []) : null)
   const meio = mediana(ms.filter(Boolean).map(m => m!.poeticas))
-  const nome = TIPOS_BLOCO[b.tipo as TipoBloco]?.[0] ?? ''
-  const ref = useRef<HTMLElement>(null)
-  useEffect(() => { if (sel) ref.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }, [sel])
-
-  const editar = () => { if (origem) return; setRascunho(b.letra); setEditando(true); escolher() }
-  const pronto = () => { setEditando(false); salvar(rascunho.replace(/\s+$/, '')) }
-
   return (
-    <section ref={ref} className={`bloco-l${origem ? ' repete' : ''}${sel ? ' sel' : ''}`} style={{ '--bc': corDoTipo(b.tipo) } as React.CSSProperties}>
-      <header><span className="bl-nome">{b.nome}</span>
-        <span className="est-cont">{origem ? `repete: ${origem.nome} · mudou lá, muda aqui` : `${nome !== b.nome ? `${nome} · ` : ''}${b.compassos} compassos`}</span></header>
-      {editando
-        ? <textarea className="letra-ed" autoFocus value={rascunho} onChange={e => setRascunho(e.target.value)} onBlur={pronto} rows={Math.max(3, rascunho.split('\n').length + 1)}
-          onKeyDown={e => { if (e.key === 'Escape') { setEditando(false) } else if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) pronto() }}
-          placeholder={'Uma linha por verso.\nAcorde entre colchetes antes da sílaba: [Am]A cidade apaga a [F]luz'} aria-label={`Letra de ${b.nome}`} />
-        : !linhas.length
-          ? <button className="letra-vazia" onClick={editar}>{INSTRUMENTAIS.has(b.tipo) ? 'instrumental · tocar para escrever mesmo assim' : 'Escreva a letra deste bloco…'}</button>
-          : <div className="linhas" onClick={e => { if (!(e.target as HTMLElement).closest('.contagem, .divisao')) editar() }} role={origem ? undefined : 'button'} tabIndex={origem ? -1 : 0}
-            onKeyDown={e => { if (e.key === 'Enter' && e.target === e.currentTarget) editar() }}>
-            {linhas.map((l, i) => {
-              const m = ms[i]
-              if (!m) return <div key={i} className="linha-l vazia" />
-              return (
-                <div key={i}>
-                  <div className="linha-l">
-                    <div className="texto-l">{lerLinha(l).map((s, k) => <span key={k} className="seg">{s.acorde && <span className="ac">{s.acorde}</span>}{s.texto || (s.acorde ? '\u2003' : '')}</span>)}</div>
-                    {sil && <button className={`contagem${Math.abs(m.poeticas - meio) >= 3 ? ' fora' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}
-                      title="Sílabas poéticas (gramaticais). Tocar mostra a divisão."><b>{m.poeticas}</b> ({m.gramaticais})</button>}
-                  </div>
-                  {sil && aberta === i && <div className="divisao">
-                    {m.partes.map(p => (
-                      <span key={p.i}>{p.silabas.map((s, k) => k === p.silabas.length - 1 && (p.junta || (m.partes[p.i + 1] && podeJuntar(p.palavra, m.partes[p.i + 1].palavra)))
-                        ? <button key={k} className={`el${p.junta ? '' : ' desfeita'}`} disabled={Boolean(origem)} onClick={() => elisao(l.slice(0, 500), p.i)} title={p.junta ? 'Tocar desfaz a junção' : 'Tocar junta de novo'}>{s}{p.junta ? '‿' : '·'}</button>
-                        : <span key={k}>{s}{k < p.silabas.length - 1 ? '-' : ''}</span>)}{' '}</span>
-                    ))}
-                    <span className="suave">→ <b>{m.poeticas} poéticas</b> (para na última tônica{m.atonasFinais ? `, sem ${m.atonasFinais === 1 ? 'a átona' : `as ${m.atonasFinais} átonas`} do fim` : ''}) · {m.gramaticais} gramaticais</span>
-                  </div>}
-                </div>
-              )
-            })}
-          </div>}
+    <section className={`bloco-l${origem ? ' repete' : ''}`} style={{ '--bc': corDoTipo(b.tipo) } as React.CSSProperties}>
+      <header><span className="bl-nome">{b.nome}</span>{origem && <span className="est-cont">repete: {origem.nome}</span>}</header>
+      {!linhas.length ? <p className="letra-vazia">{['intro', 'instr', 'drop', 'outro'].includes(b.tipo) ? 'instrumental' : 'sem letra'}</p>
+        : <div className="linhas">{linhas.map((l, i) => {
+          const m = ms[i]
+          if (!m) return <div key={i} className="linha-l vazia" />
+          return (
+            <div key={i}>
+              <div className="linha-l">
+                <div className="texto-l">{lerLinha(l).map((s, k) => <span key={k} className="seg">{s.acorde && <span className="ac">{s.acorde}</span>}{s.texto || (s.acorde ? '\u2003' : '')}</span>)}</div>
+                {sil && <button className={`contagem fixa${Math.abs(m.poeticas - meio) >= 3 ? ' fora' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}><b>{m.poeticas}</b> ({m.gramaticais})</button>}
+              </div>
+              {sil && aberta === i && <div className="divisao"><Divisao m={m} podeMudar={!origem} mudar={k => elisao(l.slice(0, 500), k)} /></div>}
+            </div>
+          )
+        })}</div>}
     </section>
   )
 }
-const podeJuntar = (a: string, b: string) => /[aeiouáéíóúâêôãõàü]$/i.test(a) && /^h?[aeiouáéíóúâêôàü]/i.test(b)
 
+// ---------- gaveta ----------
 function Rascunho({ musicaId, inicial }: { musicaId: string; inicial: string }) {
   const [t, setT] = useState(inicial)
-  const [estado, setEstado] = useState<'' | 'salvando' | 'salvo' | string>('')
+  const [estado, setEstado] = useState('')
   const espera = useRef<ReturnType<typeof setTimeout> | null>(null)
   const ultimo = useRef(inicial)
   const gravar = async (v: string) => {
