@@ -193,7 +193,7 @@ main.es {
   .es-lado { margin: 0 0 20px; }
   .es-sec { margin-top: 20px; }
   .es-nums { margin-bottom: 24px; }
-  .es-aula { grid-template-columns: 1fr; }
+  .es-aula { grid-template-columns: minmax(0, 1fr); }
   .es-lista { position: static; height: auto; max-height: 70vh; border-left: 0; border-top: 1px solid var(--t-linha); }
 }
 @media (max-width: 700px) {
@@ -297,3 +297,57 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
 .es-imp-est.erro { color: light-dark(#a3261b, #ff8a80); }
 .es-imp-est.pulado, .es-imp-est.esperando { color: var(--t-t2); }
 @media (max-width: 700px) { .es-imp-est { grid-template-columns: 1fr; gap: 4px; } }
+
+/* ---------- E4: leitor de PDF e grifos ---------- */
+.es .so-leitor { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.es .btn-t.ocupado { opacity: .6; pointer-events: none; }
+.es label.btn-t { cursor: pointer; }
+.es .g-amarelo { --g: #ffe066; } .es .g-verde { --g: #8ce99a; } .es .g-azul { --g: #74c0fc; } .es .g-rosa { --g: #faa2c1; }
+.es-pdf { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.es-pdf-barra { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.es-pdf-barra .btn-ic:disabled { opacity: .4; cursor: default; }
+.es-pdf-barra .sep { flex: 1; }
+.es-pdf-pag { display: inline-flex; align-items: center; gap: 8px; color: var(--t-t2); font-size: 14px; }
+.es-pdf-pag input { width: 64px; height: 38px; padding: 0 8px; text-align: center; border-radius: 4px; border: 1px solid var(--t-linha); background: var(--t-fundo); color: var(--t-tinta); font: inherit; }
+.es-pdf-ferr { display: inline-flex; border: 1px solid var(--t-linha); border-radius: 4px; overflow: hidden; }
+.es-pdf-ferr button { display: inline-flex; align-items: center; gap: 6px; height: 38px; padding: 0 12px; border: 0; background: var(--t-fundo); font: inherit; font-size: 14px; font-weight: 600; color: var(--t-t2); cursor: pointer; }
+.es-pdf-ferr button + button { border-left: 1px solid var(--t-linha); }
+.es-pdf-ferr button[aria-pressed='true'] { background: var(--t-acao3); color: var(--t-acao); }
+.es-pdf-cores { display: inline-flex; gap: 6px; align-items: center; }
+.es-pdf-cor { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px var(--t-linha); background: var(--g); padding: 0; cursor: pointer; }
+.es-pdf-cor[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--t-tinta); }
+.es-pdf-pagina { overflow: auto; max-height: calc(100dvh - 190px); min-height: 320px; border: 1px solid var(--t-linha); background: var(--t-c1); display: grid; justify-items: center; align-content: start; position: relative; }
+.es-pdf-abrindo { padding: 40px; color: var(--t-t2); }
+.es-pdf-folha { position: relative; --scale-round-x: 1px; --scale-round-y: 1px; }
+.es-pdf-folha canvas { display: block; background: #fff; }
+.es-pdf-grifos { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.es-pdf-grifos i { position: absolute; background: var(--g); mix-blend-mode: multiply; opacity: .55; border-radius: 2px; }
+.es-pdf-grifos i.ativo { outline: 2px solid #16191c; opacity: .7; }
+.es-pdf-grifos i.com::after { content: ''; position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; border-radius: 50%; background: #16191c; }
+.es-pdf-captura { position: absolute; inset: 0; z-index: 3; cursor: crosshair; touch-action: none; }
+.es-pdf-balao { position: absolute; z-index: 4; margin-top: 6px; background: var(--t-fundo); color: var(--t-tinta); border: 1px solid var(--t-linha); box-shadow: var(--t-sombra); border-radius: 6px; padding: 10px; display: grid; gap: 8px; min-width: 260px; max-width: min(380px, 90vw); }
+.es-pdf-balao .lin { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.es-pdf-balao .btn-t.peq { height: 32px; padding: 0 10px; font-size: 13px; gap: 6px; }
+.es-pdf-balao textarea { width: 100%; min-height: 70px; border: 1px solid var(--t-linha); border-radius: 4px; padding: 8px; font: inherit; resize: vertical; background: var(--t-fundo); color: var(--t-tinta); }
+.es .textLayer { position: absolute; inset: 0; z-index: 2; overflow: clip; line-height: 1; text-align: initial; transform-origin: 0 0; --min-font-size: 1; --text-scale-factor: calc(var(--total-scale-factor) * var(--min-font-size)); --min-font-size-inv: calc(1 / var(--min-font-size)); }
+.es .textLayer :is(span, br) { color: transparent; position: absolute; white-space: pre; cursor: text; transform-origin: 0% 0%; }
+.es .textLayer > :not(.markedContent), .es .textLayer .markedContent span:not(.markedContent) { --font-height: 0; font-size: calc(var(--text-scale-factor) * var(--font-height)); --scale-x: 1; --rotate: 0deg; transform: rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv)); }
+.es .textLayer .markedContent { display: contents; }
+.es .textLayer ::selection { background: rgba(0, 112, 122, .3); }
+.es .textLayer br::selection { background: transparent; }
+.es-grifos-pdf h3 { display: flex; gap: 8px; align-items: center; font-size: 15px; margin: 18px 0 4px; }
+.es-grifo { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 12px; align-items: start; padding: 12px 0 12px 10px; border-top: 1px solid var(--t-linha2); border-left: 5px solid var(--g); }
+.es-grifo .es-nota-tx small { display: block; color: var(--t-t2); margin-top: 4px; }
+.es-grifo .acoes { display: flex; gap: 2px; }
+.es-grifo .acoes button { width: 32px; height: 32px; display: grid; place-items: center; border: 0; background: none; color: var(--t-t2); border-radius: 4px; cursor: pointer; }
+.es-grifo .acoes button:hover { background: var(--t-c1); color: var(--t-tinta); }
+@media (max-width: 720px) {
+  .es-pdf-ferr button span { display: none; }
+  .es-pdf-barra { gap: 6px; }
+  .es-pdf-barra .sep { display: none; }
+  .es-pdf-barra .btn-ic { width: 34px; height: 34px; }
+  .es-pdf-pag input { width: 50px; }
+  .es-pdf-ferr button { padding: 0 10px; }
+  .es-grifo { grid-template-columns: 52px minmax(0, 1fr); }
+  .es-grifo .acoes { grid-column: 2; }
+}

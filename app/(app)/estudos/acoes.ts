@@ -3,6 +3,7 @@
 import { detalhesDosVideos, idDaPlaylist, itensDaPlaylist, limparTitulo, matizDe, TIPOS_CURSO, IDIOMAS, type TipoFonte } from '@/lib/estudos'
 import { idDoYoutube } from '@/lib/youtube'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import { apagarArquivos, arquivosDe } from '@/lib/estudos-arquivos'
 
 const FALTA = 'Falta rodar a migração 0031_estudos.sql no Supabase.'
 const traduzir = (m: string) => /estudos_|does not exist|schema cache/.test(m) ? FALTA : m
@@ -52,7 +53,12 @@ export async function salvarCurso(d: DadosCurso & { id?: string }) {
   })
 }
 export async function apagarCurso(id: string) {
-  return tentar(async () => { const { supabase } = await usuario(); certo(await supabase.from('estudos_cursos').delete().eq('id', id)) })
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const pdfs = await arquivosDe(supabase, 'curso', id)
+    certo(await supabase.from('estudos_cursos').delete().eq('id', id))
+    await apagarArquivos(supabase, pdfs)
+  })
 }
 export async function abrirCurso(id: string) {
   return tentar(async () => { const { supabase } = await usuario(); certo(await supabase.from('estudos_cursos').update({ aberto_em: new Date().toISOString() }).eq('id', id)) })
@@ -115,7 +121,11 @@ export async function salvarModulo(d: { id?: string; curso_id: string; titulo: s
 export async function apagarParte(tabela: 'estudos_fases' | 'estudos_modulos' | 'estudos_aulas' | 'estudos_fontes', id: string) {
   return tentar(async () => {
     if (!['estudos_fases', 'estudos_modulos', 'estudos_aulas', 'estudos_fontes'].includes(tabela)) throw new Error('Parte desconhecida.')
-    const { supabase } = await usuario(); certo(await supabase.from(tabela).delete().eq('id', id))
+    const { supabase } = await usuario()
+    const dono = ({ estudos_modulos: 'modulo', estudos_aulas: 'aula', estudos_fontes: 'fonte' } as const)[tabela as 'estudos_aulas']
+    const pdfs = dono ? await arquivosDe(supabase, dono, id) : []
+    certo(await supabase.from(tabela).delete().eq('id', id))
+    await apagarArquivos(supabase, pdfs)
   })
 }
 /** Sobe ou desce uma parte na ordem (troca a ordem com a vizinha). */

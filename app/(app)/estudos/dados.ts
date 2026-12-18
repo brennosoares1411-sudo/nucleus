@@ -1,6 +1,7 @@
 // Estudos: leitura do banco para as páginas (cursos com progresso, um curso inteiro, uma aula).
 import { supabaseServidor } from '@/lib/supabase/server'
 import { lerTudo } from '@/lib/mundo-banco'
+import type { Grifo } from '@/lib/estudos-grifos'
 import { duracaoAula, emOrdem, progresso, proximaAula, segundosEstudados, sequencia, type Aula, type Fase, type Fonte, type Modulo, type TipoCurso } from '@/lib/estudos'
 
 export type Curso = { id: string; titulo: string; descricao: string | null; tipo: TipoCurso; idioma: string | null; matiz: number; origem: string | null; aberto_em: string | null; criado_em: string }
@@ -71,15 +72,38 @@ export async function lerCurso(id: string): Promise<CursoCompleto | null> {
   return { curso: c.data as Curso, fases: fs, modulos: ms, aulas: emOrdem(lista, ms, fs) }
 }
 
-export type AulaInteira = Aula & { texto: string | null }
-/** A aula aberta: com o texto e todas as fontes. */
+/** Fonte da aula aberta; o PDF enviado vem com um link temporário (1 hora) para o leitor. */
+export type FonteAberta = Fonte & { pdf?: string | null }
+export type AulaInteira = Omit<Aula, 'fontes'> & { texto: string | null; fontes: FonteAberta[] }
+const COLS_FONTE = 'id, ordem, tipo, professor, titulo, url, ref, duracao, paginas'
+/** A aula aberta: com o texto e todas as fontes. Sem a migração 0034, as fontes vêm sem PDF enviado. */
 export async function lerAula(id: string): Promise<AulaInteira | null> {
   const supabase = await supabaseServidor()
+  const fontes = async () => {
+    const r = await supabase.from('estudos_fontes').select(`${COLS_FONTE}, arquivo, ultima_pagina`).eq('aula_id', id).order('ordem')
+    if (!r.error) return (r.data ?? []) as FonteAberta[]
+    return ((await supabase.from('estudos_fontes').select(COLS_FONTE).eq('aula_id', id).order('ordem')).data ?? []) as FonteAberta[]
+  }
   const [a, f] = await Promise.all([
     supabase.from('estudos_aulas').select('id, curso_id, modulo_id, ordem, titulo, texto, requisitos, concluida_em, posicao, fonte_id').eq('id', id).maybeSingle(),
-    supabase.from('estudos_fontes').select('id, ordem, tipo, professor, titulo, url, ref, duracao, paginas').eq('aula_id', id).order('ordem'),
+    fontes(),
   ])
-  return a.data ? { ...(a.data as Omit<AulaInteira, 'fontes'>), fontes: (f.data ?? []) as Fonte[] } : null
+  if (!a.data) return null
+  const comArquivo = f.filter(x => x.arquivo)
+  if (comArquivo.length) {
+    const { data } = await supabase.storage.from('estudos').createSignedUrls(comArquivo.map(x => x.arquivo!), 3600)
+    const link = new Map((data ?? []).map(d => [d.path, d.signedUrl]))
+    for (const x of comArquivo) x.pdf = link.get(x.arquivo!) ?? null
+  }
+  return { ...(a.data as Omit<AulaInteira, 'fontes'>), fontes: f }
+}
+
+export type GrifosDaAula = { pdfPronto: boolean; grifos: Grifo[] }
+/** Grifos dos PDFs desta aula. Sem a migração 0034, volta vazio com pdfPronto = false. */
+export async function lerGrifos(aulaId: string): Promise<GrifosDaAula> {
+  const supabase = await supabaseServidor()
+  const r = await supabase.from('estudos_grifos').select('id, aula_id, fonte_id, pagina, cor, rects, texto, comentario, criado_em').eq('aula_id', aulaId).order('pagina').order('criado_em')
+  return r.error ? { pdfPronto: false, grifos: [] } : { pdfPronto: true, grifos: (r.data ?? []) as Grifo[] }
 }
 
 /** Só a sequência de dias (o topo das telas), sem ler os cursos. */
@@ -105,19 +129,20 @@ export async function lerNotasDaAula(aulaId: string): Promise<NotasDaAula> {
   return { pronto: true, notas: (n.data ?? []) as Nota[], palavras: (p.data ?? []) as Palavra[] }
 }
 
-export type Anotacoes = { pronto: boolean; cursos: { id: string; titulo: string; matiz: number; idioma: string | null }[]; aulas: { id: string; curso_id: string; titulo: string; ordem: number }[]; notas: (Nota & { curso_id: string })[]; palavras: (Palavra & { curso_id: string })[] }
+export type Anotacoes = { pronto: boolean; cursos: { id: string; titulo: string; matiz: number; idioma: string | null }[]; aulas: { id: string; curso_id: string; titulo: string; ordem: number }[]; notas: (Nota & { curso_id: string })[]; palavras: (Palavra & { curso_id: string })[]; grifos: (Grifo & { curso_id: string })[] }
 
-/** Todas as notas e palavras, de todos os cursos (página Anotações). */
+/** Todas as notas, palavras e grifos, de todos os cursos (página Anotações). Grifos só com a migração 0034. */
 export async function lerAnotacoes(): Promise<Anotacoes> {
   const supabase = await supabaseServidor()
-  const [n, p] = await Promise.all([
+  const [n, p, g] = await Promise.all([
     lerTudo<Nota & { curso_id: string }>((de, ate) => supabase.from('estudos_notas').select('id, curso_id, aula_id, fonte_id, segundo, texto, da_ia, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
     lerTudo<Palavra & { curso_id: string }>((de, ate) => supabase.from('estudos_palavras').select('id, curso_id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
+    lerTudo<Grifo & { curso_id: string }>((de, ate) => supabase.from('estudos_grifos').select('id, curso_id, aula_id, fonte_id, pagina, cor, rects, texto, comentario, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => []),
   ])
-  if (!n || !p) return { pronto: false, cursos: [], aulas: [], notas: [], palavras: [] }
-  const ids = [...new Set([...n.map(x => x.aula_id), ...p.map(x => x.aula_id)].filter(Boolean) as string[])]
+  if (!n || !p) return { pronto: false, cursos: [], aulas: [], notas: [], palavras: [], grifos: [] }
+  const ids = [...new Set([...n.map(x => x.aula_id), ...p.map(x => x.aula_id), ...g.map(x => x.aula_id)].filter(Boolean) as string[])]
   const aulas: Anotacoes['aulas'] = []
   for (let i = 0; i < ids.length; i += 300) aulas.push(...((await supabase.from('estudos_aulas').select('id, curso_id, titulo, ordem').in('id', ids.slice(i, i + 300))).data ?? []) as Anotacoes['aulas'])
   const cursos = ((await supabase.from('estudos_cursos').select('id, titulo, matiz, idioma').order('titulo')).data ?? []) as Anotacoes['cursos']
-  return { pronto: true, cursos, aulas, notas: n, palavras: p }
+  return { pronto: true, cursos, aulas, notas: n, palavras: p, grifos: g }
 }

@@ -7,7 +7,7 @@ export const IDIOMAS = { en: 'Inglês', es: 'Espanhol', fr: 'Francês', libras: 
 export const TIPOS_FONTE = { youtube: 'YouTube', telegram: 'Telegram', pdf: 'PDF', audio: 'Áudio', link: 'Link', livro: 'Livro' } as const
 export type TipoFonte = keyof typeof TIPOS_FONTE
 
-export type Fonte = { id: string; tipo: TipoFonte; professor: string | null; titulo: string | null; url: string | null; ref: string | null; duracao: number | null; paginas: string | null; ordem: number }
+export type Fonte = { id: string; tipo: TipoFonte; professor: string | null; titulo: string | null; url: string | null; ref: string | null; duracao: number | null; paginas: string | null; ordem: number; arquivo?: string | null; ultima_pagina?: number | null }
 export type Aula = { id: string; curso_id: string; modulo_id: string | null; ordem: number; titulo: string; requisitos: string[]; concluida_em: string | null; posicao: number; fonte_id: string | null; fontes: Fonte[] }
 export type Modulo = { id: string; fase_id: string | null; ordem: number; titulo: string }
 export type Fase = { id: string; ordem: number; titulo: string; porque: string | null }

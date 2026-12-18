@@ -42,4 +42,14 @@ assert.equal(lerResumo({ type: 'disambiguation', title: 'X', extract: 'pode ser'
 assert.equal(lerResumo({ title: 'Sem texto' }), null)
 assert.equal(lerResumo({ type: 'standard', title: 'Ácido úrico', extract: 'a' })?.url, 'https://pt.wikipedia.org/wiki/%C3%81cido_%C3%BArico')
 
+// questões a partir dos grifos
+{
+  const { pedidoQuestoes } = await import('./estudos-ia.ts')
+  const q = pedidoQuestoes('Rins', [{ origem: 'grifo', texto: 'O néfron é a unidade funcional do rim.' }, { origem: 'grifo', texto: '  ' }])
+  assert.ok(q.includes('néfron'))
+  assert.ok(q.includes('"Rins"'))
+  assert.throws(() => pedidoQuestoes('Rins', [{ origem: 'grifo', texto: ' ' }]), /Nenhum grifo/)
+  assert.throws(() => pedidoQuestoes('Rins', [{ origem: 'diario', texto: 'x' }]), /não vai para a IA/)
+}
+
 console.log('estudos-ia ok')

@@ -2,6 +2,7 @@
 // Estudos (M1), fase E3: importar do app Trilhas. A tela converte os arquivos no aparelho e manda em partes:
 // o curso (com fases e módulos), as aulas com as fontes em lotes e, no fim, o progresso. Nada é duplicado: a origem marca o curso.
 import { revalidatePath } from 'next/cache'
+import { apagarArquivos, arquivosDe } from '@/lib/estudos-arquivos'
 import type { AulaImp, CursoImp, ProgressoImp } from '@/lib/estudos-importar'
 import { usuario, uuidOuNull } from '@/lib/mundo-banco'
 
@@ -93,7 +94,13 @@ export async function importarProgresso(cursoId: string, idDe: Record<string, st
 
 /** Curso que falhou no meio: apaga o que entrou, para tentar de novo sem duplicar. */
 export async function desfazerCurso(cursoId: string) {
-  return rodar(async () => { const { supabase } = await usuario(); certo(await supabase.from('estudos_cursos').delete().eq('id', cursoId)); return {} })
+  return rodar(async () => {
+    const { supabase } = await usuario()
+    const pdfs = await arquivosDe(supabase, 'curso', cursoId)
+    certo(await supabase.from('estudos_cursos').delete().eq('id', cursoId))
+    await apagarArquivos(supabase, pdfs)
+    return {}
+  })
 }
 
 export async function fimImportacao() { revalidatePath('/', 'layout') }

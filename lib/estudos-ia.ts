@@ -54,6 +54,17 @@ ${SAIDA}
 Trecho: ${ok.texto}`
 }
 
+/** Questões de estudo a partir dos meus grifos de um PDF (rascunho; os simulados de verdade vêm depois). */
+export function pedidoQuestoes(aula: string, grifos: Trecho[]) {
+  const ok = trechosSeguros(grifos)
+  if (!ok.length) throw new Error('Nenhum grifo com texto. Grifos de área não têm texto para a IA ler.')
+  return `Sou estudante, na aula "${aula}". Com base só nos trechos que eu grifei no PDF, escreva até 6 questões de múltipla escolha (4 alternativas, a correta marcada com "(certa)") e, depois de cada uma, uma linha "Por quê:" curta. Não invente nada fora dos trechos.
+${SAIDA}
+
+Trechos grifados:
+${ok.map(g => `- ${g.texto}`).join('\n')}`
+}
+
 /** Resumo do vídeo do YouTube (o vídeo vai junto como file_data). */
 export function pedidoResumoVideo(aula: string) {
   return `Este é o vídeo da aula "${aula}". Faça um resumo de estudo: os pontos principais em até 10 linhas, cada um com o minuto aproximado no começo, no formato [m:ss].

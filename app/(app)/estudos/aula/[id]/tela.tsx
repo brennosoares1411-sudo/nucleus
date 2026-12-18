@@ -1,35 +1,50 @@
 'use client'
 // Estudos · a aula: faixa grafite com o anel de progresso, o vídeo (ou a fonte), as abas e a lista do curso ao lado.
 // E2: anotar no minuto (tecla N, que pausa; botão do polegar no iPhone), palavras, "o que é isso?" e o Gemini a pedido.
+// E4: PDF dentro da aula, com grifos; o arquivo vai do aparelho direto para o bucket "estudos".
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { BookOpen, Check, ChevronLeft, ExternalLink, FileText, Headphones, Link2, Pencil, Play, Plus, Search, Send, Sparkles, Trash2, Volume2, Languages } from 'lucide-react'
+import { createBrowserClient } from '@supabase/ssr'
+import { BookOpen, Check, ChevronLeft, ExternalLink, FileText, FileX, Headphones, Link2, Pencil, Play, Plus, Search, Send, Sparkles, Trash2, Upload, Volume2, Languages } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
 import { duracaoAula, durTxt, faltaAntes, progresso, relogio, TIPOS_FONTE, type Fonte } from '@/lib/estudos'
 import type { Resumo } from '@/lib/wikipedia'
 import { idDoYoutube } from '@/lib/youtube'
-import type { AulaInteira, CursoCompleto, Nota, NotasDaAula, Palavra } from '../../dados'
+import type { AulaInteira, CursoCompleto, FonteAberta, GrifosDaAula, Nota, NotasDaAula, Palavra } from '../../dados'
+import { emOrdemDeLeitura, type Grifo } from '@/lib/estudos-grifos'
 import { FormAula, FormFonte, Logo, estiloH } from '../../comum'
 import { abrirCurso, apagarParte, concluirAula } from '../../acoes'
 import { apagarNota, apagarPalavra, iaExplicar, iaResumirNotas, iaResumirVideo, oQueE, salvarNota, salvarPalavra } from '../../acoes-notas'
+import { anexarPdf, apagarGrifo, guardarPagina, iaExplicarGrifo, iaQuestoes, prepararEnvio, salvarGrifo, tirarPdf } from '../../acoes-pdf'
 import { PlayerYoutube, type Controle } from './player'
+import { LeitorPdf, type ControlePdf } from './leitor'
 
 const ICONE = { youtube: Play, telegram: Send, pdf: FileText, audio: Headphones, link: Link2, livro: BookOpen }
 const VOZ: Record<string, string> = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
 const FALTA_0032 = 'Para anotar, falta rodar a migração 0032_estudos_notas.sql no Supabase.'
-type Aba = 'visao' | 'notas' | 'palavras' | 'fontes'
+const FALTA_0034 = 'Para ler PDF aqui, falta rodar a migração 0034_estudos_pdf.sql no Supabase.'
+const MAX_PDF = 50 * 1024 * 1024
+type Aba = 'visao' | 'notas' | 'palavras' | 'grifos' | 'fontes'
+const nomeFonte = (f: Fonte) => f.professor || f.titulo || TIPOS_FONTE[f.tipo]
+const arquivoDoPc = (ref: string | null) => ref && !ref.startsWith('repo:') ? ref.split(/[\\/]/).pop() ?? ref : null
 type Escrita = { segundo: number | null; retomar: boolean }
 
-export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, palavras, pedido }: CursoCompleto & NotasDaAula & { aula: AulaInteira; pedido: number | null }) {
+export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, palavras, pdfPronto, grifos: grifosIniciais, abrirPdf, pedido }: CursoCompleto & NotasDaAula & GrifosDaAula & { aula: AulaInteira; abrirPdf: { fonte: string; pagina: number | null } | null; pedido: number | null }) {
   const { rodar, avisar } = useRodar()
   const router = useRouter()
   const aulaId = aula.id
   const i = aulas.findIndex(a => a.id === aulaId)
   const ant = aulas[i - 1], prox = aulas[i + 1]
-  const [fonteId, setFonteId] = useState<string | null>(aula.fonte_id && aula.fontes.some(f => f.id === aula.fonte_id) ? aula.fonte_id : aula.fontes[0]?.id ?? null)
+  const [fonteId, setFonteId] = useState<string | null>(abrirPdf?.fonte ?? (aula.fonte_id && aula.fontes.some(f => f.id === aula.fonte_id) ? aula.fonte_id : aula.fontes[0]?.id ?? null))
   const fonte = aula.fontes.find(f => f.id === fonteId) ?? null
-  const [aba, setAba] = useState<Aba>(pedido != null && notas.length ? 'notas' : 'visao')
+  const [aba, setAba] = useState<Aba>(abrirPdf ? 'grifos' : pedido != null && notas.length ? 'notas' : 'visao')
+  const [grifos, setGrifos] = useState(grifosIniciais)
+  const grifosRef = useRef(grifos)
+  grifosRef.current = grifos
+  const [enviando, setEnviando] = useState<string | null>(null)
+  const leitor = useRef<ControlePdf | null>(null)
+  const paginaPedida = useRef<number | null>(abrirPdf?.pagina ?? null)
   const [dlg, setDlg] = useState<null | 'aula' | 'fonte'>(null)
   const [tempo, setTempo] = useState(aula.posicao)
   const [vel, setVel] = useState(1)
@@ -70,6 +85,68 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     if (!confirm(`Tirar a fonte "${f.titulo || f.professor || TIPOS_FONTE[f.tipo]}"?`)) return
     rodar(() => apagarParte('estudos_fontes', f.id), 'Fonte tirada', () => { if (f.id === fonteId) setFonteId(aula.fontes.find(x => x.id !== f.id)?.id ?? null) })
   }
+
+  // ---------- PDF ----------
+  /** Envia o PDF do aparelho direto ao Storage (link de uso único) e põe na fonte (ou cria a fonte). */
+  const enviarPdf = async (arq: File | undefined, fonte?: FonteAberta) => {
+    if (!arq) return
+    if (!pdfPronto) return avisar(FALTA_0034)
+    if (!/pdf$/i.test(arq.type) && !/\.pdf$/i.test(arq.name)) return avisar('Escolha um arquivo PDF.')
+    if (arq.size > MAX_PDF) return avisar('PDF grande demais: o plano grátis aceita até 50 MB por arquivo.')
+    setEnviando(fonte?.id ?? 'novo')
+    try {
+      const p = await prepararEnvio()
+      if (p.erro || !('caminho' in p)) throw new Error(p.erro ?? 'Não deu para enviar agora.')
+      const banco = createBrowserClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!)
+      const { error } = await banco.storage.from('estudos').uploadToSignedUrl(p.caminho, p.token, arq, { contentType: 'application/pdf' })
+      if (error) throw new Error(`O envio falhou: ${error.message}`)
+      const r = await anexarPdf({ caminho: p.caminho, fonte_id: fonte?.id, aula_id: aula.id, titulo: arq.name.replace(/\.pdf$/i, '') })
+      if (r.erro) throw new Error(r.erro)
+      avisar('PDF enviado')
+      if (r.id) setFonteId(r.id)
+    } catch (e) { avisar((e as Error).message) } finally { setEnviando(null) }
+  }
+  const criarGrifo = (fonteDoGrifo: string) => (g: Pick<Grifo, 'pagina' | 'cor' | 'rects' | 'texto' | 'comentario'>) => {
+    const novo: Grifo = { ...g, id: crypto.randomUUID(), aula_id: aula.id, fonte_id: fonteDoGrifo, criado_em: new Date().toISOString() }
+    setGrifos(x => [...x, novo])
+    salvarGrifo({ ...novo, novo: true }).then(r => { if (r.erro) { avisar(r.erro); setGrifos(x => x.filter(y => y.id !== novo.id)) } })
+    return novo.id
+  }
+  const mudarGrifo = (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => {
+    const g = grifosRef.current.find(x => x.id === id)
+    if (!g) return
+    const novo = { ...g, ...d }
+    setGrifos(x => x.map(y => y.id === id ? novo : y))
+    salvarGrifo({ ...novo, novo: false }).then(r => { if (r.erro) avisar(r.erro) })
+  }
+  const tirarGrifo = (id: string) => {
+    const g = grifosRef.current.find(x => x.id === id)
+    setGrifos(x => x.filter(y => y.id !== id))
+    apagarGrifo(id).then(r => { if (r.erro) { avisar(r.erro); if (g) setGrifos(x => [...x, g]) } })
+  }
+  const explicarGrifo = (g: Grifo) => g.texto.trim()
+    ? pedirIA('Explicação do grifo', () => iaExplicarGrifo(aula.id, g.id))
+    : avisar('Grifo de área não tem texto para a IA ler. Escreva no comentário o que está ali, ou grife o texto.')
+  /** Leva ao grifo: troca para o PDF dele e vai à página. */
+  const irAoGrifo = (g: Grifo) => {
+    if (g.fonte_id !== fonteId) { paginaPedida.current = g.pagina; setFonteId(g.fonte_id) }
+    else leitor.current?.irPara(g.pagina)
+    document.querySelector('.es-pdf, .es-video')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  }
+  const paginaInicial = (f: FonteAberta) => {
+    const pedida = paginaPedida.current
+    paginaPedida.current = null
+    if (pedida) return pedida
+    const local = typeof localStorage !== 'undefined' ? Number(localStorage.getItem(`es-pdf:${f.id}`)) : 0
+    return local || f.ultima_pagina || 1
+  }
+  const espera = useRef<ReturnType<typeof setTimeout> | undefined>(undefined)
+  const mudouPagina = (f: FonteAberta) => (n: number) => {
+    try { localStorage.setItem(`es-pdf:${f.id}`, String(n)) } catch {}
+    clearTimeout(espera.current)
+    espera.current = setTimeout(() => { if (pdfPronto) guardarPagina(f.id, n) }, 1500)
+  }
+  const pdf = { pronto: pdfPronto, enviando, enviar: enviarPdf, grifos, controle: leitor, inicial: paginaInicial, aoPagina: mudouPagina, aoCriar: criarGrifo, aoMudar: mudarGrifo, aoApagar: tirarGrifo, aoExplicar: explicarGrifo }
 
   // Minuto do vídeo agora (nulo se a aula não é vídeo ou o player ainda não abriu).
   const agora = () => ehVideo && controle.current ? Math.floor(controle.current.tempo()) : null
@@ -130,7 +207,8 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     if (grupos.at(-1)?.titulo === t && grupos.length) grupos.at(-1)!.aulas.push(a)
     else grupos.push({ titulo: t, aulas: [a] })
   }
-  const nome = (f: Fonte) => f.professor || f.titulo || TIPOS_FONTE[f.tipo]
+  const nome = nomeFonte
+  const pdfs = aula.fontes.filter(f => f.tipo === 'pdf')
   const noMinuto = [...notas].sort((a, b) => (a.segundo ?? -1) - (b.segundo ?? -1) || a.criado_em.localeCompare(b.criado_em))
   const semSelecao = { onMouseDown: (e: React.MouseEvent) => e.preventDefault() } // o clique não apaga o texto selecionado
 
@@ -143,7 +221,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
       </header>
       <div className="es-aula">
         <section>
-          <Midia fonte={fonte} lerInicio={lerInicio} controle={controle} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
+          <Midia key={fonte?.id} fonte={fonte} pdf={pdf} lerInicio={lerInicio} controle={controle} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
           {falta.length > 0 && <div className="es-aviso">Antes desta, o curso pede: {falta.map((a, k) => <span key={a.id}>{k ? ', ' : ''}<Link href={`/estudos/aula/${a.id}`}>{a.titulo}</Link></span>)}.</div>}
           <div className="es-ferr">
             <button className="btn-t cont peq" onClick={abrirNota} title="Tecla N"><Pencil size={15} />Anotar aqui</button>
@@ -174,6 +252,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
             <button aria-pressed={aba === 'visao'} onClick={() => setAba('visao')}>Visão geral</button>
             <button aria-pressed={aba === 'notas'} onClick={() => setAba('notas')}>Notas{notas.length ? ` (${notas.length})` : ''}</button>
             <button aria-pressed={aba === 'palavras'} onClick={() => setAba('palavras')}>Palavras{palavras.length ? ` (${palavras.length})` : ''}</button>
+            {(pdfs.length > 0 || grifos.length > 0) && <button aria-pressed={aba === 'grifos'} onClick={() => setAba('grifos')}>Grifos{grifos.length ? ` (${grifos.length})` : ''}</button>}
             <button aria-pressed={aba === 'fontes'} onClick={() => setAba('fontes')}>Fontes ({aula.fontes.length})</button>
           </div>
           {aba === 'visao' && (
@@ -218,6 +297,33 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
               </>}
             </div>
           )}
+          {aba === 'grifos' && (
+            <div className="es-tab">
+              <h2>Grifos nos PDFs</h2>
+              {!pdfPronto ? <p className="muted">{FALTA_0034}</p> : <>
+                {grifos.length === 0 && <p className="muted">Nenhum grifo ainda. No PDF, selecione um trecho e escolha a cor (ou use o marca-texto); para figura ou PDF escaneado, use “Área”.</p>}
+                {pdfs.filter(f => grifos.some(g => g.fonte_id === f.id)).map(f => {
+                  const gs = emOrdemDeLeitura(grifos.filter(g => g.fonte_id === f.id))
+                  return (
+                    <div key={f.id} className="es-grifos-pdf">
+                      {pdfs.length > 1 && <h3><FileText size={15} />{nome(f)}</h3>}
+                      {gs.map(g => (
+                        <div key={g.id} className={`es-grifo g-${g.cor}`}>
+                          <button className="es-chip" onClick={() => irAoGrifo(g)} title="Ir à página">p. {g.pagina}</button>
+                          <div className="es-nota-tx">{g.texto ? `“${g.texto}”` : <i className="muted">Área da página</i>}{g.comentario && <small>{g.comentario}</small>}</div>
+                          <span className="acoes">
+                            <button onClick={() => explicarGrifo(g)} title="Explicar com o Gemini"><Sparkles size={15} /></button>
+                            <button onClick={() => confirm('Apagar este grifo?') && tirarGrifo(g.id)} title="Apagar"><Trash2 size={15} /></button>
+                          </span>
+                        </div>
+                      ))}
+                      <p><button className="btn-t cont peq" disabled={Boolean(pensando) || !gs.some(g => g.texto)} onClick={() => pedirIA('Questões dos grifos', () => iaQuestoes(aula.id, f.id))}><Sparkles size={15} />Gerar questões com o Gemini</button></p>
+                    </div>
+                  )
+                })}
+              </>}
+            </div>
+          )}
           {aba === 'fontes' && (
             <div className="es-tab">
               <h2>Fontes</h2>
@@ -227,14 +333,20 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
                 return (
                   <div key={f.id} style={{ display: 'flex', alignItems: 'center', borderBottom: '1px solid var(--t-linha2)' }}>
                     <button className="es-vid" aria-pressed={f.id === fonteId} onClick={() => setFonteId(f.id)}>
-                      <I size={18} /><span>{nome(f)}<br /><small>{TIPOS_FONTE[f.tipo]}{f.titulo && f.professor ? ` · ${f.titulo}` : ''}{f.paginas ? ` · p. ${f.paginas}` : ''}</small></span>
+                      <I size={18} /><span>{nome(f)}<br /><small>{TIPOS_FONTE[f.tipo]}{f.titulo && f.professor ? ` · ${f.titulo}` : ''}{f.paginas ? ` · p. ${f.paginas}` : ''}{f.tipo === 'pdf' ? f.arquivo ? ' · enviado' : arquivoDoPc(f.ref) ? ' · no seu PC' : '' : ''}</small></span>
                       {f.duracao ? <em>{durTxt(f.duracao)}</em> : null}
                     </button>
+                    {f.tipo === 'pdf' && f.arquivo && <button className="btn-ic" title="Tirar o arquivo enviado (a fonte e os grifos ficam)" aria-label="Tirar o arquivo" onClick={() => confirm('Tirar o arquivo enviado? A fonte e os grifos ficam; dá para enviar de novo.') && rodar(() => tirarPdf(f.id), 'Arquivo tirado')}><FileX size={16} /></button>}
                     <button className="btn-ic" aria-label="Tirar fonte" onClick={() => apagarFonte(f)}><Trash2 size={16} /></button>
                   </div>
                 )
               })}
-              <p style={{ marginTop: 20 }}><button className="btn-t cont peq" onClick={() => setDlg('fonte')}><Plus size={15} />Outra fonte</button></p>
+              <p style={{ marginTop: 20, display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+                <button className="btn-t cont peq" onClick={() => setDlg('fonte')}><Plus size={15} />Outra fonte</button>
+                <label className={`btn-t cont peq${enviando === 'novo' ? ' ocupado' : ''}`}><Upload size={15} />{enviando === 'novo' ? 'Enviando…' : 'Enviar PDF'}
+                  <input type="file" accept="application/pdf,.pdf" hidden disabled={Boolean(enviando)} onChange={e => { const a = e.target.files?.[0]; e.target.value = ''; enviarPdf(a) }} /></label>
+              </p>
+              <p className="muted" style={{ fontSize: 13 }}>PDF de até 50 MB. Ele fica guardado no seu Supabase (o plano grátis tem 1 GB no total).</p>
             </div>
           )}
         </section>
@@ -335,15 +447,40 @@ function ItemPalavra({ p, voz, irPara }: { p: Palavra; voz?: string; irPara: () 
   )
 }
 
-/** A área de cima: o player do YouTube ou a fonte que a aula tiver. */
-function Midia({ fonte, lerInicio, controle, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: Fonte | null; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
+type PdfDaAula = {
+  pronto: boolean; enviando: string | null; enviar: (a: File | undefined, f?: FonteAberta) => void; grifos: Grifo[]; controle: { current: ControlePdf | null }
+  inicial: (f: FonteAberta) => number; aoPagina: (f: FonteAberta) => (n: number) => void; aoCriar: (fonteId: string) => (g: Pick<Grifo, 'pagina' | 'cor' | 'rects' | 'texto' | 'comentario'>) => string
+  aoMudar: (id: string, d: Partial<Pick<Grifo, 'cor' | 'comentario'>>) => void; aoApagar: (id: string) => void; aoExplicar: (g: Grifo) => void
+}
+
+/** O PDF da aula: o enviado (link temporário), ou o do link; se só existe no PC, oferece enviar. */
+function MidiaPdf({ fonte, pdf }: { fonte: FonteAberta; pdf: PdfDaAula }) {
+  const [inicial] = useState(() => pdf.inicial(fonte))
+  const url = fonte.pdf ?? (fonte.url && /^https?:/.test(fonte.url) ? fonte.url : null)
+  if (url) return <LeitorPdf url={url} titulo={nomeFonte(fonte)} inicial={inicial} grifos={pdf.grifos.filter(g => g.fonte_id === fonte.id)} controle={pdf.controle}
+    aoPagina={pdf.aoPagina(fonte)} aoCriar={pdf.aoCriar(fonte.id)} aoMudar={pdf.aoMudar} aoApagar={pdf.aoApagar} aoExplicar={pdf.aoExplicar} abrirFora={fonte.pdf ? null : fonte.url} />
+  const noPc = arquivoDoPc(fonte.ref)
+  return (
+    <div className="es-video"><div className="es-sem-video"><div>
+      <b>{noPc ? 'Este PDF está no seu PC' : 'Este PDF ainda não foi enviado'}</b>
+      <p>{noPc ? <>“{noPc}”. Envie o arquivo para ler e grifar aqui (no PC e no iPhone). A ponte com o PC vem depois.</> : 'Envie o arquivo para ler e grifar aqui.'}</p>
+      {pdf.pronto
+        ? <label className={`btn-t claro${pdf.enviando === fonte.id ? ' ocupado' : ''}`}><Upload size={16} />{pdf.enviando === fonte.id ? 'Enviando…' : 'Enviar o PDF'}
+          <input type="file" accept="application/pdf,.pdf" hidden disabled={Boolean(pdf.enviando)} onChange={e => { const a = e.target.files?.[0]; e.target.value = ''; pdf.enviar(a, fonte) }} /></label>
+        : <p style={{ fontSize: 13 }}>{FALTA_0034}</p>}
+    </div></div></div>
+  )
+}
+
+/** A área de cima: o player do YouTube, o leitor de PDF ou a fonte que a aula tiver. */
+function Midia({ fonte, pdf, lerInicio, controle, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: FonteAberta | null; pdf: PdfDaAula; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
   if (!fonte) return <div className="es-video"><div className="es-sem-video"><div><b>Esta aula ainda não tem fonte</b><p>Ponha um vídeo, PDF ou link na aba Fontes.</p></div></div></div>
   const vid = fonte.tipo === 'youtube' ? (fonte.ref || idDoYoutube(fonte.url ?? '')) : null
   if (vid) return <PlayerYoutube key={vid} videoId={vid} lerInicio={lerInicio} controle={controle} duracao={fonte.duracao ?? 0} incorporavel={fonte.titulo !== 'sem incorporar'} aoTempo={aoTempo} aoVel={aoVel} aoGuardar={aoGuardar} aoFim={aoFim} />
+  if (fonte.tipo === 'pdf') return <MidiaPdf fonte={fonte} pdf={pdf} />
   if (fonte.tipo === 'audio' && fonte.url) return <div className="es-video" style={{ aspectRatio: 'auto', padding: 24, display: 'grid', placeItems: 'center' }}><audio controls src={fonte.url} style={{ width: '100%', maxWidth: 640, position: 'static', height: 54 }} /></div>
   const textos: Record<string, [string, string]> = {
     telegram: ['Esta aula está no Telegram', 'Abra no Telegram. A ponte com o seu PC, para tocar aqui, vem depois.'],
-    pdf: ['Esta aula é um PDF', 'Abre numa aba nova. O leitor dentro do Nucleus vem depois.'],
     link: ['Esta aula é uma página', 'Abre numa aba nova.'],
     livro: [fonte.titulo || 'Livro', fonte.paginas ? `Páginas ${fonte.paginas}.` : 'Leia no livro e volte para concluir.'],
     youtube: ['Link do YouTube sem vídeo', 'Confira o link na aba Fontes.'],
