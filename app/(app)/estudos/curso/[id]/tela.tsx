@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, Check, ChevronDown, FileText, Pencil, Play, Plus, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Check, ChevronDown, FileText, Pencil, Play, Plus, Timer, Trash2 } from 'lucide-react'
 import { Campo, Dialogo, useRodar } from '../../../mundo-comum'
 import { durTxt, horasTxt, progresso, proximaAula, TIPOS_CURSO, type Fase, type Modulo } from '@/lib/estudos'
 import type { AulaLista, CursoCompleto } from '../../dados'
@@ -125,6 +125,7 @@ export function TelaCurso({ curso, fases, modulos, aulas, sequencia }: CursoComp
           <div className="es-h2" style={{ fontSize: 24 }}><span>Conteúdo do curso</span>
             <span style={{ display: 'flex', gap: 8 }}>
               {editar && <><button className="es-mini" onClick={() => setDlg({ fase: 'nova' })}><Plus size={14} />Fase</button><button className="es-mini" onClick={() => setDlg({ modulo: 'novo' })}><Plus size={14} />Módulo</button><button className="es-mini" onClick={() => setDlg({ aula: 'nova' })}><Plus size={14} />Aula</button></>}
+              <Link className="es-mini" href={`/estudos/curso/${curso.id}/simulados`}><Timer size={14} />Simulados</Link>
               <button className="es-mini" aria-pressed={editar} onClick={() => setEditar(!editar)}><Pencil size={14} />{editar ? 'Pronto' : 'Editar'}</button>
             </span></div>
           {aulas.length === 0 && modulos.length === 0 && <div className="es-vazio"><b>Curso vazio</b>Toque em Editar e ponha módulos e aulas. Uma aula pode ter vídeo do YouTube, link do Telegram, PDF ou página.</div>}

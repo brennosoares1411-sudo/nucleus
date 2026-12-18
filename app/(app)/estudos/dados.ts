@@ -175,3 +175,23 @@ export async function lerPlanos(hoje: string): Promise<{ planos: boolean; paraEs
   if (p.error || b.error) return { planos: false, paraEstudar: [], blocos: [] }
   return { planos: true, paraEstudar: (p.data ?? []) as ParaEstudar[], blocos: ((b.data ?? []) as BlocoPlanejado[]).map(x => ({ ...x, hora: x.hora?.slice(0, 5) ?? null })) }
 }
+
+export type Simulado = { id: string; titulo: string; questoes: string[]; tempo_min: number | null; iniciado_em: string; terminado_em: string | null; segundos: number | null; certas: number; total: number }
+export type RespostaSalva = { simulado_id: string; questao_id: string; resposta: string; certa: boolean | null }
+/** Simulados de um curso: o banco de questões, os simulados e as respostas (para o mapa de erros). Sem a migração 0037, pronto = false. */
+export async function lerSimulados(cursoId: string) {
+  const supabase = await supabaseServidor()
+  const [c, q, s, r] = await Promise.all([
+    supabase.from('estudos_cursos').select('id, titulo, matiz').eq('id', cursoId).maybeSingle(),
+    lerTudo<import('@/lib/estudos-simulado').Questao>((de, ate) => supabase.from('estudos_questoes').select('id, curso_id, aula_id, tema, tipo, enunciado, opcoes, resposta, tolerancia, explicacao, origem, rascunho').eq('curso_id', cursoId).order('criado_em').order('id').range(de, ate)).catch(() => null),
+    supabase.from('estudos_simulados').select('id, titulo, questoes, tempo_min, iniciado_em, terminado_em, segundos, certas, total').eq('curso_id', cursoId).order('iniciado_em', { ascending: false }).limit(100),
+    lerTudo<RespostaSalva>((de, ate) => supabase.from('estudos_respostas').select('simulado_id, questao_id, resposta, certa, estudos_simulados!inner(curso_id)').eq('estudos_simulados.curso_id', cursoId).order('id').range(de, ate)).catch(() => null),
+  ])
+  if (!c.data) return null
+  const pronto = Boolean(q && !s.error && r)
+  return {
+    curso: c.data as { id: string; titulo: string; matiz: number }, pronto,
+    questoes: q ?? [], simulados: (s.data ?? []) as Simulado[],
+    respostas: (r ?? []).map(({ simulado_id, questao_id, resposta, certa }) => ({ simulado_id, questao_id, resposta, certa })),
+  }
+}

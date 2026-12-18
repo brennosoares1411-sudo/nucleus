@@ -32,7 +32,7 @@ export function segundosDe(d: unknown): number | null {
 const matiz = (m: unknown, padrao: number) => typeof m === 'number' && Number.isFinite(m) ? ((Math.round(m) % 360) + 360) % 360 : padrao
 
 // Matérias de Ciência de Dados: nome curto e cor do app antigo.
-const META_DADOS: Record<string, string> = {
+export const META_DADOS: Record<string, string> = {
   'fundamentos-de-ciencia-de-dados': 'Fundamentos', 'visualizacao-e-exploracao-de-dados': 'Visualização', 'estatistica-e-inferencia': 'Estatística e Inferência',
   'modelos-de-regressao': 'Modelos de Regressão', 'gestao-da-qualidade': 'Gestão da Qualidade', 'estatistica-e-otimizacao-cdpo': 'Estatística e Otimização',
   'analise-multivariada': 'Análise Multivariada', 'machine-learning': 'Machine Learning',
