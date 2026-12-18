@@ -629,7 +629,7 @@
       if (ac && ac.dataset.ac) { M.ac = ac.dataset.ac; M.ant = tocarAcorde(transpor(M.ac, M.semi, nomeTom(tomAtual())), M.ant); mudou(); return }
       if (dv) { const [bid, i] = dv.dataset.div.split(':'); abrirDivisao(bid, +i); return }
       if (ac && !ac.dataset.ac && ac.dataset.pos) { paletaAcordes(ac, ac.closest('.linha-l').dataset.l, +ac.dataset.pos); return }
-      if (w) { M.palavra = w.dataset.w; mudou(); paletaAcordes(w, w.closest('.linha-l').dataset.l, +w.dataset.pos); return }
+      if (w) { M.palavra = w.dataset.w; mudou(); return }
       const b = e.target.closest('[data-bloco]'); if (b) { M.bloco = b.dataset.bloco; mudou() }
     })
     function abrirDivisao(bid, i) {
@@ -968,7 +968,7 @@
   }
 
   // ---------- mural ----------
-  function mural(el, { modo = 'cortica', chave = 'mural' } = {}) {
+  function mural(el, { modo = 'cortica', chave = 'mural', limpo = false } = {}) {
     let parede = 'madr', sel = null
     const salvas = JSON.parse(localStorage.getItem(chave) || '{}')
     D.mural.forEach(i => Object.assign(i, salvas[i.id] || {}))
@@ -987,7 +987,9 @@
     }
     function render() {
       const pw = D.paredes.find(p => p.id === parede), itens = D.mural.filter(i => i.p === parede), pal = paletaParede(itens)
-      const cab = `<div class="entre" style="margin-bottom:10px;flex-wrap:wrap"><div class="paredes">${D.paredes.map(p => `<button data-pw="${p.id}" class="${p.id === parede ? 'on' : ''}" style="--pc:${p.cor}"><i></i>${esc(p.nome)} <small>${D.mural.filter(i => i.p === p.id).length}</small></button>`).join('')}<button data-nova>${icone('mais')} parede</button></div>
+      const cab = limpo ? `<div class="mural-cab"><div class="paredes">${D.paredes.map(p => `<button data-pw="${p.id}" class="${p.id === parede ? 'on' : ''}" style="--pc:${p.cor}"><i></i>${esc(p.nome)} <small>${D.mural.filter(i => i.p === p.id).length}</small></button>`).join('')}<button data-nova title="Nova parede">${icone('mais')}</button></div>
+        <div class="lin"><div class="paleta-p" title="Paleta da parede, tirada das imagens. Tocar copia; botão direito fixa como cor.">${pal.map(c => `<button style="--c:${c.hex}" data-hex="${c.hex}" aria-label="Copiar ${c.hex}"></button>`).join('')}</div>
+        <div class="add-m"><button class="btn cor peq" data-menu>${icone('mais')} Adicionar</button><div class="menu-m" hidden><button data-add="frase">${icone('texto')} Frase</button><button data-add="cor">${icone('cor')} Cor</button><button data-add="link">${icone('link')} Link</button><span class="peq suave">Imagem: Ctrl V ou arraste o arquivo</span></div></div></div></div>` : `<div class="entre" style="margin-bottom:10px;flex-wrap:wrap"><div class="paredes">${D.paredes.map(p => `<button data-pw="${p.id}" class="${p.id === parede ? 'on' : ''}" style="--pc:${p.cor}"><i></i>${esc(p.nome)} <small>${D.mural.filter(i => i.p === p.id).length}</small></button>`).join('')}<button data-nova>${icone('mais')} parede</button></div>
         <div class="lin">${pw.liga ? `<span class="chip">${icone('link')} ligada a ${esc(pw.liga)}</span>` : ''}<button class="btn s peq" data-add="frase">${icone('texto')} frase</button><button class="btn s peq" data-add="cor">${icone('cor')} cor</button><button class="btn s peq" data-add="link">${icone('link')} link</button></div></div>
         <div class="entre" style="margin-bottom:10px;gap:12px"><div class="paleta-m" style="flex:1">${pal.map(c => `<button style="--c:${c.hex}" data-hex="${c.hex}" title="Copiar ${c.hex}">${c.hex}</button>`).join('')}</div><span class="peq suave" style="max-width:240px">Paleta da parede, tirada das imagens no aparelho. Tocar copia; segurar fixa como item de cor.</span></div>`
       if (modo === 'mosaico') {
@@ -997,7 +999,7 @@
         return
       }
       el.innerHTML = cab + `<div class="cortica" data-cortica>${itens.map((i, k) => { const c = conteudo(i); return `<div class="item-m" data-id="${i.id}" style="left:${i.x}%;top:${i.y}px;width:${i.w}px;transform:rotate(${i.r}deg);z-index:${i.z || k + 1}">${i.fita ? '<span class="fita-ad"></span>' : `<span class="pino" style="--p:${i.pino}"></span>`}${c.html}<span class="alca" data-alca="tam"></span><span class="alca giro" data-alca="giro"></span></div>` }).join('')}</div>
-        <p class="peq suave">Arraste à vontade; a bolinha preta muda o tamanho e a rosa gira. Ctrl V cola um print; arrastar um arquivo também entra. As posições ficam salvas nesta parede.</p>`
+        ${limpo ? '' : '<p class="peq suave">Arraste à vontade; a bolinha preta muda o tamanho e a rosa gira. Ctrl V cola um print; arrastar um arquivo também entra. As posições ficam salvas nesta parede.</p>'}`
       $$('.item-m', el).forEach(d => { const i = D.mural.find(x => x.id === d.dataset.id); if (i.tipo === 'img') { const src = conteudo(i).cv, cv = document.createElement('canvas'); cv.width = src.width; cv.height = src.height; cv.getContext('2d').drawImage(src, 0, 0); d.insertBefore(cv, d.querySelector('.leg')) } })
     }
     let arr = null
@@ -1020,6 +1022,7 @@
     addEventListener('pointerup', () => { if (arr) { arr.it.classList.remove('arrastando'); guardar(); arr = null } })
     el.addEventListener('dblclick', e => { const it = e.target.closest('.item-m'); if (!it) return; const i = D.mural.find(x => x.id === it.dataset.id); if (i.src) aviso(`Abre a ficha em ${i.src === 'livro' ? 'Livros' : 'Filmes'}`) })
     el.addEventListener('click', e => {
+      if (e.target.closest('[data-menu]')) { $('.menu-m', el).hidden = !$('.menu-m', el).hidden; return }
       const p = e.target.closest('[data-pw]'); if (p) { parede = p.dataset.pw; render(); return }
       const h = e.target.closest('[data-hex]'); if (h) { navigator.clipboard?.writeText(h.dataset.hex).catch(() => { }); aviso(`${h.dataset.hex} copiado`); return }
       if (e.target.closest('[data-nova]')) { aviso('Parede nova: nome, cor e, se quiser, ligada a uma música ou projeto'); return }
@@ -1073,7 +1076,7 @@
     p('estrutura').forEach(e => estrutura(e, { vertical: e.dataset.vertical != null, alto: +(e.dataset.alto || 150) })); p('ab').forEach(abAudio); p('refs').forEach(referencias)
     p('etapas').forEach(etapas); p('rimas').forEach(rimas); p('rasc').forEach(rascunho)
     p('versoes').forEach(e => versoes(e, $('[data-p="diff"]', raiz)))
-    p('gravar').forEach(e => gravar(e)); p('mural').forEach(e => mural(e, { modo: e.dataset.modo || 'auto', chave: 'm2-mural-' + (window.DIRECAO?.letra || 'x') }))
+    p('gravar').forEach(e => gravar(e)); p('mural').forEach(e => mural(e, { modo: e.dataset.modo || 'auto', chave: 'm2-mural-' + (window.DIRECAO?.letra || 'x'), limpo: 'limpo' in e.dataset }))
     raiz.addEventListener('click', e => {
       const c = e.target.closest('[data-cifra]'); if (c) { M.cifra = !M.cifra; c.setAttribute('aria-pressed', M.cifra); mudou() }
       const g = e.target.closest('[data-graus]'); if (g) { M.graus = !M.graus; g.setAttribute('aria-pressed', M.graus); mudou() }

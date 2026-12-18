@@ -278,3 +278,22 @@ a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 [hidden]{display:none!important}
 @media (max-width:700px){.estr:not(.vert){overflow-x:auto;-webkit-overflow-scrolling:touch}.estr:not(.vert) svg{min-width:760px}}
+/* mural limpo */
+.mural-cab{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.paleta-p{display:flex;gap:4px}
+.paleta-p button{width:26px;height:26px;border-radius:50%;border:0;background:var(--c);box-shadow:inset 0 0 0 1px #0002}
+.add-m{position:relative}
+.menu-m{position:absolute;right:0;top:calc(100% + 6px);z-index:30;background:var(--sup);border-radius:14px;box-shadow:0 14px 40px #0003;padding:6px;display:flex;flex-direction:column;min-width:220px}
+.menu-m[hidden]{display:none}
+.menu-m button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;font-weight:700;display:flex;gap:8px;align-items:center}
+.menu-m button:hover{background:var(--sup2)}
+.menu-m span{padding:6px 10px}
+/* letra: camadas que ligam e desligam */
+.sem-sil .silabas{display:none}
+.sem-rima .pal.rima,.sem-rima .pal.toante{background:none;box-shadow:none}
+.sem-rima .esquema{display:none}
+.sem-sil.sem-rima .linha-l{grid-template-columns:minmax(0,1fr)}
+.sem-sil:not(.sem-rima) .linha-l{grid-template-columns:minmax(0,1fr) 26px}
+.sem-rima:not(.sem-sil) .linha-l{grid-template-columns:minmax(0,1fr) 54px}
+.seg-l .ac[data-ac=""]{position:relative}
+.seg-l .ac[data-ac=""]:hover::after{content:"+";position:absolute;left:0;top:0;width:16px;height:16px;border-radius:5px;background:var(--cor);color:#000;font:900 13px/16px Archivo;text-align:center}
