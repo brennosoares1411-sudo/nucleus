@@ -1,22 +1,23 @@
 'use client'
 // O que os outros módulos dizem de um dia (e de um mês): só leitura, nada duplicado no diário.
 // Fica em cache no aparelho (useCache) para abrir sem internet.
-import { Book, CalendarDays, CircleCheck, Clapperboard, Dumbbell, MapPin, Music, Shirt, Users, Utensils, Wallet, Wrench, type LucideIcon } from 'lucide-react'
+import { Book, CalendarDays, GraduationCap, CircleCheck, Clapperboard, Dumbbell, MapPin, Music, Shirt, Users, Utensils, Wallet, Wrench, type LucideIcon } from 'lucide-react'
 import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
 import { HORARIOS, REFEICOES } from '@/lib/casa'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { nomeDe } from '@/lib/financas'
 import { ordemDaHora } from '@/lib/diario'
+import { fatoDoDia } from '@/lib/estudos-hoje'
 import { banco, useCache } from '@/lib/loja'
 import { hhmm, useItens } from '../itens'
 
-export type TipoFato = 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look' | 'lugar' | 'pessoa' | 'treino' | 'filme' | 'musica' | 'livro' | 'gasto'
+export type TipoFato = 'evento' | 'tarefa' | 'refeicao' | 'casa' | 'look' | 'lugar' | 'pessoa' | 'treino' | 'filme' | 'musica' | 'livro' | 'gasto' | 'estudo'
 export type Fato = { hora: string; tipo: TipoFato; titulo: string; detalhe: string; quem?: string[] }
 export type DoDia = { fatos: Fato[]; gasto: number; compras: string[] }
 
 export const ICONES: Record<TipoFato, [LucideIcon, string]> = {
   evento: [CalendarDays, 'hoje'], tarefa: [CircleCheck, 'hoje'], refeicao: [Utensils, 'casa'], casa: [Wrench, 'casa'], look: [Shirt, 'casa'], lugar: [MapPin, 'mundo'],
-  pessoa: [Users, 'mundo'], treino: [Dumbbell, 'eu'], filme: [Clapperboard, 'cultura'], musica: [Music, 'cultura'], livro: [Book, 'cultura'], gasto: [Wallet, 'dinheiro'],
+  pessoa: [Users, 'mundo'], treino: [Dumbbell, 'eu'], filme: [Clapperboard, 'cultura'], musica: [Music, 'cultura'], livro: [Book, 'cultura'], gasto: [Wallet, 'dinheiro'], estudo: [GraduationCap, 'estudos'],
 }
 
 type Tx = { valor: number; descricao: string; nome: string | null; contas: { tipo: string } | null; categorias: { grupo: string; pai: { grupo: string } | null } | null }
@@ -29,7 +30,7 @@ export function useDoDia(dia: string): DoDia | undefined {
   return useCache(`dia2:${dia}`, async () => {
     const sb = banco(), ini = `${dia}T00:00:00${OFFSET}`, fim = `${somarDias(dia, 1)}T00:00:00${OFFSET}`
     const agora = hojeSP()
-    const [ev, tf, ref, rot, pend, look, vis, enc, gente, trn, fil, alb, liv, tx] = await Promise.all([
+    const [ev, tf, ref, rot, pend, look, vis, enc, gente, trn, fil, alb, liv, tx, est] = await Promise.all([
       sb.from('eventos').select('*').or(`and(inicio.lt.${fim},fim.gt.${ini}),and(dia_inicio.lte.${dia},dia_fim.gt.${dia})`),
       sb.from('tarefas').select('titulo, concluida_em').gte('concluida_em', ini).lt('concluida_em', fim),
       sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia),
@@ -44,6 +45,7 @@ export function useDoDia(dia: string): DoDia | undefined {
       sb.from('albuns').select('titulo, artista, estado').eq('ouvido_em', dia),
       sb.from('livros').select('titulo, autor').eq('terminado_em', dia),
       sb.from('transacoes').select('valor, descricao, nome, contas(tipo), categorias(grupo, pai:pai_id(grupo))').eq('data', dia).lt('valor', 0),
+      sb.from('estudos_aulas').select('concluida_em, estudos_cursos(titulo)').gte('concluida_em', ini).lt('concluida_em', fim).limit(500),
     ])
     const pecas = look.data?.pecas?.length ? (await sb.from('pecas').select('nome').in('id', look.data.pecas)).data ?? [] : []
     const ligadas = new Set(agendas.filter(a => a.ligada).map(a => a.google_id))
@@ -68,6 +70,8 @@ export function useDoDia(dia: string): DoDia | undefined {
         return { hora: hhmm(i.minuto), tipo: 'treino' as const, titulo: t.titulo, detalhe: min ? `${min} min` : 'Treino' } }).filter(t => !futuro(t.hora)),
       ...(fil.data ?? []).map(f => ({ hora: '', tipo: 'filme' as const, titulo: f.titulo, detalhe: `${f.tipo === 'serie' ? 'Série' : 'Filme'} visto${f.nota ? ` · ${f.nota}★` : ''}` })),
       ...(alb.data ?? []).map(a => ({ hora: '', tipo: 'musica' as const, titulo: a.titulo, detalhe: `${a.estado === 'ouvindo' ? 'Comecei a ouvir' : 'Ouvi'} · ${a.artista}` })),
+      ...fatoDoDia((est.data ?? []).map(a => ({ curso: (a.estudos_cursos as unknown as { titulo: string } | null)?.titulo ?? 'um curso', concluida_em: a.concluida_em as string })))
+        .map(f => ({ hora: '', tipo: 'estudo' as const, titulo: f.texto, detalhe: 'Estudos' })),
       ...(liv.data ?? []).map(l => ({ hora: '', tipo: 'livro' as const, titulo: l.titulo, detalhe: `Terminei de ler${l.autor ? ` · ${l.autor}` : ''}` })),
       ...(vis.data ?? []).map(v => { const quem = (v.pessoas as string[]).map(nomeDaPessoa).filter((x): x is string => !!x)
         return { hora: '', tipo: 'lugar' as const, titulo: (v.lugares as unknown as { nome: string } | null)?.nome ?? 'Lugar', detalhe: [quem.length && `com ${quem.join(', ')}`, v.comida].filter(Boolean).join(' · ') || 'Fui', quem } }),

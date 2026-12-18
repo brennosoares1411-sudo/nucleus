@@ -48,6 +48,19 @@ export async function POST(req: Request) {
       }
     }
 
+    // Blocos de estudo planejados com hora (Estudos, E6): aviso na hora marcada. Sem a migração 0036, nada.
+    if (avisos.estudos !== false) {
+      const hojeE = hojeSP(new Date(agora)).data
+      const { data: blocos } = await admin.from('estudos_blocos').select('id, data, hora, minutos, curso_id, estudos_cursos(titulo)')
+        .eq('user_id', userId).eq('data', hojeE).not('hora', 'is', null)
+      for (const b of blocos ?? []) {
+        const inicio = new Date(`${b.data}T${String(b.hora).slice(0, 5)}:00${OFFSET}`).getTime()
+        const curso = (b.estudos_cursos as unknown as { titulo: string } | null)?.titulo ?? 'Estudos'
+        pendentes.push({ chave: `eb:${b.id}:${b.data}:${b.hora}`, quando: inicio, titulo: `${EMOJI.estudos} Hora de estudar: ${curso}`,
+          corpo: `${b.minutos} min planejados · toque para continuar`, url: '/estudos', validade: 2 * 3600 })
+      }
+    }
+
     // Às 7h30: o aviso da manhã, um só (dia, clima, agenda, aniversários, Finanças, Casa, look e séries).
     const sp0 = hojeSP(new Date(agora))
     if (sp0.minuto >= MANHA && sp0.minuto < MANHA + 5) {

@@ -5,6 +5,7 @@ import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
 import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
 import { planoEfetivo, proximosTreinos, tituloPlanejado, type PrefTreinoPlano } from '@/lib/treino-plano'
+import { minutosDe, tituloBloco, tituloDoDia } from '@/lib/estudos-hoje'
 
 export const OFFSET = '-03:00'
 
@@ -23,7 +24,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'bilheteria'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'bilheteria' | 'estudo'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -35,7 +36,7 @@ export type Item = {
 }
 
 // Cores de camada na paleta de eventos do Google (revisão de 14/12).
-export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73', bilheteria: '#d81b60' }
+export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73', bilheteria: '#d81b60', estudos: '#0b8043' }
 const COR_TAREFA = CORES_CAMADA.tarefas
 const COR_ANIVERSARIO = CORES_CAMADA.aniversarios
 
@@ -106,6 +107,7 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...(base.camadas.refeicoes !== false ? await refeicoesDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.treino !== false ? await treinosDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.bilheteria !== false ? await bilheteriaDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.estudos !== false ? await estudosDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -220,3 +222,27 @@ async function treinosPlanejados(supabase: SupabaseClient, de: string, ate: stri
     .map(p => ({ chave: `wp:${p.data}`, tipo: 'treino' as const, titulo: tituloPlanejado(p.letra, rotinas.find(r => r.id === p.rotina)?.titulo), data: p.data, ini: plano.hora, fim: plano.hora == null ? null : plano.hora + 75, cor: CORES_CAMADA.treino, href: '/treino' }))
 }
 
+
+/** Camada "Estudos": blocos planejados (na hora marcada) e, nos dias passados, o que foi concluído ("Estudos: 3 aulas de Python"). */
+async function estudosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const [{ data: blocos }, { data: feitas }] = await Promise.all([
+      supabase.from('estudos_blocos').select('id, data, hora, minutos, curso_id, estudos_cursos(titulo)').gte('data', de).lte('data', ate),
+      supabase.from('estudos_aulas').select('concluida_em, curso_id, estudos_cursos(titulo)').gte('concluida_em', `${de}T00:00:00${OFFSET}`).lt('concluida_em', `${somarDias(ate, 1)}T00:00:00${OFFSET}`).limit(2000),
+    ])
+    const nome = (x: { estudos_cursos: unknown }) => (x.estudos_cursos as { titulo: string } | null)?.titulo ?? 'Curso'
+    const porDia = new Map<string, { curso: string; concluida_em: string }[]>()
+    for (const a of feitas ?? []) {
+      const d = hojeSP(new Date(a.concluida_em as string)).data
+      porDia.set(d, [...(porDia.get(d) ?? []), { curso: nome(a), concluida_em: a.concluida_em as string }])
+    }
+    return [
+      ...(blocos ?? []).map(b => {
+        const ini = minutosDe(b.hora as string | null)
+        return { chave: `eb:${b.id}`, tipo: 'estudo' as const, titulo: tituloBloco(nome(b), b.minutos as number), data: b.data as string, ini, fim: ini == null ? null : Math.min(1440, ini + (b.minutos as number)),
+          cor: CORES_CAMADA.estudos, href: `/estudos/curso/${b.curso_id}` }
+      }),
+      ...[...porDia].map(([d, f]): Item => ({ chave: `ef:${d}`, tipo: 'estudo', titulo: tituloDoDia(f)!, data: d, ini: null, fim: null, cor: CORES_CAMADA.estudos, href: '/estudos' })),
+    ]
+  } catch { return [] }
+}

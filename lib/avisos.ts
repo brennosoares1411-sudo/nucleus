@@ -19,7 +19,7 @@ function configurar() {
  */
 export type Aviso = { titulo: string; corpo: string; url: string; tag?: string; urgente?: boolean; validade?: number; badge?: number }
 
-export const EMOJI = { agenda: '🗓', tarefa: '✅', manha: '☀️', chuva: '🌧', financas: '💳', gasto: '💸', casa: '🏠', aniversario: '🎂', serie: '📺', wishlist: '🏷️', musica: '🎵', aviso: '🔔' } as const
+export const EMOJI = { agenda: '🗓', tarefa: '✅', manha: '☀️', chuva: '🌧', financas: '💳', gasto: '💸', casa: '🏠', aniversario: '🎂', serie: '📺', wishlist: '🏷️', musica: '🎵', estudos: '📚', aviso: '🔔' } as const
 
 /** Tarefas para hoje ou atrasadas + transações para revisar: o que pede uma ação sua. Vai como número no ícone do app. */
 export async function contarPendencias(userId: string, hoje: string) {

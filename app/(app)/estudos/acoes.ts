@@ -4,6 +4,7 @@ import { detalhesDosVideos, idDaPlaylist, itensDaPlaylist, limparTitulo, matizDe
 import { idDoYoutube } from '@/lib/youtube'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { apagarArquivos, arquivosDe } from '@/lib/estudos-arquivos'
+import { acompanharTarefa } from './acoes-hoje'
 
 const FALTA = 'Falta rodar a migração 0031_estudos.sql no Supabase.'
 const traduzir = (m: string) => /estudos_|does not exist|schema cache/.test(m) ? FALTA : m
@@ -182,6 +183,7 @@ export async function concluirAula(id: string, feita: boolean) {
   return tentar(async () => {
     const { supabase } = await usuario()
     certo(await supabase.from('estudos_aulas').update({ concluida_em: feita ? new Date().toISOString() : null }).eq('id', id))
+    await acompanharTarefa(id, feita)
   })
 }
 

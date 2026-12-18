@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
-import { BookOpen, Check, ChevronLeft, ExternalLink, FileText, FileX, Headphones, Link2, Pencil, Play, Plus, Search, Send, Sparkles, Trash2, Upload, Volume2, Languages } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ExternalLink, FileText, FileX, Headphones, Link2, Pencil, Play, Plus, Search, Send, Sparkles, Trash2, Upload, Volume2, Languages, ListChecks } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
 import { duracaoAula, durTxt, faltaAntes, progresso, relogio, TIPOS_FONTE, type Fonte } from '@/lib/estudos'
 import type { Resumo } from '@/lib/wikipedia'
@@ -15,6 +15,7 @@ import type { AulaInteira, CursoCompleto, FonteAberta, GrifosDaAula, Nota, Notas
 import { emOrdemDeLeitura, type Grifo } from '@/lib/estudos-grifos'
 import { FormAula, FormFonte, Logo, estiloH } from '../../comum'
 import { abrirCurso, apagarParte, concluirAula } from '../../acoes'
+import { virarTarefa } from '../../acoes-hoje'
 import { apagarNota, apagarPalavra, iaExplicar, iaResumirNotas, iaResumirVideo, oQueE, salvarNota, salvarPalavra } from '../../acoes-notas'
 import { anexarPdf, apagarGrifo, guardarPagina, iaExplicarGrifo, iaQuestoes, prepararEnvio, salvarGrifo, tirarPdf } from '../../acoes-pdf'
 import { PlayerYoutube, type Controle } from './player'
@@ -235,6 +236,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
             {ehVideo && <span className="tempo">{relogio(tempo)}{dur ? ` / ${relogio(dur)}` : ''} · {vel}×</span>}
             {aula.fontes.length > 1 && <span className="muted">Fonte: {aula.fontes.map(f => <button key={f.id} className="btn-t cont peq" style={{ marginLeft: 6 }} aria-pressed={f.id === fonteId} onClick={() => setFonteId(f.id)}>{nome(f)}</button>)}</span>}
             <span style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
+              {!feita && <button className="btn-t cont peq" title="Vira uma tarefa de hoje; concluir a aula conclui a tarefa" onClick={() => rodar(() => virarTarefa(aula.id), 'Virou tarefa de hoje')}><ListChecks size={15} />Virar tarefa</button>}
               {feita
                 ? <button className="btn-t cont peq" onClick={() => concluir(false)}><Check size={16} />Concluída · desfazer</button>
                 : <button className="btn-t peq" onClick={() => concluir(true, true)}><Check size={16} />{prox ? 'Concluir e seguir' : 'Concluir'}</button>}

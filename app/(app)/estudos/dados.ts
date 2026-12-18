@@ -162,3 +162,16 @@ export async function lerCanais(): Promise<Canal[]> {
   const r = await supabase.from('estudos_canais').select('id, canal, titulo, padrao, curso_id, indexado_em').order('indexado_em', { ascending: false })
   return (r.data ?? []) as Canal[]
 }
+
+export type ParaEstudar = { id: string; url: string; titulo: string | null; criado_em: string }
+export type BlocoPlanejado = { id: string; curso_id: string; data: string; hora: string | null; minutos: number }
+/** O resto do bloco Hoje (E6): links guardados e blocos planejados de hoje em diante. Sem a migração 0036, vazio. */
+export async function lerPlanos(hoje: string): Promise<{ planos: boolean; paraEstudar: ParaEstudar[]; blocos: BlocoPlanejado[] }> {
+  const supabase = await supabaseServidor()
+  const [p, b] = await Promise.all([
+    supabase.from('estudos_para_estudar').select('id, url, titulo, criado_em').order('criado_em', { ascending: false }).limit(50),
+    supabase.from('estudos_blocos').select('id, curso_id, data, hora, minutos').gte('data', hoje).order('data').order('hora', { nullsFirst: true }).limit(30),
+  ])
+  if (p.error || b.error) return { planos: false, paraEstudar: [], blocos: [] }
+  return { planos: true, paraEstudar: (p.data ?? []) as ParaEstudar[], blocos: ((b.data ?? []) as BlocoPlanejado[]).map(x => ({ ...x, hora: x.hora?.slice(0, 5) ?? null })) }
+}

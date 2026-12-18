@@ -6,10 +6,12 @@ import { Flame, Play, Plus, Trash2 } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { apagarCurso } from './acoes'
 import { durTxt, horasTxt, relogio, TIPOS_CURSO } from '@/lib/estudos'
-import type { Continuar, CursoResumo } from './dados'
+import type { BlocoPlanejado, Continuar, CursoResumo, ParaEstudar } from './dados'
+import { HojeEstudos } from './hoje-estudos'
 import { IconeCurso, NovoCurso, TopoEstudos, estiloH } from './comum'
 
-type Props = { pronto: boolean; erro: string | null; cursos: CursoResumo[]; continuar: Continuar | null; sequencia: number; segundos: number; aulasFeitas: number; novo: boolean; temChave: boolean }
+type Props = { pronto: boolean; erro: string | null; cursos: CursoResumo[]; continuar: Continuar | null; sequencia: number; segundos: number; aulasFeitas: number; novo: boolean; temChave: boolean
+  hoje: string; planos: boolean; paraEstudar: ParaEstudar[]; blocos: BlocoPlanejado[]; guardar: string | null }
 type Filtro = 'todos' | 'andamento' | 'concluidos'
 
 export function TelaInicio(p: Props) {
@@ -40,8 +42,8 @@ export function TelaInicio(p: Props) {
                 {p.aulasFeitas > 0 && ` ${horasTxt(p.segundos)} em ${p.aulasFeitas} ${p.aulasFeitas === 1 ? 'aula' : 'aulas'}.`}</span></div>
           </div>
 
+          <h2 className="es-h2">Hoje</h2>
           {c && <>
-            <h2 className="es-h2">Hoje</h2>
             <div className="es-hoje">
               <Link href={`/estudos/aula/${c.aula.id}`} className="es-card es-cont" style={estiloH(c.curso.matiz)}>
                 <span className="tb"><span><Play size={20} fill="currentColor" /></span></span>
@@ -54,6 +56,7 @@ export function TelaInicio(p: Props) {
               </Link>
             </div>
           </>}
+          <HojeEstudos hoje={p.hoje} planos={p.planos} cursos={p.cursos} blocos={p.blocos} paraEstudar={p.paraEstudar} guardar={p.guardar} />
 
           <h2 className="es-h2">Todos os cursos<span style={{ display: 'flex', gap: 8 }}><Link className="btn-t cont peq" href="/estudos/importar">Importar do Trilhas</Link><button className="btn-t peq" onClick={() => setNovo(true)}><Plus size={16} />Novo curso</button></span></h2>
           {p.erro && <p className="muted">{p.erro}</p>}

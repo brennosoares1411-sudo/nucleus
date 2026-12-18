@@ -17,6 +17,7 @@ export type Achado =
   | { tipo: 'diario'; data: string; trecho: string }
   | { tipo: 'mundo'; modulo: 'pessoas' | 'lugares' | 'wishlist'; id: string; nome: string; detalhe: string | null }
   | { tipo: 'cultura'; modulo: 'filmes' | 'musica' | 'livros' | 'exercicio'; id: string; nome: string; detalhe: string | null }
+  | { tipo: 'estudo'; nome: string; detalhe: string; href: string }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
   const t = termo.trim().slice(0, 60).replace(/[%_\,()]/g, ' ')
@@ -46,8 +47,22 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     supabase.from('livros').select('id, titulo, autor').or(`titulo.ilike.%${t}%,autor.ilike.%${t}%`).order('titulo').limit(5),
     supabase.from('hevy_exercicios').select('template_id, nome').ilike('nome', `%${t}%`).order('nome').limit(3),
   ])
+  // Estudos: aulas, notas, grifos e palavras. Sem as tabelas (migrações não rodadas), nada.
+  const [{ data: aulasE }, { data: notasE }, { data: grifosE }, { data: palavrasE }] = await Promise.all([
+    supabase.from('estudos_aulas').select('id, titulo, estudos_cursos(titulo)').ilike('titulo', `%${t}%`).order('ordem').limit(5),
+    supabase.from('estudos_notas').select('aula_id, texto, segundo').ilike('texto', `%${t}%`).order('criado_em', { ascending: false }).limit(4),
+    supabase.from('estudos_grifos').select('aula_id, fonte_id, pagina, texto, comentario').or(`texto.ilike.%${t}%,comentario.ilike.%${t}%`).order('criado_em', { ascending: false }).limit(4),
+    supabase.from('estudos_palavras').select('aula_id, palavra, significado').or(`palavra.ilike.%${t}%,significado.ilike.%${t}%`).order('palavra').limit(4),
+  ])
+  const estudos = [
+    ...(aulasE ?? []).map(a => ({ tipo: 'estudo' as const, nome: a.titulo as string, detalhe: `Aula · ${(a.estudos_cursos as unknown as { titulo: string } | null)?.titulo ?? ''}`, href: `/estudos/aula/${a.id}` })),
+    ...(notasE ?? []).map(n => ({ tipo: 'estudo' as const, nome: trecho(n.texto as string, t, 30) ?? (n.texto as string).slice(0, 60), detalhe: 'Nota de estudo', href: `/estudos/aula/${n.aula_id}${n.segundo != null ? `?t=${n.segundo}` : ''}` })),
+    ...(grifosE ?? []).map(g => ({ tipo: 'estudo' as const, nome: trecho(`${g.texto ?? ''} ${g.comentario ?? ''}`, t, 30) ?? 'Grifo', detalhe: `Grifo · p. ${g.pagina}`, href: `/estudos/aula/${g.aula_id}?pdf=${g.fonte_id}&p=${g.pagina}` })),
+    ...(palavrasE ?? []).filter(p => p.aula_id).map(p => ({ tipo: 'estudo' as const, nome: p.palavra as string, detalhe: `Palavra${p.significado ? ` · ${p.significado}` : ''}`, href: `/estudos/aula/${p.aula_id}` })),
+  ]
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
+    ...estudos,
     ...(titulos ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'filmes' as const, id: x.id, nome: x.titulo, detalhe: `${x.tipo === 'serie' ? 'Série' : 'Filme'}${x.ano ? ` · ${x.ano}` : ''}` })),
     ...(albuns ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'musica' as const, id: x.id, nome: x.titulo, detalhe: x.artista })),
     ...(livros ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'livros' as const, id: x.id, nome: x.titulo, detalhe: x.autor })),
