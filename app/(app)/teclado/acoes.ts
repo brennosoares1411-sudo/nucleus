@@ -1,0 +1,87 @@
+'use server'
+// Sala de teclado (M18), fase T1: criar (colando a cifra), editar, mudar o nível e apagar músicas.
+import { converterCifra } from '@/lib/cifra-site'
+import { tomValido } from '@/lib/estudio'
+import { duracoesValidas, lerCifra, melodiaValida } from '@/lib/teclado'
+import { EXEMPLO } from '@/lib/teclado-exemplo'
+import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
+
+const FALTA = 'Falta rodar a migração 0047_teclado.sql no Supabase.'
+const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
+  if (r.error) throw new Error(/teclado_|does not exist|schema cache/.test(r.error.message) ? FALTA : r.error.message)
+  return r.data as T
+}
+const idCerto = (v: unknown) => { const id = uuidOuNull(v); if (!id) throw new Error('Música não encontrada.'); return id }
+const bpmCerto = (v: unknown) => { const b = Math.round(Number(v) * 10) / 10; if (!Number.isFinite(b) || b < 30 || b > 260) throw new Error('BPM entre 30 e 260.'); return b }
+const compassoCerto = (v: unknown) => { const c = Number(v); if (!Number.isInteger(c) || c < 2 || c > 12) throw new Error('Compasso de 2 a 12 tempos.'); return c }
+const tomCerto = (v: unknown) => { const t = typeof v === 'string' ? v.trim() : ''; if (!t) return null; const ok = tomValido(t); if (!ok) throw new Error('Tom não reconhecido. Use como na cifra: C, Am, F#m, Bb…'); return ok }
+const agora = () => new Date().toISOString()
+
+export type DadosNova = { titulo: string; artista: string; tom: string; bpm: string; compasso: string; cifra: string }
+
+export async function criarMusica(d: DadosNova) {
+  return tentar<{ id: string }>(async () => {
+    const { supabase } = await usuario()
+    const titulo = texto(d.titulo, 120)
+    if (!titulo) throw new Error('Dê um título à música.')
+    const letra = converterCifra(String(d.cifra ?? '')).slice(0, 30000)
+    const compasso = compassoCerto(d.compasso || 4)
+    const n = lerCifra(letra).acordes.length
+    const linha = { titulo, artista: texto(d.artista, 120), tom: tomCerto(d.tom), bpm: bpmCerto(d.bpm || 90), compasso, letra, duracoes: duracoesValidas([], n, compasso) }
+    return { id: certo<{ id: string }>(await supabase.from('teclado_musicas').insert(linha).select('id').single()).id }
+  })
+}
+
+export async function criarExemplo() {
+  return tentar<{ id: string }>(async () => {
+    const { supabase } = await usuario()
+    return { id: certo<{ id: string }>(await supabase.from('teclado_musicas').insert({ ...EXEMPLO, estado: 0 }).select('id').single()).id }
+  })
+}
+
+export type DadosMusica = { titulo: string; artista: string; tom: string; bpm: number; compasso: number; letra: string; duracoes: number[] }
+
+export async function salvarMusica(id: string, d: DadosMusica) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const titulo = texto(d.titulo, 120)
+    if (!titulo) throw new Error('Dê um título à música.')
+    const compasso = compassoCerto(d.compasso)
+    const letra = converterCifra(String(d.letra ?? '')).slice(0, 30000)
+    const n = lerCifra(letra).acordes.length
+    certo(await supabase.from('teclado_musicas').update({
+      titulo, artista: texto(d.artista, 120), tom: tomCerto(d.tom), bpm: bpmCerto(d.bpm), compasso, letra,
+      duracoes: duracoesValidas(d.duracoes, n, compasso), mexida_em: agora(),
+    }).eq('id', idCerto(id)))
+  })
+}
+
+export async function salvarMelodia(id: string, melodia: unknown) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo(await supabase.from('teclado_musicas').update({ melodia: melodiaValida(melodia), mexida_em: agora() }).eq('id', idCerto(id)))
+  })
+}
+
+export async function mudarEstado(id: string, estado: number) {
+  return tentar(async () => {
+    if (!Number.isInteger(estado) || estado < 0 || estado > 3) throw new Error('Nível inválido.')
+    const { supabase } = await usuario()
+    certo(await supabase.from('teclado_musicas').update({ estado, mexida_em: agora() }).eq('id', idCerto(id)))
+  })
+}
+
+/** Marca que a música foi aberta para tocar (sobe na lista do caderno). */
+export async function tocou(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo(await supabase.from('teclado_musicas').update({ mexida_em: agora() }).eq('id', idCerto(id)))
+  })
+}
+
+export async function apagarMusica(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo(await supabase.from('teclado_musicas').delete().eq('id', idCerto(id)))
+  })
+}

@@ -10,7 +10,7 @@ const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pes
   'grupos_pessoas', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos',
   'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'testes_progresso',
   'estudos_cursos', 'estudos_fases', 'estudos_modulos', 'estudos_aulas', 'estudos_fontes', 'estudos_notas', 'estudos_palavras', 'estudos_grifos', 'estudos_canais', 'estudos_para_estudar', 'estudos_blocos', 'estudos_questoes', 'estudos_simulados', 'estudos_respostas',
-  'estudio_projetos', 'estudio_musicas', 'estudio_checklist', 'estudio_anexos', 'estudio_blocos', 'estudio_versoes', 'estudio_rascunho', 'estudio_minhas_rimas', 'estudio_fitas',
+  'estudio_projetos', 'estudio_musicas', 'estudio_checklist', 'estudio_anexos', 'estudio_blocos', 'estudio_versoes', 'estudio_rascunho', 'estudio_minhas_rimas', 'estudio_fitas', 'teclado_musicas',
   'estudio_referencias', 'mural_paredes', 'mural_itens'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.

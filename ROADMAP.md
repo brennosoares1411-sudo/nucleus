@@ -265,3 +265,15 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] S9 Referências Spotify/YouTube com tempo, etiqueta, nota e bloco; tocar do ponto; "Virar referência" no mini-player. Migração 0044_estudio_refs.sql (rodar no Supabase).
 - [x] S10 Mural (/mural, g y): paredes, cortiça no PC e mosaico no iPhone, paleta, Ctrl V, Livros e Filmes, Atalho "Salvar no mural" (guia em Ajustes). Migração 0045_mural.sql (rodar no Supabase).
 - [x] S11 Camada "Estúdio" na Agenda (o que fez), Ctrl K, "+", referências na música e backup com as imagens do Mural no Drive. Sem migração nova (o no_drive do Mural está na 0045).
+
+## M18 Sala de teclado (18/12; decisões em `modulos/teclado.md`, plano em `modulos/teclado-plano.md`)
+Área Estúdio (`/teclado`, atalho "g z"). Visual: caderno, sem sala (protótipo D, `prototipos/m18-teclado/d-sala-caderno.html`, sem a parte 3D; decisão de 18/12).
+
+- [x] T1 Base: caderno (Hoje + índice das músicas), nova música colando a cifra, exemplo "Brilha, brilha" com melodia, música aberta (cifra ou rolo, teclado acendendo com dedos, só acordes ↔ acordes + melodia, níveis 1/2/3 e arpejo, mãos, transpor, versão fácil, andamento, trecho em laço, contagem, metrônomo), editar e nível. Migração 0047_teclado.sql (rodar no Supabase).
+- [ ] T2 Tempo e melodia: tocar no ritmo para marcar as trocas, arrastar no rolo, gravar a melodia tocando o teclado da tela.
+- [ ] T3 Modo aula (seguir / esperar e confirmar) e "subir aos poucos" com nota por trecho.
+- [ ] T4 Prática: cronômetro sozinho, meta de 10 min e 25 "dia bom", sequência e sugestão do dia no caderno.
+- [ ] T5 Gravação do mês no Google Drive, por música, com A/B.
+- [ ] T6 Partitura (abcjs, MIT) e exercícios (leitura, campo harmônico, inversões, escalas).
+- [ ] T7 Microfone: afinador, melodia cantada, aula pelo microfone, extensão da voz e tom fácil.
+- [ ] T8 Tocar com a original (Spotify) e rascunho de acordes pela IA, marcado "não conferido".
