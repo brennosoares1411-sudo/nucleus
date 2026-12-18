@@ -3,7 +3,7 @@
 // A etapa e os links ficam num toque na etapa do cabeçalho.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronLeft, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Check, ChevronLeft, ExternalLink, MicVocal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Dialogo, useRodar } from '../../../mundo-comum'
 import { ETAPAS, nomeTom, puladasValidas, type ProjetoMesa } from '@/lib/estudio'
 import type { Anexo, Bloco, MinhaRima, Musica, Versao } from '../../dados'
@@ -11,13 +11,14 @@ import { apagarAnexo, mudarEtapa, novoAnexo, pularEtapa } from '../../acoes'
 import { DialogoMusica } from '../../comum'
 import { Estrutura } from './estrutura'
 import { Folha } from './folha'
+import { Palco } from './palco'
 
 type Props = { musica: Musica; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number
   letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }
 
 export function TelaMusica(p: Props) {
   const m = p.musica
-  const [dlg, setDlg] = useState<null | 'editar' | 'etapa'>(null)
+  const [dlg, setDlg] = useState<null | 'editar' | 'etapa' | 'palco'>(null)
   return (
     <main className="est" data-faixa="estudio">
       <Link href="/estudio" className="est-volta"><ChevronLeft size={16} /> Mesa</Link>
@@ -33,6 +34,7 @@ export function TelaMusica(p: Props) {
             <button className="lcd-etapa" onClick={() => setDlg('etapa')} aria-label={`Etapa: ${ETAPAS[m.etapa]}. Mudar a etapa e ver os links`}>
               etapa<b>{ETAPAS[m.etapa]}{p.anexos.length > 0 && <small> · {p.anexos.length} link{p.anexos.length > 1 ? 's' : ''}</small>}</b></button>
           </div>
+          {p.letraPronta && p.blocos.length > 0 && <button className="botao" onClick={() => setDlg('palco')}><MicVocal size={16} /> Palco</button>}
           <button className="botao secundario" onClick={() => setDlg('editar')}><Pencil size={16} /> Editar</button>
         </div>
       </div>
@@ -45,6 +47,7 @@ export function TelaMusica(p: Props) {
         : <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0039_estudio_letra.sql</code> no Supabase para a estrutura e a letra funcionarem.</div>}
 
       {dlg === 'editar' && <DialogoMusica musica={m} projetos={p.projetos} fechar={() => setDlg(null)} />}
+      {dlg === 'palco' && <Palco titulo={m.titulo} tom={m.tom} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} fechar={() => setDlg(null)} />}
       {dlg === 'etapa' && <DialogoEtapa musica={m} anexos={p.anexos} fechar={() => setDlg(null)} />}
     </main>
   )
