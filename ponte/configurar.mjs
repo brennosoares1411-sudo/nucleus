@@ -70,7 +70,7 @@ if (!temSessao()) {
   console.log('\nAgora o login no Telegram (só neste PC; a sessão fica em ponte\\dados e nunca vai para a internet).');
   const { default: tg } = await import('telegram');
   const { default: sessoes } = await import('telegram/sessions/index.js');
-  const cli = new tg.TelegramClient(new sessoes.StringSession(''), Number(c.apiId), c.apiHash, { connectionRetries: 5 });
+  const cli = new tg.TelegramClient(new sessoes.StringSession(''), Number(c.apiId), c.apiHash, { connectionRetries: 5, useWSS: true });
   cli.setLogLevel('error');
   await cli.start({
     phoneNumber: () => rl.question('Seu telefone com +55 (ex.: +5511987654321): '),

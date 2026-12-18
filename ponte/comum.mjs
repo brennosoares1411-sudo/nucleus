@@ -23,7 +23,7 @@ export const conectar = () =>
     if (!c?.apiId || !c?.apiHash || !temSessao()) throw new Error('Telegram não configurado: rode configurar.bat.');
     const { default: tg } = await import('telegram');
     const { default: sessoes } = await import('telegram/sessions/index.js');
-    const cli = new tg.TelegramClient(new sessoes.StringSession(readFileSync(arqSessao, 'utf8').trim()), Number(c.apiId), c.apiHash, { connectionRetries: 5 });
+    const cli = new tg.TelegramClient(new sessoes.StringSession(readFileSync(arqSessao, 'utf8').trim()), Number(c.apiId), c.apiHash, { connectionRetries: 5, useWSS: true });
     cli.setLogLevel('error');
     await cli.connect();
     await cli.getDialogs({}); // a sessão em texto não guarda os canais; isso os carrega
