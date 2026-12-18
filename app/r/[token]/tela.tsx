@@ -2,13 +2,13 @@
 import { useCallback, useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, Share } from 'lucide-react'
-import type { Rec } from '@/lib/trocas'
+import type { Comentario, Rec } from '@/lib/trocas'
 import { Conversa, MandarMusica, type AcoesTroca } from '../../(app)/musica/trocas'
-import { apagarDaPessoa, enviarDaPessoa, inscreverPessoa, ouviuPessoa, previaDoLink, reagirPessoa } from '../acoes'
+import { apagarComentarioPessoa, apagarDaPessoa, comentarPessoa, enviarDaPessoa, inscreverPessoa, lerComentariosPessoa, ouviuPessoa, previaDoLink, reagirPessoa } from '../acoes'
 
 const chave = () => Uint8Array.from(atob(process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY!.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0))
 
-export function TelaPessoa({ token, nome, dono, recs }: { token: string; nome: string; dono: string; recs: Rec[] }) {
+export function TelaPessoa({ token, nome, dono, recs, comentarios }: { token: string; nome: string; dono: string; recs: Rec[]; comentarios: Comentario[] }) {
   const router = useRouter()
   const [aviso, setAviso] = useState('')
   const avisar = useCallback((t: string) => setAviso(t), [])
@@ -24,17 +24,21 @@ export function TelaPessoa({ token, nome, dono, recs }: { token: string; nome: s
   const acoes: AcoesTroca = {
     enviar: (l, m) => enviarDaPessoa(token, l, m), reagir: (id, r) => reagirPessoa(token, id, r),
     ouvir: id => ouviuPessoa(token, id), apagar: id => apagarDaPessoa(token, id), previa: previaDoLink,
+    comentar: (id, t) => comentarPessoa(token, id, t), lerComentarios: id => lerComentariosPessoa(token, id),
+    apagarComentario: id => apagarComentarioPessoa(token, id),
   }
   const novas = recs.filter(r => r.de_mim && !r.ouvida_em).length
+  const papos = comentarios.filter(c => c.de_mim && !c.lido_em).length
+  const resumo = [novas && `${novas} ${novas === 1 ? 'música nova' : 'músicas novas'}`, papos && `${papos} ${papos === 1 ? 'comentário novo' : 'comentários novos'}`].filter(Boolean).join(' e ')
   return (
     <main className="tr-pagina" style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
       <header className="tr-cab">
         <h1 className="titulo">Trocas<br />de música</h1>
-        <p>{nome} ⇄ {dono}{novas ? ` · ${novas} ${novas === 1 ? 'nova' : 'novas'} para você` : ''}</p>
+        <p>{nome} ⇄ {dono}{resumo ? ` · ${resumo} para você` : ''}</p>
       </header>
       <Sino token={token} avisar={avisar} />
       <MandarMusica para={dono} acoes={acoes} avisar={avisar} />
-      <Conversa eu="pessoa" nomeOutro={dono} recs={recs} acoes={acoes} avisar={avisar} />
+      <Conversa eu="pessoa" nomeOutro={dono} recs={recs} comentarios={comentarios} acoes={acoes} avisar={avisar} />
       <div className={`tr-aviso${aviso ? ' on' : ''}`} role="status">{aviso}</div>
     </main>
   )

@@ -2,7 +2,7 @@
 import type { Metadata } from 'next'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { amigoDoToken, nomeDoDono } from '@/lib/trocas-servidor'
-import { CAMPOS_REC, type Rec } from '@/lib/trocas'
+import { CAMPOS_COMENTARIO, CAMPOS_REC, type Comentario, type Rec } from '@/lib/trocas'
 import { TelaPessoa } from './tela'
 
 export const dynamic = 'force-dynamic'
@@ -26,10 +26,11 @@ export default async function Pagina({ params }: { params: Promise<{ token: stri
     </main>
   )
   const admin = supabaseAdmin()
-  const [{ data: recs }, dono] = await Promise.all([
+  const [{ data: recs }, dono, { data: comentarios }] = await Promise.all([
     admin.from('musica_recs').select(CAMPOS_REC).eq('amigo_id', a.id).order('criado_em', { ascending: false }).limit(300),
     nomeDoDono(a.user_id),
+    admin.from('musica_rec_comentarios').select(CAMPOS_COMENTARIO).eq('amigo_id', a.id).order('criado_em').limit(3000),
     admin.from('musica_amigos').update({ ultimo_acesso: new Date().toISOString() }).eq('id', a.id),
   ])
-  return <TelaPessoa token={token} nome={a.nome} dono={dono} recs={(recs ?? []) as Rec[]} />
+  return <TelaPessoa token={token} nome={a.nome} dono={dono} recs={(recs ?? []) as Rec[]} comentarios={(comentarios ?? []) as Comentario[]} />
 }
