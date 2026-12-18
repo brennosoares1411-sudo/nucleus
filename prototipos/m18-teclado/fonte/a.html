@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M18 Teclado · A Pista</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* A · Pista: a cara do Nucleus no máximo. Músicas viram raias inclinadas; o rolo corre da direita para o teclado em pé, como a pista da Agenda. */
+.placar{background:var(--cor);color:#000;border-radius:22px;padding:20px 22px;display:grid;grid-template-columns:1fr auto;gap:18px;align-items:end;margin-bottom:14px;position:relative;overflow:hidden}
+.placar::after{content:"";position:absolute;right:-60px;top:-40px;width:260px;height:300px;background:repeating-linear-gradient(90deg,#0000 0 26px,#0001 26px 40px);transform:skewX(-20deg)}
+.placar .titulo{font-size:clamp(64px,10vw,140px)}
+.placar .nums{display:flex;gap:26px;position:relative;z-index:1}
+.placar .nums div{display:flex;flex-direction:column}
+.placar .nums b{font:italic 900 56px/.85 Archivo;font-stretch:62%}
+.placar .nums span{font:800 11px/1 Archivo;text-transform:uppercase}
+.agora{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;margin-bottom:14px}
+.continuar{border:0;text-align:left;background:#000;color:#fff;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:8px;position:relative;overflow:hidden;min-height:180px}
+.continuar .rot{color:#fff9}
+.continuar b{font:italic 900 46px/.88 Archivo;font-stretch:62%;text-transform:uppercase}
+.continuar .barra{max-width:320px;background:#ffffff2a}
+.continuar .ir{position:absolute;right:18px;bottom:18px;width:64px;height:64px;border-radius:50%;background:var(--cor);color:#000;display:grid;place-items:center}
+.continuar .ir .ico{width:28px;height:28px}
+.mini-tk{position:absolute;right:100px;bottom:18px;width:38%;height:64px;border-radius:8px;overflow:hidden}
+.atalhos{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.atalhos button{border:0;background:var(--sup);border-radius:16px;padding:14px;text-align:left;display:flex;flex-direction:column;gap:4px;position:relative}
+.atalhos button b{font:italic 900 24px/1 Archivo;font-stretch:66%;text-transform:uppercase}
+.atalhos button small{color:var(--suave)}
+.atalhos button .ico{position:absolute;right:14px;top:14px;color:var(--cor)}
+.atalhos .alerta{box-shadow:inset 0 0 0 2px var(--verm)}
+.atalhos .alerta .ico{color:var(--verm)}
+.secao{display:flex;justify-content:space-between;align-items:flex-end;margin:22px 0 10px}
+.secao h2{font:italic 900 30px/1 Archivo;font-stretch:62%;text-transform:uppercase;margin:0}
+/* raias do repertório */
+.raias{display:flex;flex-direction:column;gap:8px}
+.raia{display:grid;grid-template-columns:14px minmax(170px,1.4fr) 2fr auto;gap:14px;align-items:center;background:var(--sup);border-radius:14px;padding:12px 16px 12px 0;border:0;text-align:left;width:100%;position:relative;overflow:hidden}
+.raia::before{content:"";align-self:stretch;background:var(--rc);transform:skewX(-12deg);margin-left:-4px;border-radius:0 4px 4px 0}
+.raia .nome b{display:block;font:italic 900 24px/1 Archivo;font-stretch:66%;text-transform:uppercase}
+.raia .nome small{color:var(--suave)}
+.trilha{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.trilha i{height:26px;background:var(--sup2);transform:skewX(-16deg);border-radius:4px;display:grid;place-items:center;font:800 10px/1 Archivo;font-style:normal;text-transform:uppercase;color:var(--suave);white-space:nowrap;overflow:hidden}
+.trilha i.on{background:var(--ec);color:#000}
+.trilha i.atual{outline:2px solid var(--tinta);outline-offset:1px}
+.raia .lado{display:flex;flex-direction:column;align-items:flex-end;gap:4px;font-size:12px;color:var(--suave)}
+.raia .falta{color:var(--verm);font-weight:800}
+.raia.vazia{opacity:.85}
+.filtro{margin-bottom:10px}
+.nova{border:2px dashed var(--linha);background:none;border-radius:14px;padding:14px;font-weight:800;color:var(--suave);width:100%}
+/* música: rolo em pista, raia inclinada no título */
+.mu-tit .titulo{display:inline-block;background:var(--cor);color:#000;padding:4px 12px 0;transform:skewX(-8deg);align-self:flex-start}
+@media (max-width:700px){.agora{grid-template-columns:1fr}.raia{grid-template-columns:10px 1fr;padding-right:12px}.raia .trilha{grid-column:2}.raia .lado{grid-column:2;flex-direction:row;align-items:center}.placar{grid-template-columns:1fr}.placar .nums b{font-size:40px}}
+</style>
+</head>
+<body>
+<div class="app"><main class="miolo"></main></div>
+<!--INLINE vendor:tone-->
+<!--INLINE vendor:abcjs-->
+<!--INLINE vendor:piano-->
+<!--INLINE teoria.js-->
+<!--INLINE som.js-->
+<!--INLINE vistas.js-->
+<script>
+window.DIRECAO = {
+  letra: 'A', nome: 'Pista', rolo: 'h',
+  sala(el) {
+    const { icone, estrelas, esc, PR, mmss, sugestaoDia } = TK, b = TK.brilha, fraco = [...b.trechos].sort((x, y) => x.nota - y.nota)[0]
+    el.innerHTML = `<div class="pagina">
+      <div class="placar"><h1 class="titulo">Teclado</h1><div class="nums"><div><b class="num">${mmss(PR.hoje)}</b><span>hoje · meta ${PR.meta}</span></div><div><b class="num">${PR.seq}</b><span>dias seguidos</span></div><div><b class="num">${TK.repertorio.length}</b><span>músicas</span></div></div></div>
+      <div class="agora">
+        <button class="continuar" data-ir="musica"><span class="rot">Continuar · o trecho mais fraco</span><b>${esc(b.titulo)}</b><span>${fraco.nome} · ${estrelas(fraco.nota)} · chegou a ${fraco.melhor}%</span><div class="barra"><i style="width:${fraco.melhor}%"></i></div><span class="ir">${icone('play')}</span><div class="mini-tk"></div></button>
+        <div class="atalhos">
+          <button data-ir="pratica">${icone('fogo')}<b>Prática</b><small>${PR.seq} dias · 5 semanas</small></button>
+          <button data-ir="gravacoes" class="alerta">${icone('rec')}<b>Dezembro</b><small>falta a gravação do mês</small></button>
+          <button data-ir="exercicios">${icone('alvo')}<b>Exercícios</b><small>${esc(sugestaoDia()[2].t)}</small></button>
+          <button data-ir="metronomo">${icone('metro')}<b>Metrônomo</b><small>e toque no ritmo</small></button>
+        </div>
+      </div>
+      <div class="secao"><h2>Raias</h2><button class="btn s peq" data-ir="repertorio">Todas as músicas ${icone('seta')}</button></div>
+      <div class="raias">${TK.repertorio.slice(0, 3).map(raia).join('')}</div></div>`
+    const tk = TK.vistas.teclado(el.querySelector('.mini-tk'), { lo: 48, hi: 72, nomes: false })
+    const v = TK.voicing('C', null, 55, 70); tk.marcar(new Map([[v.baixo + 12, { mao: 'e' }], ...v.mao.map(n => [n, { mao: 'd' }])]))
+  },
+  repertorio(el) {
+    let filtro = el.dataset.filtro ?? 'todas'
+    const lista = TK.repertorio.filter(m => filtro === 'todas' || String(m.estado) === filtro)
+    el.innerHTML = `<div class="pagina"><div class="faixa-cor"><h1 class="titulo">Músicas</h1><div class="nums">${TK.ESTADOS.map((e, i) => `<div><b class="num">${TK.repertorio.filter(m => m.estado === i).length}</b><span>${e}</span></div>`).join('')}</div></div>
+      <div class="seg filtro"><button data-f="todas" class="${filtro === 'todas' ? 'on' : ''}">Todas</button>${TK.ESTADOS.map((e, i) => `<button data-f="${i}" class="${filtro === String(i) ? 'on' : ''}">${e}</button>`).join('')}</div>
+      <div class="raias">${lista.map(raia).join('')}</div>
+      <p><button class="nova" data-ir="montar">+ Música para aprender (colar cifra, digitar ou do Spotify)</button></p></div>`
+    el.onclick = e => { const f = e.target.closest('[data-f]'); if (f) { el.dataset.filtro = f.dataset.f; DIRECAO.repertorio(el) } }
+  },
+}
+function raia(m) {
+  const { estrelas, esc } = TK
+  return `<button class="raia${m.vazio ? ' vazia' : ''}" style="--rc:${m.cor}" data-abrir="${m.id}">
+    <span class="nome"><b>${esc(m.titulo)}</b><small>${esc(m.artista)} · ${TK.tomPT(m.tom)}${m.estudio ? ' · lida do Estúdio' : ''}</small></span>
+    <span class="trilha" style="--ec:${TK.COR_ESTADO[m.estado]}">${TK.ESTADOS.map((e, i) => `<i class="${i <= m.estado ? 'on' : ''}${i === m.estado ? ' atual' : ''}">${e}</i>`).join('')}</span>
+    <span class="lado">${m.vazio ? `<span class="falta">${m.vazio === 'cifra' ? 'falta a cifra' : 'falta o tempo dos acordes'}</span>` : (m.trechos || []).map(t => `<span>${esc(t.nome)} ${estrelas(t.nota)}</span>`).join('')}<span>${m.ultima == null ? (m.id === 'brilha' ? 'tocou ontem' : 'nunca tocou') : `há ${m.ultima} dias`}</span></span></button>`
+}
+</script>
+<!--INLINE telas.js-->
+</body>
+</html>

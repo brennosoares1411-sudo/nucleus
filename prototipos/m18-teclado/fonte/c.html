@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M18 Teclado · C Caderno</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* C · Caderno: a sala é um caderno de música aberto na estante do teclado. Página da esquerda = a lição de hoje,
+   página da direita = a semana; abas na borda levam ao resto. Leitura primeiro: cifra e partitura em papel pautado. */
+:root{--papel:light-dark(#fbf8f1,#17171a);--pauta:light-dark(#dfe6f2,#25262c);--margem:light-dark(#f3a7c8,#6b2a4a)}
+.caderno{position:relative;display:grid;grid-template-columns:1fr 1fr;background:var(--papel);border-radius:10px 22px 22px 10px;box-shadow:0 24px 50px #0003,inset 0 0 0 1px var(--linha);min-height:640px;margin-right:56px}
+.caderno::before{content:"";position:absolute;left:50%;top:0;bottom:0;width:30px;margin-left:-15px;background:linear-gradient(90deg,#0000,#0001 40%,#0002 50%,#0001 60%,#0000)}
+.pag{padding:30px 34px 36px 56px;background-image:repeating-linear-gradient(var(--papel) 0 31px,var(--pauta) 31px 32px);background-position:0 70px;position:relative}
+.pag::after{content:"";position:absolute;left:38px;top:0;bottom:0;border-left:2px solid var(--margem)}
+.pag .data{font:italic 800 13px/1 Archivo;text-transform:uppercase;color:var(--suave);letter-spacing:.06em}
+.pag h1{font-size:clamp(56px,6vw,90px);margin:6px 0 18px}
+.pag h2{font:italic 900 24px/32px Archivo;font-stretch:66%;text-transform:uppercase;margin:0}
+.licao{list-style:none;margin:0;padding:0}
+.licao li{display:flex;gap:12px;align-items:flex-start;min-height:64px;padding-top:4px}
+.licao .caixa{width:24px;height:24px;border:2.5px solid var(--tinta);border-radius:5px;flex:none;margin-top:4px;display:grid;place-items:center}
+.licao .caixa.feita{background:var(--cor);border-color:var(--cor)}
+.licao button{border:0;background:none;text-align:left;padding:0}
+.licao b{font-size:19px;line-height:32px;display:block}
+.licao small{color:var(--suave);font-size:14px;line-height:32px}
+.manuscrito{font:italic 600 22px/32px Archivo;color:var(--cor)}
+.semana{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:190px;margin:8px 0 34px}
+.semana div{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.semana i{width:70%;border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--cor) 45%,var(--papel))}
+.semana i.bom{background:var(--cor)}.semana i.hoje{outline:2px dashed var(--tinta);outline-offset:2px}
+.semana span{font:800 11px/1 Archivo;text-transform:uppercase;color:var(--suave)}
+.semana .meta{position:absolute}
+.post{display:inline-block;background:#fff59a;color:#000;padding:14px 16px;transform:rotate(-2deg);box-shadow:0 6px 14px #0002;font-size:14px;max-width:290px;margin-top:6px}
+.post b{display:block;font:italic 900 18px/1 Archivo;text-transform:uppercase;margin-bottom:4px}
+.abas-cad{position:absolute;right:-56px;top:40px;display:flex;flex-direction:column;gap:6px}
+.abas-cad button{border:0;writing-mode:vertical-rl;padding:16px 10px;border-radius:0 12px 12px 0;font:italic 900 14px/1 Archivo;text-transform:uppercase;background:var(--ac);color:#000;box-shadow:inset 6px 0 6px -4px #0003;text-align:left}
+/* repertório: índice do caderno */
+.indice{background:var(--papel);border-radius:14px;padding:28px 32px 28px 56px;position:relative;background-image:repeating-linear-gradient(var(--papel) 0 47px,var(--pauta) 47px 48px);background-position:0 92px}
+.indice::after{content:"";position:absolute;left:38px;top:0;bottom:0;border-left:2px solid var(--margem)}
+.indice h1{font-size:clamp(56px,7vw,96px);margin:0 0 18px}
+.item{display:grid;grid-template-columns:auto 1fr auto auto;gap:12px;align-items:center;height:48px;border:0;background:none;width:100%;text-align:left;padding:0}
+.item b{font-size:19px}
+.item .pontos{border-bottom:2px dotted var(--suave);height:0;align-self:center;margin-top:8px}
+.item small{color:var(--suave)}
+.carimbo{font:italic 900 12px/1 Archivo;text-transform:uppercase;border:2.5px solid var(--ec);color:var(--ec);padding:5px 8px;border-radius:6px;transform:rotate(-4deg);white-space:nowrap}
+.item .falta{color:var(--verm);font-weight:800;font-size:13px}
+/* música: papel */
+.palco{background:var(--papel)}
+.cifra-folha{background-image:repeating-linear-gradient(#0000 0 63px,var(--pauta) 63px 64px);background-attachment:local}
+.cf-s b{font-family:Georgia,"Times New Roman",serif;font-weight:400}
+.cf-s.agora b{font-weight:700}
+.v-part{background:var(--papel)}
+@media (max-width:700px){.caderno{grid-template-columns:1fr;margin-right:0;margin-top:46px}.caderno::before{display:none}.abas-cad{right:auto;left:10px;top:-46px;flex-direction:row}.abas-cad button{writing-mode:horizontal-tb;border-radius:12px 12px 0 0;padding:10px 12px}.pag{padding:22px 18px 26px 46px}.pag::after{left:30px}.item{grid-template-columns:1fr auto}.item .pontos,.item small{display:none}.indice{padding:20px 14px 20px 44px}.indice::after{left:30px}}
+</style>
+</head>
+<body>
+<div class="app"><main class="miolo"></main></div>
+<!--INLINE vendor:tone-->
+<!--INLINE vendor:abcjs-->
+<!--INLINE vendor:piano-->
+<!--INLINE teoria.js-->
+<!--INLINE som.js-->
+<!--INLINE vistas.js-->
+<script>
+window.DIRECAO = {
+  letra: 'C', nome: 'Caderno', rolo: 'v',
+  sala(el) {
+    const { icone, esc, PR, mmss, sugestaoDia } = TK, sug = sugestaoDia(), h = TK.minHoje()
+    const sem = [...TK.hist.slice(-6), h], nomes = ['sex', 'sáb', 'dom', 'seg', 'ter', 'qua', 'hoje'], mx = Math.max(PR.bom + 5, ...sem)
+    el.innerHTML = `<div class="pagina"><div class="caderno">
+      <section class="pag"><span class="data">Sexta, 18 de dezembro</span><h1 class="titulo">Lição de hoje</h1>
+        <ol class="licao">${sug.map((s, i) => `<li><span class="caixa${i === 2 && h >= 10 ? ' feita' : ''}"></span><button data-ir="${s.ir}"><b>${esc(s.t)}</b><small>${esc(s.d)}</small></button></li>`).join('')}
+          <li><span class="caixa"></span><button data-ir="gravacoes"><b>Gravar dezembro</b><small>uma por música por mês · falta a deste mês</small></button></li></ol>
+        <p class="manuscrito">${mmss(PR.hoje)} de ${PR.meta} min · ${PR.seq} dias seguidos</p>
+        <div class="post"><b>Dica</b>Parte B travando? Ligue "subir aos poucos" a 60% e marque cada volta limpa.</div></section>
+      <section class="pag"><span class="data">Esta semana</span><h2>Minutos por dia</h2>
+        <div class="semana">${sem.map((m, i) => `<div><i class="${m >= PR.bom ? 'bom' : ''}${i === 6 ? ' hoje' : ''}" style="height:${Math.max(4, m / mx * 100)}%"></i><span>${nomes[i]}</span></div>`).join('')}</div>
+        <h2>Repertório</h2>
+        ${TK.repertorio.slice(0, 4).map(m => `<button class="item" data-abrir="${m.id}"><b>${esc(m.titulo)}</b><span class="pontos"></span><span class="carimbo" style="--ec:${TK.COR_ESTADO[m.estado]}">${TK.ESTADOS[m.estado]}</span><span></span></button>`).join('')}
+      </section>
+      <nav class="abas-cad">${[['repertorio', 'Músicas', '#ffd23f'], ['pratica', 'Prática', '#ff4fb0'], ['exercicios', 'Exercícios', '#5b8cff'], ['metronomo', 'Metrônomo', '#34d27f'], ['gravacoes', 'Gravações', '#ff8a3d']].map(([id, n, c]) => `<button data-ir="${id}" style="--ac:${c}">${n}</button>`).join('')}</nav>
+    </div></div>`
+  },
+  repertorio(el) {
+    const { esc, estrelas } = TK
+    el.innerHTML = `<div class="pagina"><div class="indice"><h1 class="titulo">Índice</h1>
+      ${TK.repertorio.map(m => `<button class="item" data-abrir="${m.id}"><b>${esc(m.titulo)} <small>· ${esc(m.artista)}</small></b><span class="pontos"></span>${m.vazio ? `<span class="falta">${m.vazio === 'cifra' ? 'falta a cifra' : 'falta o tempo'}</span>` : `<span>${(m.trechos || []).map(t => estrelas(t.nota)).join(' ')}</span>`}<span class="carimbo" style="--ec:${TK.COR_ESTADO[m.estado]}">${TK.ESTADOS[m.estado]}</span></button>`).join('')}
+      <button class="item" data-ir="montar"><b style="color:var(--cor)">+ música para aprender</b><span class="pontos"></span><span></span><span></span></button></div></div>`
+  },
+}
+</script>
+<!--INLINE telas.js-->
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nucleus · M18 Sala de teclado: 3 direções</title>
+<style>
+:root{--fundo:#f3f3f3;--sup:#fff;--tinta:#0b0b0b;--suave:#666;--estudio:#ff4fb0}
+@media (prefers-color-scheme:dark){:root{--fundo:#000;--sup:#151515;--tinta:#f3f3f3;--suave:#9a9a9a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--fundo);color:var(--tinta);font:15px/1.5 Archivo,system-ui,sans-serif;padding:32px clamp(16px,4vw,56px) 60px}
+h1{font:italic 900 clamp(48px,9vw,110px)/.85 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0 0 8px}
+h1 span{background:var(--estudio);color:#000;padding:0 .08em}
+.sub{color:var(--suave);max-width:760px;margin:0 0 26px}
+.grade{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.p{background:var(--sup);border-radius:18px;padding:20px;text-decoration:none;color:inherit;border-top:5px solid var(--estudio);display:flex;flex-direction:column;gap:10px}
+.p:hover{outline:2px solid var(--estudio)}
+.p .n{font:italic 900 16px/1 Archivo,system-ui,sans-serif;color:var(--suave)}
+.p h2{font:italic 900 34px/.9 Archivo,system-ui,sans-serif;font-stretch:62%;text-transform:uppercase;margin:0}
+.p ul{margin:0;padding-left:18px;color:var(--suave);font-size:14px}
+.p .esc{margin-top:auto;font-size:13px;font-weight:800;background:var(--estudio);color:#000;align-self:flex-start;padding:4px 10px;border-radius:8px}
+.fora{background:var(--sup);border-radius:16px;padding:16px 20px;margin-top:18px;font-size:14px}
+.fora b{display:block;margin-bottom:4px}
+</style>
+</head>
+<body>
+<h1>M18 <span>Teclado</span></h1>
+<p class="sub">Três direções para a Sala de teclado. Todas têm as mesmas telas: a sala, o repertório com nível de domínio, a música aberta (cifra, rolo e partitura) com a chave “só acordes” ↔ “acordes + melodia” tocando de verdade, o teclado na tela acendendo, laço por trecho ou A–B, andamento, contagem, modo aula, metrônomo, prática de hoje, gravação do mês com A/B, exercícios, montar uma música e o microfone. Use a barra de cima para trocar de tela, “Claro / escuro” e “iPhone” (com “Deitar” para a tela apoiada no teclado). A música de exemplo é “Brilha, brilha, estrelinha” (domínio público); as outras do repertório são só nomes.</p>
+<div class="grade">
+  <a class="p" href="a-pista.html"><span class="n">A</span><h2>Pista</h2>
+    <ul><li>A cara do Nucleus no máximo: faixa magenta com placar de minutos e sequência</li><li>Repertório em raias inclinadas, com trilha de 4 etapas (aprendendo → dominada)</li><li>Rolo na horizontal: as notas correm da direita para o teclado em pé à esquerda</li></ul>
+    <span class="esc">Mais gráfica e direta</span></a>
+  <a class="p" href="b-sala.html"><span class="n">B</span><h2>Sala</h2>
+    <ul><li>Uma sala em 3D (arraste para girar): teclado no suporte, estante de pastas, metrônomo, calendário, gravador. Cada objeto abre uma tela</li><li>Repertório como lombadas numa estante, com selo de nível</li><li>Rolo na vertical, estilo “cascata”, palco escuro</li><li>No app a sala 3D é só no PC; no iPhone vira a ilustração 2D</li></ul>
+    <span class="esc">Mais clima, sala de verdade</span></a>
+  <a class="p" href="c-caderno.html"><span class="n">C</span><h2>Caderno</h2>
+    <ul><li>Caderno de aula aberto: lição de hoje em checklist, minutos escritos à mão, post-it com dica, gráfico da semana</li><li>Repertório como índice do caderno com carimbos</li><li>Música em papel, letra com serifa, rolo na vertical</li></ul>
+    <span class="esc">Mais calma, foco em estudar</span></a>
+</div>
+<div class="fora"><b>O que toca de verdade</b>Piano com amostras livres (Salamander, CC BY), acordes nas 3 versões de mão, melodia, laço, andamento (40–100%) com “subir aos poucos”, contagem, metrônomo, modo aula “esperar e confirmar” (toque em qualquer lugar ou na tecla certa), microfone (afinador de nota, acorde experimental, medir atraso, sua extensão de voz) e gravar um take. As gravações de outubro e novembro são simuladas.</div>
+<div class="fora"><b>O que é de mentira</b>Repertório, minutos, sequência, histórico e as gravações antigas. O rascunho de acordes por IA só mostra o cartão “não conferido”; Spotify e Google Drive são só botões.</div>
+<div class="fora"><b>Pode misturar</b>Ex.: a sala da B no PC com o rolo da A, ou o caderno da C para a prática. Diga a direção (ou a mistura) e o que mudar.</div>
+</body>
+</html>
