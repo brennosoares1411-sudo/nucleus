@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M2 Estúdio · C Caderno</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* C · Caderno: a escrita no centro. Mesa deitada (faders na horizontal), fitas num painel de furos, música como uma folha com margens. */
+:root{--papel:light-dark(#fffdf6,#151517);--pauta:light-dark(#e6e9f2,#222228);--margem:light-dark(#ffb3d9,#6e2b50)}
+.cab-c{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.cab-c .titulo{font-size:clamp(48px,7vw,96px)}
+.cab-c .titulo i{color:var(--estudio);font-style:inherit}
+.mesa-c{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:18px;align-items:start}
+.proj-c{background:var(--sup);border-radius:18px;padding:14px 16px;margin-bottom:14px}
+.proj-c>header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.proj-c>header i{width:12px;height:12px;border-radius:3px;background:var(--bc)}
+.proj-c>header b{font:italic 900 18px/1 Archivo;font-stretch:70%;text-transform:uppercase}
+.escala-h{display:grid;grid-template-columns:170px 1fr 140px;gap:12px;font:800 10px/1 Archivo;text-transform:uppercase;color:var(--suave);padding:4px 0 2px}
+.escala-h div{position:relative;height:12px}.escala-h div span{position:absolute;transform:translateX(-50%);white-space:nowrap}.escala-h div span:first-child{transform:none}.escala-h div span:last-child{transform:translateX(-100%)}
+.linha-f{display:grid;grid-template-columns:170px 1fr 140px;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--linha)}
+.linha-f .t{font-weight:800;cursor:pointer;line-height:1.15}
+.linha-f .t small{display:block;font-weight:600;color:var(--suave);font-size:12px}
+.linha-f .t .viva{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--estudio);margin-left:6px;vertical-align:2px;animation:pisca 1.4s infinite}
+@keyframes pisca{50%{opacity:.2}}
+.trilho-h{position:relative;height:30px;touch-action:none;cursor:ew-resize}
+.trilho-h .vale{position:absolute;left:0;right:0;top:13px;height:4px;border-radius:2px;background:var(--sup2);box-shadow:inset 0 1px 2px #0003}
+.trilho-h .cheio{position:absolute;left:0;top:13px;height:4px;border-radius:2px;background:var(--bc);transition:width .3s var(--mola)}
+.trilho-h .ent{position:absolute;top:8px;width:2px;height:14px;margin-left:-1px;background:var(--linha)}
+.trilho-h .ent.pulada{background:var(--verm);height:14px;width:3px;transform:skewX(-20deg)}
+.trilho-h .bot{position:absolute;top:2px;width:26px;height:26px;margin-left:-13px;border-radius:8px;background:var(--tinta);box-shadow:0 3px 8px #0004;transition:left .3s var(--mola);display:grid;place-items:center}
+.trilho-h .bot::after{content:"";width:3px;height:12px;border-radius:2px;background:var(--bc)}
+.trilho-h.arr .bot,.trilho-h.arr .cheio{transition:none}
+.linha-f .meta{display:flex;gap:4px;justify-content:flex-end;font:800 11px/1 Archivo}
+.linha-f .meta span{white-space:nowrap;background:var(--sup2);border-radius:5px;padding:3px 6px}
+.feed{background:var(--sup);border-radius:18px;padding:14px;position:sticky;top:12px}
+.feed .item{display:grid;grid-template-columns:38px 1fr;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--linha)}
+.feed .item:first-of-type{border-top:0}
+.feed .item button.ouv{width:38px;height:38px;border-radius:50%;border:0;background:var(--fc,var(--sup2));color:#000;display:grid;place-items:center}
+.feed .item b{font-size:14px;display:block;line-height:1.2}
+.feed .item small{color:var(--suave);font-size:12px}
+.feed .item.txt button.ouv{background:#ffe066}
+/* fitas: painel de furos */
+.furos-g{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+.furos{border-radius:18px;padding:26px 20px 30px;background-color:light-dark(#e9dcc3,#2a2620);background-image:radial-gradient(circle,light-dark(#a8977a,#0d0c0a) 3.5px,transparent 4px);background-size:28px 28px;background-position:14px 14px;display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:34px 18px;box-shadow:inset 0 2px 10px #0003}
+.pend{border:0;background:none;padding:0;position:relative;text-align:left;transform-origin:50% -18px;transition:transform .4s var(--mola)}
+.pend::before{content:"";position:absolute;left:50%;top:-20px;width:2px;height:20px;background:light-dark(#555,#999);transform:translateX(-50%)}
+.pend::after{content:"";position:absolute;left:50%;top:-25px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:light-dark(#777,#bbb);box-shadow:0 1px 2px #0006}
+.pend:hover{transform:rotate(-2deg)}
+.pend:nth-child(2n){transform:rotate(1.5deg)}
+.pend.sel{transform:rotate(0) scale(1.04)}
+.pend.sel .cassete,.pend.sel .bilhete{outline:3px solid var(--estudio);outline-offset:3px;border-radius:12px}
+.bilhete{background:#fff;color:#222;padding:14px 14px 12px;font:italic 600 16px/1.3 Georgia,serif;min-height:120px;box-shadow:0 5px 12px #0003;display:flex;flex-direction:column;justify-content:space-between;background-image:repeating-linear-gradient(#fff 0 21px,#dfe6f3 21px 22px);border-left:3px solid #ff9fcc}
+.bilhete small{font:800 10px/1 Archivo;font-style:normal;color:#ff4fb0;text-transform:uppercase}
+.detalhe-c{background:var(--sup);border-radius:18px;padding:18px;position:sticky;top:12px}
+/* gravar */
+.gravar-c{max-width:640px;margin:0 auto;background:var(--papel);border-radius:22px;padding:30px 20px;box-shadow:0 10px 30px #0002;background-image:repeating-linear-gradient(transparent 0 31px,var(--pauta) 31px 32px)}
+/* música: documento com margens */
+.doc{display:grid;grid-template-columns:200px minmax(0,1fr) 320px;gap:18px;align-items:start}
+.margem-e{position:sticky;top:12px}
+.margem-e .rot{display:block;margin-bottom:8px}
+.folha{background:var(--papel);border-radius:6px 18px 18px 6px;padding:28px 28px 40px 56px;box-shadow:0 10px 30px #0002;position:relative;background-image:linear-gradient(90deg,transparent 40px,var(--margem) 40px 42px,transparent 42px)}
+.folha .cab-f{border-bottom:2px solid var(--tinta);padding-bottom:12px;margin-bottom:16px}
+.folha .cab-f .titulo{font-size:clamp(40px,5vw,72px)}
+.folha .dados{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.folha .seg-l .tx{font-family:Georgia,serif;font-size:19px}
+.margem-d{position:sticky;top:12px;background:var(--sup);border-radius:18px;padding:12px;max-height:calc(100vh - 80px);overflow:auto}
+.abas-c{display:flex;gap:4px;margin-bottom:10px}
+.abas-c button{flex:1;border:0;background:var(--sup2);border-radius:8px;padding:7px 6px;font-weight:800;font-size:13px}
+.abas-c button.on{background:var(--estudio);color:#000}
+.pane{display:none}.pane.on{display:block}
+.gaveta-c{position:sticky;bottom:0;z-index:30;margin:18px calc(-1*clamp(14px,3vw,40px)) -120px;background:var(--sup);border-top:3px solid var(--estudio);box-shadow:0 -10px 30px #0002;border-radius:18px 18px 0 0}
+.gaveta-c>nav{display:flex;gap:4px;padding:8px clamp(14px,3vw,40px);align-items:center;overflow-x:auto}
+.gaveta-c>nav button{border:0;background:none;border-radius:8px;padding:8px 12px;font:italic 900 15px/1 Archivo;font-stretch:70%;text-transform:uppercase;white-space:nowrap;color:var(--suave)}
+.gaveta-c>nav button.on{background:var(--tinta);color:var(--fundo)}
+.gaveta-c>nav .alca-g{margin-left:auto;font:700 13px Archivo;text-transform:none;font-style:normal}
+.gaveta-c .corpo-g{max-height:48vh;overflow:auto;padding:4px clamp(14px,3vw,40px) 26px;display:none}
+.gaveta-c.aberta .corpo-g{display:block}
+.harm-c{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:18px}
+@media (max-width:1100px){.doc{grid-template-columns:150px minmax(0,1fr)}.margem-d{grid-column:1/-1;position:static;max-height:none}}
+@media (max-width:700px){
+  .mesa-c,.furos-g,.harm-c{grid-template-columns:1fr}
+  .escala-h{display:none}
+  .linha-f{grid-template-columns:1fr;gap:4px}
+  .linha-f .meta{justify-content:flex-start}
+  .feed,.detalhe-c{position:static}
+  .furos{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 12px;padding:24px 12px}
+  .doc{grid-template-columns:1fr}
+  .margem-e{position:static;order:2}
+  .margem-e [data-p=estrutura]{display:none}
+  .margem-e .estr-h{display:block!important}
+  .folha .seg-l .tx{font-size:15.5px}
+  .folha .cab-f .titulo{font-size:40px}
+  .folha{padding:16px 8px 30px 22px;background-image:linear-gradient(90deg,transparent 12px,var(--margem) 12px 14px,transparent 14px)}
+  .gaveta-c{margin:14px -14px -110px;bottom:70px}
+}
+</style>
+</head>
+<body>
+<div class="app"><nav class="trilho"></nav><main class="miolo">
+
+<section class="tela" data-tela="mesa"><div class="pagina">
+  <div class="cab-c"><div><span class="rot">8 músicas · 12 fitas · 1 pronta</span><h1 class="titulo">Estúdio<i>.</i></h1></div><div class="lin"><button class="btn cor" data-ir="gravar">● Gravar ideia</button><button class="btn s">+ Projeto</button><button class="btn s">+ Música</button></div></div>
+  <div class="mesa-c"><div id="mesaC"></div>
+    <aside class="feed"><div class="entre"><span class="rot">Fitas recentes</span><button class="btn s peq" data-ir="fitas">Todas</button></div><div id="feedC" style="margin-top:6px"></div></aside></div>
+  <p class="peq suave">A mesa deitada: arraste o botão de cada linha para a direita conforme a música avança. O risco vermelho é uma etapa pulada; o ponto rosa, mexida hoje.</p>
+</div></section>
+
+<section class="tela" data-tela="fitas"><div class="pagina">
+  <div class="cab-c"><h2 class="titulo">Fitas<i>.</i></h2>
+    <div class="lin"><div class="seg" id="filtroC"><button class="on" data-f="todas">Todas</button><button data-f="soltas">Soltas</button><button data-f="audio">Áudio</button><button data-f="texto">Escritas</button></div><button class="btn s peq">Importar vários</button><button class="btn cor peq" data-ir="gravar">● Gravar</button></div></div>
+  <div class="furos-g"><div class="furos" id="furosC"></div><aside class="detalhe-c" id="detC"></aside></div>
+</div></section>
+
+<section class="tela" data-tela="gravar"><div class="pagina">
+  <div class="cab-c" style="justify-content:center"><h2 class="titulo">Ideia<i>.</i></h2></div>
+  <div class="gravar-c"><div data-p="gravar"></div></div>
+  <p class="peq suave" style="text-align:center;max-width:560px;margin:14px auto">AAC mono 128 kbps, até 15 min, a tela fica acesa. Sem internet fica no aparelho e sobe para o Drive depois. Do WhatsApp: Compartilhar → Atalho “Ideia musical”. Também dá para escrever uma ideia em vez de gravar.</p>
+</div></section>
+
+<section class="tela" data-tela="musica"><div class="pagina" style="max-width:1400px">
+  <div class="doc">
+    <aside class="margem-e"><span class="rot">Estrutura · energia</span><div data-p="estrutura" data-vertical></div>
+      <div class="estr-h" style="display:none"><div data-p="estrutura" data-alto="150"></div></div></aside>
+    <article class="folha">
+      <div class="cab-f"><span class="rot">EP Madrugada · faixa 1 · etapa Mix</span><h2 class="titulo">Neon na Garoa</h2>
+        <div class="entre" style="flex-wrap:wrap;margin-top:10px"><div class="dados"><span class="chip">Lá menor</span><span class="chip">92 BPM</span><span class="chip">2:47</span><span class="chip">64 compassos</span></div>
+          <div class="lin"><button class="btn s peq" data-cifra aria-pressed="true">Cifra</button><button class="btn s peq" data-graus aria-pressed="false">Graus</button><button class="btn s peq" data-colar>Colar cifra</button><button class="btn cor peq" data-palco>Modo palco</button></div></div></div>
+      <div data-p="letra"></div>
+    </article>
+    <aside class="margem-d" id="margemC"><div class="abas-c"><button class="on" data-pn="rim">Rimas</button><button data-pn="ver">Versões</button><button data-pn="ras">Rascunho</button></div>
+      <div class="pane on" data-pane="rim"><div data-p="rimas"></div></div>
+      <div class="pane" data-pane="ver"><div data-p="versoes"></div><div data-p="diff" style="margin-top:12px"></div></div>
+      <div class="pane" data-pane="ras"><div data-p="rasc"></div></div></aside>
+  </div>
+  <div class="gaveta-c" id="gavetaC"><nav><button class="on" data-g="harm">Teclado e campo</button><button data-g="aud">Áudios</button><button data-g="ref">Referências</button><button data-g="eta">Etapas</button><button class="btn s peq alca-g" data-alca>Abrir</button></nav>
+    <div class="corpo-g"><div class="pane on" data-gp="harm"><div class="harm-c"><div><div data-p="teclado"></div><div data-p="tocador" style="margin-top:12px"></div></div><div data-p="campo"></div></div></div>
+      <div class="pane" data-gp="aud"><div data-p="ab"></div></div>
+      <div class="pane" data-gp="ref"><div data-p="refs"></div></div>
+      <div class="pane" data-gp="eta"><div data-p="etapas"></div></div></div></div>
+</div></section>
+
+<section class="tela" data-tela="mural"><div class="pagina">
+  <div class="cab-c"><h2 class="titulo">Mural<i>.</i></h2><span class="peq suave" style="max-width:360px">Chega pelo Atalho “Salvar no mural” (imagem, texto, link) ou Ctrl V. Frases de Livros e Filmes pelo botão “Mural” na ficha.</span></div>
+  <div data-p="mural"></div>
+</div></section>
+
+</main></div>
+<script>
+window.DIRECAO = { letra: 'C', nome: 'Caderno', montar() {
+  const { D, ETAPAS, $, $$, esc, aviso, cassete, fitaDetalhe, nomeTom, icone, fmt } = ES
+  // ---------- mesa deitada ----------
+  const pct = k => (k / 6 * 100) + '%'
+  function mesa() {
+    const grupos = [...D.projetos.map(p => ({ ...p, ms: D.musicas.filter(m => m.proj === p.id) })), { id: null, nome: 'Sem projeto', cor: '#a0a0a8', ms: D.musicas.filter(m => !m.proj) }]
+    $('#mesaC').innerHTML = grupos.map(g => `<section class="proj-c" style="--bc:${g.cor}"><header><i></i><b>${esc(g.nome)}</b><span class="peq suave">${g.ms.length} músicas</span></header>
+      <div class="escala-h"><span></span><div>${ETAPAS.map((e, k) => `<span style="left:${pct(k)}">${e === 'Beat/Arranjo' ? 'Beat' : e === 'Composição' ? 'Compos.' : e}</span>`).join('')}</div><span></span></div>
+      ${g.ms.map(m => `<div class="linha-f"><div class="t" data-abrir="${m.id}">${esc(m.t)}${m.mexida === 'hoje' ? '<span class="viva" title="mexida hoje"></span>' : ''}<small>${ETAPAS[m.etapa]} · mexida ${esc(m.mexida)}</small></div>
+        <div class="trilho-h" data-m="${m.id}"><span class="vale"></span><span class="cheio" style="width:${pct(m.etapa)}"></span>${ETAPAS.map((_, k) => `<span class="ent${(m.puladas || []).includes(k) ? ' pulada' : ''}" style="left:${pct(k)}"></span>`).join('')}<span class="bot" style="left:${pct(m.etapa)}"></span></div>
+        <div class="meta"><span>${esc(nomeTom(m.tom))}</span><span>${m.bpm}</span><span>${m.fitas} fitas</span></div></div>`).join('')}</section>`).join('')
+  }
+  mesa()
+  let arr = null
+  const kPor = (t, x) => { const r = t.getBoundingClientRect(); return Math.max(0, Math.min(6, Math.round((x - r.left) / r.width * 6))) }
+  $('#mesaC').addEventListener('pointerdown', e => { const t = e.target.closest('.trilho-h'); if (!t) return; e.preventDefault(); arr = { t, m: D.musicas.find(x => x.id === t.dataset.m) }; t.classList.add('arr'); t.setPointerCapture(e.pointerId); mover(e) })
+  function mover(e) { if (!arr) return; const r = arr.t.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)); $('.bot', arr.t).style.left = f * 100 + '%'; $('.cheio', arr.t).style.width = f * 100 + '%'; arr.k = kPor(arr.t, e.clientX) }
+  $('#mesaC').addEventListener('pointermove', mover)
+  $('#mesaC').addEventListener('pointerup', () => { if (!arr) return; const { m, k } = arr; arr = null; if (k !== undefined && k !== m.etapa) { m.etapa = k; aviso(`${m.t} foi para ${ETAPAS[k]}`) } mesa() })
+  $('#mesaC').addEventListener('click', e => { const a = e.target.closest('[data-abrir]'); if (!a) return; if (a.dataset.abrir !== 'neon') aviso('No protótipo, só “Neon na Garoa” tem tudo preenchido'); ES.ir('musica') })
+  $('#feedC').innerHTML = D.fitas.slice(0, 7).map(f => `<div class="item${f.tipo === 'texto' ? ' txt' : ''}">${f.tipo === 'texto' ? `<button class="ouv" title="ideia escrita">${icone('texto')}</button>` : `<button class="ouv" data-ouvir="${f.id}" style="--fc:${f.cor}" title="Ouvir">${icone('play')}</button>`}
+    <div><b>${esc(f.t)}</b><small>${esc(f.quando)}${f.dur ? ' · ' + fmt(f.dur) : ''}${f.mus ? ' · ♪ ' + esc(D.musicas.find(m => m.id === f.mus).t) : ' · solta'}</small></div></div>`).join('')
+  // ---------- fitas penduradas ----------
+  let filtro = 'todas', sel = 1
+  function furos() {
+    const est = document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro'
+    $('#furosC').innerHTML = D.fitas.filter(f => filtro === 'todas' || (filtro === 'soltas' ? !f.mus : f.tipo === filtro)).map(f => `<button class="pend${f.id === sel ? ' sel' : ''}" data-fita="${f.id}">${f.tipo === 'texto' ? `<div class="bilhete">${esc(f.t)}<small>escrita · ${esc(f.quando)}</small></div>` : cassete(f, { estilo: est })}</button>`).join('') || '<p>Nada aqui.</p>'
+    $('#detC').innerHTML = fitaDetalhe(D.fitas.find(f => f.id === sel))
+  }
+  furos(); document.addEventListener('tema', furos)
+  $('#filtroC').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $$('#filtroC button').forEach(x => x.classList.toggle('on', x === b)); furos() }
+  $('#furosC').onclick = e => { const b = e.target.closest('[data-fita]'); if (!b) return; sel = +b.dataset.fita; furos(); if (innerWidth <= 700) $('#detC').scrollIntoView({ behavior: 'smooth' }) }
+  // ---------- margem direita e gaveta ----------
+  $('#margemC').addEventListener('click', e => { const b = e.target.closest('[data-pn]'); if (!b) return; $$('#margemC [data-pn]').forEach(x => x.classList.toggle('on', x === b)); $$('#margemC [data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === b.dataset.pn)) })
+  document.addEventListener('click', e => { if (e.target.closest('.pal.rima,.pal.toante')) { $$('#margemC [data-pn]').forEach(x => x.classList.toggle('on', x.dataset.pn === 'rim')); $$('#margemC [data-pane]').forEach(p => p.classList.toggle('on', p.dataset.pane === 'rim')) } })
+  const gav = $('#gavetaC')
+  gav.addEventListener('click', e => {
+    if (e.target.closest('[data-alca]')) { const ab = gav.classList.toggle('aberta'); e.target.closest('[data-alca]').textContent = ab ? 'Recolher' : 'Abrir'; return }
+    const b = e.target.closest('[data-g]'); if (!b) return
+    gav.classList.add('aberta'); $('[data-alca]', gav).textContent = 'Recolher'
+    $$('[data-g]', gav).forEach(x => x.classList.toggle('on', x === b)); $$('[data-gp]', gav).forEach(p => p.classList.toggle('on', p.dataset.gp === b.dataset.g))
+    dispatchEvent(new Event('resize'))
+  })
+  // tocar um acorde na letra abre a gaveta no teclado
+  $('.folha [data-p="letra"]').addEventListener('click', e => { if (e.target.closest('[data-ac]') && e.target.closest('[data-ac]').dataset.ac) { gav.classList.add('aberta'); $$('[data-g]', gav).forEach(x => x.classList.toggle('on', x.dataset.g === 'harm')); $$('[data-gp]', gav).forEach(p => p.classList.toggle('on', p.dataset.gp === 'harm')) } })
+} }
+</script>
+<!--INLINE base.js-->
+</body>
+</html>

@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nucleus · M2 Estúdio · A Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,100..900;1,62..125,100..900&display=swap" rel="stylesheet">
+<!--INLINE base.css-->
+<style>
+/* A · Console: a mesa de som como equipamento. Alumínio escovado no claro, grafite no escuro; música aberta como uma DAW. */
+:root{--metal:light-dark(linear-gradient(180deg,#e9e9ec,#cfd0d4),linear-gradient(180deg,#232327,#151518));--metal-borda:light-dark(#b9babf,#2e2e33);--lcd:#0d1a12;--lcd-t:#7dffb2}
+.faixa{background:var(--estudio);color:#000;border-radius:18px;padding:16px 20px;display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:16px}
+.faixa .titulo{font-size:clamp(56px,8vw,112px)}
+.faixa .nums{display:flex;gap:22px}
+.faixa .nums div{display:flex;flex-direction:column}
+.faixa .nums b{font:italic 900 46px/.9 Archivo;font-stretch:62%}
+.faixa .nums span{font:800 11px/1 Archivo;text-transform:uppercase;letter-spacing:.04em}
+/* console */
+.console{background:var(--metal);border-radius:20px;padding:16px 16px 12px;box-shadow:inset 0 1px 0 #fff3,0 18px 40px #0003;border:1px solid var(--metal-borda);overflow-x:auto}
+.console .grupos{display:flex;gap:14px;min-width:max-content}
+.grupo-c{display:flex;flex-direction:column;gap:6px}
+.grupo-c>.bus{font:italic 900 13px/1 Archivo;text-transform:uppercase;padding:6px 10px;border-radius:6px;background:var(--bc);color:#000;align-self:flex-start;transform:skewX(-10deg)}
+.grupo-c .canais{display:flex;gap:6px}
+.escala{position:relative;height:300px;margin-top:62px;text-align:right;font:800 10px/1 Archivo;text-transform:uppercase;color:var(--suave);min-width:84px}
+.escala span{position:absolute;right:6px;transform:translateY(50%)}
+.canal{width:96px;border-radius:12px;background:light-dark(#f7f7f8,#1c1c20);box-shadow:inset 0 0 0 1px var(--metal-borda);padding:8px;display:flex;flex-direction:column;gap:8px;align-items:center}
+.lcd{width:100%;background:var(--lcd);color:var(--lcd-t);font:700 11px/1.15 ui-monospace,monospace;border-radius:6px;padding:6px;height:46px;overflow:hidden;box-shadow:inset 0 2px 6px #000a;text-transform:uppercase}
+.lcd small{display:block;color:#7dffb299;font-size:10px}
+.trilho-f{position:relative;height:300px;width:100%;display:flex;justify-content:center}
+.trilho-f .vale{width:8px;height:100%;border-radius:4px;background:light-dark(#2a2a2e,#000);box-shadow:inset 0 1px 3px #000}
+.trilho-f .ent{position:absolute;left:14px;right:14px;height:2px;background:light-dark(#0003,#fff2)}
+.trilho-f .ent.pulada{background:repeating-linear-gradient(90deg,var(--verm) 0 4px,transparent 4px 7px)}
+.cap{position:absolute;left:50%;width:58px;height:34px;margin-left:-29px;border-radius:6px;cursor:grab;touch-action:none;background:linear-gradient(180deg,#fafafa,#bdbdc2 45%,#8e8e94 50%,#d9d9dd);box-shadow:0 6px 10px #0006,inset 0 1px 0 #fff;transition:bottom .35s var(--mola)}
+.cap::after{content:"";position:absolute;left:6px;right:6px;top:15px;height:3px;background:var(--bc);border-radius:2px}
+.cap.arr{transition:none;cursor:grabbing}
+.medidor{position:absolute;right:2px;bottom:0;width:6px;height:100%;display:flex;flex-direction:column-reverse;gap:2px}
+.medidor i{flex:1;border-radius:1px;background:#0002}
+.medidor i.on{background:#34d27f}.medidor i.on.y{background:#ffd23f}.medidor i.on.r{background:#ff4d5e}
+.canal .rodape{display:flex;gap:4px;font:800 10px/1 Archivo}
+.canal .rodape span{background:var(--sup2);border-radius:4px;padding:3px 5px}
+.canal .abrir{border:0;width:100%;border-radius:8px;padding:7px 2px;font-weight:800;font-size:11px;letter-spacing:-.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:var(--tinta);color:var(--fundo)}
+.canal.sel{box-shadow:inset 0 0 0 2px var(--estudio)}
+/* fitas: rack */
+.rack{background:var(--metal);border-radius:18px;padding:16px;border:1px solid var(--metal-borda)}
+.prateleira{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px 12px;padding:14px 4px 18px;border-bottom:10px solid light-dark(#a7a8ad,#0b0b0d);margin-bottom:14px}
+.prateleira:last-child{margin-bottom:0}
+.slot{border:0;background:none;padding:0;text-align:left}
+.slot.sel .cassete{outline:3px solid var(--estudio);outline-offset:3px;border-radius:12px}
+.cartao-txt{aspect-ratio:240/154;background:#fffdf2;color:#222;border-radius:4px;padding:14px;font:italic 700 16px/1.25 Georgia,serif;box-shadow:0 4px 10px #0003;display:flex;flex-direction:column;justify-content:space-between;background-image:repeating-linear-gradient(#fffdf2 0 23px,#c9d7ee 23px 24px)}
+.cartao-txt small{font:800 10px/1 Archivo;font-style:normal;color:#ff4fb0;text-transform:uppercase}
+.gaveta{position:sticky;top:12px;background:var(--sup);border-radius:18px;padding:18px}
+.fitas-grade{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:16px;align-items:start}
+/* música: DAW */
+.daw-topo{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.daw-topo .titulo{font-size:clamp(44px,6vw,84px)}
+.lcd-grande{display:flex;gap:2px;background:var(--lcd);border-radius:10px;padding:6px;box-shadow:inset 0 2px 8px #000a}
+.lcd-grande div{padding:4px 12px;color:var(--lcd-t);font:700 11px/1.1 ui-monospace,monospace;text-transform:uppercase}
+.lcd-grande b{display:block;font-size:22px}
+.painel{background:var(--sup);border-radius:16px;padding:14px}
+.painel>h3{margin:0 0 10px;font:italic 900 15px/1 Archivo;text-transform:uppercase;letter-spacing:.02em;display:flex;justify-content:space-between;align-items:center}
+.daw-grade{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(320px,1fr);gap:14px;margin-top:14px}
+.abas-p{display:flex;gap:4px;margin-bottom:10px;flex-wrap:wrap}
+.abas-p button{border:0;background:var(--sup2);border-radius:8px;padding:7px 11px;font-weight:800;font-size:13px}
+.abas-p button.on{background:var(--tinta);color:var(--fundo)}
+.aba-c{display:none}.aba-c.on{display:block}
+.tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
+.gravar-a{background:var(--metal);border-radius:22px;padding:30px 20px;border:1px solid var(--metal-borda);max-width:760px;margin:0 auto}
+.gravar-a .bt-rec{background:radial-gradient(circle at 40% 35%,#ff8fcf,#ff4fb0 55%,#c22a7f)}
+@media (max-width:700px){
+  .faixa{border-radius:0 0 18px 18px;margin:-14px -14px 14px}
+  .faixa .nums b{font-size:34px}
+  .console{border-radius:16px;padding:12px}
+  .escala{display:none}
+  .canal{width:84px}
+  .trilho-f,.escala{height:220px}
+  .fitas-grade,.daw-grade,.tres{grid-template-columns:1fr}
+  .gaveta{position:static}
+  .prateleira{grid-template-columns:repeat(2,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="app"><nav class="trilho"></nav><main class="miolo">
+
+<section class="tela" data-tela="mesa"><div class="pagina">
+  <div class="faixa"><h1 class="titulo">Estúdio</h1><div class="nums"><div><b>8</b><span>músicas</span></div><div><b>12</b><span>fitas</span></div><div><b>1</b><span>pronta</span></div></div></div>
+  <div class="entre" style="margin-bottom:10px"><span class="rot">A mesa · um canal por música · a altura do fader é a etapa (arraste para mudar)</span><div class="lin"><button class="btn s peq" data-ir="gravar">● Gravar ideia</button><button class="btn s peq">+ Projeto</button></div></div>
+  <div class="console"><div class="grupos" id="mesaA"></div></div>
+  <p class="peq suave">Canais que piscam foram mexidos hoje. O traço vermelho no trilho é uma etapa pulada.</p>
+</div></section>
+
+<section class="tela" data-tela="fitas"><div class="pagina">
+  <div class="entre" style="margin-bottom:12px;flex-wrap:wrap"><h2 class="titulo" style="font-size:clamp(48px,7vw,96px)">Fitas</h2>
+    <div class="lin"><div class="seg" id="filtroA"><button class="on" data-f="todas">Todas</button><button data-f="soltas">Soltas</button><button data-f="audio">Áudio</button><button data-f="texto">Escritas</button></div><button class="btn s peq">Importar vários</button><button class="btn cor peq" data-ir="gravar">● Gravar</button></div></div>
+  <div class="fitas-grade"><div class="rack" id="rackA"></div><aside class="gaveta" id="gavetaA"></aside></div>
+</div></section>
+
+<section class="tela" data-tela="gravar"><div class="pagina"><div class="gravar-a"><div data-p="gravar"></div></div>
+  <p class="peq suave" style="text-align:center;max-width:620px;margin:14px auto">AAC mono 128 kbps (cerca de 1 MB por minuto), até 15 min. Sem internet fica no aparelho e sobe para o Drive depois. Pelo WhatsApp: Compartilhar → Atalho “Ideia musical”.</p></div></section>
+
+<section class="tela" data-tela="musica"><div class="pagina">
+  <div class="daw-topo"><div><span class="rot">EP Madrugada · faixa 1</span><h2 class="titulo">Neon na Garoa</h2></div>
+    <div class="lin"><div class="lcd-grande"><div>tom<b>Lá m</b></div><div>bpm<b>92</b></div><div>dur<b>2:47</b></div><div>etapa<b>MIX</b></div></div>
+      <button class="btn s peq" data-cifra aria-pressed="true">Cifra</button><button class="btn s peq" data-graus aria-pressed="false">Graus</button><button class="btn s peq" data-colar>Colar cifra</button><button class="btn cor" data-palco>Modo palco</button></div></div>
+  <div class="painel"><h3>Estrutura e energia <span class="peq suave" style="font:600 12px Archivo;text-transform:none">tocar num bloco leva a letra, o tocador e o A/B até ele</span></h3><div data-p="estrutura" data-alto="160"></div></div>
+  <div class="daw-grade">
+    <div class="painel"><h3>Letra e cifra <span class="peq suave" style="font:600 12px Archivo;text-transform:none">sílabas poéticas (gramaticais) · esquema de rimas</span></h3><div data-p="letra"></div></div>
+    <div class="painel" id="ladoA"><div class="abas-p"><button class="on" data-aba="harm">Teclado</button><button data-aba="rim">Rimas</button><button data-aba="ver">Versões</button><button data-aba="ras">Rascunho</button></div>
+      <div class="aba-c on" data-c="harm"><div data-p="teclado"></div><hr style="border:0;border-top:1px solid var(--linha);margin:14px 0"><div data-p="campo"></div><hr style="border:0;border-top:1px solid var(--linha);margin:14px 0"><div data-p="tocador"></div></div>
+      <div class="aba-c" data-c="rim"><div data-p="rimas"></div></div>
+      <div class="aba-c" data-c="ver"><div data-p="versoes"></div><div data-p="diff" style="margin-top:12px"></div></div>
+      <div class="aba-c" data-c="ras"><div data-p="rasc"></div></div></div>
+  </div>
+  <div class="tres">
+    <div class="painel"><h3>Áudios · A/B</h3><div data-p="ab"></div></div>
+    <div class="painel"><h3>Referências</h3><div data-p="refs"></div></div>
+    <div class="painel"><h3>Etapas</h3><div data-p="etapas"></div></div>
+  </div>
+</div></section>
+
+<section class="tela" data-tela="mural"><div class="pagina">
+  <div class="entre" style="margin-bottom:12px"><h2 class="titulo" style="font-size:clamp(48px,7vw,96px)">Mural</h2><span class="peq suave" style="max-width:340px">Chega pelo Atalho “Salvar no mural” (imagem, texto, link) ou Ctrl V. Frases de Livros e Filmes pelo botão “Mural” na ficha.</span></div>
+  <div data-p="mural"></div>
+</div></section>
+
+</main></div>
+<script>
+window.DIRECAO = { letra: 'A', nome: 'Console', montar() {
+  const { D, ETAPAS, $, $$, esc, aviso, cassete, fitaDetalhe, nomeTom } = ES
+  // ---------- mesa ----------
+  const ALT = () => innerWidth <= 700 ? 220 : 300
+  function mesa() {
+    const grupos = [...D.projetos.map(p => ({ ...p, ms: D.musicas.filter(m => m.proj === p.id) })), { id: null, nome: 'Sem projeto', cor: '#a0a0a8', ms: D.musicas.filter(m => !m.proj) }]
+    $('#mesaA').innerHTML = `<div class="escala" style="height:${ALT()}px">${ETAPAS.map((e, k) => `<span style="bottom:${6 + k / 6 * (ALT() - 46) + 17}px">${e}</span>`).join('')}</div>` + grupos.map(g => `<div class="grupo-c" style="--bc:${g.cor}"><span class="bus">${esc(g.nome)}</span><div class="canais">${g.ms.map(m => {
+      const h = ALT(), y = (k) => 6 + k / 6 * (h - 46)
+      return `<div class="canal" data-m="${m.id}"><div class="lcd">${esc(m.t)}<small>${m.mexida}</small></div>
+        <div class="trilho-f" style="height:${h}px"><span class="vale"></span>${ETAPAS.map((_, k) => `<span class="ent${(m.puladas || []).includes(k) ? ' pulada' : ''}" style="bottom:${y(k) + 16}px"></span>`).join('')}
+          <span class="cap" data-cap="${m.id}" style="bottom:${y(m.etapa)}px" title="${ETAPAS[m.etapa]}"></span>
+          <span class="medidor" data-med="${m.mexida === 'hoje' ? 1 : 0}">${Array.from({ length: 14 }, (_, i) => `<i class="${i > 9 ? 'r' : i > 6 ? 'y' : ''}"></i>`).join('')}</span></div>
+        <div class="rodape"><span>${esc(nomeTom(m.tom))}</span><span>${m.bpm}</span><span>${m.fitas}▣</span></div>
+        <button class="abrir" data-abrir="${m.id}">${ETAPAS[m.etapa]}</button></div>` }).join('')}</div></div>`).join('')
+  }
+  mesa(); addEventListener('resize', () => { clearTimeout(mesa.t); mesa.t = setTimeout(mesa, 200) })
+  setInterval(() => $$('[data-med="1"]').forEach(m => { const n = 4 + Math.round(Math.random() * 9); $$('i', m).forEach((i, k) => i.classList.toggle('on', k < n)) }), 120)
+  let arr = null
+  document.addEventListener('pointerdown', e => { const c = e.target.closest('[data-cap]'); if (!c) return; e.preventDefault(); arr = { c, m: D.musicas.find(x => x.id === c.dataset.cap), y0: e.clientY, b0: parseFloat(c.style.bottom) }; c.classList.add('arr'); c.setPointerCapture(e.pointerId) })
+  document.addEventListener('pointermove', e => { if (!arr) return; const h = ALT(); arr.c.style.bottom = Math.max(6, Math.min(h - 40, arr.b0 - (e.clientY - arr.y0))) + 'px' })
+  document.addEventListener('pointerup', () => { if (!arr) return; const h = ALT(), b = parseFloat(arr.c.style.bottom), k = Math.max(0, Math.min(6, Math.round((b - 6) / (h - 46) * 6))); arr.c.classList.remove('arr'); if (k !== arr.m.etapa) { arr.m.etapa = k; aviso(`${arr.m.t} foi para ${ETAPAS[k]}`) } const m = arr.m; arr = null; mesa(); ES.mudou(); void m })
+  document.addEventListener('click', e => { const a = e.target.closest('[data-abrir]'); if (!a) return; if (a.dataset.abrir !== 'neon') aviso('No protótipo, só “Neon na Garoa” tem tudo preenchido'); ES.ir('musica') })
+  // ---------- fitas ----------
+  let filtro = 'todas', sel = 1
+  function rack() {
+    const fs = D.fitas.filter(f => filtro === 'todas' || (filtro === 'soltas' ? !f.mus : f.tipo === filtro)), porLinha = innerWidth <= 700 ? 2 : 4, linhas = []
+    for (let i = 0; i < fs.length; i += porLinha * 2) linhas.push(fs.slice(i, i + porLinha * 2))
+    $('#rackA').innerHTML = linhas.map(l => `<div class="prateleira">${l.map(f => `<button class="slot${f.id === sel ? ' sel' : ''}" data-fita="${f.id}">${f.tipo === 'texto' ? `<div class="cartao-txt">${esc(f.t)}<small>ideia escrita · ${esc(f.quando)}</small></div>` : cassete(f, { estilo: document.documentElement.dataset.tema === 'escuro' ? 'escuro' : 'claro' })}</button>`).join('')}</div>`).join('') || '<p class="suave">Nada aqui.</p>'
+    $('#gavetaA').innerHTML = fitaDetalhe(D.fitas.find(f => f.id === sel))
+  }
+  rack(); document.addEventListener('tema', rack)
+  $('#filtroA').onclick = e => { const b = e.target.closest('[data-f]'); if (!b) return; filtro = b.dataset.f; $$('#filtroA button').forEach(x => x.classList.toggle('on', x === b)); rack() }
+  $('#rackA').onclick = e => { const b = e.target.closest('[data-fita]'); if (!b) return; sel = +b.dataset.fita; rack(); if (innerWidth <= 700) $('#gavetaA').scrollIntoView({ behavior: 'smooth' }) }
+  // ---------- abas do painel lateral ----------
+  $('#ladoA').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (!b) return; $$('#ladoA [data-aba]').forEach(x => x.classList.toggle('on', x === b)); $$('#ladoA .aba-c').forEach(c => c.classList.toggle('on', c.dataset.c === b.dataset.aba)) })
+  document.addEventListener('click', e => { if (e.target.closest('.pal.rima,.pal.toante')) { $$('#ladoA [data-aba]').forEach(x => x.classList.toggle('on', x.dataset.aba === 'rim')); $$('#ladoA .aba-c').forEach(c => c.classList.toggle('on', c.dataset.c === 'rim')) } })
+} }
+</script>
+<!--INLINE base.js-->
+</body>
+</html>
