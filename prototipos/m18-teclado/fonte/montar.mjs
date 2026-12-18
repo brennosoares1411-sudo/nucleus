@@ -12,7 +12,7 @@ const VENDOR = {
   abcjs: () => abcjs ? readFileSync(abcjs, 'utf8') : '/* abcjs não encontrada: a partitura fica desligada */',
   piano: () => 'window.PIANO_B64=' + JSON.stringify(Object.fromEntries(AMOSTRAS.map(n => [n, readFileSync(join(raiz, 'public/estudio/piano', n + '.mp3')).toString('base64')]))),
 }
-const SAIDA = { 'a.html': 'a-pista.html', 'b.html': 'b-sala.html', 'c.html': 'c-caderno.html' }
+const SAIDA = { 'a.html': 'a-pista.html', 'b.html': 'b-sala.html', 'c.html': 'c-caderno.html', 'd.html': 'd-sala-caderno.html' }
 for (const [fonte, destino] of Object.entries(SAIDA)) {
   if (!existsSync(join(aqui, fonte))) continue
   let s = readFileSync(join(aqui, fonte), 'utf8')

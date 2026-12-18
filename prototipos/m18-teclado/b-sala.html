@@ -1213,6 +1213,15 @@ window.DIRECAO = {
             <p class="suave peq aula-exp"></p><button class="btn cor" data-aula-ir>${icone('alvo')}Começar a aula</button></section>
         </div>
       </div>`
+    if (D.minimo) {
+      const aj = $('.ajustes', el), ac = $('.mu-acoes', el)
+      aj.hidden = true
+      aj.insertAdjacentHTML('afterbegin', `<section class="aj aj-tocar"><h3>Tocar</h3><div class="aj-lin"></div><div class="lin" style="margin-top:10px"><button class="btn s peq" data-ir="montar">${icone('colar')}Editar acordes</button><button class="btn s peq" data-karaoke>${icone('spotify')}Com a original</button></div></section>`)
+      const lin = $('.aj-tocar .aj-lin', aj)
+      el.querySelectorAll('.transporte .subir, .transporte .tr-bloco:last-child').forEach(x => lin.append(x))
+      lin.append($('.tk-61', el))
+      ac.innerHTML = `<span data-pr>${chipPratica()}</span><button class="btn s peq" data-gaveta aria-expanded="false">${icone('mais')}Ajustes</button>`
+    }
     montarMaos(el); explicarAula(el)
     vis.tk = TK.vistas.teclado($('.tk', el), { vertical: D.rolo === 'h' && O.vista === 'rolo' })
     vis.rolo = TK.vistas.rolo($('.v-rolo', el), { dir: D.rolo, batidas: D.rolo === 'h' ? 10 : 7 })
@@ -1346,6 +1355,7 @@ window.DIRECAO = {
       if (cam && AULA.ativa && O.aula === 'esperar' && !b) { avancarAula(el); return }
       if (!b) return
       const d = b.dataset
+      if (d.gaveta != null) { const aj = $('.ajustes', el); aj.hidden = !aj.hidden; b.setAttribute('aria-expanded', !aj.hidden); b.classList.toggle('on', !aj.hidden); if (!aj.hidden) aj.scrollIntoView({ behavior: 'smooth', block: 'nearest' }) }
       if (d.play != null) play(el)
       if (d.modo) { O.modo = d.modo; O.vista = d.modo === 'acordes' ? 'cifra' : 'rolo'; await reiniciar(el) }
       if (d.vista) { O.vista = d.vista; await reiniciar(el) }
@@ -1668,7 +1678,7 @@ Quero ver você brilhar.`
     const D = window.DIRECAO
     document.body.insertAdjacentHTML('afterbegin', `<div class="pbar"><a href="index.html">← M18 Teclado</a><b>${D.letra} · ${D.nome}</b>${TELAS.map(([id, n]) => `<button data-ir-barra="${id}">${n}</button>`).join('')}<span class="esp"></span><button data-a="tema">Claro / escuro</button><button data-a="iphone">iPhone</button><button data-a="girar" hidden>${icone('girar')} Deitar</button></div>`)
     const app = $('.app')
-    app.insertAdjacentHTML('afterbegin', `<nav class="trilho"><span class="n">N</span>${TELAS.map(([id, n, i]) => `<a href="#${id}" data-ir="${id}" title="${n}">${icone(i)}</a>`).join('')}<hr style="--c:var(--estudio)"></nav>`)
+    app.insertAdjacentHTML('afterbegin', `<nav class="trilho"><span class="n">N</span>${TELAS.filter(([id]) => !D.minimo || D.minimo.includes(id)).map(([id, n, i]) => `<a href="#${id}" data-ir="${id}" title="${n}">${icone(i)}</a>`).join('')}<hr style="--c:var(--estudio)"></nav>`)
     app.insertAdjacentHTML('beforeend', `<nav class="abas">${ABAS.map(([id, n, i]) => `<button data-ir="${id}">${icone(i)}<span>${n}</span></button>`).join('')}</nav>
       <div class="mais-folha" hidden>${TELAS.slice(4).map(([id, n, i]) => `<button data-ir="${id}">${icone(i)}${n}</button>`).join('')}</div>`)
     $('.miolo').innerHTML = TELAS.map(([id]) => `<section class="tela" id="t-${id}"></section>`).join('')
