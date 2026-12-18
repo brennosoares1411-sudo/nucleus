@@ -23,6 +23,7 @@ export function TopoEstudos({ atual, sequencia, cursos = [] }: { atual?: string;
       <nav aria-label="Estudos">
         <Link href="/estudos" aria-current={atual === 'inicio' ? 'page' : undefined}>Meu aprendizado</Link>
         <Link href="/estudos/anotacoes" aria-current={atual === 'anotacoes' ? 'page' : undefined}>Anotações</Link>
+        <Link href="/estudos/ponte" aria-current={atual === 'ponte' ? 'page' : undefined}>Ponte</Link>
         {cursos.slice(0, 3).map(c => <Link key={c.id} href={`/estudos/curso/${c.id}`} aria-current={atual === c.id ? 'page' : undefined}>{c.titulo}</Link>)}
       </nav>
       <span className="es-dir"><span className="es-fogo"><Flame size={16} /><b>{sequencia}</b> {sequencia === 1 ? 'dia seguido' : 'dias seguidos'}</span></span>

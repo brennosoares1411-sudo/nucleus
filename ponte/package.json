@@ -1,0 +1,9 @@
+{
+  "name": "nucleus-ponte",
+  "private": true,
+  "type": "module",
+  "description": "Ponte do PC para o Estudos do Nucleus: toca os vídeos do Telegram e os arquivos da pasta de materiais.",
+  "engines": { "node": ">=20.12" },
+  "scripts": { "iniciar": "node ponte.mjs", "configurar": "node configurar.mjs", "subir": "node subir.mjs" },
+  "dependencies": { "big-integer": "^1.6.52", "telegram": "^2.26.22" }
+}

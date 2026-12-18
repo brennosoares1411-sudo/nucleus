@@ -2,6 +2,7 @@
 import { supabaseServidor } from '@/lib/supabase/server'
 import { lerTudo } from '@/lib/mundo-banco'
 import type { Grifo } from '@/lib/estudos-grifos'
+import { lerCodigo, type Padrao, type Ponte } from '@/lib/estudos-ponte'
 import { duracaoAula, emOrdem, progresso, proximaAula, segundosEstudados, sequencia, type Aula, type Fase, type Fonte, type Modulo, type TipoCurso } from '@/lib/estudos'
 
 export type Curso = { id: string; titulo: string; descricao: string | null; tipo: TipoCurso; idioma: string | null; matiz: number; origem: string | null; aberto_em: string | null; criado_em: string }
@@ -145,4 +146,19 @@ export async function lerAnotacoes(): Promise<Anotacoes> {
   for (let i = 0; i < ids.length; i += 300) aulas.push(...((await supabase.from('estudos_aulas').select('id, curso_id, titulo, ordem').in('id', ids.slice(i, i + 300))).data ?? []) as Anotacoes['aulas'])
   const cursos = ((await supabase.from('estudos_cursos').select('id, titulo, matiz, idioma').order('titulo')).data ?? []) as Anotacoes['cursos']
   return { pronto: true, cursos, aulas, notas: n, palavras: p, grifos: g }
+}
+
+/** A ponte do PC (endereço e chave), das preferências. pronto = false sem a migração 0035. */
+export async function lerPonte(): Promise<{ pronto: boolean; ponte: Ponte | null }> {
+  const supabase = await supabaseServidor()
+  const r = await supabase.from('preferencias').select('estudos').maybeSingle()
+  if (r.error) return { pronto: false, ponte: null }
+  return { pronto: true, ponte: lerCodigo((r.data?.estudos as { ponte?: string } | null)?.ponte) }
+}
+
+export type Canal = { id: string; canal: string; titulo: string; padrao: Padrao; curso_id: string | null; indexado_em: string }
+export async function lerCanais(): Promise<Canal[]> {
+  const supabase = await supabaseServidor()
+  const r = await supabase.from('estudos_canais').select('id, canal, titulo, padrao, curso_id, indexado_em').order('indexado_em', { ascending: false })
+  return (r.data ?? []) as Canal[]
 }

@@ -1,0 +1,14 @@
+Ponte do Nucleus (Estudos)
+==========================
+Programa pequeno que roda no seu PC e deixa o Nucleus tocar os vídeos dos canais do Telegram
+e abrir os PDFs e áudios da sua pasta de materiais, no PC e no iPhone.
+
+O passo a passo completo está no Nucleus: Estudos > Ponte > Como funciona.
+
+Resumo:
+  1. Instale o Node.js (https://nodejs.org) e o Tailscale (https://tailscale.com) no PC e no iPhone.
+  2. configurar.bat  -> escolhe a pasta de materiais e liga a sua conta do Telegram (só neste PC).
+  3. iniciar.bat     -> liga a ponte e mostra o "código de ligação". Cole no Nucleus uma vez.
+  4. subir-pasta.bat -> (opcional) sobe a pasta de PDFs e áudios para um canal privado seu.
+
+A pasta "dados" guarda a sessão do Telegram e a chave da ponte. Não compartilhe.

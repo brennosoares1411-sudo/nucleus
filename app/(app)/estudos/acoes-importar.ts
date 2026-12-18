@@ -27,7 +27,7 @@ export async function jaImportados() {
 export async function importarCurso(c: Omit<CursoImp, 'aulas'>, substituir: boolean) {
   return rodar(async () => {
     const { supabase } = await usuario()
-    if (!c.origem.startsWith('trilhas:')) throw new Error('Origem inválida.')
+    if (!/^(trilhas|telegram):/.test(c.origem)) throw new Error('Origem inválida.')
     const antigos = certo<{ id: string }[]>(await supabase.from('estudos_cursos').select('id').eq('origem', c.origem))
     if (antigos.length && !substituir) return { existe: true as const }
     if (antigos.length) certo(await supabase.from('estudos_cursos').delete().in('id', antigos.map(a => a.id)))

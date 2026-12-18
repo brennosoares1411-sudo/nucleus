@@ -19,6 +19,9 @@ import { apagarNota, apagarPalavra, iaExplicar, iaResumirNotas, iaResumirVideo, 
 import { anexarPdf, apagarGrifo, guardarPagina, iaExplicarGrifo, iaQuestoes, prepararEnvio, salvarGrifo, tirarPdf } from '../../acoes-pdf'
 import { PlayerYoutube, type Controle } from './player'
 import { LeitorPdf, type ControlePdf } from './leitor'
+import { PlayerVideo } from './player-video'
+import { naPonte, type Ponte } from '@/lib/estudos-ponte'
+import { TEXTO_ESTADO, useEstadoPonte } from '../../ponte-estado'
 
 const ICONE = { youtube: Play, telegram: Send, pdf: FileText, audio: Headphones, link: Link2, livro: BookOpen }
 const VOZ: Record<string, string> = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
@@ -30,7 +33,7 @@ const nomeFonte = (f: Fonte) => f.professor || f.titulo || TIPOS_FONTE[f.tipo]
 const arquivoDoPc = (ref: string | null) => ref && !ref.startsWith('repo:') ? ref.split(/[\\/]/).pop() ?? ref : null
 type Escrita = { segundo: number | null; retomar: boolean }
 
-export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, palavras, pdfPronto, grifos: grifosIniciais, abrirPdf, pedido }: CursoCompleto & NotasDaAula & GrifosDaAula & { aula: AulaInteira; abrirPdf: { fonte: string; pagina: number | null } | null; pedido: number | null }) {
+export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, palavras, pdfPronto, grifos: grifosIniciais, abrirPdf, pedido, ponte }: CursoCompleto & NotasDaAula & GrifosDaAula & { aula: AulaInteira; ponte: Ponte | null; abrirPdf: { fonte: string; pagina: number | null } | null; pedido: number | null }) {
   const { rodar, avisar } = useRodar()
   const router = useRouter()
   const aulaId = aula.id
@@ -223,7 +226,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
       </header>
       <div className="es-aula">
         <section>
-          <Midia key={fonte?.id} fonte={fonte} pdf={pdf} lerInicio={lerInicio} controle={controle} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
+          <Midia key={fonte?.id} fonte={fonte} ponte={ponte} pdf={pdf} lerInicio={lerInicio} controle={controle} aoTempo={setTempo} aoVel={setVel} aoGuardar={guardar} aoFim={aoFim} />
           {falta.length > 0 && <div className="es-aviso">Antes desta, o curso pede: {falta.map((a, k) => <span key={a.id}>{k ? ', ' : ''}<Link href={`/estudos/aula/${a.id}`}>{a.titulo}</Link></span>)}.</div>}
           <div className="es-ferr">
             <button className="btn-t cont peq" onClick={abrirNota} title="Tecla N"><Pencil size={15} />Anotar aqui</button>
@@ -457,33 +460,65 @@ type PdfDaAula = {
 }
 
 /** O PDF da aula: o enviado (link temporário), ou o do link; se só existe no PC, oferece enviar. */
-function MidiaPdf({ fonte, pdf }: { fonte: FonteAberta; pdf: PdfDaAula }) {
+function MidiaPdf({ fonte, pdf, ponte }: { fonte: FonteAberta; pdf: PdfDaAula; ponte: Ponte | null }) {
   const [inicial] = useState(() => pdf.inicial(fonte))
-  const url = fonte.pdf ?? (fonte.url && /^https?:/.test(fonte.url) ? fonte.url : null)
-  if (url) return <LeitorPdf url={url} titulo={nomeFonte(fonte)} inicial={inicial} grifos={pdf.grifos.filter(g => g.fonte_id === fonte.id)} controle={pdf.controle}
+  const np = !fonte.pdf && ponte ? naPonte(ponte, fonte) : null
+  const leitor = (url: string) => <LeitorPdf url={url} titulo={nomeFonte(fonte)} inicial={inicial} grifos={pdf.grifos.filter(g => g.fonte_id === fonte.id)} controle={pdf.controle}
     aoPagina={pdf.aoPagina(fonte)} aoCriar={pdf.aoCriar(fonte.id)} aoMudar={pdf.aoMudar} aoApagar={pdf.aoApagar} aoExplicar={pdf.aoExplicar} aoGuardarNota={pdf.aoGuardarNota} abrirFora={fonte.pdf ? null : fonte.url} />
+  const url = fonte.pdf ?? (!np && fonte.url && /^https?:/.test(fonte.url) && !/^https?:\/\/(t|telegram)\.me\//i.test(fonte.url) ? fonte.url : null)
+  if (url) return leitor(url)
+  const envio = <EnviarPdf fonte={fonte} pdf={pdf} />
+  if (np) return <PelaPonte ponte={ponte!} fora={fonte.url} extra={envio}>{() => leitor(np.url)}</PelaPonte>
   const noPc = arquivoDoPc(fonte.ref)
   return (
     <div className="es-video"><div className="es-sem-video"><div>
       <b>{noPc ? 'Este PDF está no seu PC' : 'Este PDF ainda não foi enviado'}</b>
-      <p>{noPc ? <>“{noPc}”. Envie o arquivo para ler e grifar aqui (no PC e no iPhone). A ponte com o PC vem depois.</> : 'Envie o arquivo para ler e grifar aqui.'}</p>
+      <p>{noPc ? <>“{noPc}”. Ligue a ponte do PC (menu Ponte) ou envie o arquivo para ler e grifar aqui.</> : 'Envie o arquivo para ler e grifar aqui.'}</p>
+      {envio}
+    </div></div></div>
+  )
+}
+
+function EnviarPdf({ fonte, pdf }: { fonte: FonteAberta; pdf: PdfDaAula }) {
+  return (
+    <>
       {pdf.pronto
         ? <label className={`btn-t claro${pdf.enviando === fonte.id ? ' ocupado' : ''}`}><Upload size={16} />{pdf.enviando === fonte.id ? 'Enviando…' : 'Enviar o PDF'}
           <input type="file" accept="application/pdf,.pdf" hidden disabled={Boolean(pdf.enviando)} onChange={e => { const a = e.target.files?.[0]; e.target.value = ''; pdf.enviar(a, fonte) }} /></label>
         : <p style={{ fontSize: 13 }}>{FALTA_0034}</p>}
+    </>
+  )
+}
+
+/** Mostra a mídia que vem da ponte do PC; com a ponte fora do ar, diz o porquê e oferece abrir no Telegram. */
+function PelaPonte({ ponte, fora, extra, children }: { ponte: Ponte; fora: string | null; extra?: React.ReactNode; children: () => React.ReactNode }) {
+  const { estado, testar } = useEstadoPonte(ponte)
+  if (estado === 'ligada') return <>{children()}</>
+  return (
+    <div className="es-video"><div className="es-sem-video"><div>
+      <b>{TEXTO_ESTADO[estado]}</b>
+      <p>{estado === 'testando' ? 'Um instante.' : estado === 'chave' ? 'Copie de novo o código da janela da ponte em Estudos → Ponte.' : 'No PC: a janela da ponte está aberta? O Tailscale está ligado aqui também?'}</p>
+      {estado !== 'testando' && <p style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+        <button className="btn-t claro" onClick={() => testar(true)}>Tentar de novo</button>
+        {fora && /^https?:/.test(fora) && <a className="btn-t claro" href={fora} target="_blank" rel="noreferrer"><ExternalLink size={16} />Abrir no Telegram</a>}
+      </p>}
+      {estado !== 'testando' && extra}
     </div></div></div>
   )
 }
 
 /** A área de cima: o player do YouTube, o leitor de PDF ou a fonte que a aula tiver. */
-function Midia({ fonte, pdf, lerInicio, controle, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: FonteAberta | null; pdf: PdfDaAula; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
+function Midia({ fonte, ponte, pdf, lerInicio, controle, aoTempo, aoVel, aoGuardar, aoFim }: { fonte: FonteAberta | null; ponte: Ponte | null; pdf: PdfDaAula; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoTempo: (t: number) => void; aoVel: (v: number) => void; aoGuardar: (t: number) => void; aoFim: () => void }) {
   if (!fonte) return <div className="es-video"><div className="es-sem-video"><div><b>Esta aula ainda não tem fonte</b><p>Ponha um vídeo, PDF ou link na aba Fontes.</p></div></div></div>
   const vid = fonte.tipo === 'youtube' ? (fonte.ref || idDoYoutube(fonte.url ?? '')) : null
   if (vid) return <PlayerYoutube key={vid} videoId={vid} lerInicio={lerInicio} controle={controle} duracao={fonte.duracao ?? 0} incorporavel={fonte.titulo !== 'sem incorporar'} aoTempo={aoTempo} aoVel={aoVel} aoGuardar={aoGuardar} aoFim={aoFim} />
-  if (fonte.tipo === 'pdf') return <MidiaPdf fonte={fonte} pdf={pdf} />
+  if (fonte.tipo === 'pdf') return <MidiaPdf fonte={fonte} pdf={pdf} ponte={ponte} />
+  const np = ponte ? naPonte(ponte, fonte) : null
+  if (np?.tipo === 'video') return <PelaPonte ponte={ponte!} fora={fonte.url}>{() => <PlayerVideo src={np.url} lerInicio={lerInicio} controle={controle} duracao={fonte.duracao ?? 0} aoTempo={aoTempo} aoVel={aoVel} aoGuardar={aoGuardar} aoFim={aoFim} abrirFora={fonte.url} />}</PelaPonte>
+  if (np?.tipo === 'audio' && !fonte.url?.startsWith('http')) return <PelaPonte ponte={ponte!} fora={fonte.url}>{() => <div className="es-video" style={{ aspectRatio: 'auto', padding: 24, display: 'grid', placeItems: 'center' }}><audio controls src={np.url} style={{ width: '100%', maxWidth: 640, position: 'static', height: 54 }} /></div>}</PelaPonte>
   if (fonte.tipo === 'audio' && fonte.url) return <div className="es-video" style={{ aspectRatio: 'auto', padding: 24, display: 'grid', placeItems: 'center' }}><audio controls src={fonte.url} style={{ width: '100%', maxWidth: 640, position: 'static', height: 54 }} /></div>
   const textos: Record<string, [string, string]> = {
-    telegram: ['Esta aula está no Telegram', 'Abra no Telegram. A ponte com o seu PC, para tocar aqui, vem depois.'],
+    telegram: ['Esta aula está no Telegram', 'Para tocar aqui, ligue a ponte do PC (menu Ponte). Ou abra no Telegram.'],
     link: ['Esta aula é uma página', 'Abre numa aba nova.'],
     livro: [fonte.titulo || 'Livro', fonte.paginas ? `Páginas ${fonte.paginas}.` : 'Leia no livro e volte para concluir.'],
     youtube: ['Link do YouTube sem vídeo', 'Confira o link na aba Fontes.'],

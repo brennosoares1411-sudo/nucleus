@@ -143,7 +143,8 @@ main.es {
 .es-anel::after { content: ''; width: 24px; height: 24px; border-radius: 50%; background: var(--t-graf); }
 .es-aula { display: grid; grid-template-columns: minmax(0, 1fr) 380px; min-height: calc(100dvh - 56px); }
 .es-video { background: #000; aspect-ratio: 16 / 9; max-height: calc(100dvh - 180px); width: 100%; position: relative; }
-.es-video > div, .es-video iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.es-video > div, .es-video iframe, .es-video > video { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.es-video > video { background: #000; }
 .es-sem-video { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: #fff; padding: 24px; background: #1b1e21; }
 .es-sem-video p { margin: 8px 0 16px; color: #cfd5d9; }
 .es-ferr { display: flex; gap: 10px; align-items: center; padding: 12px 24px; border-bottom: 1px solid var(--t-linha); flex-wrap: wrap; font-size: 14px; }
@@ -356,3 +357,35 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
   .es-grifo { grid-template-columns: 52px minmax(0, 1fr); }
   .es-grifo .acoes { grid-column: 2; }
 }
+
+/* E5 · Ponte do PC */
+.es-ponte-estado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 18px; font-size: 15px; }
+.es-ponte-estado span { color: #cfd5d9; font-size: 14px; }
+.es-ponte-estado.e-ligada b { color: #7ee2a8; }
+.es-ponte-estado.e-desligada b, .es-ponte-estado.e-chave b { color: #ffb38a; }
+.es-ponte { padding-top: 28px; padding-bottom: 60px; display: grid; gap: 34px; }
+.es-ponte section > h2 { font-size: 20px; font-weight: 800; margin-bottom: 10px; }
+.es-ponte .muted { color: var(--t-c2, #667); font-size: 14px; }
+.es-ponte-cod { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.es-ponte-cod code { word-break: break-all; }
+.es-ponte-form { display: flex; gap: 10px; flex-wrap: wrap; }
+.es-ponte-form input, .es-ponte-campo input, .es-ponte-campo select { height: 42px; border: 1px solid var(--t-linha); border-radius: 4px; padding: 0 12px; background: var(--t-fundo); font-size: 16px; min-width: 0; }
+.es-ponte-form input { flex: 1 1 320px; }
+.es-ponte-feitos { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 16px; }
+.es-ponte-feitos span { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--t-linha); border-radius: 99px; padding: 4px 12px; font-size: 14px; }
+.es-ponte-canais { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.es-ponte-canais button { text-align: left; border: 1px solid var(--t-linha); border-radius: 6px; padding: 10px 12px; background: var(--t-fundo); display: grid; gap: 2px; cursor: pointer; font: inherit; color: inherit; }
+.es-ponte-canais button:hover:not(:disabled) { border-color: var(--t-acao); }
+.es-ponte-canais small { color: var(--t-c2, #667); font-size: 12px; }
+.es-ponte-previa { display: grid; gap: 12px; }
+.es-ponte-previa .lin { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; }
+.es-ponte-previa h3 { font-size: 18px; font-weight: 800; }
+.es-ponte-campo { display: grid; gap: 4px; max-width: 640px; }
+.es-ponte-campo > span { font-size: 13px; font-weight: 700; }
+.es-ponte-aulas { margin: 0; padding-left: 22px; display: grid; gap: 3px; font-size: 14px; }
+.es-ponte-aulas b { display: block; margin-top: 8px; }
+.es-ponte-aulas small { color: var(--t-c2, #667); }
+.es-ponte-como ol, .es-ponte-como ul { padding-left: 22px; display: grid; gap: 8px; max-width: 760px; }
+.es-ponte-como h3 { font-size: 16px; font-weight: 800; margin: 18px 0 8px; }
+.es-ponte-como p { max-width: 760px; margin-bottom: 12px; }
+.es-ponte-como code, .es-ponte-cod code { background: light-dark(#eef0f2, #23272b); padding: 1px 5px; border-radius: 3px; font-size: 13px; }
