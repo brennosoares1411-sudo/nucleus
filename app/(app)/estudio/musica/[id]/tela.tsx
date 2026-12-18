@@ -6,15 +6,18 @@ import Link from 'next/link'
 import { CassetteTape, Check, ChevronLeft, ExternalLink, MicVocal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Dialogo, useRodar } from '../../../mundo-comum'
 import { ETAPAS, nomeTom, puladasValidas, type ProjetoMesa } from '@/lib/estudio'
-import type { Anexo, Bloco, MinhaRima, Musica, Versao } from '../../dados'
+import type { Anexo, AudioMusica, Bloco, MinhaRima, Musica, Referencia, Versao } from '../../dados'
 import { apagarAnexo, mudarEtapa, novoAnexo, pularEtapa } from '../../acoes'
 import { DialogoMusica } from '../../comum'
 import { Estrutura } from './estrutura'
 import { Folha } from './folha'
 import { Palco } from './palco'
+import { Audios } from './audios'
+import { Referencias } from './referencias'
 
 type Props = { musica: Musica; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number
-  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean; fitas: number | null }
+  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean; fitas: number | null
+  audios: AudioMusica[] | null; referencias: Referencia[] | null }
 
 export function TelaMusica(p: Props) {
   const m = p.musica
@@ -46,6 +49,9 @@ export function TelaMusica(p: Props) {
           <Folha musicaId={m.id} tom={m.tom} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} minhasRimas={p.minhasRimas} rimasProntas={p.rimasProntas} />
         </>
         : <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0039_estudio_letra.sql</code> no Supabase para a estrutura e a letra funcionarem.</div>}
+
+      {p.fitas != null && <Audios musicaId={m.id} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} audios={p.audios} />}
+      <Referencias musicaId={m.id} blocos={p.blocos} refs={p.referencias} />
 
       {dlg === 'editar' && <DialogoMusica musica={m} projetos={p.projetos} fechar={() => setDlg(null)} />}
       {dlg === 'palco' && <Palco titulo={m.titulo} tom={m.tom} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} fechar={() => setDlg(null)} />}

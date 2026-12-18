@@ -8,7 +8,7 @@ export type Etapa = 'registrar' | 'enviar' | 'confirmar'
 export type Analise = { tom: string | null; tom_alt: string | null; bpm: number | null; bpm_alt: number | null }
 export type ItemFila = {
   id: string; titulo: string; mime: string; tamanho: number; duracao: number; picos: number[]
-  origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string
+  origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string; papel?: string | null
   etapa: Etapa; sessao: string | null; enviados: number
   tentativas: number; proxima: number; erro: string | null
   analise?: Analise | null
@@ -43,7 +43,7 @@ export class ErroFila extends Error {
 /** Espera entre tentativas: 5 s, 10 s, 20 s… até 30 min. */
 export const atraso = (n: number) => Math.min(30 * 60_000, 5000 * 2 ** Math.max(0, n - 1))
 
-export function novoItem(d: Pick<ItemFila, 'id' | 'titulo' | 'mime' | 'tamanho' | 'duracao' | 'picos'> & Partial<Pick<ItemFila, 'origem' | 'musica_id' | 'criada_em' | 'analise'>>): ItemFila {
+export function novoItem(d: Pick<ItemFila, 'id' | 'titulo' | 'mime' | 'tamanho' | 'duracao' | 'picos'> & Partial<Pick<ItemFila, 'origem' | 'musica_id' | 'criada_em' | 'analise' | 'papel'>>): ItemFila {
   const definidos = Object.fromEntries(Object.entries(d).filter(([, v]) => v !== undefined)) as typeof d
   return { origem: 'nucleus', musica_id: null, criada_em: new Date().toISOString(), ...definidos, etapa: 'registrar', sessao: null, enviados: 0, tentativas: 0, proxima: 0, erro: null }
 }

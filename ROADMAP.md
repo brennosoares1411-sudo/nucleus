@@ -261,7 +261,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] S5 Modo palco. Sem migração.
 - [x] S6 Fitas e gravação no iPhone, áudio no Drive (pasta "Nucleus Estúdio"), fila sem internet. Migração 0041_estudio_fitas.sql (rodar no Supabase).
 - [x] S7 Tom e BPM no aparelho (tracejados até confirmar, toque no ritmo, sem tempo fixo), aparar, marcadores, WAV, importar vários, Atalho "Ideia musical" (guia em Ajustes), transcrever letra com Gemini a pedido. Migração 0042_estudio_fita_extra.sql (rodar no Supabase).
-- [ ] S8 Áudios da música e A/B, voz por cima do beat. Migração 0043.
-- [ ] S9 Referências Spotify/YouTube com tempo e bloco. Migração 0044.
-- [ ] S10 Mural: paredes, cortiça e mosaico, paleta, Livros e Filmes, Atalho "Salvar no mural". Migração 0045.
-- [ ] S11 Agenda (o que fez), Ctrl K, "+", Música e backup com imagens do Mural no Drive. Sem migração.
+- [x] S8 Áudios da música (beat, voz guia, bounce, mix, master; mesma fila e envio das fitas), A/B no mesmo ponto (tecla X), marcas dos blocos, voz por cima do beat. Migração 0043_estudio_audios.sql (rodar no Supabase).
+- [x] S9 Referências Spotify/YouTube com tempo, etiqueta, nota e bloco; tocar do ponto; "Virar referência" no mini-player. Migração 0044_estudio_refs.sql (rodar no Supabase).
+- [x] S10 Mural (/mural, g y): paredes, cortiça no PC e mosaico no iPhone, paleta, Ctrl V, Livros e Filmes, Atalho "Salvar no mural" (guia em Ajustes). Migração 0045_mural.sql (rodar no Supabase).
+- [x] S11 Camada "Estúdio" na Agenda (o que fez), Ctrl K, "+", referências na música e backup com as imagens do Mural no Drive. Sem migração nova (o no_drive do Mural está na 0045).

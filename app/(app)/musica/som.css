@@ -34,3 +34,5 @@
   .som-flutua { left: 12px; right: 12px; width: auto; bottom: calc(78px + env(safe-area-inset-bottom)); max-height: calc(100dvh - 120px); overflow: auto; }
   .som-capa { max-width: 220px; align-self: center; width: 100%; }
 }
+.som-ref { width: 100%; margin-top: 8px; border-radius: 10px; padding: 8px; font-weight: 700; }
+.som-ref-msg { margin: 8px 0 0; font-size: 13px; text-align: center; }

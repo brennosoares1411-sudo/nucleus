@@ -10,6 +10,7 @@ import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
 import { lerZip } from '@/lib/zip'
 import type { Detalhe, Resultado } from '@/lib/tmdb'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
+import { ParaMural } from '../mural/para-mural'
 import { Capa, Estados, Estrelas, Indicacao, imagemDe, imagemTmdb, nomeDe, type PessoaMin } from '../cultura-comum'
 import { TelaDoCinema, quandoPassa, useCompletarFundos } from './cinema'
 import { SemSpoiler } from '../cultura-ia'
@@ -178,6 +179,7 @@ function DetalheTitulo({ t, pessoas, hoje, tmdb, fechar }: { t: Titulo; pessoas:
       <label className="mu-campo"><span>Streaming</span><input defaultValue={t.streaming ?? ''} placeholder="Max, Netflix, Prime Video, Stremio…" onBlur={e => e.target.value !== (t.streaming ?? '') && muda({ streaming: e.target.value })} /></label>
       {(d?.provedores.length ?? 0) > 0 && <><div className="cu-rot">Disponível agora no Brasil</div><div className="mu-chips">{d!.provedores.map(p => <button key={p} className="mu-chip" onClick={() => muda({ streaming: p })}>{p}</button>)}</div></>}
       {d?.sinopse && <><div className="cu-rot">Sinopse</div><p className="mu-suave">{d.sinopse}</p></>}
+      <ParaMural autor={t.titulo} origem="filmes" origemId={t.id} rotulo="Frase para o mural" />
       {(d?.elenco.length ?? 0) > 0 && <><div className="cu-rot">Elenco</div><p className="mu-suave">{d!.elenco.join(', ')}</p></>}
       {aviso && <p className="mu-suave">{aviso}</p>}
       <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={t.indicou_id} para={t.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>

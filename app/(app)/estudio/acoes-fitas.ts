@@ -5,6 +5,7 @@ import { acharFita, lixeiraDoDrive, renomearNoDrive } from '@/lib/drive'
 import { acessoGoogle } from '@/lib/estudio-drive'
 import { MAX_BYTES, MAX_SEGUNDOS, mimeLimpo, nomeNoDrive, N_PICOS } from '@/lib/estudio-audio'
 import { tomValido } from '@/lib/estudio'
+import { papelValido } from '@/lib/estudio-ab'
 import type { Analise } from '@/lib/fila-audio'
 
 const FALTA = 'Falta rodar a migração 0041_estudio_fitas.sql no Supabase.'
@@ -14,7 +15,7 @@ const certo = <T = unknown>(r: { error: { message: string } | null; data?: unkno
 }
 const FALTA_EXTRA = 'Falta rodar a migração 0042_estudio_fita_extra.sql no Supabase.'
 /** A 0042 ainda não rodou (coluna nova desconhecida)? */
-const semExtra = (m: string) => /column|tom_ok|bpm_ok|aparar|marcadores|analisada|schema cache/.test(m)
+const semExtra = (m: string) => /column|papel|grade|tom_ok|bpm_ok|aparar|marcadores|analisada|schema cache/.test(m)
 const certoExtra = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
   if (r.error && semExtra(r.error.message)) throw new Error(FALTA_EXTRA)
   return certo<T>(r)
@@ -27,7 +28,7 @@ const picosCertos = (p: unknown) => (Array.isArray(p) ? p : []).slice(0, N_PICOS
 
 const idCerto = (v: unknown) => { const id = uuidOuNull(v); if (!id) throw new Error('Fita não encontrada.'); return id }
 
-export type NovaFita = { id: string; titulo: string; mime: string; tamanho: number; duracao: number; picos: number[]; origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string; analise?: Analise | null }
+export type NovaFita = { id: string; titulo: string; mime: string; tamanho: number; duracao: number; picos: number[]; origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string; analise?: Analise | null; papel?: string | null }
 
 /** A linha da fita de áudio, antes do áudio chegar ao Drive. Repetir (a fila tenta de novo) não duplica. */
 export async function registrarFita(f: NovaFita) {
@@ -43,7 +44,8 @@ export async function registrarFita(f: NovaFita) {
       musica_id: uuidOuNull(f.musica_id),
       criada_em: !isNaN(Date.parse(f.criada_em)) ? new Date(f.criada_em).toISOString() : new Date().toISOString(),
     }
-    const r = await supabase.from('estudio_fitas').upsert({ ...linha, ...daAnalise(f.analise) }, { onConflict: 'id', ignoreDuplicates: true })
+    const papel = papelValido(f.papel)
+    const r = await supabase.from('estudio_fitas').upsert({ ...linha, ...daAnalise(f.analise), ...(papel && { papel }) }, { onConflict: 'id', ignoreDuplicates: true })
     // Sem a 0042 ainda: guarda sem o tom e o BPM (a fita não espera a migração).
     certo(r.error && semExtra(r.error.message) ? await supabase.from('estudio_fitas').upsert(linha, { onConflict: 'id', ignoreDuplicates: true }) : r)
   })
@@ -179,5 +181,18 @@ export async function apagarFita(id: string) {
       if (driveId) await lixeiraDoDrive(acesso, driveId)
     }
     certo(await supabase.from('estudio_fitas').delete().eq('id', fid))
+  })
+}
+
+/** S8: o papel do áudio na música (beat, voz guia, bounce, mix, master; null volta a ser ideia) e onde o compasso 1 começa. */
+export async function ajustarAudio(id: string, d: { papel?: string | null; grade?: number }) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const m: Record<string, unknown> = {}
+    if ('papel' in d) m.papel = papelValido(d.papel)
+    if ('grade' in d) m.grade = segOuNull(d.grade) ?? 0
+    const r = await supabase.from('estudio_fitas').update(m).eq('id', idCerto(id))
+    if (r.error && /papel|grade/.test(r.error.message)) throw new Error('Falta rodar a migração 0043_estudio_audios.sql no Supabase.')
+    certo(r)
   })
 }

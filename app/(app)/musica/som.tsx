@@ -8,6 +8,7 @@ import { usePathname } from 'next/navigation'
 import { ChevronDown, Disc3, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { tokenDoPlayer } from './acoes'
 import { itemSp, nomes, type ItemSp } from '@/lib/spotify-itens'
+import { musicasParaReferencia, novaReferencia } from '../estudio/acoes-refs'
 export type { ItemSp }
 
 type EstadoSdk = { paused: boolean; position: number; duration: number; track_window: { current_track: { name: string; uri: string; artists: { name: string }[]; album: { name: string; uri: string; images: { url: string }[] } } } }
@@ -202,7 +203,28 @@ export function MiniPlayer() {
         <button onClick={() => void som.proxima()} aria-label="Próxima"><SkipForward size={20} /></button>
       </div>
       {som.erro && <p className="som-erro">{som.erro.texto}</p>}
+      {t.uri.startsWith('spotify:track:') && <VirarReferencia uri={t.uri} faixa={t.faixa} artista={t.artista} pos={pos} />}
       <Link href="/musica" className="som-ir">Abrir a Música</Link>
     </div>
+  )
+}
+
+/** Estúdio · S9: guarda a faixa tocando, no ponto em que está, como referência de uma música do Estúdio. */
+function VirarReferencia({ uri, faixa, artista, pos }: { uri: string; faixa: string; artista: string; pos: number }) {
+  const [musicas, setMusicas] = useState<{ id: string; titulo: string }[] | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  const [ponto, setPonto] = useState(0)
+  if (msg) return <p className="som-ref-msg">{msg}</p>
+  if (!musicas) return <button className="som-ir" onClick={() => { setPonto(pos); void musicasParaReferencia().then(setMusicas, () => setMsg('Não deu para ler as músicas.')) }}>Virar referência</button>
+  if (!musicas.length) return <p className="som-ref-msg">Nenhuma música no Estúdio ainda.</p>
+  return (
+    <select className="som-ref" defaultValue="" aria-label="Referência de qual música?" onChange={e => {
+      const id = e.target.value
+      if (!id) return
+      void novaReferencia(id, { link: uri, tempo: ponto / 1000, titulo: faixa, artista }).then(r => setMsg(r.erro ?? `Referência em ${mmss(ponto)} guardada.`))
+    }}>
+      <option value="">Referência de qual música?</option>
+      {musicas.map(m => <option key={m.id} value={m.id}>{m.titulo}</option>)}
+    </select>
   )
 }

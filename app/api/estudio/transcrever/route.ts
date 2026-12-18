@@ -15,8 +15,9 @@ export async function POST(req: Request) {
     const corpo = await req.json().catch(() => ({})) as { id?: unknown }
     const id = uuidOuNull(corpo.id)
     if (!id) return erro('Fita não encontrada.', 404)
-    const { data } = await supabase.from('estudio_fitas').select('tipo, drive_id, mime, tamanho').eq('id', id).maybeSingle()
+    const { data } = await supabase.from('estudio_fitas').select('*').eq('id', id).maybeSingle()
     if (!data || data.tipo !== 'audio') return erro('Fita não encontrada.', 404)
+    if (data.papel === 'mix' || data.papel === 'master') return erro('Mix e master não vão para a IA.', 403)
     if (!data.drive_id || !data.tamanho) return erro('A fita ainda não chegou ao Drive.', 409)
     const total = Number(data.tamanho)
     if (total > MAX_AUDIO_IA) return erro('Fita longa demais para o Gemini grátis (até uns 14 MB). Apare e baixe um trecho, ou transcreva em partes.', 413)

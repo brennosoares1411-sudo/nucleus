@@ -18,6 +18,7 @@ export type Achado =
   | { tipo: 'mundo'; modulo: 'pessoas' | 'lugares' | 'wishlist'; id: string; nome: string; detalhe: string | null }
   | { tipo: 'cultura'; modulo: 'filmes' | 'musica' | 'livros' | 'exercicio'; id: string; nome: string; detalhe: string | null }
   | { tipo: 'estudo'; nome: string; detalhe: string; href: string }
+  | { tipo: 'estudio'; nome: string; detalhe: string; href: string }
 
 export async function buscarRegistros(termo: string): Promise<Achado[]> {
   const t = termo.trim().slice(0, 60).replace(/[%_\,()]/g, ' ')
@@ -60,8 +61,22 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(grifosE ?? []).map(g => ({ tipo: 'estudo' as const, nome: trecho(`${g.texto ?? ''} ${g.comentario ?? ''}`, t, 30) ?? 'Grifo', detalhe: `Grifo · p. ${g.pagina}`, href: `/estudos/aula/${g.aula_id}?pdf=${g.fonte_id}&p=${g.pagina}` })),
     ...(palavrasE ?? []).filter(p => p.aula_id).map(p => ({ tipo: 'estudo' as const, nome: p.palavra as string, detalhe: `Palavra${p.significado ? ` · ${p.significado}` : ''}`, href: `/estudos/aula/${p.aula_id}` })),
   ]
+  // Estúdio e Mural: músicas, fitas, trechos da letra e itens do mural.
+  const [{ data: musE }, { data: fitE }, { data: bloE }, { data: murE }] = await Promise.all([
+    supabase.from('estudio_musicas').select('id, titulo').ilike('titulo', `%${t}%`).order('titulo').limit(5),
+    supabase.from('estudio_fitas').select('id, titulo, texto').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('criada_em', { ascending: false }).limit(5),
+    supabase.from('estudio_blocos').select('musica_id, nome, letra').ilike('letra', `%${t}%`).limit(5),
+    supabase.from('mural_itens').select('parede_id, tipo, texto, titulo').or(`texto.ilike.%${t}%,titulo.ilike.%${t}%,autor.ilike.%${t}%`).limit(5),
+  ])
+  const estudio = [
+    ...(musE ?? []).map(m => ({ tipo: 'estudio' as const, nome: m.titulo as string, detalhe: 'Música', href: `/estudio/musica/${m.id}` })),
+    ...(fitE ?? []).map(f => ({ tipo: 'estudio' as const, nome: f.titulo as string, detalhe: 'Fita', href: `/estudio/fitas?fita=${f.id}` })),
+    ...(bloE ?? []).map(b => ({ tipo: 'estudio' as const, nome: trecho((b.letra as string).replace(/\[[^\]]*\]/g, ''), t, 30) ?? (b.nome as string), detalhe: `Letra · ${b.nome}`, href: `/estudio/musica/${b.musica_id}` })),
+    ...(murE ?? []).map(i => ({ tipo: 'estudio' as const, nome: trecho(String(i.texto ?? i.titulo ?? ''), t, 30) ?? String(i.titulo ?? i.texto ?? ''), detalhe: 'Mural', href: `/mural?p=${i.parede_id ?? 'sem'}` })),
+  ]
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [
+    ...estudio,
     ...estudos,
     ...(titulos ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'filmes' as const, id: x.id, nome: x.titulo, detalhe: `${x.tipo === 'serie' ? 'Série' : 'Filme'}${x.ano ? ` · ${x.ano}` : ''}` })),
     ...(albuns ?? []).map(x => ({ tipo: 'cultura' as const, modulo: 'musica' as const, id: x.id, nome: x.titulo, detalhe: x.artista })),

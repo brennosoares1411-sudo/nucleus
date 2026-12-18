@@ -9,12 +9,12 @@ import type { Musica } from './dados'
 import { mudarEtapa } from './acoes'
 import { DialogoMusica, DialogoProjeto } from './comum'
 
-type Props = { pronto: boolean; erro: string | null; projetos: ProjetoMesa[]; musicas: Musica[]; hoje: string }
+type Props = { pronto: boolean; erro: string | null; projetos: ProjetoMesa[]; musicas: Musica[]; hoje: string; novo?: boolean }
 const CAP = 34 // altura do botão do fader, em px
 
 export function TelaMesa(p: Props) {
   const { rodar } = useRodar()
-  const [dlg, setDlg] = useState<null | { tipo: 'musica' } | { tipo: 'projeto'; projeto?: ProjetoMesa }>(null)
+  const [dlg, setDlg] = useState<null | { tipo: 'musica' } | { tipo: 'projeto'; projeto?: ProjetoMesa }>(p.novo ? { tipo: 'musica' } : null)
   const [etapas, mudarLocal] = useOptimistic(new Map(p.musicas.map(m => [m.id, m.etapa])), (atual, [id, k]: [string, number]) => new Map(atual).set(id, k))
   const grupos = gruposDaMesa(p.projetos, p.musicas)
   const prontas = p.musicas.filter(m => m.etapa === ETAPAS.length - 1).length

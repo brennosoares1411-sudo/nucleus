@@ -37,6 +37,10 @@ export async function lerMusica(id: string) {
     supabase.from('estudio_minhas_rimas').select('id, palavra, perfeita, toante').order('palavra').limit(5000),
     supabase.from('estudio_fitas').select('id', { count: 'exact', head: true }).eq('musica_id', id),
   ])
+  const [au, rf] = await Promise.all([
+    supabase.from('estudio_fitas').select('id, titulo, papel, grade, duracao, picos, drive_id, criada_em').eq('musica_id', id).not('papel', 'is', null).order('criada_em'),
+    supabase.from('estudio_referencias').select('id, bloco_id, fonte, externo, titulo, artista, capa, tempo, etiqueta, nota').eq('musica_id', id).order('criada_em'),
+  ])
   const projetos = (p.data ?? []) as ProjetoMesa[]
   const faixas = ((irmas.data ?? []) as { id: string; ordem: number; titulo: string }[]).sort((x, y) => x.ordem - y.ordem || x.titulo.localeCompare(y.titulo, 'pt-BR'))
   return {
@@ -52,9 +56,13 @@ export async function lerMusica(id: string) {
     rimasProntas: !mr.error,
     minhasRimas: (mr.data ?? []) as MinhaRima[],
     fitas: fi.error ? null : fi.count ?? 0,
+    audios: au.error ? null : ((au.data ?? []) as AudioMusica[]).map(x => ({ ...x, grade: Number(x.grade) || 0, duracao: x.duracao == null ? null : Number(x.duracao) })),
+    referencias: rf.error ? null : ((rf.data ?? []) as Referencia[]).map(x => ({ ...x, tempo: Number(x.tempo) || 0 })),
   }
 }
 
+export type AudioMusica = { id: string; titulo: string; papel: string; grade: number; duracao: number | null; picos: number[]; drive_id: string | null; criada_em: string }
+export type Referencia = { id: string; bloco_id: string | null; fonte: 'spotify' | 'youtube'; externo: string; titulo: string | null; artista: string | null; capa: string | null; tempo: number; etiqueta: string | null; nota: string | null }
 export type Fita = { id: string; tipo: 'audio' | 'texto'; titulo: string; texto: string | null; origem: 'nucleus' | 'importada' | 'whats'
   duracao: number | null; mime: string | null; tamanho: number | null; picos: number[]; drive_id: string | null; musica_id: string | null; criada_em: string
   // S7 (migração 0042); sem ela, ficam vazios
@@ -67,7 +75,8 @@ const num = (v: unknown) => v == null ? null : Number(v)
 
 export async function lerFitas() {
   const supabase = await supabaseServidor()
-  const ler = (campos: string) => supabase.from('estudio_fitas').select(campos).order('criada_em', { ascending: false }).limit(1000)
+  // Os áudios da música (S8, com papel) ficam na música, não na parede de fitas.
+  const ler = (campos: string) => { const q = supabase.from('estudio_fitas').select(campos); return (campos.includes('tom_ok') ? q.is('papel', null) : q).order('criada_em', { ascending: false }).limit(1000) }
   let extraPronto = true
   let [f, m, p] = await Promise.all([
     ler(BASE_FITA + EXTRA_FITA),

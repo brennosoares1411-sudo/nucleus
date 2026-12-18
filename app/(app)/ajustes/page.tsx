@@ -118,7 +118,7 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
 
         <section className="cartao" style={cor('hoje')}>
           <h2 className="titulo"><i aria-hidden="true"><Smartphone size={18} /></i>Atalho do iPhone</h2>
-          <p>Uma chave para os atalhos: links pelo menu Compartilhar, os Atalhos &quot;Mercado&quot;, &quot;Diário&quot;, &quot;Ideia musical&quot; e &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
+          <p>Uma chave para os atalhos: links pelo menu Compartilhar, os Atalhos &quot;Mercado&quot;, &quot;Diário&quot;, &quot;Ideia musical&quot;, &quot;Salvar no mural&quot; e &quot;Gasto&quot; e a automação da Carteira ao pagar. {integ?.atalho_chave_hash ? 'Já existe uma chave.' : 'Gere a chave e cole no Atalho.'}</p>
           <ChaveAtalho temChave={Boolean(integ?.atalho_chave_hash)} />
           <WidgetIphone />
           <p className="mensagem">{ultima?.atalho_ultima
@@ -168,6 +168,21 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
               <li>Toque em <b>OK</b>. Teste encaminhando um áudio curto para o atalho.</li>
             </ol>
             <p>Limite do atalho: uns <b>4 MB</b> (cerca de 15 minutos de áudio do WhatsApp). Maior que isso: salve o áudio em Arquivos e use <b>Importar</b> em Estúdio › Fitas. O tom e o BPM você pede na própria fita (&quot;Detectar tom e BPM&quot;).</p>
+          </details>
+          <details className="guia">
+            <summary>Atalho &quot;Salvar no mural&quot;: imagem, link ou frase para o Mural</summary>
+            <p>Em qualquer app: Compartilhar › <b>Salvar no mural</b>. Cai no Mural, em &quot;Sem parede&quot;. Nada passa pela IA.</p>
+            <ol>
+              <li>No app <b>Atalhos</b>, toque no <b>+</b> e chame o atalho de <b>Salvar no mural</b>. No <b>ⓘ</b>, ligue <b>Mostrar na Planilha de Compartilhamento</b> (tipos: <b>Imagens</b>, <b>URLs</b>, <b>Texto</b>).</li>
+              <li>Adicione <b>Se</b>: Entrada do Atalho <b>tem qualquer valor</b> do tipo Imagem (ou use <b>Obter Imagens da Entrada</b>). Dentro do <b>Se</b>:
+                <ul>
+                  <li><b>Redimensionar Imagem</b> para largura <code>1600</code> (altura automática);</li>
+                  <li><b>Converter Imagem</b> para <b>JPEG</b>;</li>
+                  <li><b>Obter Conteúdo de URL</b>: <code>https://nucleus-sv1r.vercel.app/api/atalho/mural</code>, Método <b>POST</b>, cabeçalho <code>Authorization</code> = <code>Bearer </code> + a chave, Corpo <b>Formulário</b> com campo <b>Arquivo</b> chave <code>Arquivo</code> = a imagem convertida.</li>
+                </ul></li>
+              <li>Em <b>Senão</b>: a mesma <b>Obter Conteúdo de URL</b>, mas no Formulário um campo <b>Texto</b> com chave <code>Texto</code> = <b>Entrada do Atalho</b> (link, frase ou cor como <code>#a1b2c3</code>).</li>
+              <li>Depois do <b>Terminar Se</b>, <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>.</li>
+            </ol>
           </details>
           <details className="guia">
             <summary>Atalho &quot;Guardar na Wishlist&quot;: lojas que bloqueiam (Mercado Livre, Shopee)</summary>

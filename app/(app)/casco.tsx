@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Book, BookOpen, GraduationCap, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, Ticket, Wallet, Wrench, X } from 'lucide-react'
+import { Book, BookOpen, GraduationCap, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, SlidersVertical, Ticket, Wallet, Wrench, X } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -18,7 +18,7 @@ import { ProvedorRadio } from './radio/player'
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
 const IR_PARA: Record<string, string> = { i: '/', a: '/agenda', t: '/tarefas', f: '/financas', c: '/casa', k: '/compras', r: '/receitas', d: '/diario', p: '/pessoas',
-  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', h: '/bilheteria', x: '/passaporte', v: '/filmes', b: '/livros', j: '/jogos', u: '/estudos', q: '/estudio', s: '/ajustes' }
+  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', h: '/bilheteria', x: '/passaporte', v: '/filmes', b: '/livros', j: '/jogos', u: '/estudos', q: '/estudio', y: '/mural', s: '/ajustes' }
 const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tarefas', f: 'Finanças', c: 'Casa', k: 'Compras', r: 'Receitas', d: 'Diário', p: 'Pessoas',
   l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', n: 'Banca', h: 'Bilheteria', x: 'Passaporte', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', u: 'Estudos', q: 'Estúdio', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
@@ -260,6 +260,7 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
       ? { chave: `c${n}`, nome: r.nome, rotulo: 'Exercício · Treino', icone: Dumbbell, area: 'eu', href: `/treino?ex=${encodeURIComponent(r.id.slice(3))}` }
       : { chave: `c${n}`, nome: r.nome, rotulo: [{ filmes: 'Filmes e séries', musica: 'Álbum', livros: 'Livro' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
         icone: { filmes: Clapperboard, musica: Music, livros: Book }[r.modulo], area: 'cultura', href: `/${r.modulo}?${{ filmes: 't', musica: 'a', livros: 'l' }[r.modulo]}=${r.id}` })
+    : r.tipo === 'estudio' ? { chave: `u${n}`, nome: r.nome, rotulo: r.detalhe, icone: SlidersVertical, area: 'estudio', href: r.href }
     : r.tipo === 'estudo' ? { chave: `s${n}`, nome: r.nome, rotulo: r.detalhe, icone: GraduationCap, area: 'estudos', href: r.href }
     : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]

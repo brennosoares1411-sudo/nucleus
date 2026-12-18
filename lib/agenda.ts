@@ -24,7 +24,7 @@ export type Evento = {
 }
 export type Item = {
   chave: string
-  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'bilheteria' | 'estudo'
+  tipo: 'evento' | 'tarefa' | 'aniversario' | 'conta' | 'casa' | 'refeicao' | 'treino' | 'bilheteria' | 'estudo' | 'estudio'
   titulo: string
   data: string // dia em que aparece
   ini: number | null // minutos desde 00:00; null = dia todo / sem hora
@@ -36,7 +36,7 @@ export type Item = {
 }
 
 // Cores de camada na paleta de eventos do Google (revisão de 14/12).
-export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73', bilheteria: '#d81b60', estudos: '#0b8043' }
+export const CORES_CAMADA = { tarefas: '#3f51b5', aniversarios: '#8e24aa', treino: '#f4511e', contas: '#33b679', casa: '#f6bf26', refeicoes: '#e67c73', bilheteria: '#d81b60', estudos: '#0b8043', estudio: '#ad1457' }
 const COR_TAREFA = CORES_CAMADA.tarefas
 const COR_ANIVERSARIO = CORES_CAMADA.aniversarios
 
@@ -108,6 +108,7 @@ export async function carregarPeriodo(supabase: SupabaseClient, de: string, ate:
     ...(base.camadas.treino !== false ? await treinosDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.bilheteria !== false ? await bilheteriaDoPeriodo(supabase, de, ate) : []),
     ...(base.camadas.estudos !== false ? await estudosDoPeriodo(supabase, de, ate) : []),
+    ...(base.camadas.estudio !== false ? await estudioDoPeriodo(supabase, de, ate) : []),
   ].filter(i => i.data >= de && i.data <= ate)
   return { ...base, itens }
 }
@@ -222,6 +223,24 @@ async function treinosPlanejados(supabase: SupabaseClient, de: string, ate: stri
     .map(p => ({ chave: `wp:${p.data}`, tipo: 'treino' as const, titulo: tituloPlanejado(p.letra, rotinas.find(r => r.id === p.rotina)?.titulo), data: p.data, ini: plano.hora, fim: plano.hora == null ? null : plano.hora + 75, cor: CORES_CAMADA.treino, href: '/treino' }))
 }
 
+
+/** Camada "Estúdio" (só leitura): o que você fez no dia. "Estúdio: 2 fitas, 1 versão da letra". */
+async function estudioDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
+  try {
+    const ini = `${de}T00:00:00${OFFSET}`, fim = `${somarDias(ate, 1)}T00:00:00${OFFSET}`
+    const [{ data: fitas }, { data: versoes }, { data: mural }] = await Promise.all([
+      supabase.from('estudio_fitas').select('criada_em').gte('criada_em', ini).lt('criada_em', fim).limit(2000),
+      supabase.from('estudio_versoes').select('criada_em').gte('criada_em', ini).lt('criada_em', fim).limit(2000),
+      supabase.from('mural_itens').select('criado_em').gte('criado_em', ini).lt('criado_em', fim).limit(2000),
+    ])
+    const dias = new Map<string, number[]>()
+    const somar = (l: { criada_em?: unknown; criado_em?: unknown }[] | null, k: number) => { for (const x of l ?? []) { const d = hojeSP(new Date((x.criada_em ?? x.criado_em) as string)).data; const v = dias.get(d) ?? [0, 0, 0]; v[k]++; dias.set(d, v) } }
+    somar(fitas, 0); somar(versoes, 1); somar(mural, 2)
+    const plural = (n: number, um: string, varios: string) => n ? `${n} ${n === 1 ? um : varios}` : null
+    return [...dias].map(([d, [f, v, m]]): Item => ({ chave: `st:${d}`, tipo: 'estudio', data: d, ini: null, fim: null, cor: CORES_CAMADA.estudio, href: f ? '/estudio/fitas' : m && !v ? '/mural' : '/estudio',
+      titulo: `Estúdio: ${[plural(f, 'fita', 'fitas'), plural(v, 'versão da letra', 'versões da letra'), plural(m, 'item no mural', 'itens no mural')].filter(Boolean).join(', ')}` }))
+  } catch { return [] }
+}
 
 /** Camada "Estudos": blocos planejados (na hora marcada) e, nos dias passados, o que foi concluído ("Estudos: 3 aulas de Python"). */
 async function estudosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {

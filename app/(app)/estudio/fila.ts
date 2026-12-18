@@ -122,8 +122,8 @@ export async function rodarFila(forcar = false): Promise<string[]> {
 }
 
 /** Guarda a gravação no aparelho primeiro (nada se perde) e tenta subir. */
-export async function guardarFita(d: { id: string; titulo: string; audio: Blob; mime?: string; duracao: number; picos: number[]; origem?: ItemFila['origem']; musica_id?: string | null; analise?: ItemFila['analise'] }) {
-  const item = novoItem({ id: d.id, titulo: d.titulo, mime: d.mime || d.audio.type || 'audio/mp4', tamanho: d.audio.size, duracao: d.duracao, picos: d.picos, origem: d.origem, musica_id: d.musica_id ?? null, analise: d.analise ?? null })
+export async function guardarFita(d: { id: string; titulo: string; audio: Blob; mime?: string; duracao: number; picos: number[]; origem?: ItemFila['origem']; musica_id?: string | null; analise?: ItemFila['analise']; papel?: string | null }) {
+  const item = novoItem({ id: d.id, titulo: d.titulo, mime: d.mime || d.audio.type || 'audio/mp4', tamanho: d.audio.size, duracao: d.duracao, picos: d.picos, origem: d.origem, musica_id: d.musica_id ?? null, analise: d.analise ?? null, papel: d.papel ?? undefined })
   await pedir('audios', 'readwrite', s => s.put(d.audio, d.id))
   await armazem.guardar(item)
   avisar({ itens: await armazem.listar() })

@@ -10,7 +10,8 @@ const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pes
   'grupos_pessoas', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos',
   'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'testes_progresso',
   'estudos_cursos', 'estudos_fases', 'estudos_modulos', 'estudos_aulas', 'estudos_fontes', 'estudos_notas', 'estudos_palavras', 'estudos_grifos', 'estudos_canais', 'estudos_para_estudar', 'estudos_blocos', 'estudos_questoes', 'estudos_simulados', 'estudos_respostas',
-  'estudio_projetos', 'estudio_musicas', 'estudio_checklist', 'estudio_anexos', 'estudio_blocos', 'estudio_versoes', 'estudio_rascunho', 'estudio_minhas_rimas', 'estudio_fitas'] as const
+  'estudio_projetos', 'estudio_musicas', 'estudio_checklist', 'estudio_anexos', 'estudio_blocos', 'estudio_versoes', 'estudio_rascunho', 'estudio_minhas_rimas', 'estudio_fitas',
+  'estudio_referencias', 'mural_paredes', 'mural_itens'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
 // As do Diário e das Notas (anexos.caminho) vão para "Nucleus backups/diario", com o mesmo nome do arquivo.
@@ -81,6 +82,15 @@ export async function fotosNoDrive(userId: string, limite = 40) {
       await admin.from(tabela).update({ no_drive: true }).eq('id', l.id)
       n++
     }
+  }
+  // Imagens do Mural: "Nucleus backups/mural", com o mesmo nome do arquivo (mural_itens.imagem).
+  const { data: mural } = await admin.from('mural_itens').select('id, imagem').eq('user_id', userId).eq('no_drive', false).not('imagem', 'is', null).limit(limite)
+  for (const l of mural ?? []) {
+    const { data: arq } = await admin.storage.from('mundo').download(l.imagem)
+    if (!arq) continue
+    await enviarFotos(integ.google_refresh_token, integ.drive_pasta_id, 'mural', [{ nome: l.imagem.split('/').pop()!, tipo: arq.type || 'image/webp', dados: arq }])
+    await admin.from('mural_itens').update({ no_drive: true }).eq('id', l.id)
+    n++
   }
   return n
 }

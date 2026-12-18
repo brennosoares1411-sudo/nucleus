@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict'
+import { formatarTempo, lerLinkRef, lerTempo, linkNoPonto } from './estudio-refs.ts'
+
+assert.equal(lerTempo('1:23'), 83)
+assert.equal(lerTempo('01:02:03'), 3723)
+assert.equal(lerTempo('83'), 83)
+assert.equal(lerTempo('1m23s'), 83)
+assert.equal(lerTempo('90s'), 90)
+assert.equal(lerTempo('abc'), null)
+assert.equal(formatarTempo(83), '1:23')
+assert.equal(formatarTempo(3723), '1:02:03')
+assert.equal(formatarTempo(-5), '0:00')
+assert.deepEqual(lerLinkRef('https://open.spotify.com/intl-pt/track/4uLU6hMCjMI75M1A2tKUQC?si=abc'), { fonte: 'spotify', externo: '4uLU6hMCjMI75M1A2tKUQC', tempo: 0 })
+assert.deepEqual(lerLinkRef('https://open.spotify.com/track/4uLU6hMCjMI75M1A2tKUQC#1:05'), { fonte: 'spotify', externo: '4uLU6hMCjMI75M1A2tKUQC', tempo: 65 })
+assert.deepEqual(lerLinkRef('spotify:track:4uLU6hMCjMI75M1A2tKUQC'), { fonte: 'spotify', externo: '4uLU6hMCjMI75M1A2tKUQC', tempo: 0 })
+assert.deepEqual(lerLinkRef('https://youtu.be/dQw4w9WgXcQ?t=42'), { fonte: 'youtube', externo: 'dQw4w9WgXcQ', tempo: 42 })
+assert.deepEqual(lerLinkRef('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1m2s'), { fonte: 'youtube', externo: 'dQw4w9WgXcQ', tempo: 62 })
+assert.deepEqual(lerLinkRef('music.youtube.com/watch?v=dQw4w9WgXcQ'), { fonte: 'youtube', externo: 'dQw4w9WgXcQ', tempo: 0 })
+assert.deepEqual(lerLinkRef('https://youtube.com/shorts/dQw4w9WgXcQ'), { fonte: 'youtube', externo: 'dQw4w9WgXcQ', tempo: 0 })
+assert.equal(lerLinkRef('https://open.spotify.com/album/4uLU6hMCjMI75M1A2tKUQC'), null)
+assert.equal(lerLinkRef('https://exemplo.com'), null)
+assert.equal(linkNoPonto({ fonte: 'youtube', externo: 'dQw4w9WgXcQ', tempo: 62.4 }), 'https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=62s')
+console.log('estudio-refs: ok')
