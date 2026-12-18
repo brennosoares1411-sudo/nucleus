@@ -253,7 +253,7 @@ Nova área Estudos no menu (`/estudos`; atalho "g u"), com a interface do app Tr
 ## M2 Estúdio, com o M82 Mural (18/12; decisões em `modulos/estudio.md`, plano em `modulos/estudio-plano.md`)
 Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y"), visual A · Console versão 3 (`prototipos/m2-estudio/a-console.html`). Áudio no Google Drive, imagens do Mural no bucket `mundo`, Gemini só a pedido.
 
-- [ ] S1 Base: área, mesa (fader = etapa), músicas, projetos, etapas com checklist e anexos. Migração 0038 (prevista).
+- [x] S1 Base: área, mesa (fader = etapa), músicas, projetos, etapas com checklist e anexos. Migração 0038_estudio.sql (rodar no Supabase).
 - [ ] S2 Letra e estrutura: blocos com energia, folha da letra, sílabas, rascunho e versões. Migração 0039.
 - [ ] S3 Rimas: camada de rimas, dicionário dicts-br, lista pessoal e Gemini a pedido. Migração 0040.
 - [ ] S4 Cifra e Harmonia: acordes na letra, colar cifra, graus, transpor, teclado, campo harmônico e tocador (Tone.js). Sem migração.

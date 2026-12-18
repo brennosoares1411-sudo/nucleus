@@ -1,10 +1,10 @@
 import {
   Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, Earth, Gamepad2, Gift, GraduationCap,
-  Home, MapPin, Music, Newspaper, Radio, ShoppingCart, Shirt, Ticket, Users, Wallet, type LucideIcon,
+  Home, MapPin, Music, Newspaper, Radio, ShoppingCart, Shirt, SlidersVertical, Ticket, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 
 export type Modulo = { nome: string; href: string; icone: LucideIcon; pronto?: boolean }
-export type Area = { id: 'hoje' | 'casa' | 'dinheiro' | 'eu' | 'cultura' | 'mundo' | 'estudos'; nome: string; modulos: Modulo[] }
+export type Area = { id: 'hoje' | 'casa' | 'dinheiro' | 'eu' | 'cultura' | 'mundo' | 'estudos' | 'estudio'; nome: string; modulos: Modulo[] }
 
 // Cada módulo liga "pronto" na fase em que for construído.
 export const AREAS: Area[] = [
@@ -41,5 +41,8 @@ export const AREAS: Area[] = [
   ] },
   { id: 'estudos', nome: 'Estudos', modulos: [
     { nome: 'Estudos', href: '/estudos', icone: GraduationCap, pronto: true },
+  ] },
+  { id: 'estudio', nome: 'Estúdio', modulos: [
+    { nome: 'Estúdio', href: '/estudio', icone: SlidersVertical, pronto: true },
   ] },
 ]

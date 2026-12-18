@@ -19,7 +19,7 @@ export default async function Entrar({ searchParams }: { searchParams: Promise<{
   return (
     <main className="entrar">
       <div className="faixa-cores">
-        {['hoje', 'casa', 'dinheiro', 'eu', 'cultura', 'mundo', 'estudos'].map(a => <span key={a} style={{ '--cor': `var(--${a})` } as React.CSSProperties} />)}
+        {['hoje', 'casa', 'dinheiro', 'eu', 'cultura', 'mundo', 'estudos', 'estudio'].map(a => <span key={a} style={{ '--cor': `var(--${a})` } as React.CSSProperties} />)}
       </div>
       <h1 className="titulo">Nucleus.</h1>
       <p>{erro ? 'Não deu para entrar. Este app aceita só a conta Google do dono; confira a conta escolhida e tente de novo.' : 'Sua vida pessoal num lugar só.'}</p>
