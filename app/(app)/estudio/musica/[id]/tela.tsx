@@ -3,7 +3,7 @@
 // A etapa e os links ficam num toque na etapa do cabeçalho.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Check, ChevronLeft, ExternalLink, MicVocal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { CassetteTape, Check, ChevronLeft, ExternalLink, MicVocal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Dialogo, useRodar } from '../../../mundo-comum'
 import { ETAPAS, nomeTom, puladasValidas, type ProjetoMesa } from '@/lib/estudio'
 import type { Anexo, Bloco, MinhaRima, Musica, Versao } from '../../dados'
@@ -14,7 +14,7 @@ import { Folha } from './folha'
 import { Palco } from './palco'
 
 type Props = { musica: Musica; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number
-  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }
+  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean; fitas: number | null }
 
 export function TelaMusica(p: Props) {
   const m = p.musica
@@ -34,6 +34,7 @@ export function TelaMusica(p: Props) {
             <button className="lcd-etapa" onClick={() => setDlg('etapa')} aria-label={`Etapa: ${ETAPAS[m.etapa]}. Mudar a etapa e ver os links`}>
               etapa<b>{ETAPAS[m.etapa]}{p.anexos.length > 0 && <small> · {p.anexos.length} link{p.anexos.length > 1 ? 's' : ''}</small>}</b></button>
           </div>
+          {p.fitas != null && <Link className="botao secundario" href={`/estudio/fitas?musica=${m.id}`}><CassetteTape size={16} /> {p.fitas === 1 ? '1 fita' : `${p.fitas} fitas`}</Link>}
           {p.letraPronta && p.blocos.length > 0 && <button className="botao" onClick={() => setDlg('palco')}><MicVocal size={16} /> Palco</button>}
           <button className="botao secundario" onClick={() => setDlg('editar')}><Pencil size={16} /> Editar</button>
         </div>

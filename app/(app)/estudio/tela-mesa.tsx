@@ -2,7 +2,7 @@
 // Estúdio · a mesa: um canal por música, agrupado por projeto; a altura do fader é a etapa.
 import { useOptimistic, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Plus } from 'lucide-react'
+import { CassetteTape, Mic, Plus } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { alturaDaEtapa, ETAPAS, etapaDaAltura, etapaValida, gruposDaMesa, mexidaHoje, puladasValidas, quando, type ProjetoMesa } from '@/lib/estudio'
 import type { Musica } from './dados'
@@ -39,6 +39,8 @@ export function TelaMesa(p: Props) {
         <div className="est-barra">
           <span className="est-rot">A mesa · um canal por música · arraste o fader para mudar a etapa</span>
           <div className="est-bts">
+            <Link className="botao secundario" href="/estudio/fitas"><CassetteTape size={16} /> Fitas</Link>
+            <Link className="botao secundario" href="/estudio/gravar"><Mic size={16} /> Gravar ideia</Link>
             <button className="botao secundario" onClick={() => setDlg({ tipo: 'projeto' })}><Plus size={16} /> Projeto</button>
             <button className="botao" onClick={() => setDlg({ tipo: 'musica' })}><Plus size={16} /> Música</button>
           </div>

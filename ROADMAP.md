@@ -259,7 +259,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] S3 Rimas: camada de rimas, dicionário dicts-br, lista pessoal e Gemini a pedido. Migração 0040_estudio_rimas.sql (rodar no Supabase).
 - [x] S4 Cifra e Harmonia: acordes na letra, colar cifra, graus, transpor, teclado, campo harmônico e tocador (Tone.js). Sem migração.
 - [x] S5 Modo palco. Sem migração.
-- [ ] S6 Fitas e gravação no iPhone, áudio no Drive, fila sem internet. Migração 0041.
+- [x] S6 Fitas e gravação no iPhone, áudio no Drive (pasta "Nucleus Estúdio"), fila sem internet. Migração 0041_estudio_fitas.sql (rodar no Supabase).
 - [ ] S7 Tom e BPM no aparelho, aparar, marcadores, WAV, importar vários, Atalho "Ideia musical", transcrever. Migração 0042.
 - [ ] S8 Áudios da música e A/B, voz por cima do beat. Migração 0043.
 - [ ] S9 Referências Spotify/YouTube com tempo e bloco. Migração 0044.

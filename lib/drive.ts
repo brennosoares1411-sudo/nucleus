@@ -65,3 +65,94 @@ export async function enviarFotos(refreshToken: string, pastaBackup: string, sub
   }
   return enviadas
 }
+
+// ---------- Estúdio: áudio das fitas na pasta "Nucleus Estúdio" ----------
+const ARQ = 'https://www.googleapis.com/drive/v3/files'
+const acessos = new Map<string, { token: string; ate: number }>()
+
+/** Token de acesso do usuário (guardado ~50 min na memória da função: o player pede vários trechos seguidos). */
+export async function acessoDoUsuario(userId: string, refreshToken: string) {
+  const c = acessos.get(userId)
+  if (c && c.ate > Date.now()) return c.token
+  const token = await tokenDeAcesso(refreshToken)
+  acessos.set(userId, { token, ate: Date.now() + 50 * 60_000 })
+  return token
+}
+
+/** A pasta do Estúdio: confere a guardada (pode ter ido para a lixeira) ou cria outra. */
+export async function pastaEstudio(acesso: string, guardada: string | null) {
+  if (guardada) {
+    const r = await fetch(`${ARQ}/${encodeURIComponent(guardada)}?fields=id,trashed`, { headers: { Authorization: `Bearer ${acesso}` } })
+    if (r.ok && !(await r.json()).trashed) return guardada
+  }
+  const c = await fetch(`${ARQ}?fields=id`, {
+    method: 'POST', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name: 'Nucleus Estúdio', mimeType: 'application/vnd.google-apps.folder' }),
+  })
+  if (!c.ok) throw new Error(`Drive: não criou a pasta do Estúdio (${c.status})`)
+  return (await c.json()).id as string
+}
+
+/**
+ * Abre o envio "resumable" e devolve o endereço da sessão. Com `origem` (o endereço do app), o Google
+ * libera o aparelho para mandar os pedaços direto (CORS); sem ela, só a nossa rota consegue.
+ */
+export async function abrirEnvio(acesso: string, d: { pasta: string; nome: string; mime: string; tamanho: number; fita: string; origem?: string }) {
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id,size', {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json; charset=UTF-8',
+      'X-Upload-Content-Type': d.mime, 'X-Upload-Content-Length': String(d.tamanho), ...(d.origem && { Origin: d.origem }),
+    },
+    body: JSON.stringify({ name: d.nome, parents: [d.pasta], mimeType: d.mime, appProperties: { nucleusFita: d.fita } }),
+  })
+  const sessao = r.headers.get('location')
+  if (!r.ok || !sessao) throw new Error(`Drive: não abriu o envio (${r.status})`)
+  return sessao
+}
+
+/** Um pedaço do envio pela nossa rota (plano B). Devolve o estado e quantos bytes o Drive já tem. */
+export async function pedacoAoDrive(sessao: string, ini: number, fim: number, total: number, corpo: ArrayBuffer) {
+  const r = await fetch(sessao, { method: 'PUT', headers: { 'Content-Range': `bytes ${ini}-${fim}/${total}` }, body: corpo, redirect: 'manual' })
+  return respostaDoEnvio(r)
+}
+/** Pergunta à sessão quanto já chegou. */
+export async function perguntarEnvio(sessao: string, total: number) {
+  const r = await fetch(sessao, { method: 'PUT', headers: { 'Content-Range': `bytes */${total}` }, redirect: 'manual' })
+  return respostaDoEnvio(r)
+}
+function respostaDoEnvio(r: Response) {
+  if (r.status === 200 || r.status === 201) return { estado: 'pronto' as const, recebido: -1 }
+  if (r.status === 308) { const m = /bytes=0-(\d+)/.exec(r.headers.get('range') ?? ''); return { estado: 'continua' as const, recebido: m ? Number(m[1]) + 1 : 0 } }
+  if (r.status === 404 || r.status === 410) return { estado: 'vencida' as const, recebido: 0 }
+  throw new Error(`Drive: pedaço recusado (${r.status})`)
+}
+
+/** Acha o arquivo de uma fita pela marca que o envio deixou nele. */
+export async function acharFita(acesso: string, fita: string) {
+  const q = encodeURIComponent(`appProperties has { key='nucleusFita' and value='${fita.replace(/[^0-9a-f-]/gi, '')}' } and trashed=false`)
+  const r = await fetch(`${ARQ}?q=${q}&fields=files(id,size)&pageSize=5`, { headers: { Authorization: `Bearer ${acesso}` } })
+  if (!r.ok) throw new Error(`Drive: não procurou a fita (${r.status})`)
+  const f = (await r.json()).files?.[0] as { id: string; size?: string } | undefined
+  return f ? { id: f.id, tamanho: Number(f.size ?? 0) } : null
+}
+
+/** Um trecho do áudio (Range). Devolve a resposta do Drive para repassar ao player. */
+export function trechoDoDrive(acesso: string, id: string, ini: number, fim: number) {
+  return fetch(`${ARQ}/${encodeURIComponent(id)}?alt=media`, { headers: { Authorization: `Bearer ${acesso}`, Range: `bytes=${ini}-${fim}` } })
+}
+
+/** Manda para a lixeira do Drive (some de vez em 30 dias; dá para recuperar até lá). */
+export async function lixeiraDoDrive(acesso: string, id: string) {
+  const r = await fetch(`${ARQ}/${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }),
+  })
+  if (!r.ok && r.status !== 404) throw new Error(`Drive: não apagou (${r.status})`)
+}
+
+/** Renomeia o arquivo (quando a fita muda de título). */
+export async function renomearNoDrive(acesso: string, id: string, nome: string) {
+  await fetch(`${ARQ}/${encodeURIComponent(id)}`, {
+    method: 'PATCH', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome }),
+  }).catch(() => null)
+}

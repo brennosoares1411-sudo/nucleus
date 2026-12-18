@@ -77,7 +77,7 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   const linkModulo = (m: Modulo) => {
     const conteudo = <><m.icone size={20} strokeWidth={2.25} /><span className="ocultavel">{m.nome}</span>{!m.pronto && <small className="breve">em breve</small>}</>
     return m.pronto
-      ? <Link href={m.href} prefetch className={`item${caminho === m.href || (m.href !== '/' && caminho.startsWith(m.href)) ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
+      ? <Link href={m.href} prefetch className={`item${ativoNo(caminho, m.href) ? ' ativo' : ''}`} title={m.nome}>{conteudo}</Link>
       : <button className="item" title={m.nome} onClick={() => emBreve(m.nome)}>{conteudo}</button>
   }
 
@@ -299,4 +299,11 @@ function IngressoHoje({ i, caminho }: { i: Base['ingressoHoje']; caminho: string
       <button aria-label="Esconder até amanhã" onClick={() => { sessionStorage.setItem('ingresso-oculto', i.id); setOculto(true) }}><X size={14} /></button>
     </div>
   )
+}
+
+/** O módulo aceso: o de endereço mais longo que contém o caminho (/estudio/fitas acende Fitas, não Estúdio). */
+const HREFS = AREAS.flatMap(a => a.modulos.map(m => m.href))
+function ativoNo(caminho: string, href: string) {
+  const casa = (h: string) => caminho === h || (h !== '/' && caminho.startsWith(h))
+  return casa(href) && !HREFS.some(h => h.length > href.length && h.startsWith(href) && casa(h))
 }

@@ -27,7 +27,7 @@ export async function lerMusica(id: string) {
   const m = await supabase.from('estudio_musicas').select('*').eq('id', id).maybeSingle()
   if (m.error || !m.data) return null
   const musica = { ...(m.data as Musica), bpm: m.data.bpm == null ? null : Number(m.data.bpm) }
-  const [a, p, irmas, bl, vs, ra, mr] = await Promise.all([
+  const [a, p, irmas, bl, vs, ra, mr, fi] = await Promise.all([
     supabase.from('estudio_anexos').select('id, etapa, nome, url').eq('musica_id', id).order('criado_em'),
     supabase.from('estudio_projetos').select('id, nome, cor, ordem, criado_em'),
     musica.projeto_id ? supabase.from('estudio_musicas').select('id, ordem, titulo').eq('projeto_id', musica.projeto_id) : Promise.resolve({ data: [] }),
@@ -35,6 +35,7 @@ export async function lerMusica(id: string) {
     supabase.from('estudio_versoes').select('id, nome, foto, criada_em').eq('musica_id', id).order('criada_em', { ascending: false }).limit(300),
     supabase.from('estudio_rascunho').select('texto').eq('musica_id', id).maybeSingle(),
     supabase.from('estudio_minhas_rimas').select('id, palavra, perfeita, toante').order('palavra').limit(5000),
+    supabase.from('estudio_fitas').select('id', { count: 'exact', head: true }).eq('musica_id', id),
   ])
   const projetos = (p.data ?? []) as ProjetoMesa[]
   const faixas = ((irmas.data ?? []) as { id: string; ordem: number; titulo: string }[]).sort((x, y) => x.ordem - y.ordem || x.titulo.localeCompare(y.titulo, 'pt-BR'))
@@ -50,5 +51,25 @@ export async function lerMusica(id: string) {
     rascunho: (ra.data?.texto as string | undefined) ?? '',
     rimasProntas: !mr.error,
     minhasRimas: (mr.data ?? []) as MinhaRima[],
+    fitas: fi.error ? null : fi.count ?? 0,
+  }
+}
+
+export type Fita = { id: string; tipo: 'audio' | 'texto'; titulo: string; texto: string | null; origem: 'nucleus' | 'importada' | 'whats'
+  duracao: number | null; mime: string | null; tamanho: number | null; picos: number[]; drive_id: string | null; musica_id: string | null; criada_em: string }
+
+export async function lerFitas() {
+  const supabase = await supabaseServidor()
+  const [f, m, p] = await Promise.all([
+    supabase.from('estudio_fitas').select('id, tipo, titulo, texto, origem, duracao, mime, tamanho, picos, drive_id, musica_id, criada_em').order('criada_em', { ascending: false }).limit(1000),
+    supabase.from('estudio_musicas').select('id, titulo, projeto_id, etapa'),
+    supabase.from('estudio_projetos').select('id, nome, cor'),
+  ])
+  const erro = f.error ?? m.error
+  const fitas = ((f.data ?? []) as Fita[]).map(x => ({ ...x, duracao: x.duracao == null ? null : Number(x.duracao), tamanho: x.tamanho == null ? null : Number(x.tamanho) }))
+  return {
+    pronto: !erro, erro: erro?.message ?? null, fitas,
+    musicas: (m.data ?? []) as { id: string; titulo: string; projeto_id: string | null; etapa: number }[],
+    projetos: (p.data ?? []) as { id: string; nome: string; cor: string }[],
   }
 }

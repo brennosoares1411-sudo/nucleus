@@ -1,5 +1,5 @@
 import {
-  Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, Earth, Gamepad2, Gift, GraduationCap,
+  Book, BookOpen, CalendarDays, CassetteTape, Mic, ChefHat, Clapperboard, Dumbbell, Earth, Gamepad2, Gift, GraduationCap,
   Home, MapPin, Music, Newspaper, Radio, ShoppingCart, Shirt, SlidersVertical, Ticket, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 
@@ -44,5 +44,7 @@ export const AREAS: Area[] = [
   ] },
   { id: 'estudio', nome: 'Estúdio', modulos: [
     { nome: 'Estúdio', href: '/estudio', icone: SlidersVertical, pronto: true },
+    { nome: 'Fitas', href: '/estudio/fitas', icone: CassetteTape, pronto: true },
+    { nome: 'Gravar', href: '/estudio/gravar', icone: Mic, pronto: true },
   ] },
 ]
