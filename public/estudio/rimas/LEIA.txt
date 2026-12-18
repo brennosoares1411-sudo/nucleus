@@ -1,0 +1,12 @@
+Dicionário de rimas do Estúdio, gerado por scripts/estudio-rimas.mjs.
+
+Palavras e sílaba tônica: dicts-br, Grupo FalaBrasil (UFPA), licença MIT.
+https://gitlab.com/fb-resources/dicts-br
+Copyright (c) 2021 Grupo FalaBrasil. Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files, to deal in the Software without restriction, subject to the
+condition that the above copyright notice and this permission notice shall be included in all copies or substantial
+portions of the Software. THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND.
+
+Ordem das palavras (as mais faladas primeiro): FrequencyWords, Hermit Dave, conteúdo sob CC BY-SA 4.0.
+https://github.com/hermitdave/FrequencyWords
+Estes arquivos .json, por derivarem dessa ordem, ficam sob CC BY-SA 4.0.

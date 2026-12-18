@@ -142,6 +142,31 @@
 .et-lista .pulada .et-nome { opacity: .5; text-decoration: line-through; }
 .et-sub { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 0 0 8px; }
 
+/* rimas: a letra do esquema na margem e a gaveta */
+.editor.com-rim:not(.com-sil) .editor-texto, .editor.com-rim:not(.com-sil) .espelho { padding-right: 46px; }
+.editor.com-rim.com-sil .editor-texto, .editor.com-rim.com-sil .espelho { padding-right: 118px; }
+.rima-l { width: 26px; height: 24px; border-radius: 7px; font-size: 12px; font-weight: 900; color: var(--suave); background: var(--fundo); display: grid; place-items: center; flex: none; }
+.editor .rima-l { position: absolute; right: 2px; margin-top: 3px; }
+.editor.com-sil .rima-l { right: 80px; }
+.rima-l.perfeita { background: var(--rc); color: #000; }
+.rima-l.toante { box-shadow: inset 0 0 0 2px var(--rc); color: var(--rc); background: none; }
+.rima-l.fixa { margin-left: auto; align-self: flex-end; margin-bottom: 2px; }
+.rima-l.fixa + .contagem.fixa { margin-left: 0; }
+.rimas { display: flex; flex-direction: column; gap: 10px; }
+.gaveta .rimas h3.et-sub { margin: 8px 0 0; display: block; font-size: 12px; font-weight: 800; font-style: normal; line-height: 1.2; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); }
+.rimas-palavra { background: var(--fundo); font-size: 18px; font-weight: 800; }
+.rimas-lista { display: flex; flex-wrap: wrap; gap: 6px; }
+.rima-chip { display: inline-flex; align-items: center; border-radius: 9px; background: var(--fundo); font-size: 14px; font-weight: 700; overflow: hidden; }
+.rima-chip button { padding: 7px 4px 7px 10px; color: var(--tinta); }
+.rima-chip button + button { padding: 7px 8px 7px 4px; color: var(--suave); }
+.rima-chip button + button.on { color: var(--estudio); }
+.rima-chip button + button.on svg { fill: currentColor; }
+.rima-chip.toante { box-shadow: inset 0 0 0 1px var(--linha); background: none; }
+.rima-chip.solta { opacity: .7; }
+.rimas-ia { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.rimas-ia li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--suave); }
+.rimas-ia .rima-chip { flex: none; }
+
 @media (max-width: 700px) {
   .est { --alto: 220px; }
   .est-nums b { font-size: 34px; }
@@ -240,6 +265,8 @@
   .texto-l { font-size: 17px; }
   .editor-texto, .espelho { font-size: 17px; padding-left: 12px; }
   .editor.com-sil .editor-texto, .editor.com-sil .espelho { padding-right: 70px; }
+  .editor.com-rim.com-sil .editor-texto, .editor.com-rim.com-sil .espelho { padding-right: 104px; }
+  .editor.com-sil .rima-l { right: 72px; }
   .bloco-l { padding-left: 10px; }
   .gaveta { left: 0; right: 0; top: auto; bottom: 0; width: auto; max-height: 78vh; border-radius: 22px 22px 0 0; transform: translateY(105%); }
   .rascunho textarea { min-height: 40vh; }

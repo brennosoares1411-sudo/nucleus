@@ -1,6 +1,6 @@
 'use client'
 // Estúdio · a letra inteira num texto só. "# Refrão" começa um bloco; salva sozinho.
-// Sílabas aparecem na margem de cada linha; "Ler" mostra a cifra sobre a sílaba. Rascunho e Versões abrem numa gaveta.
+// Sílabas e rimas (letra do esquema) aparecem na margem de cada linha; "Ler" mostra a cifra sobre a sílaba. Rascunho e Versões abrem numa gaveta.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Check, History, NotebookPen, RotateCcw, Trash2, X } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
@@ -9,18 +9,23 @@ import { diffPalavras, resumoDiff } from '@/lib/diff-palavras'
 import { fotoDaLetra, letraDoBloco, SESSAO_MS, textoDaFoto } from '@/lib/estudio'
 import { lerTexto, paraTexto, TEXTO_PADRAO, tipoPeloNome, tituloDe } from '@/lib/letra-texto'
 import { mediana, metrica, type Metrica } from '@/lib/silabas'
-import type { Bloco, Versao } from '../../dados'
+import { esquema, type LinhaRima } from '@/lib/rimas'
+import type { Bloco, MinhaRima, Versao } from '../../dados'
 import { alternarElisao, apagarVersao, fecharSessao, marcarVersao, restaurarVersao, salvarRascunho, salvarTexto } from '../../acoes-letra'
 import { corDoTipo } from './estrutura'
+import { corDaRima, palavraNoCursor, Rimas } from './rimas'
 
 const QUANDO = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const ESPERA = 1200
 
-export function Folha({ musicaId, blocos, versoes, rascunho }: { musicaId: string; blocos: Bloco[]; versoes: Versao[]; rascunho: string }) {
+export function Folha({ musicaId, blocos, versoes, rascunho, minhasRimas, rimasProntas }: { musicaId: string; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }) {
   const { rodar } = useRodar()
   const [modo, setModo] = useState<'escrever' | 'ler'>('escrever')
   const [sil, setSil] = useState(false)
-  const [gaveta, setGaveta] = useState<null | 'ras' | 'ver'>(null)
+  const [rim, setRim] = useState(false)
+  const [palavra, setPalavra] = useState('')
+  const [gaveta, setGaveta] = useState<null | 'ras' | 'ver' | 'rim'>(null)
+  const rimarCom = (p: string) => { setPalavra(p); setGaveta('rim') }
   const derivado = paraTexto(blocos)
   const [texto, setTexto] = useState(derivado)
   const [estado, setEstado] = useState<'' | 'esperando' | 'salvando' | 'salvo'>('')
@@ -69,6 +74,8 @@ export function Folha({ musicaId, blocos, versoes, rascunho }: { musicaId: strin
             <button aria-pressed={modo === 'ler'} onClick={() => { gravar(); setModo('ler') }}>Ler com cifra</button>
           </div>
           <button className="camada-sil" aria-pressed={sil} onClick={() => setSil(!sil)}>Sílabas</button>
+          <button className="camada-sil" aria-pressed={rim} onClick={() => setRim(!rim)}>Rimas</button>
+          {rim && palavra && gaveta !== 'rim' && <button className="btn-mes texto" onClick={() => setGaveta('rim')}>Rimas para “{palavra}”</button>}
           <span className="est-cont salvo">{estado === 'salvando' ? 'Salvando…' : estado === 'salvo' ? <><Check size={13} /> Salvo</> : estado === 'esperando' ? '…' : ''}</span>
         </div>
         <div className="acoes">
@@ -78,17 +85,18 @@ export function Folha({ musicaId, blocos, versoes, rascunho }: { musicaId: strin
       </div>
 
       {modo === 'escrever'
-        ? <Editor texto={texto} mudar={mudar} sil={sil} blocos={blocos} aoFocar={f => { focado.current = f; if (!f) gravar() }}
+        ? <Editor texto={texto} mudar={mudar} sil={sil} rim={rim} rimar={rimarCom} cursor={p => { if (p) setPalavra(p) }} blocos={blocos} aoFocar={f => { focado.current = f; if (!f) gravar() }}
           elisao={(b, linha, i) => rodar(() => alternarElisao(b, linha, i))} />
         : <div className="letra" onDoubleClick={() => setModo('escrever')}>
           {!blocos.length && <p className="est-dica">Nada escrito ainda.</p>}
-          {blocos.map(b => <BlocoLido key={b.id} b={b} todos={blocos} sil={sil} elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))} />)}
+          {blocos.map(b => <BlocoLido key={b.id} b={b} todos={blocos} sil={sil} rim={rim} rimar={rimarCom} elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))} />)}
         </div>}
 
       <aside className={`gaveta${gaveta ? ' on' : ''}`} aria-hidden={!gaveta}>
-        <div className="gaveta-cab"><b className="est-rot">{gaveta === 'ver' ? 'Versões da letra' : 'Rascunho desta música'}</b>
+        <div className="gaveta-cab"><b className="est-rot">{gaveta === 'ver' ? 'Versões da letra' : gaveta === 'rim' ? 'Rimas' : 'Rascunho desta música'}</b>
           <button className="btn-mes" onClick={() => setGaveta(null)} aria-label="Fechar a gaveta"><X size={16} /></button></div>
         {gaveta === 'ras' && <Rascunho musicaId={musicaId} inicial={rascunho} />}
+        {gaveta === 'rim' && <Rimas musicaId={musicaId} palavra={palavra} trocar={setPalavra} minhas={minhasRimas} pronta={rimasProntas} />}
         {gaveta === 'ver' && <Versoes musicaId={musicaId} versoes={versoes} agora={textoDaFoto(fotoDaLetra(blocos))} />}
       </aside>
     </div>
@@ -98,7 +106,7 @@ export function Folha({ musicaId, blocos, versoes, rascunho }: { musicaId: strin
 // ---------- o editor: um textarea e, por trás, um espelho que mede onde cada linha cai ----------
 type InfoLinha = { titulo: string | null; secao: number; m: Metrica | null; texto: string }
 
-function Editor({ texto, mudar, sil, blocos, aoFocar, elisao }: { texto: string; mudar: (t: string) => void; sil: boolean; blocos: Bloco[]; aoFocar: (f: boolean) => void; elisao: (bloco: string, linha: string, i: number) => void }) {
+function Editor({ texto, mudar, sil, rim, rimar, cursor, blocos, aoFocar, elisao }: { texto: string; mudar: (t: string) => void; sil: boolean; rim: boolean; rimar: (p: string) => void; cursor: (p: string) => void; blocos: Bloco[]; aoFocar: (f: boolean) => void; elisao: (bloco: string, linha: string, i: number) => void }) {
   const area = useRef<HTMLTextAreaElement>(null), espelho = useRef<HTMLDivElement>(null)
   const [tops, setTops] = useState<number[]>([])
   const [altura, setAltura] = useState(0)
@@ -119,13 +127,20 @@ function Editor({ texto, mudar, sil, blocos, aoFocar, elisao }: { texto: string;
   info.forEach(x => { if (x.m) porSecao.set(x.secao, [...(porSecao.get(x.secao) ?? []), x.m.poeticas]) })
   const meio = new Map([...porSecao].map(([k, v]) => [k, mediana(v)]))
   const secoes = lerTexto(texto)
+  // esquema de rimas por seção (ABAB): a letra de cada linha, na margem
+  const rimas: (LinhaRima | null)[] = linhas.map(() => null)
+  if (rim) {
+    const porSec = new Map<number, number[]>()
+    info.forEach((x, i) => { if (!x.titulo) porSec.set(x.secao, [...(porSec.get(x.secao) ?? []), i]) })
+    for (const idx of porSec.values()) esquema(idx.map(i => linhas[i])).forEach((r, k) => { rimas[idx[k]] = r })
+  }
 
   const medir = () => {
     const a = area.current
     if (a) { a.style.height = 'auto'; a.style.height = a.scrollHeight + 'px'; setAltura(a.scrollHeight) }
     if (espelho.current) setTops([...espelho.current.children].map(c => (c as HTMLElement).offsetTop))
   }
-  useLayoutEffect(medir, [texto, sil])
+  useLayoutEffect(medir, [texto, sil, rim])
   useEffect(() => {
     const ro = new ResizeObserver(medir)
     if (area.current) ro.observe(area.current)
@@ -139,14 +154,16 @@ function Editor({ texto, mudar, sil, blocos, aoFocar, elisao }: { texto: string;
     const prox = info.findIndex((y, j) => j > i && y.titulo)
     faixas.push({ top: tops[i], fim: prox >= 0 ? tops[prox] - 6 : altura - 14, cor: corDoTipo(tipoPeloNome(x.titulo)) })
   })
+  const noCursor = (e: React.SyntheticEvent<HTMLTextAreaElement>) => { if (rim) { const a = e.currentTarget; cursor(palavraNoCursor(a.value, a.selectionStart)) } }
   const aberto = aberta != null ? info[aberta] : null
   const blocoAberto = aberto ? ordem[aberto.secao] : undefined
 
   return (
-    <div className={`editor${sil ? ' com-sil' : ''}`}>
+    <div className={`editor${sil ? ' com-sil' : ''}${rim ? ' com-rim' : ''}`}>
       {faixas.map((f, i) => <span key={i} className="faixa-bloco" style={{ top: f.top, height: Math.max(20, f.fim - f.top), background: f.cor }} />)}
       <div ref={espelho} className="espelho" aria-hidden>{linhas.map((l, i) => <div key={i} className={info[i].titulo ? 'tit' : ''}>{l || '\u200b'}</div>)}</div>
       <textarea ref={area} className="editor-texto" value={texto} spellCheck onChange={e => mudar(e.target.value)} onFocus={() => aoFocar(true)} onBlur={() => aoFocar(false)}
+        onSelect={noCursor} onClick={noCursor} onKeyUp={noCursor}
         placeholder={'# Verso 1\n[Am]A cidade apaga a [F]luz devagar\n…\n\n# Refrão\n…\n\nUma linha “# Nome” começa um bloco. Um “# Refrão” repetido e sem letra repete o refrão.'}
         aria-label="Letra da música" />
       {!texto.trim() && <button className="btn-mes texto comecar" onClick={() => mudar(TEXTO_PADRAO)}>Começar com verso, refrão e ponte</button>}
@@ -156,10 +173,13 @@ function Editor({ texto, mudar, sil, blocos, aoFocar, elisao }: { texto: string;
           const s = secoes[x.secao], rep = s && !s.letra.trim() && secoes.slice(0, x.secao).some(o => o.nome.trim().toLowerCase() === s.nome.trim().toLowerCase() && o.letra.trim())
           return rep ? <span key={i} className="nota-rep" style={{ top: tops[i] }}>repete</span> : null
         }
-        if (!sil || !x.m) return null
+        const r = rimas[i]
+        const marca = r && <button key={'r' + i} className={`rima-l${r.tipo ? ' ' + r.tipo : ''}`} style={{ top: tops[i], '--rc': corDaRima(r.grupo) } as React.CSSProperties}
+          onMouseDown={e => e.preventDefault()} onClick={() => rimar(r.palavra)} title={`${r.tipo === 'perfeita' ? 'Rima perfeita' : r.tipo === 'toante' ? 'Rima toante' : 'Sem par'} · tocar mostra rimas para “${r.palavra}”`}>{r.letra}</button>
+        if (!sil || !x.m) return marca
         const fora = Math.abs(x.m.poeticas - (meio.get(x.secao) ?? x.m.poeticas)) >= 3
-        return <button key={i} className={`contagem${fora ? ' fora' : ''}${aberta === i ? ' on' : ''}`} style={{ top: tops[i] }} onMouseDown={e => e.preventDefault()}
-          onClick={() => setAberta(aberta === i ? null : i)} title="Sílabas poéticas (gramaticais). Tocar mostra a divisão."><b>{x.m.poeticas}</b> ({x.m.gramaticais})</button>
+        return [marca, <button key={i} className={`contagem${fora ? ' fora' : ''}${aberta === i ? ' on' : ''}`} style={{ top: tops[i] }} onMouseDown={e => e.preventDefault()}
+          onClick={() => setAberta(aberta === i ? null : i)} title="Sílabas poéticas (gramaticais). Tocar mostra a divisão."><b>{x.m.poeticas}</b> ({x.m.gramaticais})</button>]
       })}
       {sil && aberto?.m && tops[aberta!] != null && <div className="divisao solta" style={{ top: tops[aberta!] + 30 }} onMouseDown={e => e.preventDefault()}>
         <Divisao m={aberto.m} podeMudar={Boolean(blocoAberto)} mudar={i => blocoAberto && elisao(blocoAberto.id, aberto.texto.slice(0, 500), i)} />
@@ -184,7 +204,7 @@ function Divisao({ m, podeMudar, mudar }: { m: Metrica; podeMudar: boolean; muda
 }
 
 // ---------- ler: a cifra sobre a sílaba ----------
-function BlocoLido({ b, todos, sil, elisao }: { b: Bloco; todos: Bloco[]; sil: boolean; elisao: (linha: string, i: number) => void }) {
+function BlocoLido({ b, todos, sil, rim, rimar, elisao }: { b: Bloco; todos: Bloco[]; sil: boolean; rim: boolean; rimar: (p: string) => void; elisao: (linha: string, i: number) => void }) {
   const [aberta, setAberta] = useState<number | null>(null)
   const origem = b.repete_de ? todos.find(x => x.id === b.repete_de && !x.repete_de) : undefined
   const letra = letraDoBloco(b, todos)
@@ -192,6 +212,7 @@ function BlocoLido({ b, todos, sil, elisao }: { b: Bloco; todos: Bloco[]; sil: b
   const elis = (origem ?? b).elisoes ?? {}
   const ms = linhas.map(l => l.trim() ? metrica(l, elis[l.slice(0, 500)] ?? []) : null)
   const meio = mediana(ms.filter(Boolean).map(m => m!.poeticas))
+  const rs = rim ? esquema(linhas) : []
   return (
     <section className={`bloco-l${origem ? ' repete' : ''}`} style={{ '--bc': corDoTipo(b.tipo) } as React.CSSProperties}>
       <header><span className="bl-nome">{b.nome}</span>{origem && <span className="est-cont">repete: {origem.nome}</span>}</header>
@@ -203,6 +224,7 @@ function BlocoLido({ b, todos, sil, elisao }: { b: Bloco; todos: Bloco[]; sil: b
             <div key={i}>
               <div className="linha-l">
                 <div className="texto-l">{lerLinha(l).map((s, k) => <span key={k} className="seg">{s.acorde && <span className="ac">{s.acorde}</span>}{s.texto || (s.acorde ? '\u2003' : '')}</span>)}</div>
+                {rs[i] && <button className={`rima-l fixa${rs[i]!.tipo ? ' ' + rs[i]!.tipo : ''}`} style={{ '--rc': corDaRima(rs[i]!.grupo) } as React.CSSProperties} onClick={() => rimar(rs[i]!.palavra)} title={`Rimas para “${rs[i]!.palavra}”`}>{rs[i]!.letra}</button>}
                 {sil && <button className={`contagem fixa${Math.abs(m.poeticas - meio) >= 3 ? ' fora' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}><b>{m.poeticas}</b> ({m.gramaticais})</button>}
               </div>
               {sil && aberta === i && <div className="divisao"><Divisao m={m} podeMudar={!origem} mudar={k => elisao(l.slice(0, 500), k)} /></div>}

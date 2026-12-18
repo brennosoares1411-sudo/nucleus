@@ -1,11 +1,12 @@
 // Estúdio: leitura do banco para a mesa e para uma música.
 import { supabaseServidor } from '@/lib/supabase/server'
-import { modeloDe, type BlocoBase, type FotoLetra, type LinhaChecklist, type ProjetoMesa } from '@/lib/estudio'
+import type { BlocoBase, FotoLetra, ProjetoMesa } from '@/lib/estudio'
 
 export type Musica = { id: string; titulo: string; projeto_id: string | null; ordem: number; tom: string | null; bpm: number | null; sem_tempo: boolean
   etapa: number; puladas: number[]; mexida_em: string; criada_em: string }
 export type Bloco = BlocoBase & { tom: string | null; elisoes: Record<string, number[]> }
 export type Versao = { id: string; nome: string | null; foto: FotoLetra; criada_em: string }
+export type MinhaRima = { id: string; palavra: string; perfeita: string; toante: string }
 export type Anexo = { id: string; etapa: number | null; nome: string; url: string }
 
 const FALTA = /estudio_|does not exist|schema cache/
@@ -26,21 +27,19 @@ export async function lerMusica(id: string) {
   const m = await supabase.from('estudio_musicas').select('*').eq('id', id).maybeSingle()
   if (m.error || !m.data) return null
   const musica = { ...(m.data as Musica), bpm: m.data.bpm == null ? null : Number(m.data.bpm) }
-  const [c, a, p, irmas, pref, bl, vs, ra] = await Promise.all([
-    supabase.from('estudio_checklist').select('id, etapa, texto, feito, do_modelo').eq('musica_id', id).order('criado_em'),
+  const [a, p, irmas, bl, vs, ra, mr] = await Promise.all([
     supabase.from('estudio_anexos').select('id, etapa, nome, url').eq('musica_id', id).order('criado_em'),
     supabase.from('estudio_projetos').select('id, nome, cor, ordem, criado_em'),
     musica.projeto_id ? supabase.from('estudio_musicas').select('id, ordem, titulo').eq('projeto_id', musica.projeto_id) : Promise.resolve({ data: [] }),
-    supabase.from('preferencias').select('estudio').maybeSingle(),
     supabase.from('estudio_blocos').select('id, ordem, tipo, nome, compassos, batidas, energia, repete_de, tom, bpm, letra, elisoes').eq('musica_id', id).order('ordem'),
     supabase.from('estudio_versoes').select('id, nome, foto, criada_em').eq('musica_id', id).order('criada_em', { ascending: false }).limit(300),
     supabase.from('estudio_rascunho').select('texto').eq('musica_id', id).maybeSingle(),
+    supabase.from('estudio_minhas_rimas').select('id, palavra, perfeita, toante').order('palavra').limit(5000),
   ])
   const projetos = (p.data ?? []) as ProjetoMesa[]
   const faixas = ((irmas.data ?? []) as { id: string; ordem: number; titulo: string }[]).sort((x, y) => x.ordem - y.ordem || x.titulo.localeCompare(y.titulo, 'pt-BR'))
   return {
     musica,
-    linhas: (c.data ?? []) as LinhaChecklist[],
     anexos: (a.data ?? []) as Anexo[],
     projetos,
     projeto: projetos.find(x => x.id === musica.projeto_id) ?? null,
@@ -49,6 +48,7 @@ export async function lerMusica(id: string) {
     blocos: ((bl.data ?? []) as Bloco[]).map(b => ({ ...b, bpm: b.bpm == null ? null : Number(b.bpm) })),
     versoes: (vs.data ?? []) as Versao[],
     rascunho: (ra.data?.texto as string | undefined) ?? '',
-    modelo: modeloDe((pref.data?.estudio as { checklist?: unknown } | null)?.checklist),
+    rimasProntas: !mr.error,
+    minhasRimas: (mr.data ?? []) as MinhaRima[],
   }
 }

@@ -6,14 +6,14 @@ import Link from 'next/link'
 import { Check, ChevronLeft, ExternalLink, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Dialogo, useRodar } from '../../../mundo-comum'
 import { ETAPAS, nomeTom, puladasValidas, type ProjetoMesa } from '@/lib/estudio'
-import type { Anexo, Bloco, Musica, Versao } from '../../dados'
+import type { Anexo, Bloco, MinhaRima, Musica, Versao } from '../../dados'
 import { apagarAnexo, mudarEtapa, novoAnexo, pularEtapa } from '../../acoes'
 import { DialogoMusica } from '../../comum'
 import { Estrutura } from './estrutura'
 import { Folha } from './folha'
 
 type Props = { musica: Musica; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number
-  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string }
+  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }
 
 export function TelaMusica(p: Props) {
   const m = p.musica
@@ -40,7 +40,7 @@ export function TelaMusica(p: Props) {
       {p.letraPronta
         ? <>
           <section className="painel estr-p"><Estrutura musicaId={m.id} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} /></section>
-          <Folha musicaId={m.id} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} />
+          <Folha musicaId={m.id} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} minhasRimas={p.minhasRimas} rimasProntas={p.rimasProntas} />
         </>
         : <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0039_estudio_letra.sql</code> no Supabase para a estrutura e a letra funcionarem.</div>}
 
