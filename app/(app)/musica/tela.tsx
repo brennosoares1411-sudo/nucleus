@@ -15,7 +15,7 @@ import { Dialogo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
 import { PlaylistPorHumor } from '../cultura-ia'
 import { TrocasDono, type RecDono } from './trocas-dono'
-import type { Amigo } from '@/lib/trocas'
+import type { Amigo, Comentario } from '@/lib/trocas'
 import { BuscaMusica } from './busca'
 import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca, procurarMusica } from './acoes'
 import './sala.css'
@@ -32,7 +32,7 @@ export const linkMusica = (x: { servico: 'spotify' | 'ytmusic'; link: string | n
   x.link ?? (x.servico === 'ytmusic' ? `https://music.youtube.com/search?q=${encodeURIComponent(`${x.titulo} ${x.artista}`)}` : `https://open.spotify.com/search/${encodeURIComponent(`${x.titulo} ${x.artista}`)}`)
 const uriDe = (x: Album) => x.servico === 'spotify' && x.spotify_id ? `spotify:album:${x.spotify_id}` : null
 
-export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[] }; abaInicial: Modo }) {
+export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[]; comentarios: Comentario[] }; abaInicial: Modo }) {
   const som = useSom()
   const { rodar } = useRodar()
   const [modo, setModo] = useState<Modo>(abaInicial)
@@ -44,7 +44,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
   useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
 
   const a = albuns.find(x => x.id === sel)
-  const novas = trocas.recs.filter(r => !r.de_mim && !r.ouvida_em).length
+  const novas = trocas.recs.filter(r => !r.de_mim && !r.ouvida_em).length + trocas.comentarios.filter(c => !c.de_mim && !c.lido_em).length
   const ano = new Date().getFullYear()
   const ouvidosAno = albuns.filter(x => x.estado === 'ouvi' && x.ouvido_em?.startsWith(String(ano))).length
   const quero = albuns.filter(x => x.estado === 'ouvir').length
@@ -127,7 +127,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
         </div>}
 
         {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="musica" /></section>}
-        {modo === 'trocas' && <section className="ms-vidro ms-central"><TrocasDono amigos={trocas.amigos} recs={trocas.recs} /></section>}
+        {modo === 'trocas' && <section className="ms-vidro ms-central"><TrocasDono amigos={trocas.amigos} recs={trocas.recs} comentarios={trocas.comentarios} /></section>}
         {modo === 'busca' && <section className="ms-vidro ms-central"><BuscaMusica albuns={albuns} conectado={spotify.conectado} chave={spotify.chave} /></section>}
       </div>
 

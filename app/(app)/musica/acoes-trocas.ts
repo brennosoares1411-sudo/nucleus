@@ -4,7 +4,7 @@ import { enviarAvisoAmigo } from '@/lib/avisos'
 import { ok, tentar, texto, usuario } from '@/lib/mundo-banco'
 import { infoDoVideo, nomeDoDono, novoToken } from '@/lib/trocas-servidor'
 import { idNoTexto } from '@/lib/youtube'
-import { REACOES, reacaoValida } from '@/lib/trocas'
+import { MAX_COMENTARIO, REACOES, reacaoValida } from '@/lib/trocas'
 
 export async function criarPessoaTroca(nome: string) {
   return tentar(async () => {
@@ -75,5 +75,36 @@ export async function apagarTroca(recId: string) {
     const { supabase, rec } = await recebida(recId)
     if (!rec.de_mim) throw new Error('Só dá para apagar o que você mandou.')
     ok(await supabase.from('musica_recs').delete().eq('id', rec.id))
+  })
+}
+
+/** Chat de cada música: você comenta em qualquer uma (mandada ou recebida). */
+export async function comentarTroca(recId: string, textoComentario: string) {
+  return tentar(async () => {
+    const { supabase, userId, rec } = await recebida(recId)
+    const t = texto(textoComentario, MAX_COMENTARIO)
+    if (!t) throw new Error('Escreva alguma coisa.')
+    ok(await supabase.from('musica_rec_comentarios').insert({ amigo_id: rec.amigo_id, rec_id: rec.id, de_mim: true, texto: t }))
+    // Comentar é sinal de que você está vendo a conversa: o que ela escreveu antes fica lido.
+    ok(await supabase.from('musica_rec_comentarios').update({ lido_em: new Date().toISOString() }).eq('rec_id', rec.id).eq('de_mim', false).is('lido_em', null))
+    const { data: a } = await supabase.from('musica_amigos').select('token').eq('id', rec.amigo_id).single()
+    if (a) await enviarAvisoAmigo(rec.amigo_id, { titulo: `💬 ${await nomeDoDono(userId)} comentou em ${rec.titulo}`, corpo: t, url: `/r/${a.token}#c-${rec.id}`, tag: `chat-${rec.id}` })
+  })
+}
+
+/** Abriu a conversa da música: o que ela escreveu ali passa a lido. */
+export async function lerComentariosTroca(recId: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    ok(await supabase.from('musica_rec_comentarios').update({ lido_em: new Date().toISOString() }).eq('rec_id', recId).eq('de_mim', false).is('lido_em', null))
+  })
+}
+
+export async function apagarComentarioTroca(id: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const c = ok<{ de_mim: boolean }>(await supabase.from('musica_rec_comentarios').select('de_mim').eq('id', id).single())
+    if (!c.de_mim) throw new Error('Só dá para apagar o que você escreveu.')
+    ok(await supabase.from('musica_rec_comentarios').delete().eq('id', id))
   })
 }

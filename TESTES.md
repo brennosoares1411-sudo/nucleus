@@ -425,6 +425,10 @@ Antes de testar: rodar `supabase/migrations/0019_trocas_musica.sql` no SQL Edito
 7. [ ] **Reagir:** quem recebeu escolhe ❤️ 🔥 💃 😭 😬; quem mandou vê a reação grande e recebe notificação.
 8. [ ] **Apagar:** cada um apaga só o que mandou (lixeira).
 9. [ ] **Link vazou:** "↻" gera link novo; o antigo mostra "Link vencido". A lixeira do cartão apaga a troca inteira.
+10. [ ] **Chat de cada música** (rodar antes `supabase/migrations/0046_trocas_comentarios.sql`): em qualquer cartão, o botão 💬 "Comentar" abre o chat embaixo da música; os dois lados escrevem (Enter manda, Shift+Enter quebra a linha). Os seus balões ficam à direita, verde-água; os dela à esquerda, lilás.
+11. [ ] **Aviso de comentário:** ela comenta e você recebe "💬 Nome comentou em Música"; você comenta e chega no iPhone dela, e tocar abre a troca já com o chat daquela música aberto. Vários comentários na mesma música viram uma notificação só.
+12. [ ] **Não lidos:** comentário novo mostra a bolinha no 💬 do cartão, a última fala embaixo do cartão, o número na aba Trocas (e no nome da pessoa, se houver mais de uma) e "comentário novo" no topo da página dela. Abrir o chat zera; quem escreveu vê "Nome viu" embaixo do seu último balão.
+13. [ ] **Ao vivo:** com o chat aberto dos dois lados, o que um escreve aparece no outro em até ~8 s. Cada um apaga só o próprio comentário (lixeirinha no balão). Apagar a música apaga o chat dela.
 
 ## Fase 21: Receitas e cardápio com visual novo
 Antes de testar: nada para rodar no Supabase.

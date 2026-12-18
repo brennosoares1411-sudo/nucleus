@@ -56,6 +56,35 @@
 .tr-reacoes button[aria-pressed="true"] { filter: none; opacity: 1; background: color-mix(in srgb, var(--cultura) 25%, transparent); animation: tr-pulo .45s var(--mola); }
 @keyframes tr-pulo { 40% { transform: scale(1.35) rotate(-8deg); } }
 
+/* Chat de cada música: balões seus em verde-água (à direita), dela em lilás (à esquerda). */
+.tr-pe-dir { display: flex; gap: 4px; align-items: center; margin-left: auto; }
+.tr-papo-btn { position: relative; display: inline-flex; gap: 6px; align-items: center; height: 36px; padding: 0 12px; border-radius: 999px; background: var(--fundo); font-size: 13px; font-weight: 800; color: var(--suave); transition: background .2s, color .2s, transform .15s var(--mola); }
+.tr-papo-btn:hover { color: var(--tinta); }
+.tr-papo-btn:active { transform: scale(.95); }
+.tr-papo-btn[aria-expanded="true"] { background: var(--tinta); color: var(--fundo); }
+.tr-papo-btn.tem-novo { color: var(--tinta); box-shadow: inset 0 0 0 2px var(--cultura); }
+.tr-papo-btn em { position: absolute; top: -5px; right: -5px; min-width: 18px; height: 18px; padding: 0 5px; display: grid; place-items: center; border-radius: 999px; background: var(--cultura); color: #000; font: normal 900 11px/1 inherit; animation: tr-pulo .5s var(--mola); }
+.tr-ultimo { display: block; width: 100%; margin-top: 8px; padding: 8px 12px; border-radius: 12px; background: var(--fundo); text-align: left; font-size: 13px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tr-ultimo b { color: var(--tinta); font-weight: 800; }
+.tr-papo { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; animation: tr-entra .3s var(--mola); }
+.tr-papo-lista { display: flex; flex-direction: column; gap: 6px; max-height: 340px; overflow-y: auto; overscroll-behavior: contain; padding: 4px 2px; scroll-behavior: smooth; }
+.tr-papo-vazio { text-align: center; color: var(--suave); font-size: 13px; padding: 14px 8px; }
+.tr-papo-vazio b { color: var(--tinta); }
+.tr-balao { max-width: 82%; display: flex; flex-direction: column; gap: 2px; align-self: flex-start; animation: tr-entra .25s var(--mola); }
+.tr-balao p { padding: 9px 13px; border-radius: 4px 16px 16px 16px; background: color-mix(in srgb, var(--cultura) 22%, var(--fundo)); font-size: 15px; line-height: 1.38; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-balao.meu { align-self: flex-end; align-items: flex-end; }
+.tr-balao.meu p { border-radius: 16px 4px 16px 16px; background: color-mix(in srgb, var(--mundo) 30%, var(--fundo)); }
+.tr-balao.indo { opacity: .55; }
+.tr-balao small { display: inline-flex; gap: 6px; align-items: center; padding: 0 6px; font-size: 11px; font-weight: 600; color: var(--suave); }
+.tr-balao small button { width: 22px; height: 22px; display: grid; place-items: center; border-radius: 6px; color: var(--suave); opacity: .5; }
+.tr-balao small button:hover { opacity: 1; color: #e5484d; background: var(--fundo); }
+.tr-papo-campo { display: flex; gap: 6px; align-items: flex-end; padding: 5px 5px 5px 14px; border-radius: 20px; background: var(--fundo); }
+.tr-papo-campo textarea { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 16px; line-height: 1.35; color: inherit; padding: 8px 0; resize: none; outline: 0; field-sizing: content; max-height: 120px; }
+.tr-papo-campo button { flex: none; width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: var(--tinta); color: var(--fundo); transition: opacity .2s, transform .15s var(--mola); }
+.tr-papo-campo button:disabled { opacity: .25; }
+.tr-papo-campo button:not(:disabled):active { transform: scale(.9); }
+.tr-pessoas button em { margin-left: 6px; font-style: normal; font-weight: 900; font-size: 11px; padding: 1px 6px; border-radius: 999px; background: var(--cultura); color: #000; }
+
 /* Aba Trocas, dentro de Música (PC: mandar à esquerda, conversa à direita) */
 .tr-dono { display: grid; grid-template-columns: minmax(280px, 360px) minmax(0, 640px); gap: 20px; align-items: start; }
 .tr-lado { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 12px; }
@@ -75,7 +104,7 @@
 .tr-convite form { display: flex; gap: 8px; }
 .tr-convite input { flex: 1; min-width: 0; border: 0; border-radius: 14px; padding: 12px 14px; font: inherit; font-size: 16px; background: var(--superficie); color: inherit; }
 @media (max-width: 860px) { .tr-dono { grid-template-columns: 1fr; } .tr-lado { position: static; } }
-@media (max-width: 520px) { .tr-corpo { grid-template-columns: 84px 1fr; gap: 12px; } .tr-info > b { font-size: 16px; } .tr-reacoes button { width: 36px; height: 36px; font-size: 18px; } }
+@media (max-width: 520px) { .tr-corpo { grid-template-columns: 84px 1fr; gap: 12px; } .tr-info > b { font-size: 16px; } .tr-reacoes button { width: 36px; height: 36px; font-size: 18px; } .tr-reacoes { gap: 2px; } .tr-papo-btn { padding: 0 10px; } }
 
 /* Página dela (/r/<token>): tela cheia, sem o resto do Nucleus */
 .tr-pagina { min-height: 100dvh; padding: max(env(safe-area-inset-top), 18px) 16px calc(env(safe-area-inset-bottom) + 40px); max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
@@ -88,4 +117,4 @@
 .tr-sino button { margin-left: auto; padding: 8px 12px; border-radius: 999px; background: var(--tinta); color: var(--fundo); font-weight: 800; font-size: 13px; white-space: nowrap; }
 .tr-aviso { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 20px); transform: translate(-50%, 30px); opacity: 0; padding: 12px 18px; border-radius: 14px; background: var(--tinta); color: var(--fundo); font-weight: 700; transition: .3s var(--mola); pointer-events: none; z-index: 10; max-width: calc(100vw - 32px); }
 .tr-aviso.on { transform: translate(-50%, 0); opacity: 1; }
-@media (prefers-reduced-motion: reduce) { .tr-cab::after, .tr-card, .tr-previa { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .tr-cab::after, .tr-card, .tr-previa, .tr-papo, .tr-balao, .tr-papo-btn em { animation: none; } .tr-papo-lista { scroll-behavior: auto; } }

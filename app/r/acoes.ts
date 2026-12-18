@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/server'
 import { EMOJI, enviarAviso } from '@/lib/avisos'
 import { amigoDoToken, infoDoVideo } from '@/lib/trocas-servidor'
 import { idNoTexto } from '@/lib/youtube'
-import { REACOES, reacaoValida } from '@/lib/trocas'
+import { MAX_COMENTARIO, REACOES, reacaoValida } from '@/lib/trocas'
 
 type R = { erro?: string }
 async function com(token: string, f: (a: { id: string; user_id: string; nome: string }) => Promise<void>): Promise<R> {
@@ -67,6 +67,38 @@ export async function apagarDaPessoa(token: string, recId: string) {
     const rec = await daPessoa(a.id, recId)
     if (rec.de_mim) throw new Error('Só dá para apagar o que você mandou.')
     await supabaseAdmin().from('musica_recs').delete().eq('id', rec.id)
+  })
+}
+
+/** Chat de cada música, do lado dela. Comenta em qualquer música da troca dela. */
+export async function comentarPessoa(token: string, recId: string, texto: string) {
+  return com(token, async a => {
+    const rec = await daPessoa(a.id, recId)
+    const t = String(texto ?? '').trim().slice(0, MAX_COMENTARIO)
+    if (!t) throw new Error('Escreva alguma coisa.')
+    const admin = supabaseAdmin()
+    const { count } = await admin.from('musica_rec_comentarios').select('id', { count: 'exact', head: true }).eq('amigo_id', a.id).eq('de_mim', false).gte('criado_em', new Date(Date.now() - 3600e3).toISOString())
+    if ((count ?? 0) >= 120) throw new Error('Muitos comentários em uma hora. Espera um pouquinho.')
+    const { error } = await admin.from('musica_rec_comentarios').insert({ user_id: rec.user_id, amigo_id: a.id, rec_id: rec.id, de_mim: false, texto: t })
+    if (error) throw new Error('Não consegui guardar. Tente de novo.')
+    await admin.from('musica_rec_comentarios').update({ lido_em: new Date().toISOString() }).eq('rec_id', rec.id).eq('de_mim', true).is('lido_em', null)
+    await enviarAviso(rec.user_id, { titulo: `💬 ${a.nome} comentou em ${rec.titulo}`, corpo: t, url: '/musica?aba=trocas', tag: `chat-${rec.id}` })
+  })
+}
+
+export async function lerComentariosPessoa(token: string, recId: string) {
+  return com(token, async a => {
+    await supabaseAdmin().from('musica_rec_comentarios').update({ lido_em: new Date().toISOString() }).eq('amigo_id', a.id).eq('rec_id', recId).eq('de_mim', true).is('lido_em', null)
+  })
+}
+
+export async function apagarComentarioPessoa(token: string, id: string) {
+  return com(token, async a => {
+    const admin = supabaseAdmin()
+    const { data } = await admin.from('musica_rec_comentarios').select('id, de_mim').eq('id', id).eq('amigo_id', a.id).maybeSingle()
+    if (!data) throw new Error('Esse comentário não está mais aqui.')
+    if (data.de_mim) throw new Error('Só dá para apagar o que você escreveu.')
+    await admin.from('musica_rec_comentarios').delete().eq('id', id)
   })
 }
 
