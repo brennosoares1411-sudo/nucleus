@@ -461,3 +461,27 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
 .es-prova-auto { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .es-prova-auto p { flex-basis: 100%; margin: 0; white-space: pre-wrap; }
 .es-prova-nav { display: flex; justify-content: space-between; }
+
+/* E8 · Linha do tempo e Idiomas */
+.es-tempo, .es-idiomas { padding-bottom: 60px; }
+.es-tempo .muted, .es-idiomas .muted { color: var(--t-c2, #667); font-size: 14px; }
+.es-semanas { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 6px; align-items: end; height: 200px; max-width: 880px; }
+.es-semanas > div { display: grid; grid-template-rows: 18px 1fr 18px; height: 100%; text-align: center; font-size: 11px; }
+.es-semanas .b { display: flex; align-items: flex-end; background: light-dark(#f1f3f4, #24282c); border-radius: 3px; }
+.es-semanas .b i { display: block; width: 100%; background: var(--t-acao); border-radius: 3px; min-height: 0; }
+.es-semanas .v { color: var(--t-c2, #667); white-space: nowrap; overflow: hidden; }
+.es-semanas .d { color: var(--t-c2, #667); white-space: nowrap; }
+.es-conq { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
+.es-conq > div { display: grid; gap: 2px; border: 1px solid var(--t-linha); border-radius: 8px; padding: 12px; opacity: .55; font-size: 14px; }
+.es-conq > div.feita { opacity: 1; border-color: var(--t-acao); }
+.es-conq > div.feita svg { color: #f29900; }
+.es-conq small { color: var(--t-c2, #667); }
+.es-marcos { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-width: 720px; }
+.es-marcos li { display: flex; gap: 10px; align-items: center; font-size: 14px; }
+.es-marcos .d { color: var(--t-c2, #667); min-width: 92px; font-variant-numeric: tabular-nums; }
+.es-vocab { display: grid; gap: 6px; margin-top: 10px; }
+.es-treino { display: grid; justify-items: center; gap: 14px; text-align: center; padding: 40px 0; max-width: 560px; margin: 0 auto; }
+.es-treino .grande { font-size: clamp(28px, 6vw, 44px); font-weight: 800; overflow-wrap: anywhere; }
+.es-treino .resp { display: grid; gap: 6px; justify-items: center; font-size: 18px; }
+.es-treino .bts { display: flex; gap: 10px; }
+.es-treino small { color: var(--t-c2, #667); }

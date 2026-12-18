@@ -195,3 +195,36 @@ export async function lerSimulados(cursoId: string) {
     respostas: (r ?? []).map(({ simulado_id, questao_id, resposta, certa }) => ({ simulado_id, questao_id, resposta, certa })),
   }
 }
+
+/** Linha do tempo (E8): aulas concluídas com a duração, cursos concluídos, contagens para as conquistas e os certificados. */
+export async function lerLinhaDoTempo() {
+  const supabase = await supabaseServidor()
+  const { data: claims } = await supabase.auth.getClaims()
+  const uid = claims?.claims?.sub as string | undefined
+  const conta = (t: string) => supabase.from(t).select('id', { count: 'exact', head: true }).then(r => r.count ?? 0)
+  const [cursos, todas, notas, palavras, grifos, simulados, certs] = await Promise.all([
+    supabase.from('estudos_cursos').select('id, titulo, matiz').order('titulo'),
+    lerTudo<{ id: string; curso_id: string; concluida_em: string | null; estudos_fontes: FonteLeve[] }>((de, ate) => supabase.from('estudos_aulas').select('id, curso_id, concluida_em, estudos_fontes(duracao, professor)').order('id').range(de, ate)).catch(() => []),
+    conta('estudos_notas'), conta('estudos_palavras'), conta('estudos_grifos'),
+    supabase.from('estudos_simulados').select('id', { count: 'exact', head: true }).not('terminado_em', 'is', null).then(r => r.count ?? 0),
+    uid ? supabase.storage.from('estudos').list(`${uid}/certificados`, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } }) : Promise.resolve({ data: [] as { name: string }[] }),
+  ])
+  const nomes = (certs.data ?? []).filter(f => f.name.toLowerCase().endsWith('.pdf')).map(f => `${uid}/certificados/${f.name}`)
+  const links = nomes.length ? (await supabase.storage.from('estudos').createSignedUrls(nomes, 3600)).data ?? [] : []
+  return {
+    cursos: (cursos.data ?? []) as { id: string; titulo: string; matiz: number }[],
+    aulas: todas.map(a => ({ curso_id: a.curso_id, concluida_em: a.concluida_em, segundos: duracaoAula({ fontes: a.estudos_fontes }) })),
+    numeros: { notas, palavras, grifos, simulados },
+    certificados: nomes.map((caminho, i) => ({ caminho, url: links[i]?.signedUrl ?? null })),
+  }
+}
+
+/** Idiomas (E8): as palavras dos cursos de idioma, com a aula (para ouvir o trecho do vídeo). */
+export async function lerIdiomas() {
+  const supabase = await supabaseServidor()
+  const c = await supabase.from('estudos_cursos').select('id, titulo, idioma').not('idioma', 'is', null).order('titulo')
+  const cursos = (c.data ?? []) as { id: string; titulo: string; idioma: string }[]
+  if (!cursos.length) return { cursos, palavras: [] as (Palavra & { curso_id: string })[] }
+  const palavras = await lerTudo<Palavra & { curso_id: string }>((de, ate) => supabase.from('estudos_palavras').select('id, curso_id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').in('curso_id', cursos.map(x => x.id)).order('criado_em', { ascending: false }).range(de, ate)).catch(() => [])
+  return { cursos, palavras }
+}
