@@ -134,3 +134,70 @@ export function quando(iso: string, hoje: string) {
 
 /** Cores para projetos (a primeira é a do Estúdio). */
 export const CORES_PROJETO = ['#ff4fb0', '#ffb51f', '#5b8cff', '#2dd2bf', '#d38bff', '#ff6d4d', '#34d27f', '#a0a0a8']
+
+// ---------- estrutura (S2) ----------
+export const TIPOS_BLOCO = {
+  intro: ['Intro', '#a0a0a8'], verso: ['Verso', '#5b8cff'], pre: ['Pré-refrão', '#2dd2bf'], refrao: ['Refrão', '#ff4fb0'], ponte: ['Ponte', '#ffb51f'],
+  hook: ['Hook', '#d38bff'], drop: ['Drop', '#ff4d5e'], instr: ['Instrumental', '#34d27f'], outro: ['Outro', '#a0a0a8'], livre: ['Outro nome', '#8e8e94'],
+} as const satisfies Record<string, readonly [string, string]>
+export type TipoBloco = keyof typeof TIPOS_BLOCO
+export const ehTipoBloco = (t: unknown): t is TipoBloco => typeof t === 'string' && t in TIPOS_BLOCO
+
+export type BlocoBase = { id: string; ordem: number; tipo: TipoBloco; nome: string; compassos: number; batidas: number; energia: number; repete_de: string | null; bpm: number | null; letra: string }
+
+/** Segundos de um bloco: compassos × batidas no BPM (do bloco, senão da música). Sem BPM: null. */
+export function duracaoBloco(b: Pick<BlocoBase, 'compassos' | 'batidas' | 'bpm'>, bpmMusica: number | null): number | null {
+  const bpm = b.bpm ?? bpmMusica
+  return bpm ? b.compassos * b.batidas * 60 / bpm : null
+}
+export const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
+
+/** A letra que vale para o bloco: a dele ou, se repete outro, a do outro. */
+export function letraDoBloco<B extends Pick<BlocoBase, 'id' | 'repete_de' | 'letra'>>(b: B, todos: B[]): string {
+  return (b.repete_de && todos.find(x => x.id === b.repete_de && !x.repete_de)?.letra) ?? b.letra
+}
+
+/** Nome sugerido para um bloco novo do tipo: "Verso 2" se já há um verso. */
+export function nomeNovo(tipo: TipoBloco, existentes: { tipo: string }[]) {
+  const n = existentes.filter(b => b.tipo === tipo).length
+  const base = TIPOS_BLOCO[tipo][0]
+  return tipo === 'verso' || tipo === 'pre' || (tipo === 'ponte' && n) ? `${base} ${n + 1}` : base
+}
+
+/** Começo rápido: verso, refrão, verso, refrão (repete), ponte, refrão (repete). */
+export const ESTRUTURA_PADRAO: { tipo: TipoBloco; nome: string; compassos: number; energia: number; repete?: number }[] = [
+  { tipo: 'verso', nome: 'Verso 1', compassos: 8, energia: 2 },
+  { tipo: 'refrao', nome: 'Refrão', compassos: 8, energia: 4 },
+  { tipo: 'verso', nome: 'Verso 2', compassos: 8, energia: 2 },
+  { tipo: 'refrao', nome: 'Refrão', compassos: 8, energia: 4, repete: 1 },
+  { tipo: 'ponte', nome: 'Ponte', compassos: 4, energia: 3 },
+  { tipo: 'refrao', nome: 'Refrão final', compassos: 8, energia: 5, repete: 1 },
+]
+
+// ---------- versões da letra (S2) ----------
+export type FotoLetra = { id: string; nome: string; letra: string }[]
+
+/** A letra inteira como uma foto (só blocos com letra própria). */
+export const fotoDaLetra = (blocos: Pick<BlocoBase, 'id' | 'nome' | 'letra' | 'repete_de' | 'ordem'>[]): FotoLetra =>
+  [...blocos].sort((a, b) => a.ordem - b.ordem).filter(b => !b.repete_de && b.letra.trim()).map(b => ({ id: b.id, nome: b.nome, letra: b.letra }))
+
+/** Foto → texto corrido para comparar (sem a cifra). */
+export const textoDaFoto = (f: FotoLetra) => f.map(b => `${b.nome.toUpperCase()}\n${b.letra.replace(/\[[^\]]*\]/g, '')}`).join('\n\n')
+export const mesmaFoto = (a: FotoLetra, b: FotoLetra) => JSON.stringify(a) === JSON.stringify(b)
+
+/** Uma sessão acaba depois de 10 min sem mexer na letra. */
+export const SESSAO_MS = 10 * 60 * 1000
+export const sessaoAcabou = (ultimaEdicao: string | null, agora = Date.now()) => Boolean(ultimaEdicao) && agora - Date.parse(ultimaEdicao!) >= SESSAO_MS
+
+/** Automáticas com mais de 30 dias: fica só a última de cada dia. Devolve as que saem. Nomeadas nunca saem. */
+export function versoesParaApagar(vs: { id: string; nome: string | null; criada_em: string }[], hoje: string): string[] {
+  const limite = Date.parse(`${hoje}T12:00:00Z`) - 30 * 864e5
+  const ultimaDoDia = new Map<string, { id: string; criada_em: string }>()
+  const velhas = vs.filter(v => !v.nome && Date.parse(v.criada_em) < limite)
+  for (const v of velhas) {
+    const d = diaSP(v.criada_em), u = ultimaDoDia.get(d)
+    if (!u || v.criada_em > u.criada_em) ultimaDoDia.set(d, v)
+  }
+  const ficam = new Set([...ultimaDoDia.values()].map(v => v.id))
+  return velhas.filter(v => !ficam.has(v.id)).map(v => v.id)
+}

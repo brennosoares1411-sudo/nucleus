@@ -61,3 +61,32 @@ assert.equal(quando('2026-12-17T15:00:00Z', '2026-12-17'), 'hoje'); assert.equal
 assert.equal(quando('2026-12-14T15:00:00Z', '2026-12-17'), 'há 3 dias'); assert.equal(quando('2026-11-02T15:00:00Z', '2026-12-17'), '02/11')
 
 console.log('estudio: ok')
+
+// ---------- S2: estrutura e versões ----------
+{
+  const { duracaoBloco, relogio, letraDoBloco, nomeNovo, fotoDaLetra, textoDaFoto, mesmaFoto, sessaoAcabou, versoesParaApagar } = await import('./estudio.ts')
+  assert.equal(duracaoBloco({ compassos: 8, batidas: 4, bpm: null }, 96), 20)
+  assert.equal(duracaoBloco({ compassos: 8, batidas: 3, bpm: 120 }, 96), 12, 'BPM do bloco vale mais')
+  assert.equal(duracaoBloco({ compassos: 8, batidas: 4, bpm: null }, null), null)
+  assert.equal(relogio(167), '2:47'); assert.equal(relogio(5), '0:05')
+  const bs = [{ id: 'r', repete_de: null, letra: 'neon na garoa' }, { id: 'r2', repete_de: 'r', letra: '' }, { id: 'x', repete_de: 'sumiu', letra: 'própria' }]
+  assert.equal(letraDoBloco(bs[1], bs), 'neon na garoa', 'refrão escrito uma vez'); assert.equal(letraDoBloco(bs[2], bs), 'própria')
+  assert.equal(nomeNovo('verso', [{ tipo: 'verso' }]), 'Verso 2'); assert.equal(nomeNovo('refrao', [{ tipo: 'refrao' }]), 'Refrão'); assert.equal(nomeNovo('ponte', []), 'Ponte')
+  const blocos = [{ id: 'b', nome: 'Refrão', letra: '[F]Neon na garoa', repete_de: null, ordem: 1 }, { id: 'a', nome: 'Verso 1', letra: 'A cidade', repete_de: null, ordem: 0 },
+    { id: 'c', nome: 'Refrão', letra: '', repete_de: 'b', ordem: 2 }, { id: 'd', nome: 'Ponte', letra: '  ', repete_de: null, ordem: 3 }]
+  const f = fotoDaLetra(blocos)
+  assert.deepEqual(f.map(x => x.id), ['a', 'b'], 'em ordem, sem repetidos e sem vazios')
+  assert.equal(textoDaFoto(f), 'VERSO 1\nA cidade\n\nREFRÃO\nNeon na garoa')
+  assert.equal(mesmaFoto(f, fotoDaLetra(blocos)), true)
+  const agora = Date.parse('2026-12-18T12:00:00Z')
+  assert.equal(sessaoAcabou('2026-12-18T11:49:00Z', agora), true); assert.equal(sessaoAcabou('2026-12-18T11:55:00Z', agora), false); assert.equal(sessaoAcabou(null, agora), false)
+  const vs = [
+    { id: 'n', nome: 'antes do refrão novo', criada_em: '2026-10-01T15:00:00Z' },
+    { id: 'a1', nome: null, criada_em: '2026-10-01T13:00:00Z' }, { id: 'a2', nome: null, criada_em: '2026-10-01T22:00:00Z' },
+    { id: 'a3', nome: null, criada_em: '2026-10-02T02:30:00Z' }, // 23h30 do dia 1 em SP: é a última do dia 1
+    { id: 'b1', nome: null, criada_em: '2026-10-05T13:00:00Z' },
+    { id: 'r1', nome: null, criada_em: '2026-12-10T13:00:00Z' }, { id: 'r2', nome: null, criada_em: '2026-12-10T14:00:00Z' },
+  ]
+  assert.deepEqual(versoesParaApagar(vs, '2026-12-18').sort(), ['a1', 'a2'], 'recentes e nomeadas ficam; das velhas, a última de cada dia')
+}
+console.log('estudio S2: ok')

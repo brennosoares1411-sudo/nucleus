@@ -1,19 +1,25 @@
 'use client'
-// Estúdio · uma música. Na S1: o cabeçalho (tom, BPM, etapa) e as Etapas (checklist, anexos, pular).
+// Estúdio · uma música: cabeçalho, estrutura e as partes (Letra, Etapas), uma de cada vez.
 import { useOptimistic, useState } from 'react'
 import Link from 'next/link'
 import { Check, ChevronLeft, ExternalLink, ListChecks, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Campo, Dialogo, useRodar } from '../../../mundo-comum'
 import { checklistDaEtapa, ETAPAS, nomeTom, progresso, puladasValidas, type LinhaChecklist, type ProjetoMesa } from '@/lib/estudio'
-import type { Anexo, Musica } from '../../dados'
+import type { Anexo, Bloco, Musica, Versao } from '../../dados'
 import { apagarAnexo, apagarItem, marcarItem, mudarEtapa, novoAnexo, novoItem, pularEtapa, salvarModelo } from '../../acoes'
 import { DialogoMusica } from '../../comum'
+import { Estrutura } from './estrutura'
+import { Folha } from './folha'
 
-type Props = { musica: Musica; linhas: LinhaChecklist[]; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number; modelo: string[][] }
+type Props = { musica: Musica; linhas: LinhaChecklist[]; anexos: Anexo[]; projetos: ProjetoMesa[]; projeto: ProjetoMesa | null; faixa: number; modelo: string[][]
+  letraPronta: boolean; blocos: Bloco[]; versoes: Versao[]; rascunho: string }
+type Parte = 'letra' | 'etapas'
 
 export function TelaMusica(p: Props) {
   const m = p.musica
   const [dlg, setDlg] = useState<null | 'editar' | 'modelo'>(null)
+  const [parte, setParte] = useState<Parte>('letra')
+  const [bloco, setBloco] = useState<string | null>(null)
   return (
     <main className="est" data-faixa="estudio">
       <Link href="/estudio" className="est-volta"><ChevronLeft size={16} /> Mesa</Link>
@@ -32,11 +38,26 @@ export function TelaMusica(p: Props) {
         </div>
       </div>
 
-      <section className="painel">
+      {p.letraPronta
+        ? <section className="painel estr-p"><Estrutura musicaId={m.id} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} sel={bloco} escolher={setBloco} /></section>
+        : <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0039_estudio_letra.sql</code> no Supabase para a estrutura e a letra funcionarem.</div>}
+
+      <nav className="modulos" aria-label="Partes da música">
+        {([['letra', 'Letra'], ['etapas', 'Etapas']] as const).map(([id, nome]) => (
+          <button key={id} className={parte === id ? 'on' : ''} aria-pressed={parte === id} onClick={() => setParte(id)}><i />{nome}</button>
+        ))}
+      </nav>
+
+      {parte === 'letra' && (p.letraPronta
+        ? (p.blocos.length ? <Folha musicaId={m.id} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} sel={bloco} escolher={setBloco} />
+          : <p className="est-dica">A letra fica dividida nos blocos da estrutura. Comece a estrutura acima.</p>)
+        : <p className="est-dica">A letra precisa da migração 0039.</p>)}
+
+      {parte === 'etapas' && <section className="painel">
         <h2 className="painel-tit">Etapas <button className="btn-mes texto" onClick={() => setDlg('modelo')}><ListChecks size={15} /> Lista-modelo</button></h2>
         <Etapas {...p} />
         <p className="est-dica">A lista-modelo de cada etapa vale para todas as músicas. Fechar tudo da etapa atual sobe o fader.</p>
-      </section>
+      </section>}
 
       {dlg === 'editar' && <DialogoMusica musica={m} projetos={p.projetos} fechar={() => setDlg(null)} />}
       {dlg === 'modelo' && <DialogoModelo modelo={p.modelo} fechar={() => setDlg(null)} />}
