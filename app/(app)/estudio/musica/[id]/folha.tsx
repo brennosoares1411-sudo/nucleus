@@ -2,25 +2,31 @@
 // Estúdio · a letra inteira num texto só. "# Refrão" começa um bloco; salva sozinho.
 // Sílabas e rimas (letra do esquema) aparecem na margem de cada linha; "Ler" mostra a cifra sobre a sílaba. Rascunho e Versões abrem numa gaveta.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Check, History, NotebookPen, RotateCcw, Trash2, X } from 'lucide-react'
+import { Check, ClipboardPaste, History, Minus, NotebookPen, Plus, RotateCcw, Trash2, X } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
-import { lerLinha, linhasDe } from '@/lib/chordpro'
+import { acordesDe, linhasDe, porAcorde } from '@/lib/chordpro'
+import { pedacos } from '@/lib/cifra-linha'
+import { tomBemol, transporTom } from '@/lib/teoria'
 import { diffPalavras, resumoDiff } from '@/lib/diff-palavras'
 import { fotoDaLetra, letraDoBloco, SESSAO_MS, textoDaFoto } from '@/lib/estudio'
 import { lerTexto, paraTexto, TEXTO_PADRAO, tipoPeloNome, tituloDe } from '@/lib/letra-texto'
 import { mediana, metrica, type Metrica } from '@/lib/silabas'
 import { esquema, type LinhaRima } from '@/lib/rimas'
 import type { Bloco, MinhaRima, Versao } from '../../dados'
-import { alternarElisao, apagarVersao, fecharSessao, marcarVersao, restaurarVersao, salvarRascunho, salvarTexto } from '../../acoes-letra'
+import { alternarElisao, apagarVersao, fecharSessao, gravarTransposicao, marcarVersao, restaurarVersao, salvarRascunho, salvarTexto } from '../../acoes-letra'
 import { corDoTipo } from './estrutura'
 import { corDaRima, palavraNoCursor, Rimas } from './rimas'
+import { ColarCifra, Harmonia, mostrarAcorde, Paleta } from './harmonia'
 
 const QUANDO = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
 const ESPERA = 1200
 
-export function Folha({ musicaId, blocos, versoes, rascunho, minhasRimas, rimasProntas }: { musicaId: string; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }) {
+export function Folha({ musicaId, tom, bpm, blocos, versoes, rascunho, minhasRimas, rimasProntas }: { musicaId: string; tom: string | null; bpm: number | null; blocos: Bloco[]; versoes: Versao[]; rascunho: string; minhasRimas: MinhaRima[]; rimasProntas: boolean }) {
   const { rodar } = useRodar()
-  const [modo, setModo] = useState<'escrever' | 'ler'>('escrever')
+  const [modo, setModo] = useState<'escrever' | 'ler' | 'harmonia'>('escrever')
+  const [tr, setTr] = useState(0)
+  const [graus, setGraus] = useState(false)
+  const [colar, setColar] = useState(false)
   const [sil, setSil] = useState(false)
   const [rim, setRim] = useState(false)
   const [palavra, setPalavra] = useState('')
@@ -65,6 +71,35 @@ export function Folha({ musicaId, blocos, versoes, rascunho, minhasRimas, rimasP
     pendente.current = setTimeout(gravar, ESPERA)
   }
 
+  // o que se lê vem do texto local (mostra na hora o acorde posto), com as cores e elisões dos blocos salvos
+  const ordem = [...blocos].sort((a, b) => a.ordem - b.ordem)
+  const secs = lerTexto(texto)
+  const alinhado = secs.length === ordem.length
+  // texto ainda não salvo com blocos a mais ou a menos: mostra as seções como blocos provisórios (sem editar acorde)
+  const vis: Bloco[] = secs.map((x, i) => {
+    const base = alinhado ? ordem[i] : undefined
+    const rep = !x.letra.trim() ? secs.findIndex((o, j) => j < i && o.letra.trim() && o.nome.trim().toLowerCase() === x.nome.trim().toLowerCase()) : -1
+    const id = base?.id ?? `novo-${i}`
+    return { ...(base ?? { ordem: i, compassos: 8, batidas: 4, energia: 3, bpm: null, tom: null, elisoes: {} }), id, tipo: base?.tipo ?? tipoPeloNome(x.nome), nome: x.nome, letra: x.letra,
+      repete_de: rep >= 0 ? (alinhado ? ordem[rep].id : `novo-${rep}`) : null } as Bloco
+  })
+  const tomVis = tom && tr ? transporTom(tom, tr) : tom
+  const bemol = tomVis ? tomBemol(tomVis) : undefined
+  const usados = [...new Set(vis.flatMap(b => linhasDe(b.letra).flatMap(acordesDe)))]
+  const editarAcorde = (bloco: string, linha: number, pos: number, acorde: string) => {
+    if (!alinhado) return
+    let k = vis.findIndex(b => b.id === bloco)
+    const alvo = vis[k]
+    if (alvo?.repete_de) k = vis.findIndex(b => b.id === alvo.repete_de)
+    if (k < 0) return
+    const novas = secs.map(x => ({ ...x }))
+    const ls = linhasDe(novas[k].letra)
+    ls[linha] = porAcorde(ls[linha] ?? '', pos, acorde)
+    novas[k].letra = ls.join('\n')
+    mudar(novas.map(x => x.letra.trim() ? `# ${x.nome}\n${x.letra}` : `# ${x.nome}`).join('\n\n'))
+  }
+  const transpor = (d: number) => setTr(t => { const n = (t + d) % 12; return n > 6 ? n - 12 : n < -6 ? n + 12 : n })
+
   return (
     <div className="folha">
       <div className="ferr">
@@ -72,25 +107,47 @@ export function Folha({ musicaId, blocos, versoes, rascunho, minhasRimas, rimasP
           <div className="camadas" role="group" aria-label="Modo">
             <button aria-pressed={modo === 'escrever'} onClick={() => setModo('escrever')}>Escrever</button>
             <button aria-pressed={modo === 'ler'} onClick={() => { gravar(); setModo('ler') }}>Ler com cifra</button>
+            <button aria-pressed={modo === 'harmonia'} onClick={() => { gravar(); setModo('harmonia') }}>Harmonia</button>
           </div>
-          <button className="camada-sil" aria-pressed={sil} onClick={() => setSil(!sil)}>Sílabas</button>
-          <button className="camada-sil" aria-pressed={rim} onClick={() => setRim(!rim)}>Rimas</button>
+          {modo !== 'harmonia' && <>
+            <button className="camada-sil" aria-pressed={sil} onClick={() => setSil(!sil)}>Sílabas</button>
+            <button className="camada-sil" aria-pressed={rim} onClick={() => setRim(!rim)}>Rimas</button>
+          </>}
           {rim && palavra && gaveta !== 'rim' && <button className="btn-mes texto" onClick={() => setGaveta('rim')}>Rimas para “{palavra}”</button>}
           <span className="est-cont salvo">{estado === 'salvando' ? 'Salvando…' : estado === 'salvo' ? <><Check size={13} /> Salvo</> : estado === 'esperando' ? '…' : ''}</span>
         </div>
         <div className="acoes">
+          {modo !== 'harmonia' && <button onClick={() => setColar(true)}><ClipboardPaste size={15} /> Colar cifra</button>}
           <button className={gaveta === 'ras' ? 'on' : ''} onClick={() => setGaveta(gaveta === 'ras' ? null : 'ras')}><NotebookPen size={15} /> Rascunho</button>
           <button className={gaveta === 'ver' ? 'on' : ''} onClick={() => setGaveta(gaveta === 'ver' ? null : 'ver')}><History size={15} /> Versões</button>
         </div>
       </div>
 
-      {modo === 'escrever'
+      {modo !== 'escrever' && <div className="ferr2">
+        <span className="est-rot">Tom</span>
+        <div className="transpor" role="group" aria-label="Transpor">
+          <button onClick={() => transpor(-1)} aria-label="Meio tom abaixo"><Minus size={14} /></button>
+          <b>{tomVis ?? '—'}{tr ? <small> ({tr > 0 ? '+' : ''}{tr})</small> : null}</b>
+          <button onClick={() => transpor(1)} aria-label="Meio tom acima"><Plus size={14} /></button>
+        </div>
+        {tr !== 0 && <>
+          <button className="btn-mes texto" onClick={() => setTr(0)}>Voltar ao original</button>
+          <button className="btn-mes texto" onClick={() => confirm(`Gravar a música em ${tomVis ?? `${tr > 0 ? '+' : ''}${tr}`}? Todos os acordes mudam; a versão de agora fica nas Versões.`) && rodar(() => gravarTransposicao(musicaId, tr), 'Transposta.', () => setTr(0))}>Gravar neste tom</button>
+        </>}
+        <button className="camada-sil" aria-pressed={graus} onClick={() => setGraus(!graus)} disabled={!tom} title={tom ? 'Mostrar os acordes como graus (I, IV, V…)' : 'Defina o tom para ver os graus'}>Graus</button>
+      </div>}
+
+      {modo === 'harmonia' ? <Harmonia blocos={vis} tom={tomVis} tr={tr} graus={graus} bpm={bpm} batidasPadrao={4} bemol={bemol} />
+        : modo === 'escrever'
         ? <Editor texto={texto} mudar={mudar} sil={sil} rim={rim} rimar={rimarCom} cursor={p => { if (p) setPalavra(p) }} blocos={blocos} aoFocar={f => { focado.current = f; if (!f) gravar() }}
           elisao={(b, linha, i) => rodar(() => alternarElisao(b, linha, i))} />
-        : <div className="letra" onDoubleClick={() => setModo('escrever')}>
-          {!blocos.length && <p className="est-dica">Nada escrito ainda.</p>}
-          {blocos.map(b => <BlocoLido key={b.id} b={b} todos={blocos} sil={sil} rim={rim} rimar={rimarCom} elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))} />)}
+        : <div className="letra">
+          {!vis.length && <p className="est-dica">Nada escrito ainda.</p>}
+          {vis.map(b => <BlocoLido key={b.id} b={b} todos={vis} sil={sil} rim={rim} rimar={rimarCom} elisao={(linha, i) => rodar(() => alternarElisao(b.id, linha, i))}
+            cifra={{ tr, graus, tom: tomVis, bemol, usados, editar: alinhado && !tr && !graus ? (linha, pos, a) => editarAcorde(b.id, linha, pos, a) : null }} />)}
+          {vis.length > 0 && <p className="est-dica">Toque numa sílaba para pôr ou trocar o acorde{tr || graus ? ' (volte ao tom original e tire os graus para editar)' : ''}.</p>}
         </div>}
+      {colar && <ColarCifra fechar={() => setColar(false)} temLetra={Boolean(texto.trim())} aplicar={(t, m) => { mudar(m === 'trocar' || !texto.trim() ? t : `${texto.replace(/\s+$/, '')}\n\n${t}`); setModo('ler') }} />}
 
       <aside className={`gaveta${gaveta ? ' on' : ''}`} aria-hidden={!gaveta}>
         <div className="gaveta-cab"><b className="est-rot">{gaveta === 'ver' ? 'Versões da letra' : gaveta === 'rim' ? 'Rimas' : 'Rascunho desta música'}</b>
@@ -204,8 +261,10 @@ function Divisao({ m, podeMudar, mudar }: { m: Metrica; podeMudar: boolean; muda
 }
 
 // ---------- ler: a cifra sobre a sílaba ----------
-function BlocoLido({ b, todos, sil, rim, rimar, elisao }: { b: Bloco; todos: Bloco[]; sil: boolean; rim: boolean; rimar: (p: string) => void; elisao: (linha: string, i: number) => void }) {
+type Cifra = { tr: number; graus: boolean; tom: string | null; bemol?: boolean; usados: string[]; editar: ((linha: number, pos: number, acorde: string) => void) | null }
+function BlocoLido({ b, todos, sil, rim, rimar, elisao, cifra }: { b: Bloco; todos: Bloco[]; sil: boolean; rim: boolean; rimar: (p: string) => void; elisao: (linha: string, i: number) => void; cifra: Cifra }) {
   const [aberta, setAberta] = useState<number | null>(null)
+  const [paleta, setPaleta] = useState<{ linha: number; pos: number; silaba: string; atual: string } | null>(null)
   const origem = b.repete_de ? todos.find(x => x.id === b.repete_de && !x.repete_de) : undefined
   const letra = letraDoBloco(b, todos)
   const linhas = letra ? linhasDe(letra) : []
@@ -213,21 +272,32 @@ function BlocoLido({ b, todos, sil, rim, rimar, elisao }: { b: Bloco; todos: Blo
   const ms = linhas.map(l => l.trim() ? metrica(l, elis[l.slice(0, 500)] ?? []) : null)
   const meio = mediana(ms.filter(Boolean).map(m => m!.poeticas))
   const rs = rim ? esquema(linhas) : []
+  const semCifra = !linhas.some(l => l.includes('['))
   return (
     <section className={`bloco-l${origem ? ' repete' : ''}`} style={{ '--bc': corDoTipo(b.tipo) } as React.CSSProperties}>
       <header><span className="bl-nome">{b.nome}</span>{origem && <span className="est-cont">repete: {origem.nome}</span>}</header>
       {!linhas.length ? <p className="letra-vazia">{['intro', 'instr', 'drop', 'outro'].includes(b.tipo) ? 'instrumental' : 'sem letra'}</p>
-        : <div className="linhas">{linhas.map((l, i) => {
+        : <div className={`linhas${semCifra && !cifra.editar ? ' sem-cifra' : ''}`}>{linhas.map((l, i) => {
           const m = ms[i]
-          if (!m) return <div key={i} className="linha-l vazia" />
+          if (!m && !l.includes('[')) return <div key={i} className="linha-l vazia" />
           return (
             <div key={i}>
               <div className="linha-l">
-                <div className="texto-l">{lerLinha(l).map((s, k) => <span key={k} className="seg">{s.acorde && <span className="ac">{s.acorde}</span>}{s.texto || (s.acorde ? '\u2003' : '')}</span>)}</div>
+                <div className="texto-l">{pedacos(l).map(p => {
+                  const ac = p.acorde ? mostrarAcorde(p.acorde, cifra.tr, cifra.graus, cifra.tom, cifra.bemol) : ''
+                  const conteudo = <>{ac && <span className="ac">{ac}</span>}{p.texto || (p.acorde ? '\u2003' : '')}</>
+                  return cifra.editar && (p.silaba || p.acorde)
+                    ? <span key={p.pos} role="button" tabIndex={0} className={`seg toca${paleta?.linha === i && paleta.pos === p.pos ? ' on' : ''}`}
+                      onClick={() => setPaleta(paleta?.linha === i && paleta.pos === p.pos ? null : { linha: i, pos: p.pos, silaba: p.texto, atual: p.acorde })}
+                      onKeyDown={e => { if (e.key === 'Enter') setPaleta({ linha: i, pos: p.pos, silaba: p.texto, atual: p.acorde }) }}>{conteudo}</span>
+                    : <span key={p.pos} className="seg">{conteudo}</span>
+                })}</div>
                 {rs[i] && <button className={`rima-l fixa${rs[i]!.tipo ? ' ' + rs[i]!.tipo : ''}`} style={{ '--rc': corDaRima(rs[i]!.grupo) } as React.CSSProperties} onClick={() => rimar(rs[i]!.palavra)} title={`Rimas para “${rs[i]!.palavra}”`}>{rs[i]!.letra}</button>}
-                {sil && <button className={`contagem fixa${Math.abs(m.poeticas - meio) >= 3 ? ' fora' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}><b>{m.poeticas}</b> ({m.gramaticais})</button>}
+                {sil && m && <button className={`contagem fixa${Math.abs(m.poeticas - meio) >= 3 ? ' fora' : ''}`} onClick={() => setAberta(aberta === i ? null : i)}><b>{m.poeticas}</b> ({m.gramaticais})</button>}
               </div>
-              {sil && aberta === i && <div className="divisao"><Divisao m={m} podeMudar={!origem} mudar={k => elisao(l.slice(0, 500), k)} /></div>}
+              {sil && m && aberta === i && <div className="divisao"><Divisao m={m} podeMudar={!origem} mudar={k => elisao(l.slice(0, 500), k)} /></div>}
+              {paleta?.linha === i && cifra.editar && <Paleta tom={cifra.tom} usados={cifra.usados} atual={paleta.atual} silaba={paleta.silaba}
+                escolher={a => { cifra.editar!(i, paleta.pos, a); setPaleta(null) }} fechar={() => setPaleta(null)} />}
             </div>
           )
         })}</div>}

@@ -4,6 +4,7 @@ import { bpmValido, ehTipoBloco, ESTRUTURA_PADRAO, fotoDaLetra, mesmaFoto, nomeN
 import { hojeSP } from '@/lib/linguagem'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { lerTexto, reconciliar } from '@/lib/letra-texto'
+import { tomBemol, transporLetra, transporTom } from '@/lib/teoria'
 
 const FALTA = 'Falta rodar a migração 0039_estudio_letra.sql no Supabase.'
 const traduzir = (m: string) => /estudio_(blocos|versoes|rascunho)|letra_em|does not exist|schema cache/.test(m) ? FALTA : m
@@ -164,6 +165,23 @@ export async function salvarTexto(musica: string, txt: string) {
     await Promise.all([...plano.manter, ...plano.criar.filter(c => c.repete_de)].map(async x => certo(await supabase.from('estudio_blocos')
       .update({ nome: x.nome, letra: x.letra, ordem: x.ordem, repete_de: x.repete_de }).eq('id', x.id))))
     certo(await mexerMusica(supabase, mid, { letra_em: agora() }))
+  })
+}
+
+/** Transpõe a música de vez: os acordes de todos os blocos, o tom da música e o dos blocos. Guarda uma versão antes. */
+export async function gravarTransposicao(musica: string, n: number) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const mid = idCerto(musica), passos = Math.round(Number(n)) % 12
+    if (!passos) return
+    const m = certo<{ tom: string | null }>(await supabase.from('estudio_musicas').select('tom').eq('id', mid).single())
+    const bl = certo<{ id: string; letra: string; tom: string | null }[]>(await supabase.from('estudio_blocos').select('id, letra, tom').eq('musica_id', mid))
+    await guardarFoto(supabase, mid, null)
+    const novoTom = m.tom ? transporTom(m.tom, passos) : null
+    const bemol = novoTom ? tomBemol(novoTom) : undefined
+    await Promise.all(bl.map(async b => certo(await supabase.from('estudio_blocos')
+      .update({ letra: transporLetra(b.letra, passos, bemol), tom: b.tom ? transporTom(b.tom, passos) : null }).eq('id', b.id))))
+    certo(await mexerMusica(supabase, mid, { tom: novoTom ?? m.tom, letra_em: agora() }))
   })
 }
 

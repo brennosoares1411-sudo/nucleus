@@ -40,7 +40,7 @@ export function TelaMusica(p: Props) {
       {p.letraPronta
         ? <>
           <section className="painel estr-p"><Estrutura musicaId={m.id} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} /></section>
-          <Folha musicaId={m.id} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} minhasRimas={p.minhasRimas} rimasProntas={p.rimasProntas} />
+          <Folha musicaId={m.id} tom={m.tom} bpm={m.sem_tempo ? null : m.bpm} blocos={p.blocos} versoes={p.versoes} rascunho={p.rascunho} minhasRimas={p.minhasRimas} rimasProntas={p.rimasProntas} />
         </>
         : <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0039_estudio_letra.sql</code> no Supabase para a estrutura e a letra funcionarem.</div>}
 

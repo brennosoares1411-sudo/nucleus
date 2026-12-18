@@ -167,6 +167,50 @@
 .rimas-ia li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; color: var(--suave); }
 .rimas-ia .rima-chip { flex: none; }
 
+/* cifra e harmonia */
+.ferr2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: -10px 0 20px; }
+.transpor { display: inline-flex; align-items: center; gap: 2px; background: var(--fundo); border-radius: 10px; padding: 2px; }
+.transpor button { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 8px; color: var(--tinta); }
+.transpor button:hover { background: var(--superficie); }
+.transpor b { min-width: 44px; text-align: center; font-variant-numeric: tabular-nums; }
+.transpor small { color: var(--suave); font-weight: 600; }
+.seg.toca { cursor: pointer; border-radius: 4px; }
+.seg.toca:hover, .seg.toca:focus-visible { background: color-mix(in srgb, var(--estudio) 16%, transparent); outline: none; }
+.seg.toca.on { background: color-mix(in srgb, var(--estudio) 28%, transparent); }
+.paleta { background: var(--fundo); border-radius: 12px; padding: 10px 12px; margin: 4px 0 10px; display: flex; flex-direction: column; gap: 8px; }
+.paleta-cab { display: flex; justify-content: space-between; align-items: center; }
+.paleta-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.paleta .mu-in { background: var(--superficie); }
+.acorde-chip { --fc: var(--suave); display: inline-flex; flex-direction: column; align-items: center; min-width: 48px; padding: 6px 10px 5px; border-radius: 10px; background: var(--superficie); box-shadow: inset 0 -3px 0 var(--fc); line-height: 1.15; color: var(--tinta); }
+.acorde-chip b { font-size: 15px; font-weight: 800; }
+.acorde-chip small { font-size: 11px; color: var(--suave); font-weight: 700; }
+.acorde-chip:hover { box-shadow: inset 0 -3px 0 var(--fc), 0 0 0 2px var(--fc); }
+.acorde-chip.grande { min-width: 62px; padding: 10px 12px 8px; background: var(--fundo); }
+.acorde-chip.grande b { font-size: 19px; }
+.acorde-chip.sel { box-shadow: inset 0 -3px 0 var(--fc), 0 0 0 2px var(--tinta); }
+.acorde-chip.tocando { background: var(--fc); color: #000; }
+.acorde-chip.tocando small { color: #000a; }
+.harmonia { display: flex; flex-direction: column; gap: 22px; max-width: 760px; margin: 0 auto; }
+.harmonia section { display: flex; flex-direction: column; gap: 10px; }
+.h-tit { font-size: 13px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--suave); margin: 0; }
+.h-tit small { text-transform: none; letter-spacing: 0; font-weight: 700; }
+.no-teclado .h-tit { font-size: 22px; color: var(--tinta); text-transform: none; letter-spacing: 0; font-weight: 900; }
+.campo, .progressao { display: flex; flex-wrap: wrap; gap: 8px; }
+.legenda { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--suave); font-weight: 700; margin: 0; }
+.legenda span { display: inline-flex; align-items: center; gap: 5px; }
+.legenda i { width: 10px; height: 10px; border-radius: 3px; }
+.blocos-h { display: flex; gap: 6px; flex-wrap: wrap; }
+.blocos-h .mu-chip { color: var(--tinta); }
+.blocos-h .mu-chip i { width: 10px; height: 10px; border-radius: 3px; background: var(--bc); }
+.blocos-h .mu-chip.on { box-shadow: inset 0 0 0 2px var(--tinta); }
+.tocador { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; padding: 12px; border-radius: 14px; background: var(--fundo); }
+.tocador .camadas { background: var(--superficie); }
+.tocador .camada-sil { background: var(--superficie); }
+.teclado { width: 100%; height: auto; display: block; --tecla-b: light-dark(#fff, #e9e9ee); --tecla-p: light-dark(#1d1d22, #0b0b0e); }
+.depois { display: flex; flex-direction: column; gap: 6px; }
+.colar-txt { margin-top: 6px; width: 100%; border: 0; border-radius: 12px; background: var(--fundo); color: var(--tinta); font: 14px/1.4 ui-monospace, monospace; padding: 10px 12px; resize: vertical; }
+.colar-prev { white-space: pre-wrap; font: 13px/1.5 ui-monospace, monospace; background: var(--fundo); border-radius: 12px; padding: 10px 12px; max-height: 30vh; overflow: auto; margin: 0; }
+
 @media (max-width: 700px) {
   .est { --alto: 220px; }
   .est-nums b { font-size: 34px; }
@@ -221,7 +265,7 @@
 .linhas:hover { background: color-mix(in srgb, var(--fundo) 60%, transparent); }
 .linha-l { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; }
 .letra .linhas { padding-top: 6px; }
-.letra.sem-cifra .linhas { padding-top: 0; }
+.linhas.sem-cifra { padding-top: 0; }
 .linha-l.vazia { height: 14px; }
 .texto-l { min-width: 0; font-size: 19px; line-height: 2.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 .sem-cifra .texto-l { line-height: 1.6; }

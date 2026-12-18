@@ -25,5 +25,5 @@ export async function proxy(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|estudio/rimas/).*)'], // o dicionário de rimas é público e estático
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|estudio/rimas/|estudio/piano/).*)'], // o dicionário de rimas e o piano são públicos e estáticos
 }
