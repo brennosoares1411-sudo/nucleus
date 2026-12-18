@@ -249,3 +249,18 @@ Nova área Estudos no menu (`/estudos`; atalho "g u"), com a interface do app Tr
 - [x] E6 Hoje, Para estudar, Agenda, Diário, Tarefas, Atalho e Ctrl K: o bloco Hoje do Estudos traz continuar, blocos planejados (com hora viram aviso no push e aparecem na camada Estudos da Agenda) e "Para estudar" (links guardados pelo + ou pelo Atalho `/api/atalho/estudar`, que depois viram aula num curso). A camada Estudos mostra também o que foi concluído no dia; o Diário ganha o fato "Concluiu 3 aulas de …" (só números e o nome do curso). "Virar tarefa" na aula cria uma tarefa de hoje que fecha ao concluir a aula. Ctrl K acha aulas, notas, grifos e palavras. Precisa da migração 0036.
 - [x] E7 Simulados: em cada curso (botão Simulados no Conteúdo), banco de questões de múltipla escolha, V ou F, numérica (com margem), aberta e ensaio (autoavaliação). Questões escritas por você, importadas dos quizzes do Trilhas (arquivos da pasta quizzes; as de código ficam para depois) ou geradas pelo Gemini a partir das notas e grifos do curso, como rascunho até aprovar. Simulado com número de questões, tema e tempo (entrega sozinho quando acaba), respostas guardadas no aparelho até entregar, correção no servidor, mapa de erros por tema e "refazer só as que errei". Precisa da migração 0037.
 - [x] E8 Idiomas, Linha do tempo e conquistas: página Idiomas com o vocabulário dos cursos de idioma (voz do aparelho para inglês, espanhol e francês; Libras abre o trecho do vídeo 4 s antes) e "Treinar" em rodada de 10, as mais erradas primeiro. Página Linha do tempo com horas por semana (12 semanas), conquistas simples, cursos concluídos, marcos (1ª aula, 100 aulas, 10 h, curso concluído) e certificados em PDF no bucket privado "estudos". Sem migração nova.
+
+## M2 Estúdio, com o M82 Mural (18/12; decisões em `modulos/estudio.md`, plano em `modulos/estudio-plano.md`)
+Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y"), visual A · Console versão 3 (`prototipos/m2-estudio/a-console.html`). Áudio no Google Drive, imagens do Mural no bucket `mundo`, Gemini só a pedido.
+
+- [ ] S1 Base: área, mesa (fader = etapa), músicas, projetos, etapas com checklist e anexos. Migração 0038 (prevista).
+- [ ] S2 Letra e estrutura: blocos com energia, folha da letra, sílabas, rascunho e versões. Migração 0039.
+- [ ] S3 Rimas: camada de rimas, dicionário dicts-br, lista pessoal e Gemini a pedido. Migração 0040.
+- [ ] S4 Cifra e Harmonia: acordes na letra, colar cifra, graus, transpor, teclado, campo harmônico e tocador (Tone.js). Sem migração.
+- [ ] S5 Modo palco. Sem migração.
+- [ ] S6 Fitas e gravação no iPhone, áudio no Drive, fila sem internet. Migração 0041.
+- [ ] S7 Tom e BPM no aparelho, aparar, marcadores, WAV, importar vários, Atalho "Ideia musical", transcrever. Migração 0042.
+- [ ] S8 Áudios da música e A/B, voz por cima do beat. Migração 0043.
+- [ ] S9 Referências Spotify/YouTube com tempo e bloco. Migração 0044.
+- [ ] S10 Mural: paredes, cortiça e mosaico, paleta, Livros e Filmes, Atalho "Salvar no mural". Migração 0045.
+- [ ] S11 Agenda (o que fez), Ctrl K, "+", Música e backup com imagens do Mural no Drive. Sem migração.
