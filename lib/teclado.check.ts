@@ -1,6 +1,6 @@
 // node lib/teclado.check.ts
 import assert from 'node:assert/strict'
-import { acordeEm, acordeFinal, dedos, duracoesValidas, facil, janela, lerCifra, lerDuracoes, linhaDoTempo, melodiaValida, posicaoNoLaco, segPorBatida, subir, toques, totalDe, trechosDe, type Opcoes } from './teclado.ts'
+import { duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, acordeEm, acordeFinal, dedos, duracoesValidas, facil, janela, lerCifra, lerDuracoes, linhaDoTempo, melodiaValida, posicaoNoLaco, segPorBatida, subir, toques, totalDe, trechosDe, type Opcoes } from './teclado.ts'
 import { EXEMPLO } from './teclado-exemplo.ts'
 
 // cifra → acordes e seções
@@ -85,5 +85,16 @@ assert.deepEqual(janela([]), [48, 72])
 
 assert.deepEqual(n1.filter(t => t.b === 0).map(t => t.dedo), [1, 3, 5], 'dedos no acorde')
 assert.equal(m[0].dedo, 1, 'dedo da melodia')
+
+// T2: marcar no ritmo, arrastar e gravar melodia
+assert.deepEqual(duracoesDoToque([0.1, 4.2, 5.9, 8.4], [4, 4, 4, 4, 4]), [4, 2, 2.5, 4, 4])
+assert.deepEqual(duracoesDoToque([3], [4, 4]), [4, 4], 'um toque só não muda nada')
+assert.deepEqual(moverTroca([4, 4, 4], 1, 3), [3, 5, 4])
+assert.deepEqual(moverTroca([4, 4, 4], 1, 9), [7.5, 0.5, 4], 'não passa do fim do acorde')
+assert.deepEqual(moverTroca([4, 4, 4], 2, 2), [4, 0.5, 7.5], 'não passa do começo do anterior')
+assert.deepEqual(moverTroca([4, 4], 0, 1), [4, 4])
+const grav = melodiaGravada([{ b0: 16.1, b1: 16.6, n: 67 }, { b0: 17.02, b1: 19, n: 65 }, { b0: 15, b1: 15.5, n: 60 }, { b0: 31.9, b1: 40, n: 62 }], 16, 32)
+assert.deepEqual(grav, [{ b: 16, d: 0.5, n: 67 }, { b: 17, d: 2, n: 65 }], 'fora do trecho fica de fora')
+assert.deepEqual(trocarMelodia([{ b: 0, d: 1, n: 60 }, { b: 16, d: 1, n: 70 }], grav, 16, 32).map(n => n.b), [0, 16, 17])
 
 console.log('teclado ok')

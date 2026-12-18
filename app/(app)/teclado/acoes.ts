@@ -85,3 +85,11 @@ export async function apagarMusica(id: string) {
     certo(await supabase.from('teclado_musicas').delete().eq('id', idCerto(id)))
   })
 }
+
+export async function salvarDuracoes(id: string, duracoes: number[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const m = certo<{ letra: string; compasso: number }>(await supabase.from('teclado_musicas').select('letra, compasso').eq('id', idCerto(id)).single())
+    certo(await supabase.from('teclado_musicas').update({ duracoes: duracoesValidas(duracoes, lerCifra(m.letra).acordes.length, m.compasso), mexida_em: agora() }).eq('id', idCerto(id)))
+  })
+}

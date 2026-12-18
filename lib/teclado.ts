@@ -164,3 +164,40 @@ export const subir = (tempo: number) => Math.min(1, Math.round((tempo + 0.05) * 
 
 /** Uma linha da cifra para editar as durações: "4 2 2 4". */
 export const lerDuracoes = (s: string) => s.split(/[\s,;]+/).filter(Boolean).map(Number)
+
+// ---------- T2: tempo marcado no ritmo, arrastar a troca, melodia tocada na tela ----------
+
+/** Toques no ritmo (em batidas, um por troca, a partir do 1º acorde) → durações; o último tocado e os seguintes ficam como estavam. */
+export function duracoesDoToque(toques: number[], antigas: number[]): number[] {
+  const out = antigas.slice()
+  const ini = toques.map(meio)
+  for (let i = 0; i < ini.length - 1 && i < out.length; i++) out[i] = Math.max(0.5, ini[i + 1] - ini[i])
+  return out
+}
+
+/** Arrasta o começo do acorde k para a batida `novo`: o anterior encolhe ou estica, os seguintes não saem do lugar. */
+export function moverTroca(dur: number[], k: number, novo: number): number[] {
+  if (k < 1 || k >= dur.length) return dur
+  let ini = 0
+  for (let i = 0; i < k; i++) ini += dur[i]
+  const antes = ini - dur[k - 1], fim = ini + dur[k]
+  const b = Math.min(fim - 0.5, Math.max(antes + 0.5, meio(novo)))
+  const out = dur.slice()
+  out[k - 1] = b - antes
+  out[k] = fim - b
+  return out
+}
+
+/** Teclas apertadas na tela (batida de apertar e de soltar, já na música) → notas em 1/4 de batida, dentro do trecho. */
+export function melodiaGravada(apertos: { b0: number; b1: number; n: number }[], ini: number, fim: number): Nota[] {
+  const q = (x: number) => Math.round(x * 4) / 4
+  const ns = apertos.map(a => ({ b: q(a.b0), b1: q(a.b1), n: a.n })).filter(a => a.b >= ini && a.b < fim).sort((x, y) => x.b - y.b)
+  return ns.map((a, i) => {
+    const prox = ns.slice(i + 1).find(x => x.b > a.b)?.b ?? fim
+    return { b: a.b, d: Math.max(0.25, Math.min(a.b1, prox, fim) - a.b), n: a.n }
+  })
+}
+
+/** Troca a melodia de um trecho [ini, fim) pela nova, mantendo o resto. */
+export const trocarMelodia = (antiga: Nota[], nova: Nota[], ini: number, fim: number) =>
+  [...antiga.filter(n => n.b < ini || n.b >= fim), ...nova].sort((x, y) => x.b - y.b || x.n - y.n)

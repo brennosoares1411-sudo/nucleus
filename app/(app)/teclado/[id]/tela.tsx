@@ -4,10 +4,10 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import { ArrowLeft, Minus, Pause, Play, Plus, SlidersHorizontal } from 'lucide-react'
-import { acordeEm, acordeFinal, COR_ESTADO, ESTADOS, janela, lerCifra, lerDuracoes, linhaDoTempo, toques as calcToques, totalDe, trechosDe, type Opcoes } from '@/lib/teclado'
+import { ArrowLeft, Check, Minus, Pause, Play, Plus, SlidersHorizontal, Undo2 } from 'lucide-react'
+import { duracoesDoToque, melodiaGravada, moverTroca, trocarMelodia, type Nota, acordeEm, acordeFinal, COR_ESTADO, ESTADOS, janela, lerCifra, lerDuracoes, linhaDoTempo, toques as calcToques, totalDe, trechosDe, type Opcoes } from '@/lib/teclado'
 import { transporTom } from '@/lib/teoria'
-import { apagarMusica, mudarEstado, salvarMusica, tocou } from '../acoes'
+import { apagarMusica, mudarEstado, salvarDuracoes, salvarMelodia, salvarMusica, tocou } from '../acoes'
 import type { MusicaTeclado } from '../dados'
 import { Rolo, Teclas, type Acesa } from './teclas'
 import * as som from './som'
@@ -36,18 +36,31 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const metro = useRef(p.metronomo), mudo = useRef({ d: false, e: false })
   const [mudoV, setMudoV] = useState({ d: false, e: false })
   const avisado = useRef(false)
+  const router = useRouter()
+  // T2: tempo e melodia ainda não salvos, e a gravação em curso (tocar no ritmo ou tocar a melodia)
+  const [durLocal, setDurLocal] = useState<number[] | null>(null)
+  const [melLocal, setMelLocal] = useState<Nota[] | null>(null)
+  const [gravando, setGravando] = useState<null | 'tempo' | 'melodia'>(null)
+  const [batidos, setBatidos] = useState(0)
+  const tapas = useRef<number[]>([])
+  const apertos = useRef<{ b0: number; b1: number; n: number }[]>([])
+  const abertos = useRef(new Map<number, number>())
+  const fimGrav = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const [salvando, iniciarSalvar] = useTransition()
+  const [msgSalvo, setMsgSalvo] = useState('')
   metro.current = p.metronomo
 
   const cifra = useMemo(() => lerCifra(m.letra), [m.letra])
-  const ev = useMemo(() => linhaDoTempo(cifra.acordes, m.duracoes), [cifra, m.duracoes])
-  const total = totalDe(ev, m.melodia)
+  const dur = durLocal ?? m.duracoes, mel = melLocal ?? m.melodia
+  const ev = useMemo(() => linhaDoTempo(cifra.acordes, dur), [cifra, dur])
+  const total = totalDe(ev, mel)
   const trechos = useMemo(() => trechosDe(cifra, ev, total), [cifra, ev, total])
   const tr = trechos.find(t => t.id === p.trecho) ?? trechos[trechos.length - 1] ?? { id: 'tudo', nome: 'Inteira', ini: 0, fim: 0 }
-  const temMelodia = m.melodia.length > 0
+  const temMelodia = mel.length > 0
   const modo = temMelodia ? p.modo : 'acordes'
   const opcoes: Opcoes = { modo, nivel: p.nivel, arpejo: p.arpejo, comAcordes: p.comAcordes, transp: p.transp, facil: p.facil, porCompasso: m.compasso }
   const chave = JSON.stringify(opcoes)
-  const lista = useMemo(() => calcToques(ev, m.melodia, opcoes), [ev, m.melodia, chave]) // eslint-disable-line react-hooks/exhaustive-deps
+  const lista = useMemo(() => calcToques(ev, mel, opcoes), [ev, mel, chave]) // eslint-disable-line react-hooks/exhaustive-deps
   const nomes = useMemo(() => ev.map(e => ({ e, nome: acordeFinal(e.acorde, p.transp, p.facil) })), [ev, p.transp, p.facil])
   const [lo, hi] = p.todas ? [36, 97] : janela(lista.filter(t => t.b >= tr.ini && t.b < tr.fim).map(t => t.n))
   const bpm = m.bpm * p.tempo
@@ -100,10 +113,83 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   useEffect(() => { if (tocando) void som.mudarAndamento(bpm) }, [bpm]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { void som.parar() }, [])
   useEffect(() => {
-    const tecla = (e: KeyboardEvent) => { if (e.code === 'Space' && !(e.target as HTMLElement).closest('input, textarea, select, button')) { e.preventDefault(); if (tocando) pausar(); else void comecar() } }
+    const tecla = (e: KeyboardEvent) => { if (e.code === 'Space' && !e.repeat && !(e.target as HTMLElement).closest('input, textarea, select, button')) { e.preventDefault(); if (gravando === 'tempo') bater(); else if (gravando) return; else if (tocando) pausar(); else void comecar() } }
     addEventListener('keydown', tecla)
     return () => removeEventListener('keydown', tecla)
-  }, [tocando, pausar, comecar])
+  }, [tocando, pausar, comecar, gravando]) // eslint-disable-line react-hooks/exhaustive-deps
+
+
+  // ---------- T2: marcar as trocas no ritmo ----------
+  const marcarTempo = async () => {
+    pausar(); setAjustes(false)
+    tapas.current = []; setBatidos(0)
+    batidas.current = await som.tocar({ toques: [], ini: 0, fim: 4096, bpm, contagem: m.compasso, porCompasso: m.compasso, metronomo: { current: true }, mudo })
+    setGravando('tempo'); mudar({ vista: 'cifra' })
+  }
+  const bater = () => {
+    const f = batidas.current
+    if (!f) return
+    const b = f() - m.compasso
+    if (b < -0.75) return
+    tapas.current.push(Math.max(0, b))
+    setBatidos(tapas.current.length); setK(tapas.current.length - 1)
+    if (tapas.current.length >= cifra.acordes.length) terminarTempo()
+  }
+  const terminarTempo = () => {
+    void som.parar(); batidas.current = null; setGravando(null)
+    if (tapas.current.length >= 2) setDurLocal(duracoesDoToque(tapas.current, dur))
+  }
+  useEffect(() => {
+    if (gravando !== 'tempo') return
+    let raf = 0
+    const passo = () => { const f = batidas.current; if (f) { const b = f(); setConta(b < m.compasso ? Math.ceil(m.compasso - b) : 0) } raf = requestAnimationFrame(passo) }
+    raf = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(raf)
+  }, [gravando, m.compasso])
+
+  // ---------- T2: gravar a melodia tocando o teclado da tela ----------
+  const gravarMelodia = async () => {
+    pausar(); setAjustes(false)
+    apertos.current = []; abertos.current.clear()
+    const guia = calcToques(ev, [], { ...opcoes, modo: 'acordes', nivel: 2, arpejo: false }).filter(t => t.mao === 'e')
+    const contagem = m.compasso
+    batidas.current = await som.tocar({ toques: guia, ini: tr.ini, fim: tr.fim, bpm, contagem, porCompasso: m.compasso, metronomo: { current: true }, mudo: { current: { d: false, e: false } } })
+    setGravando('melodia'); setTocando(true); mudar({ vista: 'rolo' })
+    fimGrav.current = setTimeout(terminarMelodia, ((contagem + tr.fim - tr.ini) * 60 / bpm) * 1000 + 150)
+  }
+  const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
+  const apertar = (n: number) => {
+    void som.nota(n)
+    if (gravando !== 'melodia') return
+    const b = agoraNaMusica()
+    if (b != null) abertos.current.set(n, b)
+  }
+  const soltar = (n: number) => {
+    const b0 = abertos.current.get(n), b1 = agoraNaMusica()
+    if (b0 == null || b1 == null) return
+    abertos.current.delete(n)
+    apertos.current.push({ b0, b1, n })
+  }
+  const terminarMelodia = () => {
+    if (fimGrav.current) clearTimeout(fimGrav.current)
+    for (const [n, b0] of abertos.current) apertos.current.push({ b0, b1: tr.fim, n })
+    abertos.current.clear()
+    void som.parar(); batidas.current = null; setTocando(false); setGravando(null)
+    const nova = melodiaGravada(apertos.current, tr.ini, tr.fim)
+    if (nova.length) { setMelLocal(trocarMelodia(mel, nova, tr.ini, tr.fim)); mudar({ modo: 'melodia', comAcordes: true }) }
+  }
+  const apagarMelodiaTrecho = () => { if (confirm(`Apagar a melodia de “${tr.nome}”?`)) setMelLocal(trocarMelodia(mel, [], tr.ini, tr.fim)) }
+
+  const salvarPendentes = () => iniciarSalvar(async () => {
+    const r1: { erro?: string } = durLocal ? await salvarDuracoes(m.id, durLocal) : {}
+    const r2: { erro?: string } = melLocal ? await salvarMelodia(m.id, melLocal) : {}
+    const erro = r1.erro ?? r2.erro
+    if (erro) { setMsgSalvo(erro); return }
+    setMsgSalvo(''); router.refresh(); setDurLocal(null); setMelLocal(null)
+  })
+  const moverRef = useRef(dur)
+  moverRef.current = dur
+  const aoMover = useCallback((kk: number, b: number) => setDurLocal(moverTroca(moverRef.current, kk, b)), [])
 
   const trocarMudo = (h: 'd' | 'e') => { mudo.current = { ...mudo.current, [h]: !mudo.current[h] }; setMudoV(mudo.current) }
 
@@ -129,15 +215,29 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
         <div className="tk-vista">
           {p.vista === 'cifra'
             ? <Cifra cifra={cifra} nomes={nomes.map(x => x.nome)} k={k} />
-            : <Rolo lo={lo} hi={hi} toques={lista} eventos={nomes} nomes={p.nomes} pos={pos} ini={tr.ini} fim={tr.fim} porCompasso={m.compasso} />}
+            : <Rolo lo={lo} hi={hi} toques={lista} eventos={nomes} nomes={p.nomes} pos={pos} ini={tr.ini} fim={tr.fim} porCompasso={m.compasso} parado={!tocando && !gravando} aoMover={aoMover} />}
           {conta > 0 && <div className="tk-conta" aria-live="assertive">{conta}</div>}
+          {gravando === 'tempo' && conta === 0 && <button className="tk-bater" onPointerDown={e => { e.preventDefault(); bater() }}>
+            <b>Troca!</b><small>toque aqui (ou espaço) quando entrar cada acorde · {batidos} de {cifra.acordes.length}{cifra.acordes[batidos] ? ' · próximo: ' + nomes[batidos]?.nome : ''}</small></button>}
           {!cifra.acordes.length && <div className="tk-vazio"><b>Sem acordes ainda.</b> Abra “Ajustes” e cole a cifra.</div>}
         </div>
-        <Teclas lo={lo} hi={hi} acesas={acesas} nomes={p.nomes} aoTocar={n => void som.nota(n)} />
+        <Teclas lo={lo} hi={hi} acesas={acesas} nomes={p.nomes} aoTocar={apertar} aoSoltar={soltar} />
       </div>
 
+      {gravando && <div className="tk-gravando" role="status">
+        <span className="tk-rec" />{gravando === 'tempo'
+          ? <span>Marcando o tempo: comece no primeiro acorde, cante ou toque e bata em cada troca.</span>
+          : <span>Gravando a melodia de “{tr.nome}”: toque as notas no teclado da tela no tempo do metrônomo.</span>}
+        <button className="botao" onClick={gravando === 'tempo' ? terminarTempo : terminarMelodia}><Check size={16} />Pronto</button>
+      </div>}
+      {!gravando && (durLocal || melLocal) && <div className="tk-gravando tk-pendente" role="status">
+        <span>{durLocal && melLocal ? 'Tempo e melodia mudaram.' : durLocal ? 'O tempo dos acordes mudou.' : 'A melodia mudou.'} Ouça antes de salvar.</span>
+        <button className="botao" onClick={salvarPendentes} disabled={salvando}><Check size={16} />Salvar</button>
+        <button className="botao secundario" onClick={() => { setDurLocal(null); setMelLocal(null) }}><Undo2 size={16} />Desfazer</button>
+        {msgSalvo && <span className="tk-erro">{msgSalvo}</span>}
+      </div>}
       <div className="tk-transporte">
-        <button className="tk-play" onClick={() => tocando ? pausar() : void comecar()} disabled={!total} aria-label={tocando ? 'Parar' : 'Tocar'}>{tocando ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}</button>
+        <button className="tk-play" onClick={() => tocando ? pausar() : void comecar()} disabled={!total || !!gravando} aria-label={tocando ? 'Parar' : 'Tocar'}>{tocando ? <Pause size={24} fill="currentColor" /> : <Play size={24} fill="currentColor" />}</button>
         <label className="tk-andamento"><span className="tk-rot">Andamento</span>
           <input type="range" min={40} max={100} step={5} value={Math.round(p.tempo * 100)} onChange={e => mudar({ tempo: Number(e.target.value) / 100 })} />
           <b>{Math.round(p.tempo * 100)}%</b><small>{Math.round(bpm)} bpm</small></label>
@@ -173,6 +273,13 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
           <label className="tk-chk"><input type="checkbox" checked={p.nomes} onChange={e => mudar({ nomes: e.target.checked })} /> Nome das notas (Dó, Ré, Mi)</label>
           <label className="tk-chk"><input type="checkbox" checked={p.todas} onChange={e => mudar({ todas: e.target.checked })} /> Ver as 61 teclas</label>
           <p className="tk-dica">Espaço toca e para.</p>
+        </section>
+        <section><h3>Tempo e melodia</h3>
+          <button className="botao secundario" onClick={() => void marcarTempo()} disabled={!cifra.acordes.length}>Marcar as trocas no ritmo</button>
+          <p className="tk-dica">Com o metrônomo, bata (espaço ou na tela) a cada troca de acorde, do começo da música. No Rolo, parado, arraste a linha tracejada de um acorde para acertar a troca.</p>
+          <button className="botao secundario" onClick={() => void gravarMelodia()} disabled={!total}>Gravar a melodia em “{tr.nome}”</button>
+          <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
+          {mel.some(n => n.b >= tr.ini && n.b < tr.fim) && <button className="tk-chip" onClick={apagarMelodiaTrecho}>Apagar a melodia deste trecho</button>}
         </section>
         <Nivel id={m.id} estado={m.estado} />
         <Editar m={m} />
@@ -239,7 +346,7 @@ function Editar({ m }: { m: MusicaTeclado }) {
       </div>
       <label>Cifra (ChordPro: “# Seção” numa linha e [Acorde] antes da sílaba)<textarea value={d.letra} onChange={e => setD({ ...d, letra: e.target.value })} rows={8} /></label>
       <label>Batidas de cada acorde, na ordem ({lidas.length} de {n})<input value={dur} onChange={e => setDur(e.target.value)} placeholder={Array(Math.min(n, 8)).fill(d.compasso).join(' ')} /></label>
-      <p className="tk-dica">Um compasso = {d.compasso}. Faltando, o acorde dura um compasso. Tocar no ritmo para marcar as trocas chega na próxima fase.</p>
+      <p className="tk-dica">Um compasso = {d.compasso}. Faltando, o acorde dura um compasso. Mais fácil: “Marcar as trocas no ritmo”.</p>
       <div className="tk-form-lin"><button className="botao" onClick={salvar} disabled={ocupado}>Salvar</button><button className="botao secundario" onClick={apagar} disabled={ocupado}>Apagar música</button>{msg && <span className="tk-dica">{msg}</span>}</div>
     </section>
   )

@@ -131,3 +131,15 @@
   .tk-caderno, .tk-folha, .tk-ajustes { animation: none; }
   .tk-play, .tk-modo button, .tk-cf-a { transition: none; }
 }
+
+/* T2: marcar o tempo e gravar a melodia */
+.tk-bater { position: absolute; inset: 0; border: 0; background: color-mix(in srgb, var(--tk-cor) 14%, var(--papel)); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: var(--tinta); touch-action: manipulation; }
+.tk-bater b { font-style: italic; font-weight: 900; font-size: clamp(64px, 10vw, 120px); text-transform: uppercase; color: var(--tk-cor); line-height: .9; transform: skewX(-8deg); }
+.tk-bater:active b { transform: skewX(-8deg) scale(.94); }
+.tk-bater small { font-size: 14px; color: var(--suave); max-width: 40ch; text-align: center; }
+.tk-gravando { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; background: var(--papel); border-radius: 14px; padding: 10px 14px; box-shadow: inset 0 0 0 2px var(--tk-cor); font-size: 14px; }
+.tk-gravando > span:not(.tk-rec):not(.tk-erro) { flex: 1; min-width: 200px; }
+.tk-pendente { box-shadow: inset 0 0 0 2px #ffd23f; }
+.tk-rec { width: 12px; height: 12px; border-radius: 50%; background: #ff3b4f; animation: tk-pisca 1s infinite; flex: none; }
+@keyframes tk-pisca { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .tk-rec { animation: none; } }

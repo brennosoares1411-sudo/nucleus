@@ -270,7 +270,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 Área Estúdio (`/teclado`, atalho "g z"). Visual: caderno, sem sala (protótipo D, `prototipos/m18-teclado/d-sala-caderno.html`, sem a parte 3D; decisão de 18/12).
 
 - [x] T1 Base: caderno (Hoje + índice das músicas), nova música colando a cifra, exemplo "Brilha, brilha" com melodia, música aberta (cifra ou rolo, teclado acendendo com dedos, só acordes ↔ acordes + melodia, níveis 1/2/3 e arpejo, mãos, transpor, versão fácil, andamento, trecho em laço, contagem, metrônomo), editar e nível. Migração 0047_teclado.sql (rodar no Supabase).
-- [ ] T2 Tempo e melodia: tocar no ritmo para marcar as trocas, arrastar no rolo, gravar a melodia tocando o teclado da tela.
+- [x] T2 Tempo e melodia: marcar as trocas batendo no ritmo (espaço ou tela), arrastar a troca no Rolo parado, gravar a melodia de um trecho tocando o teclado da tela (com baixo e metrônomo de guia), ouvir antes de salvar. Sem migração.
 - [ ] T3 Modo aula (seguir / esperar e confirmar) e "subir aos poucos" com nota por trecho.
 - [ ] T4 Prática: cronômetro sozinho, meta de 10 min e 25 "dia bom", sequência e sugestão do dia no caderno.
 - [ ] T5 Gravação do mês no Google Drive, por música, com A/B.
