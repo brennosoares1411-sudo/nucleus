@@ -11,6 +11,8 @@ import { registrarVolta, apagarMusica, mudarEstado, salvarDuracoes, salvarMelodi
 import type { MusicaTeclado } from '../dados'
 import { Rolo, Teclas, type Acesa } from './teclas'
 import * as som from './som'
+import { usePratica } from '../pratica'
+import { META } from '@/lib/teclado-pratica'
 import '../teclado.css'
 
 type Prefs = { modo: 'acordes' | 'melodia'; nivel: 1 | 2 | 3; arpejo: boolean; comAcordes: boolean; transp: number; facil: boolean; tempo: number
@@ -24,7 +26,7 @@ function usePrefs(id: string) {
   return [p, mudar] as const
 }
 
-export function TelaTocar({ m }: { m: MusicaTeclado }) {
+export function TelaTocar({ m, trecho }: { m: MusicaTeclado; trecho?: string }) {
   const [p, mudar] = usePrefs(m.id)
   const [ajustes, setAjustes] = useState(false)
   const [tocando, setTocando] = useState(false)
@@ -54,6 +56,7 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const [voltaAula, setVoltaAula] = useState(1)
   const tocadas = useRef<number[]>([])
   const [avisoVolta, setAvisoVolta] = useState('')
+  const pr = usePratica(m.id, m.hojeSeg, tocando || !!gravando || passo != null)
   metro.current = p.metronomo
 
   const cifra = useMemo(() => lerCifra(m.letra), [m.letra])
@@ -63,6 +66,8 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const trechos = useMemo(() => trechosDe(cifra, ev, total), [cifra, ev, total])
   const tr = trechos.find(t => t.id === p.trecho) ?? trechos[trechos.length - 1] ?? { id: 'tudo', nome: 'Inteira', ini: 0, fim: 0 }
   const temMelodia = mel.length > 0
+  // veio da lição de hoje com um trecho: abre nele
+  useEffect(() => { const t = trechos.find(x => x.nome === trecho); if (t) mudar({ trecho: t.id }) }, [trecho]) // eslint-disable-line react-hooks/exhaustive-deps
   const modo = temMelodia ? p.modo : 'acordes'
   const opcoes: Opcoes = { modo, nivel: p.nivel, arpejo: p.arpejo, comAcordes: p.comAcordes, transp: p.transp, facil: p.facil, porCompasso: m.compasso }
   const chave = JSON.stringify(opcoes)
@@ -168,6 +173,7 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
   const apertar = (n: number) => {
     void som.nota(n)
+    pr.sinal()
     if (passo != null && passos[passo]) { tocadas.current.push(n); if (passoFeito(passos[passo], tocadas.current)) avancar() }
     if (gravando !== 'melodia') return
     const b = agoraNaMusica()
@@ -215,17 +221,19 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
   const sairAula = () => { setPasso(null); tocadas.current = [] }
   const avancar = useCallback((delta = 1) => {
     tocadas.current = []
+    pr.sinal()
     setPasso(i => {
       if (i == null) return i
       const n = i + delta
       if (n >= passos.length) { setVoltaAula(v => v + 1); return 0 }
       return Math.max(0, n)
     })
-  }, [passos.length])
+  }, [passos.length, pr.sinal])
   useEffect(() => { if (passo != null && passo >= passos.length) setPasso(0) }, [passos.length, passo])
 
   // ---------- T3: volta limpa (e subir aos poucos) ----------
   const voltaLimpa = () => {
+    pr.sinal()
     const tempo = p.tempo
     if (p.subir) mudar({ tempo: subir(tempo) })
     setAvisoVolta(p.subir && tempo < 1 ? `Volta limpa a ${Math.round(tempo * 100)}%. Agora ${Math.round(subir(tempo) * 100)}%.` : `Volta limpa a ${Math.round(tempo * 100)}%.`)
@@ -241,6 +249,7 @@ export function TelaTocar({ m }: { m: MusicaTeclado }) {
       <header className="tk-topo">
         <Link className="tk-voltar" href="/teclado" aria-label="Voltar ao caderno"><ArrowLeft size={18} /></Link>
         <h1 className="titulo">{m.titulo}</h1>
+        {pr.pronto && <span className={'tk-relogio' + (pr.segundos >= META * 60 ? ' ok' : '')} title="Prática de hoje: conta sozinho enquanto você toca"><i style={{ '--p': Math.min(1, pr.segundos / (META * 60)) } as React.CSSProperties} />{Math.floor(pr.segundos / 60)}:{String(Math.floor(pr.segundos % 60)).padStart(2, '0')}<small>de {META} min</small></span>}
         <button className={'botao secundario tk-aj-bt' + (ajustes ? ' on' : '')} aria-expanded={ajustes} onClick={() => setAjustes(!ajustes)}><SlidersHorizontal size={16} />Ajustes</button>
       </header>
 

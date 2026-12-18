@@ -160,3 +160,20 @@
 .tk-estrelas i { width: 11px; height: 11px; clip-path: polygon(50% 0, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%); background: var(--linha); }
 .tk-estrelas i.on { background: #ffd23f; }
 @media (max-width: 700px) { .tk-volta { margin-left: 0; } .tk-aviso-volta { text-align: left; } }
+
+/* T4: prática */
+.tk-relogio { display: inline-flex; align-items: center; gap: 6px; font-weight: 800; font-variant-numeric: tabular-nums; background: light-dark(#ececee, #1c1c1f); border-radius: 999px; padding: 5px 10px 5px 6px; font-size: 14px; flex: none; }
+.tk-relogio small { color: var(--suave); font-weight: 600; font-size: 11px; }
+.tk-relogio i { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--tk-cor) calc(var(--p) * 360deg), var(--linha) 0); }
+.tk-relogio.ok i { background: #34d27f; }
+.tk-pratica { margin-top: 18px; }
+.tk-manuscrito { font-style: italic; font-weight: 600; font-size: 21px; line-height: 48px; color: var(--tk-cor); margin: 0; }
+.tk-semana { position: relative; display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; align-items: end; height: 150px; margin: 4px 0 6px; }
+.tk-semana div { display: flex; flex-direction: column; align-items: center; gap: 6px; height: 100%; justify-content: flex-end; }
+.tk-semana i { width: 70%; border-radius: 4px 4px 0 0; background: color-mix(in srgb, var(--tk-cor) 30%, var(--papel)); max-height: 82%; }
+.tk-semana i.meta { background: color-mix(in srgb, var(--tk-cor) 65%, var(--papel)); } .tk-semana i.bom { background: var(--tk-cor); }
+.tk-semana i.hoje { outline: 2px dashed var(--tinta); outline-offset: 2px; }
+.tk-semana span { font-weight: 800; font-size: 11px; text-transform: uppercase; color: var(--suave); }
+.tk-linha-meta { position: absolute; left: 0; right: 0; border-top: 2px dashed var(--margem); pointer-events: none; }
+.tk-link { border: 0; background: none; padding: 0; color: var(--tk-cor); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: inherit; }
+@media (max-width: 700px) { .tk-relogio small { display: none; } }

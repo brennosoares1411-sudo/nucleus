@@ -272,7 +272,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] T1 Base: caderno (Hoje + índice das músicas), nova música colando a cifra, exemplo "Brilha, brilha" com melodia, música aberta (cifra ou rolo, teclado acendendo com dedos, só acordes ↔ acordes + melodia, níveis 1/2/3 e arpejo, mãos, transpor, versão fácil, andamento, trecho em laço, contagem, metrônomo), editar e nível. Migração 0047_teclado.sql (rodar no Supabase).
 - [x] T2 Tempo e melodia: marcar as trocas batendo no ritmo (espaço ou tela), arrastar a troca no Rolo parado, gravar a melodia de um trecho tocando o teclado da tela (com baixo e metrônomo de guia), ouvir antes de salvar. Sem migração.
 - [x] T3 Modo aula: seguir o andamento ou esperar e confirmar (toque na tela, espaço ou as teclas certas na tela; ouvir o passo), "Volta limpa" com "subir aos poucos" (+5%) e estrelas por trecho pelo maior andamento limpo. Migração 0048_teclado_aula.sql (rodar no Supabase).
-- [ ] T4 Prática: cronômetro sozinho, meta de 10 min e 25 "dia bom", sequência e sugestão do dia no caderno.
+- [x] T4 Prática: cronômetro que conta sozinho (tocando, gravando ou na aula, e até 2 min depois do último toque), relógio na música, meta de 10 min e 25 "dia bom", sequência, semana e "corrigir os minutos" no caderno, lição do dia (trecho mais fraco + música parada) abrindo no trecho. Migração 0049_teclado_pratica.sql (rodar no Supabase).
 - [ ] T5 Gravação do mês no Google Drive, por música, com A/B.
 - [ ] T6 Partitura (abcjs, MIT) e exercícios (leitura, campo harmônico, inversões, escalas).
 - [ ] T7 Microfone: afinador, melodia cantada, aula pelo microfone, extensão da voz e tom fácil.

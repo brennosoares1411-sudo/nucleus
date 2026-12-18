@@ -4,6 +4,7 @@ import { converterCifra } from '@/lib/cifra-site'
 import { tomValido } from '@/lib/estudio'
 import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido } from '@/lib/teclado'
 import { hojeSP } from '@/lib/linguagem'
+import { somarNoDia } from '@/lib/teclado-pratica'
 import { EXEMPLO } from '@/lib/teclado-exemplo'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
@@ -106,5 +107,38 @@ export async function registrarVolta(id: string, trecho: string, tempo: number) 
     const progresso = comVolta(progressoValido(r.data.progresso), nome, tempo, hojeSP().data)
     certo(await supabase.from('teclado_musicas').update({ progresso, mexida_em: agora() }).eq('id', idCerto(id)))
     return { progresso }
+  })
+}
+
+// ---------- T4: prática ----------
+const FALTA_PRATICA = 'Falta rodar a migração 0049_teclado_pratica.sql no Supabase.'
+type BancoU = Awaited<ReturnType<typeof usuario>>['supabase']
+async function diaDeHoje(supabase: BancoU) {
+  const dia = hojeSP().data
+  const r = await supabase.from('teclado_dias').select('segundos, musicas').eq('dia', dia).maybeSingle()
+  if (r.error) throw new Error(/teclado_dias|does not exist|schema cache/.test(r.error.message) ? FALTA_PRATICA : r.error.message)
+  const musicas = r.data?.musicas && typeof r.data.musicas === 'object' && !Array.isArray(r.data.musicas) ? r.data.musicas as Record<string, number> : {}
+  return { dia, segundos: Number(r.data?.segundos) || 0, musicas }
+}
+
+/** Soma o que o cronômetro contou (enviado aos poucos, no máximo 1 h por vez). Devolve o total de hoje. */
+export async function somarPratica(musica: string | null, segundos: number) {
+  return tentar<{ hoje: number }>(async () => {
+    if (!Number.isFinite(segundos) || segundos <= 0) return
+    const { supabase } = await usuario()
+    const d = await diaDeHoje(supabase)
+    const novo = somarNoDia(d, uuidOuNull(musica), segundos)
+    certo(await supabase.from('teclado_dias').upsert({ dia: d.dia, ...novo }, { onConflict: 'user_id,dia' }))
+    return { hoje: novo.segundos }
+  })
+}
+
+/** "Corrigir os minutos" de hoje, à mão. */
+export async function corrigirHoje(minutos: number) {
+  return tentar(async () => {
+    if (!Number.isFinite(minutos) || minutos < 0 || minutos > 1440) throw new Error('Minutos de 0 a 1440.')
+    const { supabase } = await usuario()
+    const d = await diaDeHoje(supabase)
+    certo(await supabase.from('teclado_dias').upsert({ dia: d.dia, segundos: Math.round(minutos * 60), musicas: d.musicas }, { onConflict: 'user_id,dia' }))
   })
 }
