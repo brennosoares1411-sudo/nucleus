@@ -111,6 +111,18 @@ export async function abrirEnvio(acesso: string, d: { pasta: string; nome: strin
   return sessao
 }
 
+/** Arquivo pequeno de uma vez (o Atalho do iPhone manda até ~4 MB): multipart com a mesma marca da fita. Devolve o id no Drive. */
+export async function subirFitaInteira(acesso: string, d: { pasta: string; nome: string; mime: string; fita: string; dados: ArrayBuffer }) {
+  const limite = 'nucleus' + crypto.randomUUID()
+  const meta = JSON.stringify({ name: d.nome, parents: [d.pasta], mimeType: d.mime, appProperties: { nucleusFita: d.fita } })
+  const corpo = new Blob([`--${limite}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${meta}\r\n--${limite}\r\nContent-Type: ${d.mime}\r\n\r\n`, d.dados, `\r\n--${limite}--`])
+  const r = await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', {
+    method: 'POST', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': `multipart/related; boundary=${limite}` }, body: corpo,
+  })
+  if (!r.ok) throw new Error(`Drive: não guardou o áudio (${r.status})`)
+  return (await r.json()).id as string
+}
+
 /** Um pedaço do envio pela nossa rota (plano B). Devolve o estado e quantos bytes o Drive já tem. */
 export async function pedacoAoDrive(sessao: string, ini: number, fim: number, total: number, corpo: ArrayBuffer) {
   const r = await fetch(sessao, { method: 'PUT', headers: { 'Content-Range': `bytes ${ini}-${fim}/${total}` }, body: corpo, redirect: 'manual' })

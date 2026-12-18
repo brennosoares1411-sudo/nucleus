@@ -57,3 +57,33 @@ export function lerRimasIA(palavra: string, r: unknown): RimaIA[] {
   return out.sort((a, b) => ord(a.tipo) - ord(b.tipo))
 }
 const ord = (t: RimaIA['tipo']) => t === 'perfeita' ? 0 : t === 'toante' ? 1 : 2
+
+/** Transcrever a letra cantada de uma fita: o áudio vai junto (só a fita, a pedido). Rascunho, nunca vira letra sozinho. */
+export function pedidoTranscricao(origem: string) {
+  if (origem !== 'fita' || !podeIrAoGemini(origem)) throw new Error(`"${origem}" não vai para a IA.`)
+  return `Este áudio é uma ideia musical gravada no celular por um compositor brasileiro (voz, às vezes com teclado ou beat).
+Transcreva só o que é CANTADO ou falado como letra, em português do Brasil, uma linha por frase cantada.
+Não invente palavras: onde não der para entender, escreva (?) no lugar. Cantarolado sem palavra (lá-lá, hm) vira (cantarolado).
+Não comente, não corrija a letra, não ponha títulos.
+Responda só um objeto JSON {"letra": "linha 1\\nlinha 2"}. Se não houver letra, {"letra": ""}.`
+}
+
+/** Lê a transcrição com desconfiança: só texto, sem marcação, no máximo 4000 caracteres. */
+export function lerTranscricao(r: unknown): string {
+  const t = String((r as { letra?: unknown })?.letra ?? '')
+  return t.replace(/\r/g, '').replace(/[<>]/g, '').replace(/\n{3,}/g, '\n\n').trim().slice(0, 4000)
+}
+
+/** Até quanto o áudio vai junto no pedido (o Gemini aceita 20 MB por pedido, e o base64 engorda um terço). */
+export const MAX_AUDIO_IA = 14 * 1024 * 1024
+/** O tipo que o Gemini entende para cada áudio de fita (m4a do iPhone vai como audio/mp4; webm do Chrome, como vídeo). */
+export function mimeParaGemini(mime: string) {
+  const t = mime.split(';')[0].trim().toLowerCase()
+  if (/webm/.test(t)) return 'video/webm'
+  if (/mp4|m4a|x-m4a/.test(t)) return 'audio/mp4'
+  if (/opus|ogg/.test(t)) return 'audio/ogg'
+  if (/mpeg|mp3/.test(t)) return 'audio/mp3'
+  if (/wav/.test(t)) return 'audio/wav'
+  if (/aac|flac|aiff/.test(t)) return t
+  return 'audio/mp4'
+}

@@ -1,7 +1,7 @@
 'use client'
 // Estúdio · desenhos das fitas: o cassete, a onda (com o ponto tocando e o toque para pular) e o player.
 import { useEffect, useRef, useState } from 'react'
-import { Pause, Play } from 'lucide-react'
+import { Diamond, Pause, Play, X } from 'lucide-react'
 import { duracaoTexto } from '@/lib/estudio-audio'
 import { audioLocal } from './fila'
 
@@ -40,8 +40,8 @@ export function Cassete({ titulo, quando, duracao, origem, cor, estado }: { titu
   )
 }
 
-/** A onda em barras. `pos` de 0 a 1 pinta o que já tocou; tocar na onda chama `pular`. */
-export function Onda({ picos, pos = 0, pular, altura = 72 }: { picos: number[]; pos?: number; pular?: (f: number) => void; altura?: number }) {
+/** A onda em barras. `pos` de 0 a 1 pinta o que já tocou; fora de `de`..`ate` (o aparado) fica apagado; `marcas` são os marcadores. */
+export function Onda({ picos, pos = 0, pular, altura = 72, de = 0, ate = 1, marcas = [] }: { picos: number[]; pos?: number; pular?: (f: number) => void; altura?: number; de?: number; ate?: number; marcas?: number[] }) {
   const n = Math.max(1, picos.length)
   return (
     <svg className={`onda${pular ? ' pula' : ''}`} viewBox={`0 0 ${n} 100`} preserveAspectRatio="none" style={{ height: altura }}
@@ -50,15 +50,20 @@ export function Onda({ picos, pos = 0, pular, altura = 72 }: { picos: number[]; 
       tabIndex={pular ? 0 : undefined}
       onKeyDown={pular ? e => { if (e.key === 'ArrowRight') pular(Math.min(1, pos + .05)); else if (e.key === 'ArrowLeft') pular(Math.max(0, pos - .05)) } : undefined}>
       {picos.length ? picos.map((p, i) => {
-        const h = Math.max(2, p)
-        return <rect key={i} x={i + .15} width={.7} y={50 - h / 2} height={h} className={i / n < pos ? 'tocou' : ''} />
+        const h = Math.max(2, p), f = i / n
+        return <rect key={i} x={i + .15} width={.7} y={50 - h / 2} height={h} className={f < de || f >= ate ? 'fora' : f < pos ? 'tocou' : ''} />
       }) : <line x1="0" x2={n} y1="50" y2="50" className="reta" />}
+      {marcas.map((m, k) => <line key={k} x1={m * n} x2={m * n} y1="0" y2="100" className="marca" />)}
     </svg>
   )
 }
 
-/** O áudio de uma fita: do Drive (por trechos) ou, enquanto não subiu, do próprio aparelho. */
-export function Player({ id, noDrive, picos, duracao }: { id: string; noDrive: boolean; picos: number[]; duracao: number | null }) {
+export type Edicao = { ini: number | null; fim: number | null; marcadores: { t: number; nome?: string }[]
+  mudar: (d: { aparar_ini?: number | null; aparar_fim?: number | null; marcadores?: { t: number; nome?: string }[] }) => void }
+
+/** O áudio de uma fita: do Drive (por trechos) ou, enquanto não subiu, do próprio aparelho.
+ *  Com `edicao`: tocar respeita o aparado, e dá para marcar início, fim e marcadores no ponto que está tocando. */
+export function Player({ id, noDrive, picos, duracao, edicao }: { id: string; noDrive: boolean; picos: number[]; duracao: number | null; edicao?: Edicao }) {
   const audio = useRef<HTMLAudioElement>(null)
   const [src, setSrc] = useState<string | null>(noDrive ? `/api/estudio/audio/${id}` : null)
   const [semAudio, setSemAudio] = useState(false)
@@ -66,6 +71,7 @@ export function Player({ id, noDrive, picos, duracao }: { id: string; noDrive: b
   const [t, setT] = useState(0)
   const [dur, setDur] = useState(duracao ?? 0)
   const [erro, setErro] = useState<string | null>(null)
+  const ini = edicao?.ini ?? 0, fim = edicao?.fim ?? (dur || Infinity)
 
   useEffect(() => {
     setTocando(false); setT(0); setErro(null); setSemAudio(false)
@@ -78,24 +84,42 @@ export function Player({ id, noDrive, picos, duracao }: { id: string; noDrive: b
   const alternar = () => {
     const a = audio.current
     if (!a) return
-    if (a.paused) a.play().catch(() => setErro('Não deu para tocar este áudio aqui.'))
-    else a.pause()
+    if (a.paused) {
+      if (a.currentTime < ini - .05 || a.currentTime >= fim - .05) a.currentTime = ini // começa do aparado
+      a.play().catch(() => setErro('Não deu para tocar este áudio aqui.'))
+    } else a.pause()
   }
   const pular = (f: number) => { const a = audio.current; if (a && dur) { a.currentTime = f * dur; setT(a.currentTime) } }
+  const ir = (s: number) => { const a = audio.current; if (a) { a.currentTime = s; setT(s) } }
 
   if (semAudio) return <p className="fi-aviso">O áudio ainda está no aparelho onde foi gravado. Ele aparece aqui quando subir para o Drive.</p>
+  const fr = (s: number) => dur ? s / dur : 0
   return (
     <div className={`fi-player${tocando ? ' tocando' : ''}`}>
       {src && <audio ref={audio} src={src} preload="metadata"
         onPlay={() => setTocando(true)} onPause={() => setTocando(false)} onEnded={() => setTocando(false)}
-        onTimeUpdate={e => setT(e.currentTarget.currentTime)}
+        onTimeUpdate={e => { const a = e.currentTarget; setT(a.currentTime); if (edicao?.fim && a.currentTime >= edicao.fim) { a.pause(); a.currentTime = ini } }}
         onLoadedMetadata={e => { const d = e.currentTarget.duration; if (isFinite(d) && d > 0) setDur(d) }}
         onError={() => setErro(noDrive ? 'O Drive não entregou o áudio. Confira a conexão do Google em Ajustes.' : 'Este aparelho não consegue tocar esse formato.')} />}
       <button className="fi-play" onClick={alternar} disabled={!src} aria-label={tocando ? 'Pausar' : 'Tocar'}>{tocando ? <Pause size={22} /> : <Play size={22} />}</button>
       <div className="fi-onda-tempo">
-        <Onda picos={picos} pos={dur ? t / dur : 0} pular={src ? pular : undefined} altura={56} />
-        <div className="fi-tempo"><span>{duracaoTexto(t)}</span><span>{duracaoTexto(dur)}</span></div>
+        <Onda picos={picos} pos={fr(t)} pular={src ? pular : undefined} altura={56}
+          de={edicao?.ini ? fr(edicao.ini) : 0} ate={edicao?.fim ? fr(edicao.fim) : 1} marcas={(edicao?.marcadores ?? []).map(m => fr(m.t))} />
+        <div className="fi-tempo"><span>{duracaoTexto(t)}</span><span>{edicao?.ini || edicao?.fim ? `${duracaoTexto(ini)}–${duracaoTexto(Math.min(fim, dur))} de ` : ''}{duracaoTexto(dur)}</span></div>
       </div>
+      {edicao && src && (
+        <div className="fi-edicao">
+          <span className="est-rot">Aparar</span>
+          <button className="fi-chip" onClick={() => edicao.mudar({ aparar_ini: t < fim ? t : null })}>Início aqui</button>
+          <button className="fi-chip" onClick={() => edicao.mudar({ aparar_fim: t > ini ? t : null })}>Fim aqui</button>
+          {(edicao.ini || edicao.fim) && <button className="fi-chip" onClick={() => edicao.mudar({ aparar_ini: null, aparar_fim: null })}>Sem corte</button>}
+          <button className="fi-chip" onClick={() => edicao.mudar({ marcadores: [...edicao.marcadores, { t }] })}><Diamond size={12} /> Marcador aqui</button>
+          {edicao.marcadores.map((m, k) => (
+            <span key={k} className="fi-marca"><button onClick={() => ir(m.t)} aria-label={`Ir ao marcador em ${duracaoTexto(m.t)}`}><Diamond size={11} /> {duracaoTexto(m.t)}</button>
+              <button onClick={() => edicao.mudar({ marcadores: edicao.marcadores.filter((_, j) => j !== k) })} aria-label="Tirar o marcador"><X size={12} /></button></span>
+          ))}
+        </div>
+      )}
       {erro && <p className="fi-aviso">{erro}</p>}
     </div>
   )

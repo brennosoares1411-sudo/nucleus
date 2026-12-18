@@ -12,7 +12,7 @@ import { armazem, mudarNaFila, rodarFila, tirarDaFila } from './fila'
 export type MusicaCurta = { id: string; titulo: string }
 
 /** A fita já tem linha no banco? Tenta subir a fila antes de responder. */
-async function noBanco(id: string) {
+export async function noBanco(id: string) {
   const antes = (await armazem.listar().catch(() => [])).find(i => i.id === id)
   if (!antes || antes.etapa !== 'registrar') return true
   await rodarFila()

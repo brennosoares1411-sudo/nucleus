@@ -83,3 +83,22 @@ export function nomeNoDrive(id: string, titulo: string, mime: string) {
   const base = titulo.replace(/[\\/:*?"<>|\n\r\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80) || 'Ideia'
   return `${base} · ${id.slice(0, 8)}.${extensao(mime)}`
 }
+
+// ---------- importar arquivos (S7) ----------
+const MIME_EXT: Record<string, string> = { opus: 'audio/ogg', ogg: 'audio/ogg', oga: 'audio/ogg', m4a: 'audio/mp4', mp4: 'audio/mp4', aac: 'audio/aac', mp3: 'audio/mpeg', wav: 'audio/wav', webm: 'audio/webm', caf: 'audio/x-caf' }
+const extDe = (nome: string) => /\.([a-z0-9]{2,5})$/i.exec(nome)?.[1].toLowerCase() ?? ''
+/** O tipo do arquivo: o que o navegador disse, ou pela extensão (o iPhone costuma mandar .opus sem tipo). */
+export function mimeDoArquivo(nome: string, tipo: string) {
+  const t = tipo.split(';')[0].trim().toLowerCase()
+  if (t.startsWith('audio/') && t !== 'audio/x-opus+ogg') return mimeLimpo(t)
+  return MIME_EXT[extDe(nome)] ?? (t.startsWith('video/') ? t.replace('video/', 'audio/') : 'audio/mp4')
+}
+/** Áudio do WhatsApp: .opus, ou os nomes que ele dá (PTT-2026..., AUD-2026..., "WhatsApp Audio ..."). */
+export const origemDoArquivo = (nome: string): 'whats' | 'importada' =>
+  extDe(nome) === 'opus' || /^(PTT|AUD)-\d{8}|whats\s?app/i.test(nome) ? 'whats' : 'importada'
+/** Título a partir do nome do arquivo, sem a extensão nem sublinhados. O nome que o WhatsApp dá vira "WhatsApp · dd/mm hh:mm". */
+export function tituloDoArquivo(nome: string, quando: Date = new Date()) {
+  if (/^(PTT|AUD)-\d{8}/i.test(nome)) return `WhatsApp · ${tituloPadrao(quando).replace(/^Ideia /, '')}`
+  const t = nome.replace(/\.[a-z0-9]{2,5}$/i, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim()
+  return (t || 'Áudio importado').slice(0, 120)
+}

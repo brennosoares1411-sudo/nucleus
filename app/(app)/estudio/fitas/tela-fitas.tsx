@@ -4,18 +4,20 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Mic, PenLine, X } from 'lucide-react'
+import { Mic, PenLine, Upload, X } from 'lucide-react'
 import { useRodar } from '../../mundo-comum'
-import { duracaoTexto } from '@/lib/estudio-audio'
+import { duracaoTexto, MAX_BYTES, mimeDoArquivo, origemDoArquivo, tituloDoArquivo } from '@/lib/estudio-audio'
 import type { ItemFila } from '@/lib/fila-audio'
 import type { Fita } from '../dados'
 import { editarFita } from '../acoes-fitas'
-import { estadoFila, ouvirFila } from '../fila'
-import { Cassete, corDaFita, Player } from '../fita-visual'
+import { estadoFila, guardarFita, ouvirFila, rodarFila } from '../fila'
+import { analisar, decodificar } from '../analise'
+import { Cassete, corDaFita } from '../fita-visual'
+import { FitaEsperta } from '../fita-esperta'
 import { AcoesFita, TituloFita } from '../fita-acoes'
 import '../estudio.css'
 
-type Props = { pronto: boolean; erro: string | null; fitas: Fita[]; musicas: { id: string; titulo: string; projeto_id: string | null; etapa: number }[]
+type Props = { pronto: boolean; extraPronto?: boolean; erro: string | null; fitas: Fita[]; musicas: { id: string; titulo: string; projeto_id: string | null; etapa: number }[]
   projetos: { id: string; nome: string; cor: string }[]; musicaFiltro: string | null; selecionada: string | null }
 type Filtro = 'todas' | 'soltas' | 'audio' | 'texto'
 type Vista = Fita & { local?: ItemFila }
@@ -25,7 +27,9 @@ const quando = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'Am
 const dataLonga = (iso: string) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
 
 function daFila(i: ItemFila): Vista {
-  return { id: i.id, tipo: 'audio', titulo: i.titulo, texto: null, origem: i.origem, duracao: i.duracao, mime: i.mime, tamanho: i.tamanho, picos: i.picos, drive_id: null, musica_id: i.musica_id, criada_em: i.criada_em, local: i }
+  const a = i.analise
+  return { tom: a?.tom ?? null, tom_alt: a?.tom_alt ?? null, tom_ok: false, bpm: a?.bpm ?? null, bpm_alt: a?.bpm_alt ?? null, bpm_ok: false, sem_tempo: false,
+    aparar_ini: null, aparar_fim: null, marcadores: [], analisada: Boolean(a), id: i.id, tipo: 'audio', titulo: i.titulo, texto: null, origem: i.origem, duracao: i.duracao, mime: i.mime, tamanho: i.tamanho, picos: i.picos, drive_id: null, musica_id: i.musica_id, criada_em: i.criada_em, local: i }
 }
 
 export function TelaFitas(p: Props) {
@@ -60,6 +64,7 @@ export function TelaFitas(p: Props) {
           <div className="fi-seg" role="group" aria-label="Filtrar">
             {FILTROS.map(([f, nome]) => <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{nome}</button>)}
           </div>
+          <Importar musicaId={musica?.id ?? null} />
           <Link className="botao secundario" href={`/estudio/gravar?escrever=1${musica ? `&musica=${musica.id}` : ''}`}><PenLine size={16} /> Escrever</Link>
           <Link className="botao" href={`/estudio/gravar${musica ? `?musica=${musica.id}` : ''}`}><Mic size={16} /> Gravar</Link>
         </div>
@@ -85,11 +90,43 @@ export function TelaFitas(p: Props) {
               )) : <p className="est-dica">Nada neste filtro.</p>}
             </div>
             <aside className="fi-gaveta" ref={gaveta}>
-              {atual ? <Detalhe key={atual.id} f={atual} musicas={p.musicas} aoApagar={() => { setApagadas(a => [...a, atual.id]); setSel(null) }} /> : <p className="est-dica">Escolha uma fita.</p>}
+              {atual ? <Detalhe key={atual.id} f={atual} musicas={p.musicas} extraPronto={p.extraPronto !== false} aoApagar={() => { setApagadas(a => [...a, atual.id]); setSel(null) }} /> : <p className="est-dica">Escolha uma fita.</p>}
             </aside>
           </div>}
     </main>
   )
+}
+
+/** Importar vários áudios de uma vez (do Arquivos, do WhatsApp salvo, do PC). Cada um vira uma fita na fila de envio. */
+function Importar({ musicaId }: { musicaId: string | null }) {
+  const { avisar } = useRodar()
+  const input = useRef<HTMLInputElement>(null)
+  const [indo, setIndo] = useState<string | null>(null)
+  const escolheu = async (lista: FileList | null) => {
+    const arquivos = [...(lista ?? [])]
+    if (input.current) input.current.value = ''
+    if (!arquivos.length) return
+    let ok = 0
+    const grandes: string[] = []
+    for (const [k, a] of arquivos.entries()) {
+      if (a.size > MAX_BYTES) { grandes.push(a.name); continue }
+      setIndo(`${k + 1}/${arquivos.length}`)
+      const buf = a.size <= 60e6 ? await decodificar(a) : null // grande demais para abrir na memória; .opus no iPhone antigo pode não abrir: entra sem onda nem tom
+      const r = buf ? await analisar(buf).catch(() => null) : null
+      try {
+        await guardarFita({ id: crypto.randomUUID(), titulo: tituloDoArquivo(a.name, new Date(a.lastModified || Date.now())), audio: a, mime: mimeDoArquivo(a.name, a.type),
+          duracao: r?.duracao ?? 0, picos: r?.picos ?? [], origem: origemDoArquivo(a.name), musica_id: musicaId, analise: r?.analise ?? null })
+        ok++
+      } catch { avisar('Não deu para guardar no aparelho (espaço cheio ou navegação privada).'); break }
+    }
+    setIndo(null)
+    if (ok) { avisar(ok === 1 ? 'Fita importada. Sobe para o Drive agora.' : `${ok} fitas importadas. Sobem para o Drive agora.`); rodarFila() }
+    if (grandes.length) avisar(`Maior que 200 MB, ficou de fora: ${grandes.join(', ')}`)
+  }
+  return <>
+    <input ref={input} type="file" multiple hidden accept="audio/*,.opus,.ogg,.oga,.m4a,.mp3,.wav,.aac,.webm" onChange={e => escolheu(e.target.files)} />
+    <button className="botao secundario" disabled={!!indo} onClick={() => input.current?.click()}><Upload size={16} /> {indo ? `Importando ${indo}` : 'Importar'}</button>
+  </>
 }
 
 function prateleiras<T>(l: T[], n: number) {
@@ -98,7 +135,7 @@ function prateleiras<T>(l: T[], n: number) {
   return out
 }
 
-function Detalhe({ f, musicas, aoApagar }: { f: Vista; musicas: { id: string; titulo: string }[]; aoApagar: () => void }) {
+function Detalhe({ f, musicas, extraPronto, aoApagar }: { f: Vista; musicas: { id: string; titulo: string }[]; extraPronto: boolean; aoApagar: () => void }) {
   const [titulo, setTitulo] = useState(f.titulo)
   const origem = f.origem === 'whats' ? 'do WhatsApp' : f.origem === 'importada' ? 'importada' : 'gravada aqui'
   return (
@@ -108,7 +145,7 @@ function Detalhe({ f, musicas, aoApagar }: { f: Vista; musicas: { id: string; ti
       <p className="fi-meta">{dataLonga(f.criada_em)}{f.duracao ? ` · ${duracaoTexto(f.duracao)}` : ''}
         {f.local && <> · <b>{f.local.erro ? 'esperando para subir' : 'subindo para o Drive'}</b></>}</p>
       {f.tipo === 'audio'
-        ? <Player id={f.id} noDrive={Boolean(f.drive_id)} picos={f.picos} duracao={f.duracao} />
+        ? <FitaEsperta f={{ ...f, titulo }} noDrive={Boolean(f.drive_id)} extraPronto={extraPronto} />
         : <TextoDaIdeia id={f.id} titulo={titulo} texto={f.texto ?? ''} />}
       {f.local?.erro && <p className="fi-aviso">{f.local.erro}</p>}
       <AcoesFita id={f.id} musicaId={f.musica_id} musicas={musicas} aoApagar={aoApagar} />

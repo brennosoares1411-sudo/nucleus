@@ -7,14 +7,17 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { CassetteTape, ChevronLeft, Mic, PenLine } from 'lucide-react'
 import { Campo, useRodar } from '../../mundo-comum'
-import { duracaoTexto, escolherFormato, MAX_SEGUNDOS, picos as calcularPicos, tituloPadrao } from '@/lib/estudio-audio'
+import { duracaoTexto, escolherFormato, MAX_SEGUNDOS, tituloPadrao } from '@/lib/estudio-audio'
+import type { Analise } from '@/lib/fila-audio'
 import { escreverIdeia } from '../acoes-fitas'
 import { guardarFita, rodarFila } from '../fila'
-import { Player } from '../fita-visual'
+import { FitaEsperta } from '../fita-esperta'
+import { analisar, decodificar } from '../analise'
+import type { Fita } from '../dados'
 import { AcoesFita, TituloFita, type MusicaCurta } from '../fita-acoes'
 import '../estudio.css'
 
-type Pronta = { id: string; titulo: string; duracao: number; picos: number[]; musica_id: string | null }
+type Pronta = { id: string; titulo: string; duracao: number; picos: number[]; musica_id: string | null; analise: Analise | null }
 type Props = { pronto: boolean; musicas: MusicaCurta[]; escrever: boolean; musicaId: string | null }
 
 export function TelaGravar(p: Props) {
@@ -112,17 +115,14 @@ function Gravador({ musicas, musicaId }: { musicas: MusicaCurta[]; musicaId: str
     limpar()
     const audio = new Blob(x.partes, { type: mime.split(';')[0] || 'audio/mp4' })
     if (!audio.size) { setEstado('parado'); return avisar('A gravação veio vazia. Tente de novo.') }
-    let duracao = decorrido, pk: number[] = []
-    try {
-      const ctx = new AudioContext()
-      const buf = await ctx.decodeAudioData(await audio.arrayBuffer())
-      duracao = buf.duration; pk = calcularPicos(buf.getChannelData(0))
-      ctx.close().catch(() => null)
-    } catch { /* o aparelho não decodifica o próprio formato: fica sem onda, o áudio está salvo */ }
+    let duracao = decorrido, pk: number[] = [], analise: Analise | null = null
+    // Onda, tom e BPM saem aqui mesmo, no aparelho. Se ele não decodifica o próprio formato, fica sem: o áudio está salvo.
+    const buf = await decodificar(audio)
+    if (buf) { try { const a = await analisar(buf); duracao = a.duracao; pk = a.picos; analise = a.analise } catch { /* segue sem análise */ } }
     const id = crypto.randomUUID(), titulo = tituloPadrao(new Date(x.t0))
-    try { await guardarFita({ id, titulo, audio, duracao, picos: pk, musica_id: musicaId }) }
+    try { await guardarFita({ id, titulo, audio, duracao, picos: pk, musica_id: musicaId, analise }) }
     catch { setEstado('parado'); return avisar('Não deu para guardar no aparelho (espaço cheio ou navegação privada).') }
-    setPronta({ id, titulo, duracao, picos: pk, musica_id: musicaId })
+    setPronta({ id, titulo, duracao, picos: pk, musica_id: musicaId, analise })
     setEstado('parado')
     avisar('Fita guardada. Sobe para o Drive quando houver internet.')
     rodarFila()
@@ -145,12 +145,19 @@ function Gravador({ musicas, musicaId }: { musicas: MusicaCurta[]; musicaId: str
         <div className="fi-res">
           <div className="fi-res-cab"><span className="est-rot">Fita nova</span><Link href={`/estudio/fitas?fita=${pronta.id}`} className="est-volta"><CassetteTape size={15} /> Ver nas fitas</Link></div>
           <TituloFita key={pronta.id} id={pronta.id} titulo={pronta.titulo} />
-          <Player id={pronta.id} noDrive={false} picos={pronta.picos} duracao={pronta.duracao} />
+          <FitaEsperta key={`e${pronta.id}`} noDrive={false} f={comoFita(pronta)} />
           <AcoesFita id={pronta.id} musicaId={pronta.musica_id} musicas={musicas} aoApagar={() => setPronta(null)} />
         </div>
       )}
     </section>
   )
+}
+
+/** A fita recém-gravada no formato das fitas do banco (o tom e o BPM ainda são palpites). */
+function comoFita(p: Pronta): Fita {
+  return { id: p.id, tipo: 'audio', titulo: p.titulo, texto: null, origem: 'nucleus', duracao: p.duracao, mime: '', tamanho: 0, picos: p.picos, drive_id: null,
+    musica_id: p.musica_id, criada_em: new Date().toISOString(), tom: p.analise?.tom ?? null, tom_alt: p.analise?.tom_alt ?? null, tom_ok: false,
+    bpm: p.analise?.bpm ?? null, bpm_alt: p.analise?.bpm_alt ?? null, bpm_ok: false, sem_tempo: false, aparar_ini: null, aparar_fim: null, marcadores: [], analisada: Boolean(p.analise) }
 }
 
 function Escrever({ musicaId }: { musicaId: string | null }) {

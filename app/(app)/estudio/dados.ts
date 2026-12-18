@@ -56,19 +56,32 @@ export async function lerMusica(id: string) {
 }
 
 export type Fita = { id: string; tipo: 'audio' | 'texto'; titulo: string; texto: string | null; origem: 'nucleus' | 'importada' | 'whats'
-  duracao: number | null; mime: string | null; tamanho: number | null; picos: number[]; drive_id: string | null; musica_id: string | null; criada_em: string }
+  duracao: number | null; mime: string | null; tamanho: number | null; picos: number[]; drive_id: string | null; musica_id: string | null; criada_em: string
+  // S7 (migração 0042); sem ela, ficam vazios
+  tom: string | null; tom_alt: string | null; tom_ok: boolean; bpm: number | null; bpm_alt: number | null; bpm_ok: boolean; sem_tempo: boolean
+  aparar_ini: number | null; aparar_fim: number | null; marcadores: { t: number; nome?: string }[]; analisada: boolean }
+export const SEM_EXTRA = { tom: null, tom_alt: null, tom_ok: false, bpm: null, bpm_alt: null, bpm_ok: false, sem_tempo: false, aparar_ini: null, aparar_fim: null, marcadores: [], analisada: false }
+const BASE_FITA = 'id, tipo, titulo, texto, origem, duracao, mime, tamanho, picos, drive_id, musica_id, criada_em'
+const EXTRA_FITA = ', tom, tom_alt, tom_ok, bpm, bpm_alt, bpm_ok, sem_tempo, aparar_ini, aparar_fim, marcadores, analisada'
+const num = (v: unknown) => v == null ? null : Number(v)
 
 export async function lerFitas() {
   const supabase = await supabaseServidor()
-  const [f, m, p] = await Promise.all([
-    supabase.from('estudio_fitas').select('id, tipo, titulo, texto, origem, duracao, mime, tamanho, picos, drive_id, musica_id, criada_em').order('criada_em', { ascending: false }).limit(1000),
+  const ler = (campos: string) => supabase.from('estudio_fitas').select(campos).order('criada_em', { ascending: false }).limit(1000)
+  let extraPronto = true
+  let [f, m, p] = await Promise.all([
+    ler(BASE_FITA + EXTRA_FITA),
     supabase.from('estudio_musicas').select('id, titulo, projeto_id, etapa'),
     supabase.from('estudio_projetos').select('id, nome, cor'),
   ])
+  if (f.error && !/estudio_fitas" does not exist|relation .*estudio_fitas/.test(f.error.message)) { extraPronto = false; f = await ler(BASE_FITA) }
   const erro = f.error ?? m.error
-  const fitas = ((f.data ?? []) as Fita[]).map(x => ({ ...x, duracao: x.duracao == null ? null : Number(x.duracao), tamanho: x.tamanho == null ? null : Number(x.tamanho) }))
+  const fitas = ((f.data ?? []) as unknown as Fita[]).map(x => ({
+    ...SEM_EXTRA, ...x, duracao: num(x.duracao), tamanho: num(x.tamanho), bpm: num(x.bpm), bpm_alt: num(x.bpm_alt),
+    aparar_ini: num(x.aparar_ini), aparar_fim: num(x.aparar_fim), marcadores: Array.isArray(x.marcadores) ? x.marcadores : [],
+  }))
   return {
-    pronto: !erro, erro: erro?.message ?? null, fitas,
+    pronto: !erro, extraPronto, erro: erro?.message ?? null, fitas,
     musicas: (m.data ?? []) as { id: string; titulo: string; projeto_id: string | null; etapa: number }[],
     projetos: (p.data ?? []) as { id: string; nome: string; cor: string }[],
   }
