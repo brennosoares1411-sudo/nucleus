@@ -82,7 +82,7 @@ a{color:inherit}
 .seg-l .ac{font:800 13px/1.3 "Archivo";color:var(--cor);min-height:17px;cursor:pointer;padding-right:4px}
 .sem-cifra .seg-l .ac{display:none}
 .seg-l .tx{font-size:17px;cursor:text}
-.pal{border-radius:4px;padding:0 1px;cursor:pointer}
+.pal{border-radius:4px;cursor:pointer}
 .pal.rima{background:color-mix(in srgb,var(--rc) 55%,transparent);box-shadow:inset 0 -2px 0 var(--rc)}
 .pal.toante{background:color-mix(in srgb,var(--rc) 20%,transparent);box-shadow:inset 0 -2px 0 color-mix(in srgb,var(--rc) 60%,transparent)}
 .silabas{font:700 12px/1 ui-monospace,monospace;color:var(--suave);text-align:right;cursor:help;white-space:nowrap}
@@ -366,6 +366,31 @@ a{color:inherit}
 .tres{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:14px}
 .gravar-a{background:var(--metal);border-radius:22px;padding:30px 20px;border:1px solid var(--metal-borda);max-width:760px;margin:0 auto}
 .gravar-a .bt-rec{background:radial-gradient(circle at 40% 35%,#ff8fcf,#ff4fb0 55%,#c22a7f)}
+/* letra: folha calma; o resto abre numa gaveta só quando pedido */
+.folha-a{background:var(--sup);border-radius:18px;padding:18px clamp(16px,4vw,56px) 40px}
+.ferr{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;padding-bottom:14px;margin-bottom:22px;border-bottom:1px solid var(--linha)}
+.camadas{display:inline-flex;background:var(--sup2);border-radius:10px;padding:3px;gap:2px}
+.camadas button{border:0;background:none;border-radius:8px;padding:6px 11px;font-weight:700;font-size:13px;color:var(--suave)}
+.camadas button[aria-pressed=true]{background:var(--sup);color:var(--tinta);box-shadow:0 1px 3px #0002}
+.acoes{display:flex;gap:2px;flex-wrap:wrap}
+.acoes button{border:0;background:none;border-radius:8px;padding:6px 10px;font-weight:700;font-size:13px;color:var(--suave)}
+.acoes button:hover,.acoes button.on{background:var(--sup2);color:var(--tinta)}
+#letraA{max-width:660px;margin:0 auto;position:relative;display:flex;flex-direction:column;gap:30px}
+#letraA .bloco-l{padding-left:16px;border-left:3px solid var(--bc)}
+#letraA .bloco-l>header{margin-bottom:8px}
+#letraA .bloco-l>header .tag{background:none;color:var(--suave);padding:0;transform:none;font-size:12px;letter-spacing:.06em}
+#letraA .bloco-l:not(.repete)>header .peq{display:none}
+#letraA .bloco-l.repete{opacity:.55}
+#letraA .bloco-l.repete>header .peq{font-size:12px}
+#letraA .prog{gap:14px}
+#letraA .prog span{background:none;padding:0;font-size:15px;color:var(--suave);font-weight:700}
+#letraA .seg-l .ac{color:var(--suave);font-weight:700;font-size:12px}
+#letraA .seg-l .tx{font-size:19px}
+#letraA .linha-l{padding:5px 0}
+.gav-a{position:fixed;right:16px;top:64px;bottom:16px;width:360px;z-index:45;background:var(--sup);border-radius:18px;box-shadow:0 20px 60px #0004;padding:16px;overflow:auto;transform:translateX(calc(100% + 30px));transition:transform .35s var(--mola)}
+.gav-a.on{transform:none}
+.gav-a .aba-c{margin-top:12px}
+#ladoA .diff{grid-template-columns:1fr;font-size:14px}
 /* música: uma coisa de cada vez */
 .estr-p{padding:10px 14px 6px}
 .modulos{display:flex;gap:6px;margin:14px 0;overflow-x:auto;padding:6px;background:var(--metal);border:1px solid var(--metal-borda);border-radius:14px}
@@ -374,14 +399,6 @@ a{color:inherit}
 .modulos button.on{background:light-dark(#fff,#2a2a2f);color:var(--tinta);box-shadow:0 1px 3px #0003}
 .modulos button.on i{background:var(--estudio);box-shadow:0 0 8px var(--estudio)}
 .mod{display:none}.mod.on{display:block;animation:entra .3s var(--mola)}
-.letra-a{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:14px;align-items:start}
-.letra-a .lado{position:sticky;top:12px}
-.letra-a .seg button{flex:1}
-.ferr{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;padding-bottom:12px;margin-bottom:14px;border-bottom:1px solid var(--linha)}
-#letraA{max-width:720px;position:relative}
-#letraA .seg-l .tx{font-size:18px}
-#ladoA .diff{grid-template-columns:1fr;font-size:14px}
-#ladoA .aba-c{margin-top:12px}
 .harm-a{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:14px;align-items:start}
 .estreito{max-width:760px}
 /* gravar: dois estados */
@@ -393,8 +410,11 @@ a{color:inherit}
 .gravar-a.feito .gravar>.lin{display:none}
 .gravar-a .res-rec{background:var(--sup);border-radius:16px;padding:16px;max-width:none}
 @media (max-width:700px){
-  .letra-a,.harm-a{grid-template-columns:1fr}
-  .letra-a .lado{position:static}
+  .harm-a{grid-template-columns:1fr}
+  .gav-a{left:0;right:0;top:auto;bottom:0;width:auto;max-height:75vh;border-radius:22px 22px 0 0;transform:translateY(105%)}
+  .folha-a{padding:14px 12px 30px}
+  #letraA .seg-l .tx{font-size:17px}
+  #letraA .bloco-l{padding-left:10px}
   .faixa{border-radius:0 0 18px 18px;margin:-14px -14px 14px}
   .faixa .nums b{font-size:34px}
   .console{border-radius:16px;padding:12px}
@@ -432,14 +452,16 @@ a{color:inherit}
   <div class="painel estr-p"><div data-p="estrutura" data-alto="130"></div></div>
   <nav class="modulos" id="modA"><button class="on" data-mod="letra"><i></i>Letra</button><button data-mod="harm"><i></i>Harmonia</button><button data-mod="aud"><i></i>Áudios</button><button data-mod="ref"><i></i>Referências</button><button data-mod="eta"><i></i>Etapas</button></nav>
 
-  <div class="mod on" data-modc="letra"><div class="letra-a">
-    <div class="painel"><div class="ferr"><div class="lin"><button class="btn s peq" data-cifra aria-pressed="true">Cifra</button><button class="btn s peq" data-camada="sil" aria-pressed="false">Sílabas</button><button class="btn s peq" data-camada="rima" aria-pressed="false">Rimas</button></div><button class="btn s peq" data-colar>Colar cifra</button></div>
+  <div class="mod on" data-modc="letra">
+    <div class="folha-a"><div class="ferr">
+      <div class="camadas"><button data-cifra aria-pressed="true">Cifra</button><button data-camada="sil" aria-pressed="false">Sílabas</button><button data-camada="rima" aria-pressed="false">Rimas</button></div>
+      <div class="acoes"><button data-gav="ras">Rascunho</button><button data-gav="rim">Sugerir rimas</button><button data-gav="ver">Versões</button><button data-colar>Colar cifra</button></div></div>
       <div data-p="letra" class="sem-sil sem-rima" id="letraA"></div></div>
-    <aside class="painel lado" id="ladoA"><div class="seg" style="width:100%"><button class="on" data-aba="ras">Rascunho</button><button data-aba="rim">Rimas</button><button data-aba="ver">Versões</button></div>
+    <aside class="gav-a" id="ladoA" aria-hidden="true"><div class="entre"><b class="rot" data-tit>Rascunho</b><button class="btn s peq" data-fecha>Fechar</button></div>
       <div class="aba-c on" data-c="ras"><div data-p="rasc"></div></div>
       <div class="aba-c" data-c="rim"><div data-p="rimas"></div></div>
       <div class="aba-c" data-c="ver"><div data-p="versoes"></div><div data-p="diff" style="margin-top:12px"></div></div></aside>
-  </div></div>
+  </div>
 
   <div class="mod" data-modc="harm"><div class="harm-a">
     <div class="painel"><div data-p="teclado"></div><div data-p="tocador" style="margin-top:16px"></div></div>
@@ -493,12 +515,17 @@ window.DIRECAO = { letra: 'A', nome: 'Console', montar() {
   // ---------- música: módulos, camadas da letra, abas do lado ----------
   const abrirMod = id => { $$('#modA [data-mod]').forEach(x => x.classList.toggle('on', x.dataset.mod === id)); $$('.mod').forEach(c => c.classList.toggle('on', c.dataset.modc === id)) }
   $('#modA').onclick = e => { const b = e.target.closest('[data-mod]'); if (b) abrirMod(b.dataset.mod) }
-  const lado = id => { $$('#ladoA [data-aba]').forEach(x => x.classList.toggle('on', x.dataset.aba === id)); $$('#ladoA .aba-c').forEach(c => c.classList.toggle('on', c.dataset.c === id)) }
-  $('#letraA').addEventListener('click', e => { if (e.target.closest('.pal')) lado('rim') }, true)
-  $('#ladoA').addEventListener('click', e => { const b = e.target.closest('[data-aba]'); if (b) lado(b.dataset.aba) })
+  const TIT = { ras: 'Rascunho desta música', rim: 'Rimas', ver: 'Versões da letra' }
+  const lado = id => { $('#ladoA').classList.add('on'); $('[data-tit]', $('#ladoA')).textContent = TIT[id]; $$('#ladoA .aba-c').forEach(c => c.classList.toggle('on', c.dataset.c === id)); $$('.acoes [data-gav]').forEach(b => b.classList.toggle('on', b.dataset.gav === id)) }
+  const fecha = () => { $('#ladoA').classList.remove('on'); $$('.acoes [data-gav]').forEach(b => b.classList.remove('on')) }
+  // tocar numa palavra só abre as rimas quando a camada Rimas está ligada
+  $('#letraA').addEventListener('click', e => { if (e.target.closest('.pal') && !$('#letraA').classList.contains('sem-rima')) lado('rim') }, true)
   document.addEventListener('click', e => {
+    const g = e.target.closest('[data-gav]'); if (g) { g.classList.contains('on') ? fecha() : lado(g.dataset.gav); return }
+    if (e.target.closest('#ladoA [data-fecha]')) { fecha(); return }
     const c = e.target.closest('[data-camada]'); if (c) { const k = 'sem-' + c.dataset.camada, on = $('#letraA').classList.toggle(k); c.setAttribute('aria-pressed', !on); return }
   })
+  document.addEventListener('tela', fecha); $('#modA').addEventListener('click', fecha)
   // gravar: quando a fita fica pronta, o botão encolhe e o resultado ocupa o painel
   setTimeout(() => { const res = $('#gravarA [data-res]'); new MutationObserver(() => $('#gravarA').classList.toggle('feito', !res.hidden)).observe(res, { attributes: true, attributeFilter: ['hidden'] }) })
 } }
