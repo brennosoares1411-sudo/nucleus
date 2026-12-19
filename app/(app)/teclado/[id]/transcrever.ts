@@ -6,7 +6,7 @@ export type NotaOuvida = { t: number; d: number; n: number; a: number }
 
 /** Áudio (arquivo ou gravação) → notas com tempo em segundos, do canal do meio (E+D) e, se estéreo, dos lados (E−D),
  *  para separar a voz (centro). `aoProgresso` de 0 a 1. */
-export async function transcrever(audio: Blob, aoProgresso: (p: number) => void, maxSeg = 60): Promise<{ meio: NotaOuvida[]; lados: NotaOuvida[] | null }> {
+export async function transcrever(audio: Blob, aoProgresso: (p: number) => void, maxSeg = 60, limiares: [number, number] = [0.3, 0.2]): Promise<{ meio: NotaOuvida[]; lados: NotaOuvida[] | null }> {
   const ctx = new AudioContext()
   const buf = await ctx.decodeAudioData(await audio.arrayBuffer()).finally(() => void ctx.close())
   const seg = Math.min(buf.duration, maxSeg), taxa = 22050
@@ -22,8 +22,8 @@ export async function transcrever(audio: Blob, aoProgresso: (p: number) => void,
   const ouvir = async (x: Float32Array, de: number, peso: number) => {
     const frames: number[][] = [], onsets: number[][] = [], contornos: number[][] = []
     await bp.evaluateModel(x, (f, o, c) => { frames.push(...f); onsets.push(...o); contornos.push(...c) }, p => aoProgresso(de + p * peso))
-    // limiares mais baixos que o padrão (0,5/0,3): numa música mixada a voz sai mais fraca que os instrumentos
-    return noteFramesToTime(addPitchBendsToNoteEvents(contornos, outputToNotesPoly(frames, onsets, 0.3, 0.2, 5)))
+    // por padrão limiares mais baixos que os do Basic Pitch (0,5/0,3): numa música mixada a voz sai mais fraca
+    return noteFramesToTime(addPitchBendsToNoteEvents(contornos, outputToNotesPoly(frames, onsets, limiares[0], limiares[1], 5)))
       .map(n => ({ t: n.startTimeSeconds, d: n.durationSeconds, n: n.pitchMidi, a: n.amplitude }))
   }
   let m = await ouvir(meio, 0, lados ? 0.5 : 1)
@@ -34,13 +34,13 @@ export async function transcrever(audio: Blob, aoProgresso: (p: number) => void,
 }
 
 /** Grava o microfone por `seg` segundos (a música tocando perto do aparelho). */
-export async function gravarMic(seg: number, aoTique: (resta: number) => void): Promise<Blob> {
+export async function gravarMic(seg: number, aoTique: (resta: number) => void, parar?: { current: boolean }): Promise<Blob> {
   const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 } })
   const rec = new MediaRecorder(stream), partes: Blob[] = []
   rec.ondataavailable = e => { if (e.data.size) partes.push(e.data) }
   const fim = new Promise<Blob>(ok => { rec.onstop = () => { stream.getTracks().forEach(t => t.stop()); ok(new Blob(partes, { type: rec.mimeType })) } })
   rec.start(1000)
   const t0 = Date.now()
-  const id = setInterval(() => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); aoTique(r); if (r <= 0) { clearInterval(id); rec.stop() } }, 250)
+  const id = setInterval(() => { const r = Math.max(0, seg - Math.floor((Date.now() - t0) / 1000)); aoTique(r); if (r <= 0 || parar?.current) { clearInterval(id); rec.stop() } }, 250)
   return fim
 }

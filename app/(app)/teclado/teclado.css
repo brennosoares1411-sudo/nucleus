@@ -261,6 +261,9 @@
 .tk-arquivo input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .tk-midi { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 14px; background: var(--tk-faixa); }
 .tk-midi select, .tk-yt-colar input { font: inherit; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--linha); background: var(--tk-branca); color: var(--tinta); min-width: 0; }
+.tk-seq { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; }
+.tk-seq span { padding: 3px 8px; border-radius: 8px; background: var(--tk-branca); font-variant-numeric: tabular-nums; }
+.tk-seq span.on { background: var(--tinta); color: var(--tk-branca); font-weight: 700; }
 .tk-yt { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; margin-bottom: 8px; }
 .tk-yt iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 .tk-yt-lista { display: flex; flex-direction: column; gap: 8px; margin: 8px 0; }

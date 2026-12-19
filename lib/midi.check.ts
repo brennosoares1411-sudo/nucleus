@@ -26,3 +26,10 @@ assert.deepEqual(faixaDaTranscricao([{ t: 0, d: 0.5, n: 67, a: 0.9 }, { t: 0.01,
 assert.deepEqual(faixaDaTranscricao([{ t: 0, d: 0.5, n: 57, a: 0.3 }, { t: 0, d: 0.5, n: 69, a: 0.8 }], 120, 'V').notas, [{ b: 0, d: 1, n: 57 }])
 assert.deepEqual(vozDoCentro([{ t: 0, d: 1, n: 60, a: 0.5 }, { t: 0, d: 1, n: 64, a: 0.5 }], [{ t: 0.5, d: 1, n: 64, a: 0.4 }, { t: 3, d: 1, n: 60, a: 0.9 }]).map(x => x.n), [60])
 console.log('midi ok')
+import { sequenciaDoTutorial, notasNoRitmo } from './midi.ts'
+// acorde (48+60+67 juntos) vira 67; mão esquerda sozinha (43) sai; nota fraca sai; repetição fica
+assert.deepEqual(sequenciaDoTutorial([{ t: 0, d: 0.5, n: 48, a: 0.8 }, { t: 0.02, d: 0.5, n: 67, a: 0.7 }, { t: 0.03, d: 0.5, n: 60, a: 0.6 },
+  { t: 1, d: 0.5, n: 43, a: 0.9 }, { t: 1.5, d: 0.3, n: 65, a: 0.7 }, { t: 2, d: 0.3, n: 65, a: 0.7 }, { t: 2.5, d: 0.3, n: 72, a: 0.1 }]), [67, 65, 65])
+assert.deepEqual(sequenciaDoTutorial([{ t: 0, d: 0.5, n: 79, a: 0.8 }, { t: 1, d: 0.5, n: 81, a: 0.8 }]), [67, 69])
+assert.deepEqual(notasNoRitmo([{ b0: 2, b1: 3 }, { b0: 0, b1: 1 }, { b0: 4, b1: 5 }], [60, 62], 1), { apertos: [{ b0: 0, b1: 1, n: 62 }], pos: 2 })
+console.log('tutorial ok')

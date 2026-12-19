@@ -106,3 +106,26 @@ export function faixaDaTranscricao(ns: Ouvida[], bpm: number, nome: string, faix
 export function vozDoCentro(meio: Ouvida[], lados: Ouvida[]): Ouvida[] {
   return meio.filter(x => !lados.some(y => y.n === x.n && y.t < x.t + x.d && x.t < y.t + y.d && y.a > 0.5 * x.a))
 }
+
+/** Tutorial de piano ouvido → sequência da melodia, só a ordem das notas (quem ensina toca devagar e para, então o
+ *  tempo não serve). Notas que começam juntas (até 70 ms) são um ataque; fica a mais aguda (a mão direita). Ataques só
+ *  de mão esquerda (abaixo do Sol3) e notas fracas saem. A mesma nota repetida fica (a melodia repete notas). Vai para a
+ *  oitava do teclado. */
+export function sequenciaDoTutorial(ns: Ouvida[]): number[] {
+  const xs = ns.filter(x => x.a >= 0.3 && x.d >= 0.06).sort((a, b) => a.t - b.t)
+  const topo: number[] = []
+  for (let i = 0; i < xs.length;) {
+    let j = i, alto = xs[i].n
+    while (j + 1 < xs.length && xs[j + 1].t - xs[i].t <= 0.07) { j++; alto = Math.max(alto, xs[j].n) }
+    if (alto >= 55) topo.push(alto)
+    i = j + 1
+  }
+  const o = oitavaDoTeclado(topo)
+  return topo.map(n => n + o)
+}
+
+/** Ritmo batido: cada toque (b0–b1, em batidas) recebe a próxima nota da sequência, a partir de `pos`. */
+export function notasNoRitmo(toques: { b0: number; b1: number }[], seq: number[], pos: number) {
+  const ord = [...toques].sort((a, b) => a.b0 - b.b0)
+  return { apertos: ord.slice(0, Math.max(0, seq.length - pos)).map((t, i) => ({ ...t, n: seq[pos + i] })), pos: Math.min(seq.length, pos + ord.length) }
+}

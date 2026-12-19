@@ -18,7 +18,7 @@ import { abcDe } from '@/lib/teclado-abc'
 import { melodiaDaVoz, classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
 import { linkNoPonto } from '@/lib/estudio-refs'
 import { buscaCifraClub } from '@/lib/letra-busca'
-import { faixaDaMelodia, faixaDaTranscricao, lerMidi, vozDoCentro, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
+import { faixaDaMelodia, faixaDaTranscricao, lerMidi, notasNoRitmo, vozDoCentro, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
 import { gravarMic, transcrever } from './transcrever'
 import { Videos } from './videos'
 import { Partitura } from '../partitura'
@@ -54,7 +54,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   // T2: tempo e melodia ainda não salvos, e a gravação em curso (tocar no ritmo ou tocar a melodia)
   const [durLocal, setDurLocal] = useState<number[] | null>(null)
   const [melLocal, setMelLocal] = useState<Nota[] | null>(null)
-  const [gravando, setGravando] = useState<null | 'tempo' | 'melodia' | 'voz'>(null)
+  const [gravando, setGravando] = useState<null | 'tempo' | 'melodia' | 'voz' | 'ritmo'>(null)
   const [batidos, setBatidos] = useState(0)
   const tapas = useRef<number[]>([])
   const apertos = useRef<{ b0: number; b1: number; n: number }[]>([])
@@ -220,6 +220,35 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   const terminarVozRef = useRef(terminarVoz)
   terminarVozRef.current = terminarVoz
   // ---------- importar MIDI ----------
+  // sequência do tutorial (só as notas, na ordem) e onde parou; fica no aparelho
+  const [seq, setSeqEstado] = useState<{ notas: number[]; pos: number } | null>(null)
+  useEffect(() => { try { const x = localStorage.getItem('teclado-seq:' + m.id); if (x) setSeqEstado(JSON.parse(x)) } catch {} }, [m.id])
+  const setSeq = (v: { notas: number[]; pos: number } | null) => { setSeqEstado(v); try { if (v) localStorage.setItem('teclado-seq:' + m.id, JSON.stringify(v)); else localStorage.removeItem('teclado-seq:' + m.id) } catch {} }
+  const toquesRitmo = useRef<{ b0: number; b1: number }[]>([])
+  const ritmoAbertos = useRef(new Map<number, number>())
+  const posAntes = useRef<number | null>(null)
+  const gravarRitmo = async () => {
+    if (!seq || seq.pos >= seq.notas.length) return
+    pausar(); setAjustes(false)
+    toquesRitmo.current = []; ritmoAbertos.current.clear(); posAntes.current = seq.pos
+    const guia = calcToques(ev, [], { ...opcoes, modo: 'acordes', nivel: 2, arpejo: false })
+    cont.current = m.compasso; ultX.current = -Infinity
+    batidas.current = await som.tocar({ toques: guia, ini: tr.ini, fim: tr.fim, bpm, contagem: m.compasso, porCompasso: m.compasso, metronomo: { current: true }, mudo: { current: { d: false, e: false } } })
+    setGravando('ritmo'); setTocando(true); mudar({ vista: 'rolo' })
+    fimGrav.current = setTimeout(() => terminarRitmoRef.current(), ((m.compasso + tr.fim - tr.ini) * 60 / bpm) * 1000 + 150)
+  }
+  const terminarRitmo = () => {
+    if (fimGrav.current) clearTimeout(fimGrav.current)
+    for (const [, b0] of ritmoAbertos.current) toquesRitmo.current.push({ b0, b1: tr.fim })
+    ritmoAbertos.current.clear()
+    void som.parar(); batidas.current = null; setTocando(false); setGravando(null)
+    if (!seq) return
+    const r = notasNoRitmo(toquesRitmo.current.filter(t => t.b0 >= tr.ini && t.b0 < tr.fim), seq.notas, seq.pos)
+    const nova = melodiaGravada(r.apertos, tr.ini, tr.fim)
+    if (nova.length) { setMelLocal(trocarMelodia(mel, nova, tr.ini, tr.fim)); mudar({ modo: 'melodia', comAcordes: true }); setSeq({ ...seq, pos: r.pos }) }
+  }
+  const terminarRitmoRef = useRef(terminarRitmo)
+  terminarRitmoRef.current = terminarRitmo
   const [midi, setMidi] = useState<{ faixas: FaixaMidi[]; escolha: number; deslocar: number; nome: string } | null>(null)
   const abrirMidi = async (f: File | undefined) => {
     if (!f) return
@@ -259,6 +288,12 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   const porMidi = (mm = midi) => { if (!mm) return; setMelLocal(melodiaDoMidi(mm.faixas[mm.escolha], mm.deslocar)); mudar({ modo: 'melodia', comAcordes: true }) }
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
   const apertar = (n: number) => {
+    if (gravando === 'ritmo') {
+      const b = agoraNaMusica(), k = seq ? seq.pos + toquesRitmo.current.length + ritmoAbertos.current.size : 0
+      void som.nota(seq?.notas[k] ?? n)
+      if (b != null) ritmoAbertos.current.set(n, b)
+      return
+    }
     void som.nota(n)
     pr.sinal()
     if (passo != null && passos[passo]) { tocadas.current.push(n); if (passoFeito(passos[passo], tocadas.current)) avancar() }
@@ -267,6 +302,11 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
     if (b != null) abertos.current.set(n, b)
   }
   const soltar = (n: number) => {
+    if (gravando === 'ritmo') {
+      const b0 = ritmoAbertos.current.get(n), b1 = agoraNaMusica()
+      if (b0 != null && b1 != null) { ritmoAbertos.current.delete(n); toquesRitmo.current.push({ b0, b1 }) }
+      return
+    }
     const b0 = abertos.current.get(n), b1 = agoraNaMusica()
     if (b0 == null || b1 == null) return
     abertos.current.delete(n)
@@ -287,7 +327,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
     const r2: { erro?: string } = melLocal ? await salvarMelodia(m.id, melLocal) : {}
     const erro = r1.erro ?? r2.erro
     if (erro) { setMsgSalvo(erro); return }
-    setMsgSalvo(''); router.refresh(); setDurLocal(null); setMelLocal(null)
+    setMsgSalvo(''); router.refresh(); setDurLocal(null); setMelLocal(null); posAntes.current = null
   })
   const moverRef = useRef(dur)
   moverRef.current = dur
@@ -444,13 +484,14 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
         <span className="tk-rec" />{gravando === 'tempo'
           ? <span>Marcando o tempo: comece no primeiro acorde, cante ou toque e bata em cada troca.</span>
           : gravando === 'voz' ? <span>Cante a melodia de “{tr.nome}” junto com os acordes. Com fones fica melhor.</span>
+          : gravando === 'ritmo' ? <span>Bata qualquer tecla no ritmo do canto de “{tr.nome}”: cada toque põe a próxima nota do tutorial.</span>
           : <span>Gravando a melodia de “{tr.nome}”: toque as notas no teclado da tela no tempo do metrônomo.</span>}
-        <button className="botao" onClick={gravando === 'tempo' ? terminarTempo : gravando === 'voz' ? terminarVoz : terminarMelodia}><Check size={16} />Pronto</button>
+        <button className="botao" onClick={gravando === 'tempo' ? terminarTempo : gravando === 'voz' ? terminarVoz : gravando === 'ritmo' ? terminarRitmo : terminarMelodia}><Check size={16} />Pronto</button>
       </div>}
       {!gravando && (durLocal || melLocal) && <div className="tk-gravando tk-pendente" role="status">
         <span>{durLocal && melLocal ? 'Tempo e melodia mudaram.' : durLocal ? 'O tempo dos acordes mudou.' : 'A melodia mudou.'} Ouça antes de salvar.</span>
         <button className="botao" onClick={salvarPendentes} disabled={salvando}><Check size={16} />Salvar</button>
-        <button className="botao secundario" onClick={() => { setDurLocal(null); setMelLocal(null) }}><Undo2 size={16} />Desfazer</button>
+        <button className="botao secundario" onClick={() => { setDurLocal(null); setMelLocal(null); if (seq && posAntes.current != null) setSeq({ ...seq, pos: posAntes.current }); posAntes.current = null }}><Undo2 size={16} />Desfazer</button>
         {msgSalvo && <span className="tk-erro">{msgSalvo}</span>}
       </div>}
       {passo != null ? <div className="tk-transporte tk-aula-barra">
@@ -513,6 +554,16 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
         <section><h3>Tempo e melodia</h3>
           <button className="botao secundario" onClick={() => void marcarTempo()} disabled={!cifra.acordes.length}>Marcar as trocas no ritmo</button>
           <p className="tk-dica">Com o metrônomo, bata (espaço ou na tela) a cada troca de acorde, do começo da música. No Rolo, parado, arraste a linha tracejada de um acorde para acertar a troca.</p>
+          {seq && <div className="tk-midi" id="tk-seq">
+            <b>Sequência do tutorial · {seq.pos}/{seq.notas.length} notas</b>
+            <p className="tk-seq">{seq.notas.slice(seq.pos, seq.pos + 10).map((n, i) => <span key={i} className={i === 0 ? 'on' : ''}>{NOTA_VOZ[n % 12]}</span>)}{seq.pos >= seq.notas.length && <span>acabou</span>}</p>
+            <div className="tk-lin"><span className="tk-rot">Começar da nota</span>
+              {[-5, -1, 1, 5].map(d => <button key={d} className="tk-chip" onClick={() => setSeq({ ...seq, pos: Math.max(0, Math.min(seq.notas.length, seq.pos + d)) })}>{d > 0 ? '+' : ''}{d}</button>)}
+              <button className="tk-chip" onClick={() => setSeq({ ...seq, pos: 0 })}>Início</button></div>
+            <div className="tk-lin"><button className="botao" onClick={() => void gravarRitmo()} disabled={!total || seq.pos >= seq.notas.length}>Bater o ritmo em “{tr.nome}”</button>
+              <button className="tk-chip" onClick={() => { if (confirm('Apagar a sequência do tutorial?')) setSeq(null) }}>Apagar</button></div>
+            <p className="tk-dica">Toca os acordes e o metrônomo de “{tr.nome}”. Bata qualquer tecla no ritmo do canto; cada toque põe a próxima nota (destacada). Quem ensina às vezes repete trechos: pule com os botões. Entra pendente para ouvir e salvar.</p>
+          </div>}
           <button className="botao secundario" onClick={() => void gravarMelodia()} disabled={!total}>Gravar a melodia em “{tr.nome}”</button>
           <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
           <button className="botao secundario" onClick={() => void cantarMelodia()} disabled={!total}>Cantar a melodia de “{tr.nome}”</button>
@@ -544,7 +595,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
           <p className="tk-dica">Use fones se puder: o som do Nucleus no alto-falante confunde o microfone. Se acertar tudo um pouco depois, aumente o atraso. O áudio não sai do aparelho.</p>
           {mic.erro && <p className="tk-erro">{mic.erro}</p>}
         </section>
-        <Videos m={m} aoMelodia={x => { setMelLocal(x); mudar({ modo: 'melodia', comAcordes: true, vista: 'rolo' }); setAjustes(false) }} />
+        <Videos m={m} aoSequencia={x => { setSeq({ notas: x, pos: 0 }); setTimeout(() => document.getElementById('tk-seq')?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }), 60) }} />
         <Original m={m} sp={sp} aoIA={pedirIA} iaMsg={iaMsg} iaOcupado={iaOcupado} />
         <Gravacoes musica={m.id} titulo={m.titulo} inicial={m.gravacoes} />
         <Nivel id={m.id} estado={m.estado} />
