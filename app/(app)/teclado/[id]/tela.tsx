@@ -18,7 +18,7 @@ import { abcDe } from '@/lib/teclado-abc'
 import { melodiaDaVoz, classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
 import { linkNoPonto } from '@/lib/estudio-refs'
 import { buscaCifraClub } from '@/lib/letra-busca'
-import { faixaDaMelodia, faixaDaTranscricao, lerMidi, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
+import { faixaDaMelodia, faixaDaTranscricao, lerMidi, vozDoCentro, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
 import { gravarMic, transcrever } from './transcrever'
 import { Videos } from './videos'
 import { Partitura } from '../partitura'
@@ -240,11 +240,17 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
         audio = await gravarMic(45, resta => setOuvindo(`Ouvindo a música… ${resta}s. Dê o play na original perto do aparelho.`))
       }
       setOuvindo('Tirando as notas… 0%')
-      const notas = await transcrever(audio, x => setOuvindo(`Tirando as notas… ${Math.round(x * 100)}%`))
-      const f = faixaDaTranscricao(notas, m.bpm, de === 'previa' ? 'Prévia de 30 s' : 'Gravação do microfone')
+      let ouvidas: Awaited<ReturnType<typeof transcrever>>
+      try { ouvidas = await transcrever(audio, x => setOuvindo(`Tirando as notas… ${Math.round(x * 100)}%`)) }
+      catch { setOuvindo(''); setMsgSalvo('Não deu para tirar as notas neste aparelho (o modelo não carregou ou o áudio não abriu).'); return }
+      const nome = de === 'previa' ? 'prévia' : 'microfone'
+      const faixas = [
+        ...(ouvidas.lados ? [faixaDaTranscricao(vozDoCentro(ouvidas.meio, ouvidas.lados), m.bpm, `Voz (centro) · ${nome}`, [53, 84])] : []),
+        faixaDaTranscricao(ouvidas.meio, m.bpm, `Nota mais forte · ${nome}`),
+      ].filter(f => f.notas.length >= 4)
       setOuvindo('')
-      if (f.notas.length < 4) { setMsgSalvo('Não saiu melodia clara deste áudio. Tente cantar para gravar.'); return }
-      const mm = { faixas: [f], escolha: 0, deslocar: 0, nome: f.nome }
+      if (!faixas.length) { setMsgSalvo('Não saiu melodia clara deste áudio. Tente cantar para gravar.'); return }
+      const mm = { faixas, escolha: 0, deslocar: 0, nome: de === 'previa' ? 'Prévia de 30 s' : 'Gravação do microfone' }
       setMidi(mm); porMidi(mm)
     } catch { setOuvindo(''); setMsgSalvo('Não deu para ouvir este áudio (microfone ou formato).') }
   }

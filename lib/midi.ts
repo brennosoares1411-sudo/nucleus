@@ -82,12 +82,27 @@ export function melodiaDoMidi(f: FaixaMidi, deslocar: number): Nota[] {
 }
 
 /** Notas da transcrição (Basic Pitch) → faixa em batidas: em cada quarto de batida, a nota mais forte na região do canto. */
-export function faixaDaTranscricao(ns: { t: number; d: number; n: number; a: number }[], bpm: number, nome: string): FaixaMidi {
-  const f = bpm / 60, por = new Map<number, { b: number; d: number; n: number; a: number }>()
+export type Ouvida = { t: number; d: number; n: number; a: number }
+
+/** Notas ouvidas → faixa: uma nota por quarto de batida (a mais forte, entre 52 e 88). Se a mesma janela tem a nota e a
+ *  oitava de cima, fica a de baixo (o Basic Pitch costuma achar o harmônico da voz). */
+export function faixaDaTranscricao(ns: Ouvida[], bpm: number, nome: string, faixa: [number, number] = [52, 88]): FaixaMidi {
+  const f = bpm / 60, por = new Map<number, (Ouvida & { b: number })[]>()
   for (const x of ns) {
-    if (x.n < 52 || x.n > 88 || x.a < 0.25) continue
-    const b = Math.round(x.t * f * 4) / 4, atual = por.get(b)
-    if (!atual || x.a > atual.a) por.set(b, { b, d: x.d * f, n: x.n, a: x.a })
+    if (x.n < faixa[0] || x.n > faixa[1] || x.a < 0.2) continue
+    const b = Math.round(x.t * f * 4) / 4
+    por.set(b, [...(por.get(b) ?? []), { ...x, b }])
   }
-  return { nome, notas: [...por.values()].sort((a, b) => a.b - b.b).map(({ b, d, n }) => ({ b, d, n })) }
+  const notas = [...por.entries()].sort((a, b) => a[0] - b[0]).map(([b, xs]) => {
+    const sem = xs.filter(x => !xs.some(y => y.n === x.n - 12))
+    const top = sem.reduce((m, x) => (x.a > m.a ? x : m))
+    return { b, d: top.d * f, n: top.n }
+  })
+  return { nome, notas }
+}
+
+/** Voz pelo centro do estéreo: notas do canal do meio (E+D) que não aparecem nos lados (E−D) na mesma altura e hora.
+ *  Voz principal costuma estar no centro; violão, teclado e efeitos, abertos para os lados. */
+export function vozDoCentro(meio: Ouvida[], lados: Ouvida[]): Ouvida[] {
+  return meio.filter(x => !lados.some(y => y.n === x.n && y.t < x.t + x.d && x.t < y.t + y.d && y.a > 0.5 * x.a))
 }

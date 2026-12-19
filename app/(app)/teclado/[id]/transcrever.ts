@@ -4,21 +4,30 @@
 
 export type NotaOuvida = { t: number; d: number; n: number; a: number }
 
-/** Áudio (arquivo ou gravação) → notas com tempo em segundos. `aoProgresso` de 0 a 1. */
-export async function transcrever(audio: Blob, aoProgresso: (p: number) => void, maxSeg = 60): Promise<NotaOuvida[]> {
+/** Áudio (arquivo ou gravação) → notas com tempo em segundos, do canal do meio (E+D) e, se estéreo, dos lados (E−D),
+ *  para separar a voz (centro). `aoProgresso` de 0 a 1. */
+export async function transcrever(audio: Blob, aoProgresso: (p: number) => void, maxSeg = 60): Promise<{ meio: NotaOuvida[]; lados: NotaOuvida[] | null }> {
   const ctx = new AudioContext()
   const buf = await ctx.decodeAudioData(await audio.arrayBuffer()).finally(() => void ctx.close())
   const seg = Math.min(buf.duration, maxSeg), taxa = 22050
-  const off = new OfflineAudioContext(1, Math.ceil(seg * taxa), taxa)
+  const off = new OfflineAudioContext(2, Math.ceil(seg * taxa), taxa)
   const src = off.createBufferSource()
   src.buffer = buf; src.connect(off.destination); src.start(0, 0, seg)
-  const mono = (await off.startRendering()).getChannelData(0)
+  const r = await off.startRendering()
+  const e = r.getChannelData(0), d = buf.numberOfChannels > 1 ? r.getChannelData(1) : null
+  const meio = d ? e.map((x, i) => (x + d[i]) / 2) : e
+  const lados = d ? e.map((x, i) => (x - d[i]) / 2) : null
   const { BasicPitch, addPitchBendsToNoteEvents, noteFramesToTime, outputToNotesPoly } = await import('@spotify/basic-pitch')
   const bp = new BasicPitch('/basic-pitch/model.json')
-  const frames: number[][] = [], onsets: number[][] = [], contornos: number[][] = []
-  await bp.evaluateModel(mono, (f, o, c) => { frames.push(...f); onsets.push(...o); contornos.push(...c) }, p => aoProgresso(p))
-  return noteFramesToTime(addPitchBendsToNoteEvents(contornos, outputToNotesPoly(frames, onsets, 0.5, 0.3, 5)))
-    .map(x => ({ t: x.startTimeSeconds, d: x.durationSeconds, n: x.pitchMidi, a: x.amplitude }))
+  const ouvir = async (x: Float32Array, de: number, peso: number) => {
+    const frames: number[][] = [], onsets: number[][] = [], contornos: number[][] = []
+    await bp.evaluateModel(x, (f, o, c) => { frames.push(...f); onsets.push(...o); contornos.push(...c) }, p => aoProgresso(de + p * peso))
+    // limiares mais baixos que o padrão (0,5/0,3): numa música mixada a voz sai mais fraca que os instrumentos
+    return noteFramesToTime(addPitchBendsToNoteEvents(contornos, outputToNotesPoly(frames, onsets, 0.3, 0.2, 5)))
+      .map(n => ({ t: n.startTimeSeconds, d: n.durationSeconds, n: n.pitchMidi, a: n.amplitude }))
+  }
+  const m = await ouvir(meio, 0, lados ? 0.5 : 1)
+  return { meio: m, lados: lados ? await ouvir(lados, 0.5, 0.5) : null }
 }
 
 /** Grava o microfone por `seg` segundos (a música tocando perto do aparelho). */
