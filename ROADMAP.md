@@ -277,3 +277,4 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] T6 Partitura (abcjs 6.7.3, MIT) na vista "Partitura" e exercícios em /teclado/exercicios (leitura, campo harmônico, inversões, escalas).
 - [x] T7 Microfone (YIN e cromas próprios, sem pacote): afinador, melodia cantada com atraso ajustável, aula pelo microfone, extensão da voz (guardada no aparelho) e tom fácil.
 - [x] T8 Tocar com a original (Spotify, no PC) e rascunho de acordes pela IA (só título, artista e tom), marcado "não conferido". Migração `0051_teclado_original.sql`: rodar no Supabase.
+- [x] Pedir qualquer música à IA: ela lista até 3 candidatas, você confirma e ela cria com tom, BPM, letra e acordes ("não conferida"). Usa a 0051; sem migração nova.

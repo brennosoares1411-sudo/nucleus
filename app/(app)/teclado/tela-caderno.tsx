@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
-import { Play, Plus } from 'lucide-react'
+import { Play, Plus, Sparkles } from 'lucide-react'
+import { PedirIA } from './pedir-ia'
 import { COR_ESTADO, ESTADOS } from '@/lib/teclado'
 import { BOM, META, classeDia, sequencia, sugestaoDoDia, ultimosDias, type Dia } from '@/lib/teclado-pratica'
 import { mesDe, nomeMesLongo } from '@/lib/teclado-gravacao'
@@ -16,6 +17,7 @@ const diaLongo = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString
 export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas }: { pronto: boolean; erro: string | null; musicas: ItemLista[]; hoje: string; nova: boolean; dias: Dia[] | null; gravadas: string[] | null }) {
   const router = useRouter()
   const [criando, setCriando] = useState(nova)
+  const [pedindo, setPedindo] = useState(false)
   const [falha, setFalha] = useState('')
   const [ocupado, iniciar] = useTransition()
 
@@ -45,7 +47,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas 
           <Link className="tk-link tk-ex-link" href="/teclado/exercicios">Exercícios: notas, campo, inversões, escalas, afinador e voz →</Link>
         </section>
         <section className="tk-pag">
-          {criando ? <NovaMusica fechar={() => setCriando(false)} /> : <>
+          {criando ? <NovaMusica fechar={() => setCriando(false)} /> : pedindo ? <PedirIA fechar={() => setPedindo(false)} /> : <>
             <h2 className="titulo">Músicas</h2>
             <div className="tk-indice">
               {musicas.map(m => (
@@ -55,6 +57,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas 
                 </Link>
               ))}
               <button className="tk-item tk-mais" onClick={() => setCriando(true)}><b><Plus size={16} /> música para aprender</b><span className="tk-pontos" /></button>
+              <button className="tk-item tk-mais" onClick={() => setPedindo(true)}><b><Sparkles size={16} /> pedir uma música à IA</b><span className="tk-pontos" /></button>
             </div>
           </>}
         </section>

@@ -34,7 +34,7 @@ function usePrefs(id: string) {
   return [p, mudar] as const
 }
 
-export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: string; gravar?: boolean }) {
+export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; trecho?: string; gravar?: boolean; semLetra?: boolean }) {
   const [p, mudar] = usePrefs(m.id)
   const [ajustes, setAjustes] = useState(Boolean(gravar))
   const [tocando, setTocando] = useState(false)
@@ -342,7 +342,7 @@ export function TelaTocar({ m, trecho, gravar }: { m: MusicaTeclado; trecho?: st
       </header>
 
       {!conferido && cifra.acordes.length > 0 && <div className="tk-gravando tk-ia" role="status"><Sparkles size={16} />
-        <span>Acordes da IA, <b>não conferidos</b>. Ouça a original e corrija em Ajustes → Editar.</span>
+        <span>Feito pela IA, <b>não conferido</b>. Ouça a original e corrija em Ajustes → Editar.{semLetra && ' A IA não trouxe a letra: cole de um site em Editar, se quiser.'}</span>
         <button className="botao secundario" onClick={() => { setConferido(true); void marcarConferido(m.id) }}><Check size={16} />Conferi</button></div>}
       <div className="tk-barra-modo">
         <div className="tk-modo" role="tablist" aria-label="O que toca">

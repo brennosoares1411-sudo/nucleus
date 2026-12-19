@@ -34,3 +34,57 @@ export function lerAcordesIA(r: unknown, porCompasso: number): RascunhoIA | null
   const bpm = Number(o.bpm)
   return { letra: linhas.join('\n'), duracoes: duracoes.slice(0, 256), tom: tomValido(o.tom), bpm: isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null, acordes: Math.min(256, duracoes.length) }
 }
+
+// ---------- pedir qualquer música: confirmar qual é e trazer tudo ----------
+export type Candidata = { titulo: string; artista: string; ano: number | null }
+export function pedidoIdentificar(pedido: string) {
+  return `Alguém quer aprender no teclado a música pedida assim: "${pedido.slice(0, 200)}".
+Diga quais músicas reais podem ser (até 3, a mais provável primeiro), com título e artista exatos. Se nada combinar, devolva [].
+Responda só JSON: {"musicas": [{"titulo": "...", "artista": "...", "ano": 2020}]}`
+}
+const txt = (v: unknown, n: number) => typeof v === 'string' && v.trim() ? v.trim().replace(/[\n\r]/g, ' ').slice(0, n) : null
+export function lerCandidatas(r: unknown): Candidata[] {
+  const l = (r as { musicas?: unknown })?.musicas
+  if (!Array.isArray(l)) return []
+  return l.slice(0, 3).map(x => {
+    const o = x as Record<string, unknown>, ano = Number(o?.ano)
+    return { titulo: txt(o?.titulo, 120), artista: txt(o?.artista, 120), ano: Number.isInteger(ano) && ano > 1000 && ano < 2100 ? ano : null }
+  }).filter((c): c is Candidata => !!c.titulo && !!c.artista)
+}
+
+export function pedidoCompleta(titulo: string, artista: string) {
+  return `Para tocar no teclado "${titulo.slice(0, 120)}" de ${artista.slice(0, 120)}: dê o tom original, o BPM, os tempos por compasso e a letra com os acordes, por seção.
+Em cada linha da letra, ponha o acorde entre colchetes logo antes da sílaba onde ele entra, em cifra americana: "[C]Hoje eu [G]acordei". Partes só instrumentais: uma linha só de acordes ("[Am] [F] [C] [G]").
+Responda só JSON: {"tom": "C", "bpm": 90, "compasso": 4, "secoes": [{"nome": "Verso 1", "linhas": ["[C]...", "..."]}]}`
+}
+
+export type CompletaIA = { letra: string; tom: string | null; bpm: number | null; compasso: number; acordes: number; comLetra: boolean }
+/** Lê letra + acordes: acordes inválidos entre colchetes saem; até 24 seções e 300 linhas. */
+export function lerCompletaIA(r: unknown): CompletaIA | null {
+  const o = r as { tom?: unknown; bpm?: unknown; compasso?: unknown; secoes?: unknown }
+  if (!o || !Array.isArray(o.secoes)) return null
+  const saida: string[] = []
+  let acordes = 0, letras = 0, linhas = 0
+  for (const s of o.secoes.slice(0, 24) as { nome?: unknown; linhas?: unknown }[]) {
+    if (!s || !Array.isArray(s.linhas)) continue
+    const corpo: string[] = []
+    for (const l of s.linhas) {
+      if (typeof l !== 'string' || linhas >= 300) continue
+      const limpa = l.replace(/[\r\n#]/g, ' ').slice(0, 300).replace(/\[([^\]]*)\]/g, (_, a: string) => {
+        const ac = lerAcorde(a.trim())
+        if (!ac) return ''
+        acordes++
+        return `[${escreverAcorde(ac)}]`
+      }).replace(/\s+$/, '')
+      if (!limpa.trim()) continue
+      if (/[A-Za-zÀ-ÿ]{2,}/.test(limpa.replace(/\[[^\]]*\]/g, ''))) letras++
+      corpo.push(limpa); linhas++
+    }
+    if (!corpo.length) continue
+    saida.push(`# ${txt(s.nome, 40)?.replace(/[\[\]]/g, '') ?? 'Parte'}`, ...corpo)
+  }
+  if (!acordes) return null
+  const bpm = Number(o.bpm), c = Number(o.compasso)
+  return { letra: saida.join('\n'), tom: tomValido(o.tom), bpm: isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null,
+    compasso: [2, 3, 4, 6].includes(c) ? c : 4, acordes, comLetra: letras >= 2 }
+}
