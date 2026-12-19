@@ -35,19 +35,14 @@ export function lerAcordesIA(r: unknown, porCompasso: number): RascunhoIA | null
   return { letra: linhas.join('\n'), duracoes: duracoes.slice(0, 256), tom: tomValido(o.tom), bpm: isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null, acordes: Math.min(256, duracoes.length) }
 }
 
-// ---------- pedir qualquer música: confirmar qual é e trazer tudo ----------
-export type Candidata = { titulo: string; artista: string; ano: number | null }
-export function pedidoIdentificar(pedido: string) {
-  return `Alguém quer aprender no teclado a música pedida assim: "${pedido.slice(0, 200)}".
-Diga quais músicas reais podem ser (até 3, a mais provável primeiro), com título e artista exatos. Se nada combinar, devolva [].
-Responda só JSON: {"musicas": [{"titulo": "...", "artista": "...", "ano": 2020}]}`
+// ---------- prévia de uma música escolhida na busca: tom, BPM e compasso ----------
+export function pedidoMeta(titulo: string, artista: string) {
+  return `Da música "${titulo.slice(0, 120)}" de ${artista.slice(0, 120)}, diga o tom original (cifra americana: C, Am, F#m, Bb), o BPM e os tempos por compasso. Se não souber, use null.
+Responda só JSON: {"tom": "C", "bpm": 90, "compasso": 4}`
 }
-const txt = (v: unknown, n: number) => typeof v === 'string' && v.trim() ? v.trim().replace(/[\n\r]/g, ' ').slice(0, n) : null
-export function lerCandidatas(r: unknown): Candidata[] {
-  const l = (r as { musicas?: unknown })?.musicas
-  if (!Array.isArray(l)) return []
-  return l.slice(0, 3).map(x => {
-    const o = x as Record<string, unknown>, ano = Number(o?.ano)
-    return { titulo: txt(o?.titulo, 120), artista: txt(o?.artista, 120), ano: Number.isInteger(ano) && ano > 1000 && ano < 2100 ? ano : null }
-  }).filter((c): c is Candidata => !!c.titulo && !!c.artista)
+export type Meta = { tom: string | null; bpm: number | null; compasso: number }
+export function lerMeta(r: unknown): Meta {
+  const o = (r ?? {}) as { tom?: unknown; bpm?: unknown; compasso?: unknown }
+  const bpm = Number(o.bpm), c = Number(o.compasso)
+  return { tom: tomValido(o.tom), bpm: isFinite(bpm) && bpm >= 40 && bpm <= 220 ? Math.round(bpm) : null, compasso: [2, 3, 4, 6].includes(c) ? c : 4 }
 }

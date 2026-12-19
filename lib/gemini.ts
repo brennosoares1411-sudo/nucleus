@@ -6,10 +6,10 @@
 export type Parte = { text: string } | { inline_data: { mime_type: string; data: string } } | { file_data: { file_uri: string; mime_type?: string } }
 
 /** Pergunta ao Gemini e devolve a resposta já como JSON. */
-export async function geminiJSON<T>(partes: Parte[], timeoutMs = 15000, temperature = 0): Promise<T> {
+export async function geminiJSON<T>(partes: Parte[], timeoutMs = 15000, temperature = 0, modeloFixo?: string): Promise<T> {
   const chave = process.env.GEMINI_API_KEY
   if (!chave) throw new Error('Gemini sem chave (GEMINI_API_KEY).')
-  const modelo = process.env.GEMINI_MODELO ?? 'gemini-flash-lite-latest'
+  const modelo = modeloFixo ?? process.env.GEMINI_MODELO ?? 'gemini-flash-lite-latest'
   const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
     method: 'POST', signal: AbortSignal.timeout(timeoutMs),
     headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },

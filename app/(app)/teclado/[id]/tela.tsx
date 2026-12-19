@@ -18,7 +18,8 @@ import { abcDe } from '@/lib/teclado-abc'
 import { melodiaDaVoz, classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
 import { linkNoPonto } from '@/lib/estudio-refs'
 import { buscaCifraClub } from '@/lib/letra-busca'
-import { faixaDaMelodia, lerMidi, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
+import { faixaDaMelodia, faixaDaTranscricao, lerMidi, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
+import { gravarMic, transcrever } from './transcrever'
 import { Videos } from './videos'
 import { Partitura } from '../partitura'
 import { lerVoz, useMic } from '../mic'
@@ -224,6 +225,28 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
     const r = lerMidi(new Uint8Array(await f.arrayBuffer()))
     if (!r?.faixas.length) { setMsgSalvo('Não consegui ler este arquivo MIDI.'); setMidi(null); return }
     setMidi({ faixas: r.faixas, escolha: faixaDaMelodia(r.faixas), deslocar: 0, nome: f.name })
+  }
+  // ---------- ouvir a música no aparelho (Basic Pitch): prévia de 30 s ou a música tocando perto ----------
+  const [ouvindo, setOuvindo] = useState('')
+  const ouvirAudio = async (de: 'previa' | 'mic') => {
+    try {
+      let audio: Blob
+      if (de === 'previa') {
+        setOuvindo('Buscando a prévia de 30 segundos…')
+        const r = await fetch(`/api/teclado/previa?titulo=${encodeURIComponent(m.titulo)}&artista=${encodeURIComponent(m.artista ?? '')}`)
+        if (!r.ok) { setOuvindo(''); setMsgSalvo(await r.text()); return }
+        audio = await r.blob()
+      } else {
+        audio = await gravarMic(45, resta => setOuvindo(`Ouvindo a música… ${resta}s. Dê o play na original perto do aparelho.`))
+      }
+      setOuvindo('Tirando as notas… 0%')
+      const notas = await transcrever(audio, x => setOuvindo(`Tirando as notas… ${Math.round(x * 100)}%`))
+      const f = faixaDaTranscricao(notas, m.bpm, de === 'previa' ? 'Prévia de 30 s' : 'Gravação do microfone')
+      setOuvindo('')
+      if (f.notas.length < 4) { setMsgSalvo('Não saiu melodia clara deste áudio. Tente cantar para gravar.'); return }
+      const mm = { faixas: [f], escolha: 0, deslocar: 0, nome: f.nome }
+      setMidi(mm); porMidi(mm)
+    } catch { setOuvindo(''); setMsgSalvo('Não deu para ouvir este áudio (microfone ou formato).') }
   }
   const porMidi = (mm = midi) => { if (!mm) return; setMelLocal(melodiaDoMidi(mm.faixas[mm.escolha], mm.deslocar)); mudar({ modo: 'melodia', comAcordes: true }) }
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
@@ -486,6 +509,11 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
           <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
           <button className="botao secundario" onClick={() => void cantarMelodia()} disabled={!total}>Cantar a melodia de “{tr.nome}”</button>
           <p className="tk-dica">Você canta junto com os acordes e o microfone vira notas (na oitava do teclado). Depois, ajuste no Rolo e ouça antes de salvar. O atraso do microfone fica em “Microfone”.</p>
+          <div className="tk-lin">
+            <button className="botao secundario" onClick={() => void ouvirAudio('previa')} disabled={!!ouvindo}>Tirar da prévia (30 s)</button>
+            <button className="botao secundario" onClick={() => void ouvirAudio('mic')} disabled={!!ouvindo}>Ouvir a música tocando</button>
+          </div>
+          {ouvindo ? <p className="tk-dica tk-ouvindo">{ouvindo}</p> : <p className="tk-dica">O aparelho ouve o áudio e tira as notas (Basic Pitch). Pega a melodia misturada com os instrumentos: é um rascunho. A prévia costuma ser o refrão; acerte o começo com os botões.</p>}
           <label className="botao secundario tk-arquivo">Importar MIDI<input type="file" accept=".mid,.midi,audio/midi" onChange={e => { void abrirMidi(e.target.files?.[0]); e.target.value = '' }} /></label>
           <p className="tk-dica">Arquivo .mid com a melodia (no MuseScore.com muitas músicas têm, baixe como MIDI).</p>
           {midi && <div className="tk-midi">

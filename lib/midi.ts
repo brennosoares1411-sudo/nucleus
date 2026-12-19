@@ -80,3 +80,14 @@ export function melodiaDoMidi(f: FaixaMidi, deslocar: number): Nota[] {
   const sk = skyline(f.notas), o = oitavaDoTeclado(sk.map(x => x.n))
   return melodiaValida(sk.map(x => ({ b: x.b + deslocar, d: x.d, n: x.n + o })).filter(x => x.b >= 0))
 }
+
+/** Notas da transcrição (Basic Pitch) → faixa em batidas: em cada quarto de batida, a nota mais forte na região do canto. */
+export function faixaDaTranscricao(ns: { t: number; d: number; n: number; a: number }[], bpm: number, nome: string): FaixaMidi {
+  const f = bpm / 60, por = new Map<number, { b: number; d: number; n: number; a: number }>()
+  for (const x of ns) {
+    if (x.n < 52 || x.n > 88 || x.a < 0.25) continue
+    const b = Math.round(x.t * f * 4) / 4, atual = por.get(b)
+    if (!atual || x.a > atual.a) por.set(b, { b, d: x.d * f, n: x.n, a: x.a })
+  }
+  return { nome, notas: [...por.values()].sort((a, b) => a.b - b.b).map(({ b, d, n }) => ({ b, d, n })) }
+}

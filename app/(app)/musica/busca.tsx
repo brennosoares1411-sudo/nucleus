@@ -2,6 +2,7 @@
 // Busca da Música (fase 12): tipos no alto, Melhor resultado com as Músicas ao lado, "Na sua coleção" e Todos os resultados
 // em lista, carregando mais ao rolar. Usa a busca do Spotify pelo servidor (não precisa estar conectado para buscar).
 import { useEffect, useRef, useState } from 'react'
+import { useAoDigitar } from '../ao-digitar'
 import { Check, Disc3, ExternalLink, Play, Plus, Search } from 'lucide-react'
 import { Capa } from '../cultura-comum'
 import { useRodar } from '../mundo-comum'
@@ -16,6 +17,7 @@ const igual = (a: string, b: string) => a.localeCompare(b, 'pt', { sensitivity: 
 
 export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; conectado: boolean; chave: boolean }) {
   const [texto, setTexto] = useState('')
+  const pularAuto = useRef<string | null>(null)
   const [q, setQ] = useState('')
   const [tipo, setTipo] = useState<Tipo>('tudo')
   const [itens, setItens] = useState<ItemSp[]>([])
@@ -61,7 +63,8 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
   const naColecao = q ? albuns.filter(a => `${a.titulo} ${a.artista}`.toLowerCase().includes(q.replace(/^artist:"?|"$/g, '').toLowerCase())).slice(0, 6) : []
-  const verArtista = (nome: string) => { setTexto(nome); buscar(`artist:"${nome}"`, 'album') }
+  const verArtista = (nome: string) => { pularAuto.current = nome; setTexto(nome); buscar(`artist:"${nome}"`, 'album') }
+  useAoDigitar(texto, t => { if (pularAuto.current === t) return; pularAuto.current = null; buscar(t, tipo) })
 
   return (
     <div className="mb">

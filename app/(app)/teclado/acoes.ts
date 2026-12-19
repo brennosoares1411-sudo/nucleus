@@ -11,8 +11,8 @@ import { lerLinkRef } from '@/lib/estudio-refs'
 import { podeIrAoGemini } from '@/lib/estudio-ia'
 import { geminiBusca, geminiJSON } from '@/lib/gemini'
 import { idsYoutube, lerMelodiaIA, pedidoMelodiaVideo, pedidoTutoriais } from '@/lib/teclado-video'
-import { lerAcordesIA, lerCandidatas, pedidoAcordes, pedidoIdentificar, type Candidata } from '@/lib/teclado-ia'
-import { juntarAcordes, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlLrclib } from '@/lib/letra-busca'
+import { lerAcordesIA, lerMeta, pedidoAcordes, pedidoMeta } from '@/lib/teclado-ia'
+import { juntarAcordes, lerBuscaLrclib, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlBuscaLrclib, urlLrclib, type Achado } from '@/lib/letra-busca'
 
 const FALTA = 'Falta rodar a migração 0047_teclado.sql no Supabase.'
 const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
@@ -214,19 +214,6 @@ export async function marcarConferido(id: string) {
   })
 }
 
-/** Pedido livre ("cecilia anavitoria") → até 3 músicas reais para você confirmar. */
-export async function identificarMusica(pedido: string) {
-  return tentar<{ candidatas: Candidata[] }>(async () => {
-    await usuario()
-    const p = texto(pedido, 200)
-    if (!p) throw new Error('Escreva o nome da música (e o artista, se souber).')
-    if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
-    const candidatas = lerCandidatas(await geminiJSON([{ text: pedidoIdentificar(p) }], 15000))
-    if (!candidatas.length) throw new Error('A IA não achou essa música. Tente com o artista junto.')
-    return { candidatas }
-  })
-}
-
 /** Letra no LRCLIB (banco aberto de letras para apps; vai só título e artista). */
 async function letraDoLrclib(titulo: string, artista: string) {
   try {
@@ -235,29 +222,60 @@ async function letraDoLrclib(titulo: string, artista: string) {
   } catch { return null }
 }
 
-/** Música confirmada → letra oficial do LRCLIB com os acordes que a IA encaixa em cima (o texto da letra não muda).
- * Sem letra: só os acordes por seção. Os acordes entram sempre "não conferidos"; nada de letra inventada. */
-export async function criarPelaIA(d: { titulo: string; artista: string }) {
+/** Busca livre no LRCLIB: as músicas com letra (marca os resultados do Spotify; sem Spotify, é a própria lista). */
+export async function letrasParaBusca(q: string) {
+  return tentar<{ achados: Achado[] }>(async () => {
+    await usuario()
+    const t = texto(q, 120)
+    if (!t || t.length < 2) return { achados: [] }
+    try {
+      const r = await fetch(urlBuscaLrclib(t), { signal: AbortSignal.timeout(6000), headers: { 'User-Agent': 'Nucleus (app pessoal)' } })
+      return { achados: r.ok ? lerBuscaLrclib(await r.json()) : [] }
+    } catch { return { achados: [] } }
+  })
+}
+
+/** Antes de criar: se há letra, e o tom, o BPM e o compasso (palpite da IA; você pode mudar). */
+export async function previaMusica(d: { titulo: string; artista: string }) {
+  return tentar<{ linhas: number; tom: string | null; bpm: number | null; compasso: number }>(async () => {
+    await usuario()
+    const titulo = texto(d.titulo, 120), artista = texto(d.artista, 120)
+    if (!titulo || !artista) throw new Error('Música sem título ou artista.')
+    const [letra, meta] = await Promise.all([
+      letraDoLrclib(titulo, artista),
+      podeIrAoGemini('titulo') ? geminiJSON([{ text: pedidoMeta(titulo, artista) }], 12000).then(lerMeta).catch(() => lerMeta(null)) : lerMeta(null),
+    ])
+    return { linhas: letra ? linhasDaLetra(letra).filter(Boolean).length : 0, ...meta }
+  })
+}
+
+export type DadosCriar = { titulo: string; artista: string; spotify?: string | null; tom?: string | null; bpm?: number | null; compasso?: number | null }
+/** Música escolhida → letra oficial do LRCLIB com os acordes que a IA encaixa em cima (o texto da letra não muda),
+ * já ligada à faixa do Spotify. Sem letra: só os acordes por seção. Acordes sempre "não conferidos". */
+export async function criarPelaIA(d: DadosCriar) {
   return tentar<{ id: string; comLetra: boolean }>(async () => {
     const { supabase } = await usuario()
     const titulo = texto(d.titulo, 120), artista = texto(d.artista, 120)
     if (!titulo) throw new Error('Música sem título.')
+    const tomDado = d.tom ? tomCerto(d.tom) : null
+    const compassoDado = d.compasso ? compassoCerto(d.compasso) : null
+    const bpmDado = d.bpm ? bpmCerto(d.bpm) : null
     const letraReal = artista ? await letraDoLrclib(titulo, artista) : null
     let linha: Record<string, unknown> | null = null
     if (letraReal) {
       const ls = linhasDaLetra(letraReal)
-      const j = juntarAcordes(ls, await geminiJSON([{ text: pedidoAcordesNaLetra(titulo, artista!, ls) }], 45000, 0.2).catch(() => null))
-      if (j.acordes) linha = { letra: j.letra, tom: j.tom, bpm: j.bpm ?? 90, compasso: j.compasso, duracoes: duracoesValidas([], lerCifra(j.letra).acordes.length, j.compasso) }
+      const j = juntarAcordes(ls, await geminiJSON([{ text: pedidoAcordesNaLetra(titulo, artista!, ls, tomDado) }], 45000, 0.2).catch(() => null))
+      const c = compassoDado ?? j.compasso
+      if (j.acordes) linha = { letra: j.letra, tom: tomDado ?? j.tom, bpm: bpmDado ?? j.bpm ?? 90, compasso: c, duracoes: duracoesValidas([], lerCifra(j.letra).acordes.length, c) }
     }
     if (!linha) {
-      const a = lerAcordesIA(await geminiJSON([{ text: pedidoAcordes(titulo, artista, null) }], 25000, 0.2), 4)
+      const c = compassoDado ?? 4
+      const a = lerAcordesIA(await geminiJSON([{ text: pedidoAcordes(titulo, artista, tomDado) }], 25000, 0.2), c)
       if (!a) throw new Error('A IA não trouxe os acordes desta música. Crie com "+ música" e cole a cifra de um site.')
-      linha = { letra: letraReal ? `${a.letra}
-
-# Letra
-${letraReal}` : a.letra, tom: a.tom, bpm: a.bpm ?? 90, compasso: 4, duracoes: a.duracoes }
+      linha = { letra: letraReal ? `${a.letra}\n\n# Letra\n${letraReal}` : a.letra, tom: tomDado ?? a.tom, bpm: bpmDado ?? a.bpm ?? 90, compasso: c, duracoes: a.duracoes }
     }
-    const id = certo51<{ id: string }>(await supabase.from('teclado_musicas').insert({ titulo, artista, ...linha, conferido: false }).select('id').single()).id
+    const spotify = typeof d.spotify === 'string' && /^[A-Za-z0-9]{22}$/.test(d.spotify) ? d.spotify : null
+    const id = certo51<{ id: string }>(await supabase.from('teclado_musicas').insert({ titulo, artista, ...linha, conferido: false, original: spotify }).select('id').single()).id
     return { id, comLetra: Boolean(letraReal) }
   })
 }
@@ -311,7 +329,7 @@ export async function melodiaDoVideo(id: string, link: string) {
     const r = await geminiJSON([
       { file_data: { file_uri: `https://www.youtube.com/watch?v=${l.externo}` } },
       { text: pedidoMelodiaVideo(m.titulo, m.artista, Number(m.bpm) || 90, m.compasso, lerCifra(m.letra).acordes) },
-    ], 120000, 0.1)
+    ], 55000, 0.1, process.env.GEMINI_MODELO_VIDEO ?? 'gemini-flash-latest')
     const melodia = lerMelodiaIA(r, Number(m.bpm) || 90)
     if (!melodia.length) throw new Error('A IA não conseguiu tirar a melodia deste vídeo. Tente um tutorial de piano (mão direita clara) ou cante para gravar.')
     return { melodia }

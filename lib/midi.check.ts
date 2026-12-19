@@ -20,4 +20,7 @@ assert.deepEqual(skyline([{ b: 0, d: 2, n: 60 }, { b: 0, d: 2, n: 67 }, { b: 1, 
 assert.equal(oitavaDoTeclado([43, 45, 48]), 24); assert.equal(oitavaDoTeclado([]), 0)
 assert.deepEqual(melodiaDoMidi(m.faixas[0], 4).map(x => [x.b, x.n]), [[4, 60], [5, 64]])
 assert.equal(faixaDaMelodia([{ nome: 'Baixo', notas: [{ b: 0, d: 1, n: 36 }] }, { nome: 'Lead', notas: [{ b: 0, d: 1, n: 70 }] }]), 1)
+import { faixaDaTranscricao } from './midi.ts'
+assert.deepEqual(faixaDaTranscricao([{ t: 0, d: 0.5, n: 67, a: 0.9 }, { t: 0.01, d: 0.5, n: 72, a: 0.4 }, { t: 0.5, d: 0.5, n: 40, a: 1 }, { t: 1, d: 1, n: 69, a: 0.1 }], 120, 'P'),
+  { nome: 'P', notas: [{ b: 0, d: 1, n: 67 }] })
 console.log('midi ok')

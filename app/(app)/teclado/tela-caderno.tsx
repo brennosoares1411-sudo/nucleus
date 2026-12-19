@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Play, Plus, Sparkles } from 'lucide-react'
 import { PedirIA } from './pedir-ia'
+import { ItemDeslizar, useApagarComDesfazer } from './deslizar'
 import { COR_ESTADO, ESTADOS } from '@/lib/teclado'
 import { BOM, META, classeDia, sequencia, sugestaoDoDia, ultimosDias, type Dia } from '@/lib/teclado-pratica'
 import { mesDe, nomeMesLongo } from '@/lib/teclado-gravacao'
@@ -18,6 +19,7 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas 
   const router = useRouter()
   const [criando, setCriando] = useState(nova)
   const [pedindo, setPedindo] = useState(false)
+  const apaga = useApagarComDesfazer()
   const [falha, setFalha] = useState('')
   const [ocupado, iniciar] = useTransition()
 
@@ -50,18 +52,19 @@ export function TelaCaderno({ pronto, erro, musicas, hoje, nova, dias, gravadas 
           {criando ? <NovaMusica fechar={() => setCriando(false)} /> : pedindo ? <PedirIA fechar={() => setPedindo(false)} /> : <>
             <h2 className="titulo">Músicas</h2>
             <div className="tk-indice">
-              {musicas.map(m => (
-                <Link key={m.id} className="tk-item" href={'/teclado/' + m.id}>
+              {musicas.filter(m => m.id !== apaga.pendente?.id).map(m => (
+                <ItemDeslizar key={m.id} href={'/teclado/' + m.id} aoApagar={() => apaga.apagar(m.id, m.titulo)}>
                   <b>{m.titulo}{m.artista && <small> · {m.artista}</small>}</b><span className="tk-pontos" />
                   {m.acordes ? <span className="tk-carimbo" style={{ '--ec': COR_ESTADO[m.estado] } as React.CSSProperties}>{ESTADOS[m.estado]}</span> : <span className="tk-falta">falta a cifra</span>}
-                </Link>
+                </ItemDeslizar>
               ))}
               <button className="tk-item tk-mais" onClick={() => setCriando(true)}><b><Plus size={16} /> música para aprender</b><span className="tk-pontos" /></button>
-              <button className="tk-item tk-mais" onClick={() => setPedindo(true)}><b><Sparkles size={16} /> pedir uma música à IA</b><span className="tk-pontos" /></button>
+              <button className="tk-item tk-mais" onClick={() => setPedindo(true)}><b><Sparkles size={16} /> buscar uma música</b><span className="tk-pontos" /></button>
             </div>
           </>}
         </section>
       </div>
+      {apaga.pendente && <div className="tk-desfazer" role="status"><span>“{apaga.pendente.titulo}” apagada.</span><button className="botao" onClick={apaga.desfazer}>Desfazer</button></div>}
     </div>
   )
 }

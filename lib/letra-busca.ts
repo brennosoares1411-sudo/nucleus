@@ -27,8 +27,8 @@ export function lerLrclib(r: unknown, artista?: string): string | null {
 /** Linhas da letra (até 200), com "" nas quebras de estrofe. */
 export const linhasDaLetra = (letra: string) => letra.split('\n').map(l => l.trim()).slice(0, 200)
 
-export function pedidoAcordesNaLetra(titulo: string, artista: string, linhas: string[]) {
-  return `Para tocar no teclado "${titulo.slice(0, 120)}" de ${artista.slice(0, 120)}, ponha os acordes (cifra americana: C, Am, F7M, G/B) em cima da letra abaixo.
+export function pedidoAcordesNaLetra(titulo: string, artista: string, linhas: string[], tom?: string | null) {
+  return `Para tocar no teclado "${titulo.slice(0, 120)}" de ${artista.slice(0, 120)}${tom ? `, no tom ${tom}` : ''}, ponha os acordes (cifra americana: C, Am, F7M, G/B) em cima da letra abaixo.
 Devolva "linhas" com o MESMO número de itens e o MESMO texto de cada linha, só acrescentando o acorde entre colchetes logo antes da sílaba onde ele entra ("[C]Hoje eu [G]acordei"). Linhas vazias continuam vazias.
 "secoes": onde começa cada parte (índice da linha, a partir de 0) e o nome (Verso, Pré-refrão, Refrão, Ponte). "intro": acordes da introdução, se houver.
 Diga também o tom original, o BPM e os tempos por compasso.
@@ -74,3 +74,22 @@ export function juntarAcordes(linhas: string[], r: unknown): Junta {
 
 /** Busca do Cifra Club para você abrir no navegador, copiar e colar (o site não aceita leitura automática). */
 export const buscaCifraClub = (titulo: string, artista: string) => `https://www.cifraclub.com.br/?q=${encodeURIComponent(`${titulo} ${artista}`)}`
+
+export type Achado = { titulo: string; artista: string; duracao: number | null }
+/** Resultados da busca livre do LRCLIB (só músicas com letra), sem repetir título + artista. */
+export function lerBuscaLrclib(r: unknown): Achado[] {
+  if (!Array.isArray(r)) return []
+  const vistos = new Set<string>(), out: Achado[] = []
+  for (const x of r as { trackName?: unknown; artistName?: unknown; duration?: unknown; instrumental?: unknown }[]) {
+    if (typeof x?.trackName !== 'string' || typeof x?.artistName !== 'string' || x.instrumental) continue
+    const k = norm(x.trackName) + '|' + norm(x.artistName)
+    if (vistos.has(k)) continue
+    vistos.add(k); out.push({ titulo: x.trackName.slice(0, 120), artista: x.artistName.slice(0, 120), duracao: Number(x.duration) || null })
+    if (out.length >= 20) break
+  }
+  return out
+}
+/** O resultado do Spotify tem letra no LRCLIB? (mesmo título e o primeiro artista dentro do nome) */
+export const temLetraEm = (achados: Achado[], titulo: string, artista: string) =>
+  achados.some(a => norm(a.titulo) === norm(titulo) && (norm(a.artista).includes(norm(artista.split(',')[0])) || norm(artista).includes(norm(a.artista))))
+export const urlBuscaLrclib = (q: string) => `https://lrclib.net/api/search?q=${encodeURIComponent(q)}`

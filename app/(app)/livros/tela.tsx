@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
 import { BookOpen, Camera, Library, Quote, Search, Sparkles } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo } from '../topo'
 import { CORES_CAPA, ESTILOS, arrumar, desenhoDe } from '@/lib/estante'
 import { progresso } from '@/lib/cultura'
@@ -192,7 +193,9 @@ function PainelAdicionar({ fechar }: { fechar?: () => void }) {
   const [manual, setManual] = useState(false)
   const [m, setM] = useState({ titulo: '', autor: '', paginas: '' })
   const [formato, setFormato] = useState<'fisico' | 'digital'>('fisico')
-  const procurar = async () => { const r = await procurarLivro(q); if (r.erro) avisar(r.erro); else setAchados(r.achados ?? []) }
+  const vez = useVez()
+  const procurar = async (auto = false) => { const vale = vez(); const r = await procurarLivro(q); if (!vale()) return; if (r.erro) { if (!auto) avisar(r.erro) } else setAchados(r.achados ?? []) }
+  useAoDigitar(q, () => procurar(true), [], 3)
   const guardar = (x: LivroAchado, estado: string) => rodar(() => adicionarLivro({ ...x, estado, formato }), `${x.titulo} entrou na estante.`)
   return (
     <div>

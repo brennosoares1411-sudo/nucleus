@@ -2,6 +2,7 @@
 // Rádio (M38): podcasts, rádios ao vivo e audiolivros num rádio de válvula. O dial gira entre os programas; a válvula acende quando toca.
 // Audiolivros ficam numa estante de fitas cassete. O player é global (player.tsx): sair da página não para o som.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useAoDigitar, useVez } from '../ao-digitar'
 import { useRouter } from 'next/navigation'
 import { ArrowDown, ArrowUp, Check, ListPlus, ListX, Pause, Play, Radio, RefreshCw, RotateCcw, RotateCw, Scissors, Search, Trash2 } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
@@ -233,7 +234,9 @@ function Sintonizar({ fechar, ja, assinado }: { fechar: () => void; ja: Set<stri
   const [termo, setTermo] = useState('')
   const [achados, setAchados] = useState<Achado[] | null>(null)
   const [buscandoAgora, setBuscandoAgora] = useState(false)
-  const ir = async () => { setBuscandoAgora(true); const x = await buscar(tipo, termo); setBuscandoAgora(false); if (x.erro) avisar(x.erro); setAchados(x.achados ?? []) }
+  const vez = useVez()
+  const ir = async (auto = false) => { const vale = vez(); setBuscandoAgora(true); const x = await buscar(tipo, termo); if (!vale()) return; setBuscandoAgora(false); if (x.erro) { if (!auto) avisar(x.erro) } else setAchados(x.achados ?? []) }
+  useAoDigitar(termo, () => ir(true), [tipo])
   return (
     <Dialogo titulo="Sintonizar" fechar={fechar}>
       <div className="rd-tipos" role="group" aria-label="O que procurar">

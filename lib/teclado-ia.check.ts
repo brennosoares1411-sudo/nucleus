@@ -11,9 +11,8 @@ assert.deepEqual(r.duracoes, [4, 2, 2, 4, 4]); assert.equal(r.tom, 'G'); assert.
 assert.equal(lerAcordesIA({ tom: 'H', bpm: 999, secoes: [{ compassos: ['C'] }] }, 3)!.bpm, null)
 console.log('ia ok')
 
-import { lerCandidatas, pedidoIdentificar } from './teclado-ia.ts'
-assert.match(pedidoIdentificar('cecilia anavitoria'), /"cecilia anavitoria"/)
-assert.deepEqual(lerCandidatas({ musicas: [{ titulo: 'Cecília', artista: 'Anavitória', ano: 2021 }, { titulo: 'X' }, { titulo: 'Y', artista: 'Z', ano: 'a' }] }),
-  [{ titulo: 'Cecília', artista: 'Anavitória', ano: 2021 }, { titulo: 'Y', artista: 'Z', ano: null }])
-assert.deepEqual(lerCandidatas(null), [])
-console.log('ia completa ok')
+import { lerMeta, pedidoMeta } from './teclado-ia.ts'
+assert.match(pedidoMeta('Caju', 'Liniker'), /"Caju" de Liniker/)
+assert.deepEqual(lerMeta({ tom: 'Am', bpm: 98.6, compasso: 3 }), { tom: 'Am', bpm: 99, compasso: 3 })
+assert.deepEqual(lerMeta(null), { tom: null, bpm: null, compasso: 4 })
+console.log('meta ok')

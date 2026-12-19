@@ -19,4 +19,9 @@ assert.equal(j.acordes, 5); assert.equal(j.tom, 'G'); assert.equal(j.bpm, 72); a
 // sem seções da IA: estrofes viram "Parte n"; resposta vazia mantém a letra
 assert.equal(juntarAcordes(ls, null).letra, '# Parte 1\nHoje eu acordei\nE vi o sol\n\n# Parte 2\nRefrão aqui')
 assert.match(buscaCifraClub('Caju', 'Liniker'), /q=Caju%20Liniker$/)
+import { lerBuscaLrclib, temLetraEm } from './letra-busca.ts'
+assert.match(pedidoAcordesNaLetra('X', 'Y', ['a'], 'Am'), /"X" de Y, no tom Am/)
+const ac = lerBuscaLrclib([{ trackName: 'Caju', artistName: 'Liniker', duration: 200 }, { trackName: 'caju', artistName: 'LINIKER' }, { trackName: 'Solo', artistName: 'X', instrumental: true }, { a: 1 }])
+assert.deepEqual(ac, [{ titulo: 'Caju', artista: 'Liniker', duracao: 200 }])
+assert.ok(temLetraEm(ac, 'Caju', 'Liniker, Outro')); assert.ok(!temLetraEm(ac, 'Caju (Ao Vivo)', 'Liniker'))
 console.log('letra-busca ok')

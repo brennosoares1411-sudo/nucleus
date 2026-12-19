@@ -4,6 +4,7 @@
 import { useEffect, useState } from 'react'
 import { Gamepad2, Search, Sparkles, Tv } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo } from '../topo'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
 import { Dialogo, dm, useRodar } from '../mundo-comum'
@@ -168,10 +169,15 @@ function PainelAdicionar({ igdb, fechar }: { igdb: boolean; fechar?: () => void 
   const [procurando, setProcurando] = useState(false)
   const [manual, setManual] = useState(!igdb)
   const [onde, setOnde] = useState<string | null>(null)
-  const procurar = async () => {
-    setProcurando(true); const r = await buscarNoIgdb(q); setProcurando(false)
-    if (r.erro) { avisar(r.erro); setManual(true) } else setAchados(r.achados ?? [])
+  const vez = useVez()
+  const procurar = async (auto = false) => {
+    const vale = vez()
+    setProcurando(true); const r = await buscarNoIgdb(q)
+    if (!vale()) return
+    setProcurando(false)
+    if (r.erro) { if (!auto) { avisar(r.erro); setManual(true) } } else setAchados(r.achados ?? [])
   }
+  useAoDigitar(q, () => procurar(true))
   const por = (r: JogoIgdb, estado: EstadoJogo) => rodar(() => adicionarJogo({ igdb_id: r.igdb_id, titulo: r.titulo, ano: r.ano, capa: r.capa, fundo: r.fundo, generos: r.generos, estudio: r.estudio, resumo: r.resumo, estado, onde }), `${r.titulo} entrou na lista.`)
   return (
     <div className="jv-add">

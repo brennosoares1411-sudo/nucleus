@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { CalendarClock, Clapperboard, Search, Sparkles, Ticket, Upload } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo, MenuMais } from '../topo'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
 import { lerZip } from '@/lib/zip'
@@ -199,7 +200,9 @@ function PainelAdicionar({ tmdb, fechar, aoImportar }: { tmdb: boolean; fechar?:
   const [achados, setAchados] = useState<Resultado[]>([])
   const [manual, setManual] = useState(!tmdb)
   const [tipoM, setTipoM] = useState<'filme' | 'serie'>('filme')
-  const procurar = async () => { const r = await buscarNoTmdb(q); if (r.erro) { avisar(r.erro); setManual(true) } else setAchados(r.achados ?? []) }
+  const vez = useVez()
+  const procurar = async (auto = false) => { const vale = vez(); const r = await buscarNoTmdb(q); if (!vale()) return; if (r.erro) { if (!auto) { avisar(r.erro); setManual(true) } } else setAchados(r.achados ?? []) }
+  useAoDigitar(q, () => procurar(true))
   const por = (r: Resultado, estado: string) => rodar(() => adicionarTitulo({ tmdb_id: r.id, tipo: r.tipo, titulo: r.titulo, ano: r.ano, poster: r.poster, fundo: r.fundo, estado }), `${r.titulo} entrou na lista.`)
   return (
     <div>
