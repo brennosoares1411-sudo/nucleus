@@ -63,6 +63,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   const [salvando, iniciarSalvar] = useTransition()
   const vozGrav = useRef<Amostra[]>([])
   const [msgSalvo, setMsgSalvo] = useState('')
+  const [aviso, setAviso] = useState('') // erros de ouvir, cantar e MIDI (aparecem na seção da melodia)
   // T3: aula "esperar e confirmar" e progresso por trecho
   const [progresso, setProgresso] = useState<Progresso>(m.progresso)
   const [passo, setPasso] = useState<number | null>(null)
@@ -213,8 +214,8 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
     void som.parar(); batidas.current = null; setTocando(false); setGravando(null)
     const nova = melodiaDaVoz(vozGrav.current, tr.ini, tr.fim, (p.latencia / 1000) * bpm / 60)
     vozGrav.current = []
-    if (nova.length) { setMelLocal(trocarMelodia(mel, nova, tr.ini, tr.fim)); mudar({ modo: 'melodia', comAcordes: true }); setMsgSalvo('') }
-    else setMsgSalvo('Não ouvi notas firmes. Cante mais perto do aparelho, de preferência com fones.')
+    if (nova.length) { setMelLocal(trocarMelodia(mel, nova, tr.ini, tr.fim)); mudar({ modo: 'melodia', comAcordes: true }); setAviso('') }
+    else setAviso('Não ouvi notas firmes. Cante mais perto do aparelho, de preferência com fones.')
   }
   const terminarVozRef = useRef(terminarVoz)
   terminarVozRef.current = terminarVoz
@@ -223,18 +224,19 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   const abrirMidi = async (f: File | undefined) => {
     if (!f) return
     const r = lerMidi(new Uint8Array(await f.arrayBuffer()))
-    if (!r?.faixas.length) { setMsgSalvo('Não consegui ler este arquivo MIDI.'); setMidi(null); return }
+    if (!r?.faixas.length) { setAviso('Não consegui ler este arquivo MIDI.'); setMidi(null); return }
     setMidi({ faixas: r.faixas, escolha: faixaDaMelodia(r.faixas), deslocar: 0, nome: f.name })
   }
   // ---------- ouvir a música no aparelho (Basic Pitch): prévia de 30 s ou a música tocando perto ----------
   const [ouvindo, setOuvindo] = useState('')
   const ouvirAudio = async (de: 'previa' | 'mic') => {
+    setAviso('')
     try {
       let audio: Blob
       if (de === 'previa') {
         setOuvindo('Buscando a prévia de 30 segundos…')
         const r = await fetch(`/api/teclado/previa?titulo=${encodeURIComponent(m.titulo)}&artista=${encodeURIComponent(m.artista ?? '')}`)
-        if (!r.ok) { setOuvindo(''); setMsgSalvo(await r.text()); return }
+        if (!r.ok) { setOuvindo(''); setAviso(await r.text()); return }
         audio = await r.blob()
       } else {
         audio = await gravarMic(45, resta => setOuvindo(`Ouvindo a música… ${resta}s. Dê o play na original perto do aparelho.`))
@@ -242,17 +244,17 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
       setOuvindo('Tirando as notas… 0%')
       let ouvidas: Awaited<ReturnType<typeof transcrever>>
       try { ouvidas = await transcrever(audio, x => setOuvindo(`Tirando as notas… ${Math.round(x * 100)}%`)) }
-      catch { setOuvindo(''); setMsgSalvo('Não deu para tirar as notas neste aparelho (o modelo não carregou ou o áudio não abriu).'); return }
+      catch (e) { setOuvindo(''); setAviso(`Não deu para tirar as notas neste aparelho: ${e instanceof Error ? e.message : String(e)}`); return }
       const nome = de === 'previa' ? 'prévia' : 'microfone'
       const faixas = [
         ...(ouvidas.lados ? [faixaDaTranscricao(vozDoCentro(ouvidas.meio, ouvidas.lados), m.bpm, `Voz (centro) · ${nome}`, [53, 84])] : []),
         faixaDaTranscricao(ouvidas.meio, m.bpm, `Nota mais forte · ${nome}`),
       ].filter(f => f.notas.length >= 4)
       setOuvindo('')
-      if (!faixas.length) { setMsgSalvo('Não saiu melodia clara deste áudio. Tente cantar para gravar.'); return }
+      if (!faixas.length) { setAviso(`Não saiu melodia clara deste áudio (ouvi ${ouvidas.meio.length} notas no centro${ouvidas.lados ? `, ${ouvidas.lados.length} nos lados` : ''}). Tente cantar para gravar.`); return }
       const mm = { faixas, escolha: 0, deslocar: 0, nome: de === 'previa' ? 'Prévia de 30 s' : 'Gravação do microfone' }
       setMidi(mm); porMidi(mm)
-    } catch { setOuvindo(''); setMsgSalvo('Não deu para ouvir este áudio (microfone ou formato).') }
+    } catch (e) { setOuvindo(''); setAviso(`Não deu para ouvir este áudio: ${e instanceof Error ? e.message : String(e)}`) }
   }
   const porMidi = (mm = midi) => { if (!mm) return; setMelLocal(melodiaDoMidi(mm.faixas[mm.escolha], mm.deslocar)); mudar({ modo: 'melodia', comAcordes: true }) }
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
@@ -519,6 +521,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
             <button className="botao secundario" onClick={() => void ouvirAudio('previa')} disabled={!!ouvindo}>Tirar da prévia (30 s)</button>
             <button className="botao secundario" onClick={() => void ouvirAudio('mic')} disabled={!!ouvindo}>Ouvir a música tocando</button>
           </div>
+          {aviso && !ouvindo && <p className="tk-erro" role="alert">{aviso}</p>}
           {ouvindo ? <p className="tk-dica tk-ouvindo">{ouvindo}</p> : <p className="tk-dica">O aparelho ouve o áudio e tira as notas (Basic Pitch). Pega a melodia misturada com os instrumentos: é um rascunho. A prévia costuma ser o refrão; acerte o começo com os botões.</p>}
           <label className="botao secundario tk-arquivo">Importar MIDI<input type="file" accept=".mid,.midi,audio/midi" onChange={e => { void abrirMidi(e.target.files?.[0]); e.target.value = '' }} /></label>
           <p className="tk-dica">Arquivo .mid com a melodia (no MuseScore.com muitas músicas têm, baixe como MIDI).</p>

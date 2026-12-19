@@ -26,7 +26,10 @@ export async function transcrever(audio: Blob, aoProgresso: (p: number) => void,
     return noteFramesToTime(addPitchBendsToNoteEvents(contornos, outputToNotesPoly(frames, onsets, 0.3, 0.2, 5)))
       .map(n => ({ t: n.startTimeSeconds, d: n.durationSeconds, n: n.pitchMidi, a: n.amplitude }))
   }
-  const m = await ouvir(meio, 0, lados ? 0.5 : 1)
+  let m = await ouvir(meio, 0, lados ? 0.5 : 1)
+  // No iPhone o WebGL pode calcular com pouca precisão e o modelo não acha nada: refaz pelo processador (mais lento)
+  const tf = await import('@tensorflow/tfjs')
+  if (!m.length && tf.getBackend() !== 'cpu') { await tf.setBackend('cpu'); aoProgresso(0); m = await ouvir(meio, 0, lados ? 0.5 : 1) }
   return { meio: m, lados: lados ? await ouvir(lados, 0.5, 0.5) : null }
 }
 
