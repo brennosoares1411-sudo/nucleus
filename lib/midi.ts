@@ -1,0 +1,82 @@
+// Sala de teclado · importar a melodia de um arquivo MIDI (.mid, por exemplo do MuseScore). Leitor próprio, sem pacote.
+// Cada faixa/canal vira uma opção; a escolhida passa pelo "skyline" (a nota mais aguda de cada ataque) e vai para a
+// oitava do teclado. Puro: roda em `node lib/midi.check.ts`.
+import { melodiaValida, type Nota } from './teclado.ts'
+
+export type FaixaMidi = { nome: string; notas: { b: number; d: number; n: number }[] }
+
+/** Lê um MIDI padrão (formato 0 ou 1, divisão em tiques por semínima). Bateria (canal 10) fica de fora. */
+export function lerMidi(buf: Uint8Array): { faixas: FaixaMidi[]; bpm: number | null } | null {
+  const dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength)
+  const txt = (i: number) => String.fromCharCode(buf[i], buf[i + 1], buf[i + 2], buf[i + 3])
+  if (buf.length < 14 || txt(0) !== 'MThd') return null
+  const div = dv.getUint16(12)
+  if (div & 0x8000) return null
+  let p = 8 + dv.getUint32(4), bpm: number | null = null, trilha = 0
+  const faixas = new Map<string, FaixaMidi>()
+  while (p + 8 <= buf.length) {
+    const tipo = txt(p), len = dv.getUint32(p + 4), fim = Math.min(buf.length, p + 8 + len)
+    p += 8
+    if (tipo !== 'MTrk') { p = fim; continue }
+    trilha++
+    let tick = 0, status = 0, nome = ''
+    const abertas = new Map<string, number>()
+    const vl = () => { let v = 0, b: number; do { b = buf[p++]; v = (v << 7) | (b & 0x7f) } while (b & 0x80 && p < fim); return v }
+    const fx = (ch: number) => { const k = `${trilha}:${ch}`; let f = faixas.get(k); if (!f) { f = { nome: '', notas: [] }; faixas.set(k, f) } return f }
+    const fechar = (ch: number, n: number) => { const k = `${ch}:${n}`, t0 = abertas.get(k); if (t0 == null) return; abertas.delete(k); if (ch !== 9 && tick > t0) fx(ch).notas.push({ b: t0 / div, d: (tick - t0) / div, n }) }
+    while (p < fim) {
+      tick += vl()
+      let s = buf[p]
+      if (s < 0x80) s = status; else p++
+      if (s === 0xff) {
+        const t = buf[p++], l = vl()
+        if (t === 0x03) nome = new TextDecoder().decode(buf.subarray(p, p + l)).trim()
+        if (t === 0x51 && bpm == null && l === 3) bpm = Math.round(60e6 / ((buf[p] << 16) | (buf[p + 1] << 8) | buf[p + 2]))
+        if (t === 0x2f) { p = fim; break }
+        p += l; continue
+      }
+      if (s === 0xf0 || s === 0xf7) { p += vl(); continue }
+      status = s
+      const ev = s & 0xf0, ch = s & 0x0f
+      if (ev === 0x90 || ev === 0x80) {
+        const n = buf[p++], v = buf[p++]
+        if (ev === 0x90 && v > 0) { fechar(ch, n); abertas.set(`${ch}:${n}`, tick) } else fechar(ch, n)
+      } else p += ev === 0xc0 || ev === 0xd0 ? 1 : 2
+    }
+    for (const [k, f] of faixas) if (k.startsWith(trilha + ':') && !f.nome) f.nome = nome || `Faixa ${trilha} · canal ${Number(k.split(':')[1]) + 1}`
+    p = fim
+  }
+  return { faixas: [...faixas.values()].filter(f => f.notas.length).map(f => ({ ...f, notas: f.notas.sort((a, b) => a.b - b.b || b.n - a.n) })), bpm }
+}
+
+/** Faixa mais provável de ser a melodia: nome (voz, melodia, lead) e notas na região do canto. */
+export function faixaDaMelodia(fs: FaixaMidi[]): number {
+  let melhor = 0, nota = -Infinity
+  fs.forEach((f, i) => {
+    const canto = f.notas.filter(x => x.n >= 55 && x.n <= 84).length / f.notas.length
+    const v = (/melod|voz|vocal|lead|canto|voice|sing/i.test(f.nome) ? 2 : 0) + canto + Math.min(1, f.notas.length / 100)
+    if (v > nota) { nota = v; melhor = i }
+  })
+  return melhor
+}
+
+/** A nota mais aguda de cada ataque, sem sobreposição. */
+export function skyline(ns: { b: number; d: number; n: number }[]) {
+  const por = new Map<number, { b: number; d: number; n: number }>()
+  for (const x of ns) { const k = Math.round(x.b * 4) / 4, a = por.get(k); if (!a || x.n > a.n) por.set(k, { ...x, b: k }) }
+  const l = [...por.values()].sort((a, b) => a.b - b.b)
+  return l.map((x, i) => ({ ...x, d: Math.max(0.25, Math.min(x.d, (l[i + 1]?.b ?? Infinity) - x.b)) }))
+}
+
+/** Oitava que põe a mediana perto do Sol4 (67), onde a mão direita toca. */
+export function oitavaDoTeclado(ns: number[]) {
+  if (!ns.length) return 0
+  const s = [...ns].sort((a, b) => a - b), med = s[Math.floor(s.length / 2)]
+  return Math.round((67 - med) / 12) * 12
+}
+
+/** Faixa → melodia da música, começando `deslocar` batidas depois do começo do MIDI. */
+export function melodiaDoMidi(f: FaixaMidi, deslocar: number): Nota[] {
+  const sk = skyline(f.notas), o = oitavaDoTeclado(sk.map(x => x.n))
+  return melodiaValida(sk.map(x => ({ b: x.b + deslocar, d: x.d, n: x.n + o })).filter(x => x.b >= 0))
+}

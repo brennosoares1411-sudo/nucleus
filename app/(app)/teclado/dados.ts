@@ -7,7 +7,7 @@ import { duracoesValidas, lerCifra, melodiaValida, progressoValido, type Nota, t
 
 export type ItemLista = MusicaSug & { artista: string | null; tom: string | null; acordes: number; melodia: boolean }
 export type MusicaTeclado = { id: string; titulo: string; artista: string | null; tom: string | null; bpm: number; compasso: number; letra: string; duracoes: number[]; melodia: Nota[]; estado: number; progresso: Progresso; hojeSeg: number | null; gravacoes: Gravacao[] | null
-  original: string | null; originalIni: number; conferido: boolean }
+  original: string | null; originalIni: number; conferido: boolean; tutorial: string | null }
 
 const FALTA = /teclado_|does not exist|schema cache/
 
@@ -41,7 +41,7 @@ export async function lerMusicaTeclado(id: string): Promise<MusicaTeclado | null
   return { id: m.id, titulo: m.titulo, artista: m.artista, tom: m.tom, compasso: m.compasso, letra: m.letra, estado: m.estado,
     bpm: Number(m.bpm) || 90, duracoes: duracoesValidas(m.duracoes, n, m.compasso), melodia: melodiaValida(m.melodia), progresso: progressoValido(m.progresso),
     hojeSeg: hoje.error ? null : Number(hoje.data?.segundos) || 0,
-    original: typeof m.original === 'string' ? m.original : null, originalIni: Number(m.original_ini) || 0, conferido: m.conferido !== false,
+    original: typeof m.original === 'string' ? m.original : null, originalIni: Number(m.original_ini) || 0, conferido: m.conferido !== false, tutorial: typeof m.tutorial === 'string' ? m.tutorial : null,
     gravacoes: gr.error ? null : (gr.data ?? []).map(g => ({ ...g, duracao: g.duracao == null ? null : Number(g.duracao) })) as Gravacao[] }
 }
 

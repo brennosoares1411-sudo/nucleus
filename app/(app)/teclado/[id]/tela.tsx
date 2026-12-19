@@ -15,9 +15,11 @@ import { usePratica } from '../pratica'
 import { Gravacoes } from './gravacoes'
 import { META } from '@/lib/teclado-pratica'
 import { abcDe } from '@/lib/teclado-abc'
-import { classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
+import { melodiaDaVoz, classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
 import { linkNoPonto } from '@/lib/estudio-refs'
 import { buscaCifraClub } from '@/lib/letra-busca'
+import { faixaDaMelodia, lerMidi, melodiaDoMidi, type FaixaMidi } from '@/lib/midi'
+import { Videos } from './videos'
 import { Partitura } from '../partitura'
 import { lerVoz, useMic } from '../mic'
 import { posAgora, useSom, type Som } from '../../musica/som'
@@ -51,13 +53,14 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   // T2: tempo e melodia ainda não salvos, e a gravação em curso (tocar no ritmo ou tocar a melodia)
   const [durLocal, setDurLocal] = useState<number[] | null>(null)
   const [melLocal, setMelLocal] = useState<Nota[] | null>(null)
-  const [gravando, setGravando] = useState<null | 'tempo' | 'melodia'>(null)
+  const [gravando, setGravando] = useState<null | 'tempo' | 'melodia' | 'voz'>(null)
   const [batidos, setBatidos] = useState(0)
   const tapas = useRef<number[]>([])
   const apertos = useRef<{ b0: number; b1: number; n: number }[]>([])
   const abertos = useRef(new Map<number, number>())
   const fimGrav = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [salvando, iniciarSalvar] = useTransition()
+  const vozGrav = useRef<Amostra[]>([])
   const [msgSalvo, setMsgSalvo] = useState('')
   // T3: aula "esperar e confirmar" e progresso por trecho
   const [progresso, setProgresso] = useState<Progresso>(m.progresso)
@@ -195,6 +198,34 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
     setGravando('melodia'); setTocando(true); mudar({ vista: 'rolo' })
     fimGrav.current = setTimeout(terminarMelodia, ((contagem + tr.fim - tr.ini) * 60 / bpm) * 1000 + 150)
   }
+  const cantarMelodia = async () => {
+    pausar(); setAjustes(false)
+    vozGrav.current = []
+    const guia = calcToques(ev, [], { ...opcoes, modo: 'acordes', nivel: 2, arpejo: false })
+    cont.current = m.compasso; ultX.current = -Infinity
+    batidas.current = await som.tocar({ toques: guia, ini: tr.ini, fim: tr.fim, bpm, contagem: m.compasso, porCompasso: m.compasso, metronomo: { current: true }, mudo: { current: { d: false, e: false } } })
+    setGravando('voz'); setTocando(true); mudar({ vista: 'rolo' })
+    fimGrav.current = setTimeout(() => terminarVozRef.current(), ((m.compasso + tr.fim - tr.ini) * 60 / bpm) * 1000 + 150)
+  }
+  const terminarVoz = () => {
+    if (fimGrav.current) clearTimeout(fimGrav.current)
+    void som.parar(); batidas.current = null; setTocando(false); setGravando(null)
+    const nova = melodiaDaVoz(vozGrav.current, tr.ini, tr.fim, (p.latencia / 1000) * bpm / 60)
+    vozGrav.current = []
+    if (nova.length) { setMelLocal(trocarMelodia(mel, nova, tr.ini, tr.fim)); mudar({ modo: 'melodia', comAcordes: true }); setMsgSalvo('') }
+    else setMsgSalvo('Não ouvi notas firmes. Cante mais perto do aparelho, de preferência com fones.')
+  }
+  const terminarVozRef = useRef(terminarVoz)
+  terminarVozRef.current = terminarVoz
+  // ---------- importar MIDI ----------
+  const [midi, setMidi] = useState<{ faixas: FaixaMidi[]; escolha: number; deslocar: number; nome: string } | null>(null)
+  const abrirMidi = async (f: File | undefined) => {
+    if (!f) return
+    const r = lerMidi(new Uint8Array(await f.arrayBuffer()))
+    if (!r?.faixas.length) { setMsgSalvo('Não consegui ler este arquivo MIDI.'); setMidi(null); return }
+    setMidi({ faixas: r.faixas, escolha: faixaDaMelodia(r.faixas), deslocar: 0, nome: f.name })
+  }
+  const porMidi = (mm = midi) => { if (!mm) return; setMelLocal(melodiaDoMidi(mm.faixas[mm.escolha], mm.deslocar)); mudar({ modo: 'melodia', comAcordes: true }) }
   const agoraNaMusica = () => { const f = batidas.current; return f ? tr.ini + f() - m.compasso : null }
   const apertar = (n: number) => {
     void som.nota(n)
@@ -267,8 +298,15 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
   }
 
   // ---------- T7: microfone (aula pelo teclado de verdade, cantar a melodia) ----------
-  const micLig = (p.micAula && passo != null) || (p.cantar && tocando && modo === 'melodia')
+  const micLig = (p.micAula && passo != null) || (p.cantar && tocando && modo === 'melodia') || gravando === 'voz'
   const mic = useMic(micLig, (b, taxa) => {
+    if (gravando === 'voz') {
+      const r = rms(b) > 0.01 ? yin(b, taxa) : null, agora = agoraNaMusica()
+      if (!r || r.clareza < 0.85 || agora == null) { setCantada(null); return }
+      const mm = midiDe(r.freq)
+      vozGrav.current.push({ b: agora, n: mm.n }); setCantada(mm)
+      return
+    }
     if (passo != null && p.micAula) {
       const ps = passos[passo]
       if (!ps || Date.now() < silencio.current) return
@@ -366,7 +404,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
           {gravando === 'tempo' && conta === 0 && <button className="tk-bater" onPointerDown={e => { e.preventDefault(); bater() }}>
             <b>Troca!</b><small>toque aqui (ou espaço) quando entrar cada acorde · {batidos} de {cifra.acordes.length}{cifra.acordes[batidos] ? ' · próximo: ' + nomes[batidos]?.nome : ''}</small></button>}
           {!cifra.acordes.length && <div className="tk-vazio"><b>Sem acordes ainda.</b> Abra “Ajustes” e cole a cifra, ou <button className="tk-chip" onClick={pedirIA} disabled={iaOcupado}><Sparkles size={13} /> peça um rascunho à IA</button>{iaMsg && <small>{iaMsg}</small>}</div>}
-          {p.cantar && tocando && modo === 'melodia' && <div className="tk-cantada" aria-live="polite">{mic.erro || (cantada ? <><b>{NOTA_VOZ[((cantada.n % 12) + 12) % 12]}</b><small>{cantada.cents > 0 ? '+' : ''}{cantada.cents}</small></> : <small>cante…</small>)}</div>}
+          {((p.cantar && tocando && modo === 'melodia') || gravando === 'voz') && <div className="tk-cantada" aria-live="polite">{mic.erro || (cantada ? <><b>{NOTA_VOZ[((cantada.n % 12) + 12) % 12]}</b><small>{cantada.cents > 0 ? '+' : ''}{cantada.cents}</small></> : <small>cante…</small>)}</div>}
         </div>
         <Teclas lo={lo} hi={hi} acesas={acesas} nomes={p.nomes} aoTocar={apertar} aoSoltar={soltar} />
       </div>
@@ -374,8 +412,9 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
       {gravando && <div className="tk-gravando" role="status">
         <span className="tk-rec" />{gravando === 'tempo'
           ? <span>Marcando o tempo: comece no primeiro acorde, cante ou toque e bata em cada troca.</span>
+          : gravando === 'voz' ? <span>Cante a melodia de “{tr.nome}” junto com os acordes. Com fones fica melhor.</span>
           : <span>Gravando a melodia de “{tr.nome}”: toque as notas no teclado da tela no tempo do metrônomo.</span>}
-        <button className="botao" onClick={gravando === 'tempo' ? terminarTempo : terminarMelodia}><Check size={16} />Pronto</button>
+        <button className="botao" onClick={gravando === 'tempo' ? terminarTempo : gravando === 'voz' ? terminarVoz : terminarMelodia}><Check size={16} />Pronto</button>
       </div>}
       {!gravando && (durLocal || melLocal) && <div className="tk-gravando tk-pendente" role="status">
         <span>{durLocal && melLocal ? 'Tempo e melodia mudaram.' : durLocal ? 'O tempo dos acordes mudou.' : 'A melodia mudou.'} Ouça antes de salvar.</span>
@@ -445,6 +484,20 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
           <p className="tk-dica">Com o metrônomo, bata (espaço ou na tela) a cada troca de acorde, do começo da música. No Rolo, parado, arraste a linha tracejada de um acorde para acertar a troca.</p>
           <button className="botao secundario" onClick={() => void gravarMelodia()} disabled={!total}>Gravar a melodia em “{tr.nome}”</button>
           <p className="tk-dica">Toca o baixo e o metrônomo; você toca a melodia no teclado da tela. Grava por cima só deste trecho.</p>
+          <button className="botao secundario" onClick={() => void cantarMelodia()} disabled={!total}>Cantar a melodia de “{tr.nome}”</button>
+          <p className="tk-dica">Você canta junto com os acordes e o microfone vira notas (na oitava do teclado). Depois, ajuste no Rolo e ouça antes de salvar. O atraso do microfone fica em “Microfone”.</p>
+          <label className="botao secundario tk-arquivo">Importar MIDI<input type="file" accept=".mid,.midi,audio/midi" onChange={e => { void abrirMidi(e.target.files?.[0]); e.target.value = '' }} /></label>
+          <p className="tk-dica">Arquivo .mid com a melodia (no MuseScore.com muitas músicas têm, baixe como MIDI).</p>
+          {midi && <div className="tk-midi">
+            <b>{midi.nome}</b>
+            <select value={midi.escolha} onChange={e => setMidi({ ...midi, escolha: Number(e.target.value) })} aria-label="Faixa da melodia">
+              {midi.faixas.map((f, i) => <option key={i} value={i}>{f.nome} · {f.notas.length} notas</option>)}</select>
+            <div className="tk-lin"><span className="tk-rot">Começa na batida</span>
+              {[-4, -1, 1, 4].map(d => <button key={d} className="tk-chip" onClick={() => { const n = { ...midi, deslocar: midi.deslocar + d }; setMidi(n); porMidi(n) }}>{d > 0 ? '+' : ''}{d}</button>)}
+              <b className="tk-tom">{midi.deslocar}</b></div>
+            <div className="tk-lin"><button className="botao" onClick={() => porMidi()}>Pôr na música</button><button className="tk-chip" onClick={() => setMidi(null)}>Fechar</button></div>
+            <p className="tk-dica">Substitui a melodia inteira, pendente: ouça e acerte o começo com os botões (o MIDI costuma ter introdução).</p>
+          </div>}
           {mel.some(n => n.b >= tr.ini && n.b < tr.fim) && <button className="tk-chip" onClick={apagarMelodiaTrecho}>Apagar a melodia deste trecho</button>}
         </section>
         <section><h3>Microfone</h3>
@@ -454,6 +507,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
           <p className="tk-dica">Use fones se puder: o som do Nucleus no alto-falante confunde o microfone. Se acertar tudo um pouco depois, aumente o atraso. O áudio não sai do aparelho.</p>
           {mic.erro && <p className="tk-erro">{mic.erro}</p>}
         </section>
+        <Videos m={m} aoMelodia={x => { setMelLocal(x); mudar({ modo: 'melodia', comAcordes: true, vista: 'rolo' }); setAjustes(false) }} />
         <Original m={m} sp={sp} aoIA={pedirIA} iaMsg={iaMsg} iaOcupado={iaOcupado} />
         <Gravacoes musica={m.id} titulo={m.titulo} inicial={m.gravacoes} />
         <Nivel id={m.id} estado={m.estado} />

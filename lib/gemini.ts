@@ -30,3 +30,21 @@ Descrições:\n${descricoes.slice(0, 100).map(d => `- ${d}`).join('\n')}`
   const saida = await geminiJSON<Record<string, string>>([{ text: pedido }])
   return Object.fromEntries(Object.entries(saida).filter(([, c]) => categorias.includes(c) && c !== 'Outros'))
 }
+
+/** Pergunta com a busca do Google ligada (grounding). Devolve o texto e os endereços das fontes. */
+export async function geminiBusca(pedido: string, timeoutMs = 25000): Promise<{ texto: string; fontes: string[] }> {
+  const chave = process.env.GEMINI_API_KEY
+  if (!chave) throw new Error('Gemini sem chave (GEMINI_API_KEY).')
+  const modelo = process.env.GEMINI_MODELO ?? 'gemini-flash-lite-latest'
+  const r = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`, {
+    method: 'POST', signal: AbortSignal.timeout(timeoutMs),
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': chave },
+    body: JSON.stringify({ contents: [{ parts: [{ text: pedido }] }], tools: [{ google_search: {} }], generationConfig: { temperature: 0 } }),
+  })
+  if (r.status === 429) throw new Error('O Gemini grátis atingiu o limite agora. Tente daqui a pouco.')
+  if (!r.ok) throw new Error(`Gemini ${r.status}`)
+  const c = (await r.json())?.candidates?.[0]
+  const texto = (c?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? '').join('\n')
+  const fontes = (c?.groundingMetadata?.groundingChunks ?? []).map((g: { web?: { uri?: string; title?: string } }) => `${g.web?.uri ?? ''} ${g.web?.title ?? ''}`)
+  return { texto, fontes }
+}

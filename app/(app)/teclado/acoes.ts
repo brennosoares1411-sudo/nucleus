@@ -2,14 +2,15 @@
 // Sala de teclado (M18), fase T1: criar (colando a cifra), editar, mudar o nível e apagar músicas.
 import { converterCifra } from '@/lib/cifra-site'
 import { tomValido } from '@/lib/estudio'
-import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido } from '@/lib/teclado'
+import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido, type Nota } from '@/lib/teclado'
 import { hojeSP } from '@/lib/linguagem'
 import { somarNoDia } from '@/lib/teclado-pratica'
 import { EXEMPLO } from '@/lib/teclado-exemplo'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { lerLinkRef } from '@/lib/estudio-refs'
 import { podeIrAoGemini } from '@/lib/estudio-ia'
-import { geminiJSON } from '@/lib/gemini'
+import { geminiBusca, geminiJSON } from '@/lib/gemini'
+import { idsYoutube, lerMelodiaIA, pedidoMelodiaVideo, pedidoTutoriais } from '@/lib/teclado-video'
 import { lerAcordesIA, lerCandidatas, pedidoAcordes, pedidoIdentificar, type Candidata } from '@/lib/teclado-ia'
 import { juntarAcordes, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlLrclib } from '@/lib/letra-busca'
 
@@ -258,5 +259,61 @@ ${letraReal}` : a.letra, tom: a.tom, bpm: a.bpm ?? 90, compasso: 4, duracoes: a.
     }
     const id = certo51<{ id: string }>(await supabase.from('teclado_musicas').insert({ titulo, artista, ...linha, conferido: false }).select('id').single()).id
     return { id, comLetra: Boolean(letraReal) }
+  })
+}
+
+// ---------- YouTube: tutoriais e melodia tirada de um vídeo ----------
+export type Video = { id: string; titulo: string; canal: string | null }
+/** Confere no oEmbed público do YouTube que o vídeo existe (a IA às vezes inventa endereços). */
+async function videoReal(id: string): Promise<Video | null> {
+  try {
+    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`, { signal: AbortSignal.timeout(5000) })
+    if (!r.ok) return null
+    const j = await r.json() as { title?: string; author_name?: string }
+    return { id, titulo: texto(j.title, 200) ?? 'Vídeo', canal: texto(j.author_name, 120) }
+  } catch { return null }
+}
+
+/** O Gemini procura tutoriais no YouTube (busca do Google); só ficam os vídeos que existem de verdade. */
+export async function procurarTutoriais(id: string) {
+  return tentar<{ videos: Video[] }>(async () => {
+    if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
+    const { supabase } = await usuario()
+    const m = certo<{ titulo: string; artista: string | null }>(await supabase.from('teclado_musicas').select('titulo, artista').eq('id', idCerto(id)).single())
+    const r = await geminiBusca(pedidoTutoriais(m.titulo, m.artista))
+    const ids = idsYoutube([r.texto, ...r.fontes].join('\n'))
+    const videos = (await Promise.all(ids.map(videoReal))).filter((v): v is Video => v != null)
+    return { videos }
+  })
+}
+
+const FALTA_52 = 'Falta rodar a migração 0052_teclado_tutorial.sql no Supabase.'
+/** Guarda (ou tira, com link vazio) o vídeo da música. */
+export async function salvarTutorial(id: string, link: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const bruto = String(link ?? '').trim(), l = bruto ? lerLinkRef(bruto) : null
+    if (bruto && l?.fonte !== 'youtube') throw new Error('Cole um link de vídeo do YouTube.')
+    const r = await supabase.from('teclado_musicas').update({ tutorial: l?.externo ?? null }).eq('id', idCerto(id))
+    if (r.error) throw new Error(/tutorial|schema cache/.test(r.error.message) ? FALTA_52 : r.error.message)
+  })
+}
+
+/** O Gemini assiste ao vídeo (tutorial ou a música original) e devolve um rascunho da melodia, em batidas. Não salva. */
+export async function melodiaDoVideo(id: string, link: string) {
+  return tentar<{ melodia: Nota[] }>(async () => {
+    if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
+    const l = lerLinkRef(String(link ?? ''))
+    if (l?.fonte !== 'youtube') throw new Error('Escolha ou cole um vídeo do YouTube.')
+    const { supabase } = await usuario()
+    const m = certo<{ titulo: string; artista: string | null; bpm: number; compasso: number; letra: string }>(
+      await supabase.from('teclado_musicas').select('titulo, artista, bpm, compasso, letra').eq('id', idCerto(id)).single())
+    const r = await geminiJSON([
+      { file_data: { file_uri: `https://www.youtube.com/watch?v=${l.externo}` } },
+      { text: pedidoMelodiaVideo(m.titulo, m.artista, Number(m.bpm) || 90, m.compasso, lerCifra(m.letra).acordes) },
+    ], 120000, 0.1)
+    const melodia = lerMelodiaIA(r, Number(m.bpm) || 90)
+    if (!melodia.length) throw new Error('A IA não conseguiu tirar a melodia deste vídeo. Tente um tutorial de piano (mão direita clara) ou cante para gravar.')
+    return { melodia }
   })
 }

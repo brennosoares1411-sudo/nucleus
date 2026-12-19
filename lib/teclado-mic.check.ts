@@ -26,3 +26,10 @@ const alvos = [{ b: 0, d: 1, n: 60 }, { b: 1, d: 1, n: 62 }]
 const am = [{ b: 0.3, n: 48 }, { b: 0.6, n: 48 }, { b: 1.3, n: 61 }, { b: 1.6, n: 61 }]
 assert.deepEqual(notasCantadas(alvos, am, 0.2), { certas: 1, total: 2, ok: [true, false] })
 console.log('mic ok')
+
+import { melodiaDaVoz } from './teclado-mic.ts'
+// cantou Dó3 por uma batida e Ré3 por meia (uma oitava abaixo do teclado), com 0,1 de atraso
+const voz = [0.1, 0.2, 0.35, 0.45, 0.6, 0.7, 0.85, 0.95, 1.1, 1.2, 1.35, 1.45].map((b, i) => ({ b, n: i < 8 ? 48 : 50 }))
+assert.deepEqual(melodiaDaVoz(voz, 0, 4, 0.1), [{ b: 0, d: 1, n: 60 }, { b: 1, d: 0.5, n: 62 }])
+assert.deepEqual(melodiaDaVoz([{ b: 0.1, n: 60 }], 0, 4, 0), [])
+console.log('voz ok')

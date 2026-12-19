@@ -82,3 +82,24 @@ export function notasCantadas(alvos: { b: number; d: number; n: number }[], amos
   })
   return { certas: ok.filter(Boolean).length, total: alvos.length, ok }
 }
+
+/** Voz cantada → notas: grade de quarto de batida (já sem o atraso), mediana de cada casa (pelo menos 2 leituras),
+ * casas iguais seguidas (ou com um buraco de uma casa) viram uma nota; sai na oitava do teclado. */
+export function melodiaDaVoz(amostras: Amostra[], ini: number, fim: number, atraso: number): { b: number; d: number; n: number }[] {
+  const casas = new Map<number, number[]>()
+  for (const s of amostras) {
+    const b = Math.floor((s.b - atraso) * 4) / 4
+    if (b < ini || b >= fim) continue
+    const c = casas.get(b) ?? []; c.push(s.n); casas.set(b, c)
+  }
+  const pontos = [...casas].filter(([, ns]) => ns.length >= 2).map(([b, ns]) => ({ b, n: mediana(ns)! })).sort((a, b) => a.b - b.b)
+  const out: { b: number; d: number; n: number }[] = []
+  for (const p of pontos) {
+    const u = out[out.length - 1]
+    if (u && u.n === p.n && p.b - (u.b + u.d) <= 0.26) u.d = p.b + 0.25 - u.b // buraco de uma casa: a mesma nota continua
+    else out.push({ b: p.b, d: 0.25, n: p.n })
+  }
+  if (!out.length) return out
+  const s = out.map(x => x.n).sort((a, b) => a - b), o = Math.round((67 - s[Math.floor(s.length / 2)]) / 12) * 12
+  return out.map(x => ({ ...x, n: x.n + o }))
+}
