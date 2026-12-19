@@ -17,7 +17,7 @@ import { META } from '@/lib/teclado-pratica'
 import { abcDe } from '@/lib/teclado-abc'
 import { classesNoQuadro, faixaValida, midiDe, notasCantadas, rms, tomFacil, yin, type Amostra, type Faixa } from '@/lib/teclado-mic'
 import { linkNoPonto } from '@/lib/estudio-refs'
-import { buscaCifraClub } from '@/lib/cifra-busca'
+import { buscaCifraClub } from '@/lib/letra-busca'
 import { Partitura } from '../partitura'
 import { lerVoz, useMic } from '../mic'
 import { posAgora, useSom, type Som } from '../../musica/som'
@@ -343,7 +343,7 @@ export function TelaTocar({ m, trecho, gravar, semLetra }: { m: MusicaTeclado; t
       </header>
 
       {!conferido && cifra.acordes.length > 0 && <div className="tk-gravando tk-ia" role="status"><Sparkles size={16} />
-        <span>Feito pela IA, <b>não conferido</b>. Ouça a original e corrija em Ajustes → Editar.{semLetra && <> Não achei esta cifra no Cifra Club: são acordes chutados pela IA. <a className="tk-link" href={buscaCifraClub(m.titulo, m.artista ?? '')} target="_blank" rel="noreferrer">Procurar lá</a>, copiar e colar em Editar.</>}</span>
+        <span>Acordes <b>não conferidos</b>.{semLetra ? ' Não achei a letra: são só acordes sugeridos.' : ' A letra é a oficial (LRCLIB); os acordes são sugestão da IA.'} Para a cifra de quem transcreveu: <a className="tk-link" href={buscaCifraClub(m.titulo, m.artista ?? '')} target="_blank" rel="noreferrer">procure no Cifra Club</a>, copie e cole em Editar.</span>
         <button className="botao secundario" onClick={() => { setConferido(true); void marcarConferido(m.id) }}><Check size={16} />Conferi</button></div>}
       <div className="tk-barra-modo">
         <div className="tk-modo" role="tablist" aria-label="O que toca">

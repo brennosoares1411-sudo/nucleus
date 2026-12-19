@@ -1,6 +1,6 @@
 'use client'
 // Sala de teclado · pedir qualquer música à IA: ela diz quais músicas podem ser, você confirma, e ela cria
-// com a cifra do Cifra Club (letra + acordes) e o tom/BPM da IA. Vai ao Gemini só o que você escreveu e o título/artista.
+// com a letra do LRCLIB e os acordes que a IA encaixa em cima. Vai ao Gemini só o que você escreveu e o título/artista.
 import { useRouter } from 'next/navigation'
 import { useState, useTransition } from 'react'
 import { Check, Sparkles, X } from 'lucide-react'
@@ -19,11 +19,11 @@ export function PedirIA({ fechar }: { fechar: () => void }) {
     iniciar(async () => { const r = await identificarMusica(pedido); if (r.erro) setMsg(r.erro); else { setMsg(''); setCands(r.candidatas ?? []) } })
   }
   const escolher = (c: Candidata) => {
-    setMsg(`Buscando a cifra de “${c.titulo}” no Cifra Club e o tom e o BPM…`)
+    setMsg(`Buscando a letra de “${c.titulo}” e encaixando os acordes… (uns 20 segundos)`)
     iniciar(async () => {
       const r = await criarPelaIA(c)
       if (r.erro || !r.id) { setMsg(r.erro ?? 'Não deu certo.'); return }
-      router.push(`/teclado/${r.id}${r.fonte === 'site' ? '' : '?semletra=1'}`)
+      router.push(`/teclado/${r.id}${r.comLetra ? '' : '?semletra=1'}`)
     })
   }
   return (
@@ -42,7 +42,7 @@ export function PedirIA({ fechar }: { fechar: () => void }) {
           </button>))}</div>
       </>}
       {msg && <p className="tk-dica">{msg}</p>}
-      <p className="tk-dica">Letra e acordes vêm do Cifra Club (transcritos por pessoas); a IA só confirma a música e chuta o tom e o BPM. Sem cifra no site, entram só os acordes da IA, marcados “não conferidos”. O tempo de cada acorde começa em um compasso; acerte com “Marcar as trocas no ritmo”.</p>
+      <p className="tk-dica">A letra vem do LRCLIB, um banco aberto de letras: é a oficial, não inventada. A IA confirma a música e encaixa os acordes em cima, sem mudar a letra; os acordes entram “não conferidos”. O tempo de cada acorde começa em um compasso; acerte com “Marcar as trocas no ritmo”.</p>
     </div>
   )
 }

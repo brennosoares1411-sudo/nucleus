@@ -11,7 +11,7 @@ import { lerLinkRef } from '@/lib/estudio-refs'
 import { podeIrAoGemini } from '@/lib/estudio-ia'
 import { geminiJSON } from '@/lib/gemini'
 import { lerAcordesIA, lerCandidatas, pedidoAcordes, pedidoIdentificar, type Candidata } from '@/lib/teclado-ia'
-import { extrairCifraClub, urlsCifraClub } from '@/lib/cifra-busca'
+import { juntarAcordes, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlLrclib } from '@/lib/letra-busca'
 
 const FALTA = 'Falta rodar a migração 0047_teclado.sql no Supabase.'
 const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
@@ -226,38 +226,37 @@ export async function identificarMusica(pedido: string) {
   })
 }
 
-/** Baixa a página da música no Cifra Club (só a cifra pública, sem dado seu). */
-async function cifraDoSite(titulo: string, artista: string) {
-  for (const url of urlsCifraClub(titulo, artista)) {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Mozilla/5.0 (compatible; leitor de cifra)', 'Accept-Language': 'pt-BR' }, redirect: 'follow' })
-      if (!r.ok) continue
-      const c = extrairCifraClub(await r.text())
-      if (c && lerCifra(converterCifra(c.texto)).acordes.length) return { ...c, url }
-    } catch { /* tenta o próximo endereço */ }
-  }
-  return null
+/** Letra no LRCLIB (banco aberto de letras para apps; vai só título e artista). */
+async function letraDoLrclib(titulo: string, artista: string) {
+  try {
+    const r = await fetch(urlLrclib(titulo, artista), { signal: AbortSignal.timeout(8000), headers: { 'User-Agent': 'Nucleus (app pessoal)' } })
+    return r.ok ? lerLrclib(await r.json(), artista) : null
+  } catch { return null }
 }
 
-/** Música confirmada → letra e acordes do Cifra Club (transcritos por pessoas); tom e BPM da IA.
- * Sem cifra no site: só os acordes chutados pela IA, "não conferidos", e nada de letra inventada. */
+/** Música confirmada → letra oficial do LRCLIB com os acordes que a IA encaixa em cima (o texto da letra não muda).
+ * Sem letra: só os acordes por seção. Os acordes entram sempre "não conferidos"; nada de letra inventada. */
 export async function criarPelaIA(d: { titulo: string; artista: string }) {
-  return tentar<{ id: string; fonte: 'site' | 'ia' }>(async () => {
+  return tentar<{ id: string; comLetra: boolean }>(async () => {
     const { supabase } = await usuario()
     const titulo = texto(d.titulo, 120), artista = texto(d.artista, 120)
     if (!titulo) throw new Error('Música sem título.')
-    const [site, ia] = await Promise.all([
-      artista ? cifraDoSite(titulo, artista) : null,
-      geminiJSON([{ text: pedidoAcordes(titulo, artista, null) }], 25000, 0.2).then(r => lerAcordesIA(r, 4)).catch(() => null),
-    ])
-    let linha: Record<string, unknown>
-    if (site) {
-      const letra = converterCifra(site.texto).slice(0, 30000)
-      const tom = tomValido(site.tom) ?? ia?.tom ?? null
-      linha = { letra, tom, bpm: ia?.bpm ?? 90, compasso: 4, duracoes: duracoesValidas([], lerCifra(letra).acordes.length, 4), conferido: true }
-    } else if (ia) linha = { letra: ia.letra, tom: ia.tom, bpm: ia.bpm ?? 90, compasso: 4, duracoes: ia.duracoes, conferido: false }
-    else throw new Error('Não achei a cifra no site e a IA não trouxe acordes. Crie com "+ música" e cole a cifra.')
-    const id = certo51<{ id: string }>(await supabase.from('teclado_musicas').insert({ titulo, artista, ...linha }).select('id').single()).id
-    return { id, fonte: site ? 'site' : 'ia' }
+    const letraReal = artista ? await letraDoLrclib(titulo, artista) : null
+    let linha: Record<string, unknown> | null = null
+    if (letraReal) {
+      const ls = linhasDaLetra(letraReal)
+      const j = juntarAcordes(ls, await geminiJSON([{ text: pedidoAcordesNaLetra(titulo, artista!, ls) }], 45000, 0.2).catch(() => null))
+      if (j.acordes) linha = { letra: j.letra, tom: j.tom, bpm: j.bpm ?? 90, compasso: j.compasso, duracoes: duracoesValidas([], lerCifra(j.letra).acordes.length, j.compasso) }
+    }
+    if (!linha) {
+      const a = lerAcordesIA(await geminiJSON([{ text: pedidoAcordes(titulo, artista, null) }], 25000, 0.2), 4)
+      if (!a) throw new Error('A IA não trouxe os acordes desta música. Crie com "+ música" e cole a cifra de um site.')
+      linha = { letra: letraReal ? `${a.letra}
+
+# Letra
+${letraReal}` : a.letra, tom: a.tom, bpm: a.bpm ?? 90, compasso: 4, duracoes: a.duracoes }
+    }
+    const id = certo51<{ id: string }>(await supabase.from('teclado_musicas').insert({ titulo, artista, ...linha, conferido: false }).select('id').single()).id
+    return { id, comLetra: Boolean(letraReal) }
   })
 }
