@@ -2,7 +2,8 @@
 // (include_granted_scopes: cada nova autorização soma escopos às anteriores).
 const TOKEN = 'https://oauth2.googleapis.com/token'
 export const ESCOPO_DRIVE = 'https://www.googleapis.com/auth/drive.file'
-export const ESCOPO_GMAIL = 'https://www.googleapis.com/auth/gmail.readonly' // só ler a caixa de entrada
+export const ESCOPO_GMAIL = 'https://www.googleapis.com/auth/gmail.readonly' // ler a caixa de entrada
+export const ESCOPO_GMAIL_MARCAR = 'https://www.googleapis.com/auth/gmail.modify' // só para marcar como lido (a Agenda)
 export const ESCOPOS_AGENDA = ['https://www.googleapis.com/auth/calendar.events', 'https://www.googleapis.com/auth/calendar.calendarlist.readonly']
 
 const credenciais = () => ({ client_id: process.env.GOOGLE_CLIENT_ID!, client_secret: process.env.GOOGLE_CLIENT_SECRET! })

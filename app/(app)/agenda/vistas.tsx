@@ -3,10 +3,13 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Cake, Check, Video } from 'lucide-react'
 import type { Item, Tarefa } from '@/lib/agenda'
+import type { CartaDia } from '@/lib/gmail'
+import { SeloCorreio } from './correio'
 import { diaDaSemana, somarDias } from '@/lib/linguagem'
 import { colunas, dn, estilo, hm, hmC, limitar, mesDe, ordem, PXH, ret, SEM, snap, tinta, type Ret } from './util'
 
 export type Comum = {
+  correio?: Record<string, CartaDia[]>
   hoje: string
   agora: { data: string; minuto: number } | null
   sel: string | null
@@ -160,6 +163,7 @@ export function Grade(g: PropsGrade) {
             <small>{SEM[diaDaSemana(d)]}</small>
             <b role="button" tabIndex={0} onClick={() => g.aoDia(d)} onKeyDown={e => e.key === 'Enter' && g.aoDia(d)} aria-label={`Ver o dia ${dn(d)}`}>{dn(d)}</b>
             <span className="g-tempo">{g.tempo(d)}</span>
+            {g.dias.length > 1 && <SeloCorreio cartas={g.correio?.[d]} aoClicar={() => g.aoDia(d)} />}
           </div>))}
       </div>
       <div className="g-topd" style={estilo({ '--n': n, '--sb': `${sb}px` })}>
@@ -233,6 +237,7 @@ export function Mes({ foco, itens, celular, c }: { foco: string; itens: Item[]; 
             <div key={d} className={`g-md${d.slice(5, 7) !== foco.slice(5, 7) ? ' fora' : ''}${d === c.hoje ? ' hj' : ''}`} {...soltavel(c.aoSoltar, d, 'manter')}
               onClick={e => c.aoNovoDiaTodo(d, e.currentTarget)}>
               <button type="button" className="dn" onClick={e => { e.stopPropagation(); c.aoDia(d) }}>{dn(d) === 1 ? `${dn(d)} ${mesDe(d).slice(0, 3)}` : dn(d)}</button>
+              <SeloCorreio cartas={c.correio?.[d]} aoClicar={() => c.aoDia(d)} />
               {l.slice(0, cabe).map(i => <Chip key={i.chave} i={i} leve c={c} />)}
               {l.length > cabe && <button type="button" className="mais" onClick={e => { e.stopPropagation(); c.aoDia(d) }}>+{l.length - cabe} mais</button>}
             </div>)

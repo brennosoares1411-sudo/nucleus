@@ -1,7 +1,7 @@
 'use client'
-// Diálogo único de criar/ver/editar evento ou tarefa. Abre pelo "+", pela Agenda, por Tarefas e pelo Início.
+// Diálogo de criar/ver/editar evento ou tarefa (e, pelo tipo pedido, gasto, pendência, mercado, peça ou diário).
+// Sem fileira de tipos: cada seção abre o seu; o "+" geral adivinha pelo texto.
 import { createContext, useContext, useEffect, useRef, useState, useTransition } from 'react'
-import Link from 'next/link'
 import { Check as IconeCheck, Star, Trash2, X } from 'lucide-react'
 import { descreverRepeticao, hojeSP, interpretar, somarDias, type Interpretado } from '@/lib/linguagem'
 import type { Agenda, Item, Lista, Tarefa } from '@/lib/agenda'
@@ -90,9 +90,9 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     return abertura.texto ? aplicarTexto(base, interpretar(abertura.texto), listas, false) : base
   })
   const [texto, setTexto] = useState(abertura.texto ?? abertura.titulo ?? '')
-  const [tipoFixo, setTipoFixo] = useState(Boolean(abertura.tipo))
+  const [tipoFixo] = useState(Boolean(abertura.tipo))
   const [gasto, setGasto] = useState(!abertura.item && (abertura.tipo === 'gasto' || (!abertura.tipo && pareceGasto(abertura.texto ?? '', contas))))
-  const [casa, setCasa] = useState<Outro | null>(OUTROS.includes(abertura.tipo as Outro) ? abertura.tipo as Outro : null)
+  const [casa] = useState<Outro | null>(OUTROS.includes(abertura.tipo as Outro) ? abertura.tipo as Outro : null)
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF(x => ({ ...x, [k]: v }))
   const evento = f.tipo === 'evento'
@@ -146,14 +146,8 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     </select>
   )
 
-  const segmentos = (
-    <div className="segmentos seg-tipos">{(['evento', 'tarefa', 'gasto', 'pendencia', 'mercado', 'peca', 'diario'] as const).map(t => (
-      <button type="button" key={t} aria-pressed={OUTROS.includes(t as Outro) ? casa === t : !casa && (t === 'gasto' ? gasto : !gasto && f.tipo === t)}
-        onClick={() => { setCasa(OUTROS.includes(t as Outro) ? t as Outro : null); setGasto(t === 'gasto'); if (t === 'evento' || t === 'tarefa') set('tipo', t); setTipoFixo(true) }}>
-        {{ evento: 'Evento', tarefa: 'Tarefa', gasto: 'Gasto', pendencia: 'Pendência', mercado: 'Mercado', peca: 'Peça', diario: 'Diário' }[t]}</button>))}
-      {([['/pessoas', 'Pessoa'], ['/lugares', 'Lugar'], ['/wishlist', 'Wishlist'], ['/filmes', 'Filme/série'], ['/musica', 'Música'], ['/livros', 'Livro'], ['/jogos', 'Jogo']] as const).map(([href, nome]) => <Link key={href} className="seg-link" href={`${href}?novo=1`} onClick={fechar}>{nome}</Link>)}
-      {([['/estudio/gravar?escrever=1', 'Ideia escrita'], ['/estudio?novo=1', 'Música nova'], ['/mural', 'Mural']] as const).map(([href, nome]) => <Link key={href} className="seg-link" href={href} onClick={fechar}>{nome}</Link>)}</div>
-  )
+  // Sem fileira de tipos: cada seção abre o seu formulário; o "+" geral adivinha pelo texto (gasto, evento ou tarefa).
+  const segmentos = null
   if (casa === 'pendencia') return <DialogoPendencia comodos={comodos} avisar={avisar} fechar={fechar} segmentos={segmentos} />
   if (casa === 'mercado') return <DialogoMercado avisar={avisar} fechar={fechar} segmentos={segmentos} textoInicial={texto} />
   if (casa === 'peca') return <EnviarFotos avisar={avisar} fechar={fechar} segmentos={segmentos} rascunhos={0} />
@@ -164,7 +158,7 @@ function DialogoItem({ abertura, fechar }: { abertura: Abertura; fechar: () => v
     <form className="item-form" style={{ '--cor': cor } as React.CSSProperties} onSubmit={x => { x.preventDefault(); salvar() }}>
       <div className="dlg-topo">
         {novo
-          ? segmentos
+          ? <span className="tipo-rotulo">{evento ? 'Novo evento' : 'Nova tarefa'}</span>
           : <span className="tipo-rotulo">{evento ? (agendaAtual?.nome ?? 'Evento') : 'Tarefa'}</span>}
         <button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button>
       </div>

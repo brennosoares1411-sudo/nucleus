@@ -23,6 +23,7 @@ import { buscarRegistros } from '../acoes-busca'
 import { Grade, Mes, Prog, type Comum } from './vistas'
 import { Detalhe, Pop, Rapido, type Novo } from './pop'
 import { Ajustes } from './ajustes'
+import { FaixaCorreio, useCorreio } from './correio'
 import { cap, camadaDe, dadosDe, diasEntre, dn, hm, longo, MES, NOME_CAMADA, ret, SEML, type Ret } from './util'
 
 type Props = {
@@ -327,7 +328,11 @@ export function Calendario(p: Props) {
     const d = dias.includes(p.hoje) || visao === 'mes' && foco.slice(0, 7) === p.hoje.slice(0, 7) ? p.hoje : foco
     abrir(tipo === 'evento' ? { tipo, data: d, hora: 10 * 60 } : { tipo, data: d, lista: listaSel || undefined })
   }
+  // Correio do Gmail do período visível (dias da grade ou as 6 semanas do mês); programação e busca não pedem.
+  const iniMes = somarDias(`${foco.slice(0, 7)}-01`, -diaDaSemana(`${foco.slice(0, 7)}-01`))
+  const correio = useCorreio(busca !== null || visao === 'prog' ? null : visao === 'mes' ? iniMes : dias[0], busca !== null || visao === 'prog' ? null : visao === 'mes' ? somarDias(iniMes, 41) : dias[dias.length - 1])
   const comum: Comum = {
+    correio: correio?.porDia,
     hoje: p.hoje, agora, sel: pop?.tipo === 'det' ? pop.i.chave : null, podeMover: editavel, aoAbrir: abrirItem, aoDia: d => ir(d, 'dia'),
     aoSoltar: soltar, aoConcluir: concluir, aoNovoDiaTodo: (d, el) => novoEm(d, null, null, ret(el)),
   }
@@ -484,6 +489,7 @@ export function Calendario(p: Props) {
           {!p.google.conectado && <div className="g-faixa"><span>Conecte o Google Agenda para ver e criar eventos. As tarefas já funcionam.</span><a href="/api/drive/conectar?para=agenda">Conectar</a></div>}
           {p.google.conectado && p.google.erro && <div className="g-faixa"><span>O Google respondeu com erro: {p.google.erro}</span>
             <button onClick={() => iniciar(async () => { const r = await sincronizar(true); aviso(r.erro ?? 'Sincronizado') })}>Tentar de novo</button><a href="/api/drive/conectar?para=agenda">Reconectar</a></div>}
+          {visao === 'dia' && busca === null && correio && <FaixaCorreio key={foco} cartas={correio.porDia[foco] ?? []} correio={correio} />}
           {vista}
         </section>
 

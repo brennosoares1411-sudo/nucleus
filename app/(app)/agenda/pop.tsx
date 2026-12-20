@@ -98,8 +98,6 @@ export function Rapido({ novo, listas, listaPadrao, podeEvento, mudarTipo, fecha
       <div className="acoes"><button type="button" className="g-ic" onClick={fechar} aria-label="Fechar"><X size={18} /></button></div>
       <div className="g-qc">
         <input className="t" autoFocus value={titulo} onChange={e => setTitulo(e.target.value)} placeholder="Adicionar título" aria-label="Título" />
-        <div className="g-seg">{(['evento', 'tarefa'] as const).map(k => (
-          <button type="button" key={k} aria-pressed={novo.quer === k} onClick={() => mudarTipo(k)}>{k === 'evento' ? 'Evento' : 'Tarefa'}</button>))}</div>
         <div className="g-lin"><Clock size={20} /><p>{longo(novo.data)}{novo.ini == null ? ' · Dia inteiro' : tarefa ? ` · ${hm(novo.ini)}` : ` · ${hm(novo.ini)} – ${hm(novo.fim ?? novo.ini + 60)}`}</p></div>
         {!tarefa && !podeEvento && <div className="g-lin"><span /><small>Conecte o Google Agenda (engrenagem, no alto) para criar eventos; tarefas funcionam sem ele.</small></div>}
         {!tarefa && <>
