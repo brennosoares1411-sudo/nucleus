@@ -518,3 +518,17 @@
 .rf-video .btn-mes { position: absolute; top: 6px; right: 6px; background: var(--fundo); }
 .rf-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .rf-form .mu-in:first-child { flex: 1 1 240px; }
+
+/* Mesa como tela única: gaveta de fitas soltas e o botão Gravar flutuante. */
+.est-gaveta-bt { display: inline-flex; gap: 8px; align-items: center; padding: 8px 12px; border-radius: 10px; background: var(--superficie); font-weight: 700; font-size: 14px; }
+.est-gaveta-bt b { font-size: 12px; padding: 1px 7px; border-radius: 99px; background: var(--fundo); }
+.est-gaveta-bt[aria-expanded='true'] svg:last-child { transform: rotate(180deg); }
+.est-gaveta { display: flex; gap: 8px; overflow-x: auto; padding: 10px; margin-bottom: 12px; border-radius: 14px; background: var(--superficie); }
+.est-fita { flex: 0 0 auto; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; min-width: 150px; max-width: 220px; border-radius: 10px; background: var(--fundo); text-decoration: none; color: inherit; }
+.est-fita b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.est-fita small { font-size: 11px; color: var(--suave); }
+.est-fita.todas { justify-content: center; font-weight: 700; font-size: 13px; }
+.est-gravar { position: fixed; right: 28px; bottom: 28px; z-index: 40; width: 84px; height: 84px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  background: #e5383b; color: #fff; text-decoration: none; font-weight: 800; font-size: 12px; box-shadow: 0 10px 30px rgb(229 56 59 / .45), inset 0 -3px 0 rgb(0 0 0 / .2); transition: transform .15s; }
+.est-gravar:hover { transform: scale(1.06); }
+@media (max-width: 700px) { .est-gravar { bottom: calc(100px + env(safe-area-inset-bottom)); right: 18px; width: 70px; height: 70px; } }

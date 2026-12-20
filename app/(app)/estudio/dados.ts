@@ -22,6 +22,14 @@ export async function lerMesa() {
   return { pronto: true, erro: null, projetos: (p.data ?? []) as ProjetoMesa[], musicas: ((m.data ?? []) as Musica[]).map(x => ({ ...x, bpm: x.bpm == null ? null : Number(x.bpm) })) }
 }
 
+/** Fitas soltas (sem música), as mais novas: a gaveta da mesa. */
+export type FitaSolta = { id: string; titulo: string | null; tipo: string; duracao: number | null; criada_em: string }
+export async function lerSoltas(): Promise<FitaSolta[]> {
+  const supabase = await supabaseServidor()
+  const r = await supabase.from('estudio_fitas').select('id, titulo, tipo, duracao, criada_em').is('musica_id', null).order('criada_em', { ascending: false }).limit(40)
+  return r.error ? [] : (r.data ?? []) as FitaSolta[]
+}
+
 export async function lerMusica(id: string) {
   const supabase = await supabaseServidor()
   const m = await supabase.from('estudio_musicas').select('*').eq('id', id).maybeSingle()

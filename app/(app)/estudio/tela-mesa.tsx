@@ -1,19 +1,22 @@
 'use client'
-// Estúdio · a mesa: um canal por música, agrupado por projeto; a altura do fader é a etapa.
+// Estúdio · a mesa é a única tela: um canal por música, agrupado por projeto; a altura do fader é a etapa.
+// Gravar é o botão redondo flutuante; as fitas soltas ficam numa gaveta na mesma tela; o nome do canal abre a música.
 import { useOptimistic, useRef, useState } from 'react'
 import Link from 'next/link'
-import { CassetteTape, Mic, Plus } from 'lucide-react'
+import { CassetteTape, ChevronDown, Mic, Plus } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { alturaDaEtapa, ETAPAS, etapaDaAltura, etapaValida, gruposDaMesa, mexidaHoje, puladasValidas, quando, type ProjetoMesa } from '@/lib/estudio'
-import type { Musica } from './dados'
+import type { FitaSolta, Musica } from './dados'
 import { mudarEtapa } from './acoes'
 import { DialogoMusica, DialogoProjeto } from './comum'
 
-type Props = { pronto: boolean; erro: string | null; projetos: ProjetoMesa[]; musicas: Musica[]; hoje: string; novo?: boolean }
+type Props = { pronto: boolean; erro: string | null; projetos: ProjetoMesa[]; musicas: Musica[]; soltas: FitaSolta[]; hoje: string; novo?: boolean }
+const mmss = (s: number | null) => s == null ? '' : `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`
 const CAP = 34 // altura do botão do fader, em px
 
 export function TelaMesa(p: Props) {
   const { rodar } = useRodar()
+  const [gaveta, setGaveta] = useState(false)
   const [dlg, setDlg] = useState<null | { tipo: 'musica' } | { tipo: 'projeto'; projeto?: ProjetoMesa }>(p.novo ? { tipo: 'musica' } : null)
   const [etapas, mudarLocal] = useOptimistic(new Map(p.musicas.map(m => [m.id, m.etapa])), (atual, [id, k]: [string, number]) => new Map(atual).set(id, k))
   const grupos = gruposDaMesa(p.projetos, p.musicas)
@@ -37,14 +40,18 @@ export function TelaMesa(p: Props) {
 
       {!p.pronto ? <div className="est-vazio"><b>Falta um passo</b>Rode a migração <code>0038_estudio.sql</code> no Supabase para o Estúdio funcionar.</div> : <>
         <div className="est-barra">
-          <span className="est-rot">A mesa · um canal por música · arraste o fader para mudar a etapa</span>
+          <button className="est-gaveta-bt" aria-expanded={gaveta} onClick={() => setGaveta(!gaveta)}><CassetteTape size={16} /> Fitas soltas <b>{p.soltas.length}</b><ChevronDown size={15} /></button>
           <div className="est-bts">
-            <Link className="botao secundario" href="/estudio/fitas"><CassetteTape size={16} /> Fitas</Link>
-            <Link className="botao secundario" href="/estudio/gravar"><Mic size={16} /> Gravar ideia</Link>
             <button className="botao secundario" onClick={() => setDlg({ tipo: 'projeto' })}><Plus size={16} /> Projeto</button>
             <button className="botao" onClick={() => setDlg({ tipo: 'musica' })}><Plus size={16} /> Música</button>
           </div>
         </div>
+
+        {gaveta && <div className="est-gaveta">
+          {!p.soltas.length ? <p className="est-dica">Nenhuma fita solta. Grave uma ideia no botão vermelho.</p>
+            : p.soltas.map(f => <Link key={f.id} className="est-fita" href={`/estudio/fitas?fita=${f.id}`}><CassetteTape size={15} /><b>{f.titulo || (f.tipo === 'texto' ? 'Ideia escrita' : 'Ideia gravada')}</b><small>{[quando(f.criada_em, p.hoje), mmss(f.duracao)].filter(Boolean).join(' · ')}</small></Link>)}
+          <Link className="est-fita todas" href="/estudio/fitas">Todas as fitas →</Link>
+        </div>}
 
         <div className="console">
           <div className="grupos">
@@ -64,8 +71,8 @@ export function TelaMesa(p: Props) {
             ))}
           </div>
         </div>
-        <p className="est-dica">Os canais com o medidor aceso foram mexidos hoje. O traço vermelho no trilho é uma etapa pulada.</p>
       </>}
+      {p.pronto && <Link className="est-gravar" href="/estudio/gravar" aria-label="Gravar ideia"><Mic size={30} /><span>Gravar</span></Link>}
 
       {dlg?.tipo === 'musica' && <DialogoMusica projetos={p.projetos} fechar={() => setDlg(null)} />}
       {dlg?.tipo === 'projeto' && <DialogoProjeto projeto={dlg.projeto} musicas={p.musicas} fechar={() => setDlg(null)} />}
