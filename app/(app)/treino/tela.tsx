@@ -84,13 +84,10 @@ export function TelaTreino({ hoje, dados, hevy, abrir, exercicio, pref, rotinas,
   const treinos = dados?.treinos ?? []
   const info = dados?.exercicios.find(e => e.nome === ex)
   const detalhe = treinos.find(t => t.id === aberto)
-  const ultima = dados?.ultimaSync ? new Date(dados.ultimaSync).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: 'America/Sao_Paulo' }) : null
-  const esta = dados?.semanas.at(-1)
-  const resumo = [esta ? `${esta.treinos} ${esta.treinos === 1 ? 'treino' : 'treinos'} esta semana` : '', ultima ? `atualizado ${ultima.slice(0, 5)}, ${ultima.split(' ').at(-1)}` : ''].filter(Boolean).join(' · ')
 
   return (
     <main style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
-      <Topo icone={Dumbbell} titulo="Treino" resumo={resumo}
+      <Topo icone={Dumbbell} titulo="Treino"
         acoes={<>
           <button className="btn-ic" onClick={() => setAba(aba === 'academia' ? 'hoje' : 'academia')} aria-label="Academia 3D" title="Academia 3D"><Box size={18} /></button>
           <MenuMais itens={[

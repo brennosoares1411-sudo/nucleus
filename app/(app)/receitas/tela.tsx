@@ -50,12 +50,11 @@ export function TelaReceitas(p: DadosReceitas) {
   const trocar = (a: 'caderno' | 'semana') => { setAba(a); setAberta(null); endereco(a, null) }
   const ctx: Ctx = { ...p, avisar, abrirDlg, fechar, verReceita }
   const receita = p.receitas.find(r => r.id === aberta)
-  const rascunhos = p.receitas.filter(r => r.rascunho).length
 
   return (
     <main className="receitas" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
       {receita ? <PaginaReceita r={receita} {...ctx} /> : <>
-        <Topo icone={ChefHat} titulo="Receitas" resumo={aba === 'caderno' ? [`${p.receitas.length} no caderno`, rascunhos ? `${rascunhos} ${rascunhos === 1 ? 'rascunho' : 'rascunhos'} para revisar` : ''].filter(Boolean).join(' · ') : 'O que vai ser cada refeição da semana'}
+        <Topo icone={ChefHat} titulo="Receitas"
           acoes={<BotaoNovo nome="Receita" onClick={() => abrirDlg(<DialogoImportar {...ctx} />)} />}
           aba={aba} mudar={trocar} abas={[{ id: 'caderno', nome: 'Caderno', n: p.receitas.length }, { id: 'semana', nome: 'Cardápio da semana' }]} />
         {aba === 'caderno' ? <Caderno {...ctx} /> : <Semana {...ctx} />}

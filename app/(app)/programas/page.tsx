@@ -11,7 +11,7 @@ const PROGRAMAS = [
 export default function Programas() {
   return (
     <main style={{ '--cor': 'var(--hoje)' } as React.CSSProperties}>
-      <Topo icone={AppWindow} titulo="Programas" resumo="Atalhos para os programas do PC" />
+      <Topo icone={AppWindow} titulo="Programas" />
       <div className="pg-grade">
         {PROGRAMAS.map(p => (
           <section key={p.nome} className="pg-prog" style={{ '--cor': `var(--${p.cor})` } as React.CSSProperties}>

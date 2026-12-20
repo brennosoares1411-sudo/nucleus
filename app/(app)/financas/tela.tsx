@@ -3,9 +3,9 @@
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { ChevronLeft, ChevronRight, FileUp, Plus, Sparkles, Trash2, Wallet, X } from 'lucide-react'
+import { Banknote, ChevronLeft, ChevronRight, FileUp, Landmark, Users, Plus, Sparkles, Trash2, Wallet, X } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
-import { nomeDe, nomeLimpo, somarMeses, type Bloco, type resumoDoMes } from '@/lib/financas'
+import { nomeDe, nomeLimpo, somarMeses, type resumoDoMes } from '@/lib/financas'
 import { decodificar, lerArquivo } from '@/lib/importar'
 import type { Categoria, Conta, ResultadoImportacao, Transacao } from '@/lib/financas-banco'
 import type { ContaSaldo, Recorrencia, Vencimento } from '@/lib/financas-dados'
@@ -13,7 +13,6 @@ import { Painel } from './painel'
 import { Extrato, NAO_LEMBRA } from './lista'
 import { Fixas, Metas, Orcamento, Pessoas } from './planos'
 import { Relatorios } from './relatorios'
-import { Simulador } from './simulador'
 import { BancosPluggy } from './pluggy'
 import type { ItemPluggy } from '@/lib/pluggy'
 import { useItens } from '../itens'
@@ -28,30 +27,22 @@ export type Saldos = Record<string, { valor: number; atualizado: string | null; 
 export type Meta = { id: string; nome: string; alvo: number; conta_id: string | null }
 export type Divida = { id: string; nome: string; saldo: number; parcela: number; juros: number; fim: string | null; notas: string | null }
 export type Acerto = { id: string; pessoa: string; descricao: string; valor: number; data: string; transacao_id: string | null; quitado_em: string | null }
-export type Cenario = { id: string; nome: string; blocos: Bloco[]; ajustes: Record<string, number>; ordem: number }
-export type BaseSimulador = { meses: string[]; parcelasExistentes: number[]; media: Record<string, number>; semCategoria: number; cenarios: Cenario[]; compra?: { nome: string; valor: number }; colchao: number
-  renda: number; fixas: number; fixasLista: Recorrencia[]; limite: number | null; ese: BaseEse }
-export type BaseEse = { contas: number; nContas: number; caixinhas: number; faturas: number; fixas: number; ritmo: number; pagamentos: Vencimento[]; salario: string; desejos: { nome: string; valor: number }[] }
 export type Dados = {
   aba: Aba; hoje: string; mes: string; mesHoje: string; inicio: string; fim: string
   contas: ContaSaldo[]; categorias: CategoriaO[]; revisar: Transacao[]; resumo: Resumo; recorrencias: Recorrencia[]; filtroCat: string | null
   transacoes?: Transacao[]; saldos?: Saldos; vencimentos?: Vencimento[]; cartoes?: Conta[]; fatura?: Fatura
-  metas?: Meta[]; dividas?: Divida[]; acertos?: Acerto[]; historico?: (Transacao & { mes: string })[]; simulador?: BaseSimulador
+  metas?: Meta[]; dividas?: Divida[]; acertos?: Acerto[]; historico?: (Transacao & { mes: string })[]
   salario?: { mes: string; previsto: string; detectado: string | null }
   pluggy?: { ativo: boolean; itens: ItemPluggy[] }
   ultimos?: Transacao[]; faturasAbertas?: FaturaAberta[]; extrato?: Transacao[]
 }
 export type FaturaAberta = { conta: Conta; venc: string; total: number; itens: Transacao[]; fechada: { data: string; valor: number } | null }
 
-// 4 áreas (fase 12): Início, Extrato, Planejar (E se, salário e fixas, faturas, limites, metas, bancos) e Relatórios.
-type Grupo = 'painel' | 'transacoes' | 'planejar' | 'relatorios'
-const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'planejar', orcamento: 'planejar', fixas: 'planejar', metas: 'planejar',
-  pessoas: 'planejar', simulador: 'planejar', relatorios: 'relatorios', contas: 'planejar' }
+// 5 abas: Início, Extrato, Cartões, Metas e limites, Relatórios. Salário, Bancos e Acertos ficam no menu ⋯.
+type Grupo = 'painel' | 'transacoes' | 'cartao' | 'metas' | 'relatorios'
+const GRUPO: Record<Aba, Grupo | undefined> = { painel: 'painel', transacoes: 'transacoes', cartao: 'cartao', orcamento: 'metas', metas: 'metas', relatorios: 'relatorios',
+  fixas: undefined, pessoas: undefined, contas: undefined }
 
-function SubAbas({ atual, itens, url }: { atual: Aba; itens: [Aba, string][]; url: (m: Record<string, string | null>) => string }) {
-  return <nav className="segmentos fin-sub" aria-label="Seções">{itens.map(([id, nome]) =>
-    <Link key={id} prefetch scroll={false} className="seg-link" aria-current={atual === id ? 'page' : undefined} href={url({ aba: id, cat: null, f: null })}>{nome}</Link>)}</nav>
-}
 const maiuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1)
 const SEMANA = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado']
 export const diaLongo = (d: string, hoje: string) => d === hoje ? 'Hoje' : `${SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]}, ${dm(d)}`
@@ -79,28 +70,30 @@ export function TelaFinancas(p: Dados) {
     if (busca.get('importar')) { imp.current?.showModal(); ir({ importar: null }) }
     if (busca.get('lancar')) { abrir({ tipo: 'gasto' }); ir({ lancar: null }) }
   }, [busca]) // eslint-disable-line react-hooks/exhaustive-deps
-  const comMes = !['cartao', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'].includes(p.aba)
+  const comMes = ['painel', 'transacoes', 'orcamento', 'metas'].includes(p.aba)
 
   return (
     <main className="financas" style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
       <Topo icone={Wallet} titulo="Finanças"
-        resumo={comMes ? <span className="fin-mes">
-          <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={16} /></Link>
-          <span>{maiuscula(nomeMes(p.mes))} · {dm(p.inicio)} a {dm(p.fim)}</span>
-          <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={16} /></Link>
-          {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
-        </span> : `${maiuscula(nomeMes(p.mesHoje))} · ${dm(p.inicio)} a ${dm(p.fim)}`}
         acoes={<>
           <MenuMais itens={[
             { nome: 'Importar extrato ou fatura', icone: FileUp, onClick: () => imp.current?.showModal() },
+            { nome: 'Salário', icone: Banknote, onClick: () => ir({ aba: 'fixas', cat: null, f: null }) },
+            { nome: 'Bancos e cartões', icone: Landmark, onClick: () => ir({ aba: 'contas', cat: null, f: null }) },
+            { nome: 'Acertos com pessoas', icone: Users, onClick: () => ir({ aba: 'pessoas', cat: null, f: null }) },
           ]} />
           <BotaoNovo nome="Lançar" onClick={() => abrir({ tipo: 'gasto' })} />
         </>}
         aba={GRUPO[p.aba]} abas={([
-          ['painel', 'Início', null, 'painel'], ['transacoes', 'Extrato', p.revisar.length || null, 'transacoes'], ['planejar', 'Planejar', null, 'simulador'], ['relatorios', 'Relatórios', null, 'relatorios'],
+          ['painel', 'Início', null, 'painel'], ['transacoes', 'Extrato', p.revisar.length || null, 'transacoes'], ['cartao', 'Cartões', null, 'cartao'], ['metas', 'Metas e limites', null, 'metas'], ['relatorios', 'Relatórios', null, 'relatorios'],
         ] as const).map(([id, nome, n, destino]) => ({ id, nome, n, href: url({ aba: destino === 'painel' ? null : destino, cat: null, f: null }) }))} />
 
-      {GRUPO[p.aba] === 'planejar' && <SubAbas atual={p.aba} url={url} itens={[['simulador', 'E se…'], ['fixas', 'Salário e fixas'], ['cartao', 'Faturas'], ['orcamento', 'Limites'], ['metas', 'Metas'], ['contas', 'Bancos']]} />}
+      {comMes && <div className="fin-mes">
+        <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, -1) })} aria-label="Mês anterior"><ChevronLeft size={16} /></Link>
+        <span>{maiuscula(nomeMes(p.mes))} · {dm(p.inicio)} a {dm(p.fim)}</span>
+        <Link className="btn-mes" prefetch scroll={false} href={url({ m: somarMeses(p.mes, 1) })} aria-label="Próximo mês"><ChevronRight size={16} /></Link>
+        {p.mes !== p.mesHoje && <button className="btn-mes texto" onClick={() => ir({ m: null })}>Este mês</button>}
+      </div>}
 
       {p.salario && <Salario {...p.salario} />}
       {p.contas.length === 0 && p.aba !== 'contas' && p.aba !== 'painel' && (
@@ -111,12 +104,11 @@ export function TelaFinancas(p: Dados) {
       {p.aba === 'transacoes' && <Extrato {...p} transacoes={p.transacoes ?? []} />}
       {p.aba === 'cartao' && (p.fatura ? <Cartao f={p.fatura} cartoes={p.cartoes ?? []} categorias={p.categorias} hoje={p.hoje} ir={ir} />
         : <p className="dica">Cadastre um cartão (com dia de fechamento e vencimento) em "⋯ › Contas e cartões".</p>)}
-      {p.aba === 'orcamento' && <Orcamento {...p} ir={ir} />}
+      {(p.aba === 'orcamento' || p.aba === 'metas') && <Orcamento {...p} ir={ir} />}
       {p.aba === 'fixas' && <Fixas {...p} />}
-      {p.aba === 'metas' && <Metas {...p} />}
+      {(p.aba === 'orcamento' || p.aba === 'metas') && <Metas {...p} />}
       {p.aba === 'pessoas' && <Pessoas acertos={p.acertos ?? []} />}
       {p.aba === 'relatorios' && <Relatorios {...p} ir={ir} />}
-      {p.aba === 'simulador' && p.simulador && <Simulador base={p.simulador} categorias={p.categorias} saldos={p.saldos ?? {}} contas={p.contas} hoje={p.hoje} mesHoje={p.mesHoje} />}
       {p.aba === 'contas' && <>{p.pluggy && <BancosPluggy {...p.pluggy} />}<Contas contas={p.contas} saldos={p.saldos ?? {}} /></>}
 
       <dialog className="criar item-dlg" ref={imp} onClick={e => e.target === imp.current && imp.current?.close()}>
@@ -243,9 +235,9 @@ export function EditarTx({ t, contas, categorias, fechar }: { t: Transacao; cont
         {cn?.tipo === 'cartao' && t.fatura && linha('Fatura', <span>vence {dm(t.fatura)}</span>)}
         {linha('Origem', <span>{{ manual: 'Lançada à mão', atalho: 'Atalho do iPhone', ofx: 'Importada (OFX)', csv: 'Importada (CSV)' }[t.origem] ?? t.origem}</span>)}
         {linha('Notas', <textarea rows={2} value={d.notas} onChange={e => setD({ ...d, notas: e.target.value })} placeholder="Adicionar" />)}
-        {linha('Todo mês', <span className="opcoes">{(t.valor > 0 ? [['renda', 'É meu salário/renda']] : [['fixa', 'É conta fixa'], ['assinatura', 'É assinatura']]).map(([v, n]) =>
+        {t.valor > 0 && linha('Todo mês', <span className="opcoes">{[['renda', 'É meu salário/renda']].map(([v, n]) =>
           <button type="button" key={v} className="opc" disabled={ocupado} onClick={() => iniciar(async () => {
-            const r = await marcarRecorrencia(t.id, v as 'fixa'); avisar(r.erro ?? 'Pronto: as próximas são reconhecidas sozinhas (veja em Fixas)') })}>{n}</button>)}</span>)}
+            const r = await marcarRecorrencia(t.id, v as 'renda'); avisar(r.erro ?? 'Pronto: as próximas são reconhecidas sozinhas (veja em ⋯ › Salário)') })}>{n}</button>)}</span>)}
         {t.valor < 0 && linha('Dividir com', <span className="quando">
           <input value={pessoas} onChange={e => setPessoas(e.target.value)} placeholder="Nomes, separados por vírgula" />
           <button type="button" className="opc" disabled={ocupado || !pessoas.trim()} onClick={() => iniciar(async () => {

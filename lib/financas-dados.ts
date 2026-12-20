@@ -28,7 +28,8 @@ export async function carregarMes(db: SupabaseClient, userId: string, hoje: stri
   const [{ data: contas }, { data: cats }, { data: recs }, { data: pref }] = await Promise.all([
     db.from('contas').select('*').eq('user_id', userId).eq('arquivada', false).order('criado_em'),
     db.from('categorias').select('id, nome, pai_id, grupo, icone, cor, fixa, ordem, orcamento').eq('user_id', userId).order('ordem'),
-    db.from('recorrencias').select('*').eq('user_id', userId).order('dia'),
+    // Só a renda (salário) entra no cálculo: contas fixas e assinaturas caem como gasto comum quando aparecem no extrato.
+    db.from('recorrencias').select('*').eq('user_id', userId).eq('tipo', 'renda').order('dia'),
     db.from('preferencias').select('salarios, financas').eq('user_id', userId).maybeSingle(),
   ])
   const salarios = (pref?.salarios ?? {}) as Record<string, string>

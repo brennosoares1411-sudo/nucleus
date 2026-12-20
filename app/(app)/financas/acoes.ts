@@ -315,18 +315,6 @@ export async function dividirCompra(transacao_id: string, pessoas: string[]) {
   })
 }
 
-export async function salvarCenario(d: { id?: string; nome: string; blocos: unknown[]; ajustes: Record<string, number>; ordem: number }) {
-  return tentar(async () => {
-    if (!Array.isArray(d.blocos) || d.blocos.length > 30) throw new Error('Cenário grande demais.')
-    if (!d.id) {
-      const { supabase } = await usuario()
-      const { count } = await supabase.from('cenarios').select('id', { count: 'exact', head: true })
-      if ((count ?? 0) >= 3) throw new Error('Até 3 cenários. Apague um para criar outro.')
-    }
-    await gravar('cenarios', d.id, { nome: txt(d.nome, 60) || 'Cenário', blocos: d.blocos, ajustes: d.ajustes ?? {}, ordem: d.ordem })
-  })
-}
-export const apagarCenario = async (id: string) => tentar(() => remover('cenarios', id))
 
 export async function salvarColchao(colchao: number) {
   return tentar(async () => {

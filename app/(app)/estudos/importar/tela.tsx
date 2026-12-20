@@ -98,7 +98,6 @@ export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos:
       <div className="es-heroi"><div className="w" style={{ paddingTop: 44, paddingBottom: 30 }}>
         <div className="es-migalha"><Link href="/estudos">Meu aprendizado</Link> › Importar</div>
         <h1 style={{ marginTop: 12 }}>Importar do app Trilhas</h1>
-        <p style={{ color: '#cfd5d9', margin: '10px 0 0', maxWidth: '70ch' }}>Seus cursos do app antigo, com fases, módulos, aulas, professores e PDFs da pasta. Vídeos do Telegram abrem no app do Telegram até a ponte do PC (E5).</p>
       </div></div>
       <div className="w es-importar">
         <section className="es-caixa">

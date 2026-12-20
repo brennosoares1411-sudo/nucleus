@@ -1,8 +1,8 @@
 'use server'
 // Estudos (M1), fase E6: Para estudar (links guardados), blocos de estudo e "virar tarefa".
-import { dataOuNull, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
+import { tentar, texto, usuario } from '@/lib/mundo-banco'
 import { hojeSP } from '@/lib/linguagem'
-import { horaValida, linkDoTexto } from '@/lib/estudos-hoje'
+import { linkDoTexto } from '@/lib/estudos-hoje'
 import { salvarAula } from './acoes'
 import { concluirTarefa } from '../acoes'
 
@@ -41,24 +41,6 @@ export async function encaixar(id: string, cursoId: string) {
   })
 }
 
-/** Planeja um bloco de estudo: aparece na Agenda e, com hora, vira aviso no push na hora marcada. */
-export async function planejarBloco(d: { curso_id: string; data: string; hora: string; minutos: number }) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const curso = uuidOuNull(d.curso_id), data = dataOuNull(d.data)
-    if (!curso || !data) throw new Error('Escolha o curso e o dia.')
-    const minutos = Math.round(Number(d.minutos))
-    if (!(minutos >= 5 && minutos <= 600)) throw new Error('Duração entre 5 min e 10 h.')
-    certo(await supabase.from('estudos_blocos').insert({ curso_id: curso, data, hora: horaValida(d.hora), minutos }))
-  })
-}
-
-export async function apagarBloco(id: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    certo(await supabase.from('estudos_blocos').delete().eq('id', id))
-  })
-}
 
 /** "Virar tarefa": a aula vira uma tarefa de hoje nas Tarefas; concluir a aula conclui a tarefa. */
 export async function virarTarefa(aulaId: string) {

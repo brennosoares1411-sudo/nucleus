@@ -63,16 +63,14 @@ export function TelaCasa(p: Dados) {
 
   const naLista = p.mercado.filter(m => !m.feito).length
   const acabando = p.estoque.filter(e => e.estado !== 'ok').length
-  const abertas = p.pendencias.filter(x => x.status !== 'feito').length
-  const vencidas = p.rotinas.filter(r => frescor(r.cada, r.ultima, p.hoje).resta < 0).length
   const ctx = { ...p, avisar, abrir, fechar }
 
   return (
     <main className="casa" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
       {p.modo === 'casa'
-        ? <Topo icone={Home} titulo="Casa" resumo={[abertas ? `${abertas} ${abertas === 1 ? 'pendência' : 'pendências'}` : 'Nenhuma pendência', vencidas ? `${vencidas} ${vencidas === 1 ? 'rotina atrasada' : 'rotinas atrasadas'}` : 'rotinas em dia'].join(' · ')}
+        ? <Topo icone={Home} titulo="Casa"
             acoes={<BotaoNovo nome="Pendência" onClick={() => abrir(<DialogoPendencia comodos={p.comodos} avisar={avisar} fechar={fechar} moveis={moveisDa(p.planta)} />)} />} />
-        : <Topo icone={ShoppingCart} titulo="Compras" resumo={aba === 'mercado' ? 'Lista única, por corredor' : 'Geladeira, congelador, armário e limpeza'}
+        : <Topo icone={ShoppingCart} titulo="Compras"
             acoes={<BotaoNovo nome={aba === 'mercado' ? 'Item' : 'No estoque'} onClick={() => aba === 'mercado' ? abrir(<DialogoMercado avisar={avisar} fechar={fechar} />) : abrir(<DialogoEstoque hoje={p.hoje} avisar={avisar} fechar={fechar} />)} />}
             aba={aba} mudar={trocar} abas={[{ id: 'mercado', nome: 'Mercado', n: naLista }, { id: 'estoque', nome: 'Estoque', n: acabando || null }]} />}
 

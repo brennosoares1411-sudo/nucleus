@@ -1,4 +1,4 @@
-// Cabeçalho único de todas as páginas (menos a Agenda): ícone na cor da área, título, resumo em uma linha,
+// Cabeçalho único de todas as páginas (menos a Agenda): ícone na cor da área, título, ações
 // ações à direita e abas com contagem sublinhadas na cor da área. No iPhone, o "+" vira só ícone e as abas rolam.
 // Sem 'use client': serve também às páginas do servidor (sem abas de botão).
 import Link from 'next/link'
@@ -7,8 +7,8 @@ export { BotaoNovo, MenuMais, type ItemMais } from './topo-acoes'
 
 export type AbaTopo<T extends string = string> = { id: T; nome: string; n?: number | string | null; href?: string }
 
-export function Topo<T extends string>({ icone: Icone, titulo, resumo, acoes, abas, aba, mudar }: {
-  icone: LucideIcon; titulo: string; resumo?: React.ReactNode; acoes?: React.ReactNode
+export function Topo<T extends string>({ icone: Icone, titulo, acoes, abas, aba, mudar }: {
+  icone: LucideIcon; titulo: string; acoes?: React.ReactNode
   abas?: AbaTopo<T>[]; aba?: T; mudar?: (a: T) => void
 }) {
   return (
@@ -17,7 +17,6 @@ export function Topo<T extends string>({ icone: Icone, titulo, resumo, acoes, ab
         <span className="topo-ic" aria-hidden><Icone size={22} strokeWidth={2.2} /></span>
         <div className="topo-txt">
           <h1 className="titulo">{titulo}</h1>
-          {resumo ? <p>{resumo}</p> : null}
         </div>
         {acoes ? <div className="topo-acoes">{acoes}</div> : null}
       </div>

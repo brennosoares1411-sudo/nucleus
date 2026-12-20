@@ -29,11 +29,10 @@ export function TelaWishlist({ hoje, abrir, novo, itens, caixinha }: { hoje: str
   const categorias = [...new Set(itens.map(i => i.categoria).filter(Boolean) as string[])].sort()
   const lista = quero.filter(i => !categoria || i.categoria === categoria).sort((a, b) => a.prioridade - b.prioridade)
   const item = itens.find(i => i.id === aberto)
-  const baixou = quero.filter(i => queda(i.precos)).length
 
   return (
     <main style={{ '--cor': 'var(--dinheiro)' } as React.CSSProperties}>
-      <Topo icone={Gift} titulo="Wishlist" resumo={[`${quero.length} na lista`, caixinha != null ? `${brl(caixinha)} na caixinha` : '', baixou ? `${baixou} ${baixou === 1 ? 'baixou' : 'baixaram'} de preço` : ''].filter(Boolean).join(' · ')}
+      <Topo icone={Gift} titulo="Wishlist"
         acoes={<><MenuMais itens={[
           { nome: 'Mandar print da loja', icone: ImageUp, onClick: () => setCriando(true) },
           { nome: 'Atalho do iPhone (lojas que bloqueiam)', icone: Smartphone, onClick: () => setGuia(true) },
@@ -251,7 +250,6 @@ function Ficha({ i, hoje, caixinha, categorias, fechar }: { i: Item; hoje: strin
           <p className="mu-suave" style={{ marginTop: 8 }}>{falta ? `Faltam ${brl(falta)}.` : 'Dá para comprar com a caixinha.'}</p></div>}
         <div className="mu-acoes">
           <button className="botao" onClick={() => setCompra(compra ? null : { pago: preco?.toString().replace('.', ',') ?? '', guarda: i.roupa && Boolean(i.foto) })}>Comprei</button>
-          <Link className="botao secundario" href={`/financas?aba=simulador&item=${i.id}`}>Simular compra</Link>
         </div>
         {compra && <form className="mu-bloco" onSubmit={e => { e.preventDefault(); rodar(() => comprei(i.id, compra.pago, compra.guarda), compra.guarda ? 'Arquivado. A peça está em "para revisar" no Guarda-roupa' : 'Arquivado', fechar) }}>
           <Campo nome="Quanto pagou"><input inputMode="decimal" value={compra.pago} onChange={e => setCompra({ ...compra, pago: e.target.value })} /></Campo>

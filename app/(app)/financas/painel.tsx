@@ -110,7 +110,7 @@ export function Painel(p: Dados & { ir: Ir }) {
         </section>
 
         <section className="fi-card">
-          <h3 className="fi-h3">Limites do mês <button onClick={() => p.ir({ aba: 'orcamento' })}>editar</button></h3>
+          <h3 className="fi-h3">Limites do mês <button onClick={() => p.ir({ aba: 'metas' })}>editar</button></h3>
           {limites.length ? limites.map(({ c, gasto, limite }) => { const selo = seloOrcamento(gasto, limite, r.ritmo)
             return <div key={c.id} className={`fi-lm ${selo}`}><div className="t"><span>{c.nome}</span><small>{gasto > limite ? `passou ${brl0(gasto - limite)}` : `faltam ${brl0(limite - gasto)}`}</small></div>
               <div className="tr" style={{ '--c': selo === 'passou' ? '#ff4d5e' : corCat(c, categorias) } as React.CSSProperties}><i style={{ width: `${Math.min(100, gasto / limite * 100)}%` }} /></div></div> })

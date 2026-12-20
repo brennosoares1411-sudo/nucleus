@@ -47,7 +47,7 @@ export function TelaGuardaRoupa(p: Dados) {
 
   return (
     <main className="casa gr" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
-      <Topo icone={Shirt} titulo="Guarda-roupa" resumo={`${ativas.filter(x => !x.saiu_em).length} peças · ${p.looks.length} looks`}
+      <Topo icone={Shirt} titulo="Guarda-roupa"
         acoes={<>{rascunhos.length > 0 && <button id="gr-revisar" className="botao secundario" onClick={revisar}><Inbox size={17} />{rascunhos.length} para revisar</button>}
           <BotaoNovo nome={aba === 'looks' ? 'Montar look' : 'Peças'} onClick={aba === 'looks' ? () => setMontando({ nome: '', ocasiao: null, favorito: false, itens: [] }) : adicionar} /></>}
         aba={aba} mudar={trocar} abas={[{ id: 'armario', nome: 'Armário', n: ativas.filter(x => !x.saiu_em).length }, { id: 'looks', nome: 'Looks', n: p.looks.length }, { id: 'calendario', nome: 'Calendário' }, { id: 'numeros', nome: 'Números', n: doarVender(ativas, p.usados, p.hoje).candidatas.length || null }]} />

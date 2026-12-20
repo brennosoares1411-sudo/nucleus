@@ -55,7 +55,6 @@ export function TelaTempo(p: Props) {
       <TopoEstudos atual="tempo" sequencia={p.sequencia} />
       <div className="es-heroi"><div className="w" style={{ paddingTop: 44, paddingBottom: 32 }}>
         <h1>Linha do tempo</h1>
-        <p className="es-desc" style={{ color: '#cfd5d9', margin: '10px 0 0' }}>{horasTxt(total)} em {feitas.length.toLocaleString('pt-BR')} aulas · {concluidos.length} {concluidos.length === 1 ? 'curso concluído' : 'cursos concluídos'}</p>
       </div></div>
       <div className="w es-tempo">
         <section>

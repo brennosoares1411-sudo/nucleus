@@ -28,7 +28,6 @@ export function TelaAnotacoes({ pronto, cursos, aulas, notas, palavras, grifos, 
       <TopoEstudos atual="anotacoes" sequencia={sequencia} cursos={todos} />
       <div className="es-heroi"><div className="w" style={{ paddingTop: 44 }}>
         <h1>Anotações</h1>
-        <p className="es-desc" style={{ color: "#cfd5d9", margin: "10px 0 0" }}>Notas no minuto do vídeo, palavras guardadas e grifos nos PDFs, de todos os cursos. Toque para voltar ao lugar.</p>
         <div className="es-abas" role="group" aria-label="O que ver">
           <button aria-pressed={aba === 'notas'} onClick={() => setAba('notas')}>Notas ({ns.length})</button>
           <button aria-pressed={aba === 'palavras'} onClick={() => setAba('palavras')}>Palavras ({ps.length})</button>

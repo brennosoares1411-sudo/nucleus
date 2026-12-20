@@ -29,7 +29,6 @@ export function TelaPonte({ pronto, ponte, canais, sequencia, cursos }: { pronto
       <TopoEstudos atual="ponte" sequencia={sequencia} cursos={cursos} />
       <div className="es-heroi"><div className="w" style={{ paddingTop: 44, paddingBottom: 36 }}>
         <h1>Ponte do PC</h1>
-        <p className="es-desc" style={{ color: '#cfd5d9', margin: '10px 0 0', maxWidth: 720 }}>Um programa pequeno no seu PC que deixa tocar aqui os vídeos dos canais do Telegram e abrir os PDFs e áudios da sua pasta, no PC e no iPhone. A sua conta do Telegram fica só no PC.</p>
         <div className={`es-ponte-estado e-${estado}`}>
           {estado === 'ligada' ? <Laptop size={18} /> : <Unplug size={18} />}<b>{TEXTO_ESTADO[estado]}</b>
           {saude && <span>{saude.telegram ? 'Telegram ok' : 'Telegram sem login'} · {saude.pasta ? 'pasta ok' : 'sem pasta'}{saude.deposito ? ` · ${saude.deposito} no depósito` : ''}</span>}

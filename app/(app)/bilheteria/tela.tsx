@@ -43,7 +43,7 @@ export function TelaBilheteria(p: Props) {
 
   return (
     <main className="bl" style={estilo({ '--cor': 'var(--cultura)' })}>
-      <Topo icone={Ticket} titulo="Bilheteria" resumo={[`${prox.filter(e => e.status === 'comprado').length} com ingresso`, `${prox.filter(e => e.status === 'quero').length} quero ir`, `${fui.length} na parede`, gasto ? `${brl(gasto)} em ${ano}` : ''].filter(Boolean).join(' · ')}
+      <Topo icone={Ticket} titulo="Bilheteria"
         acoes={<BotaoNovo nome="Evento" onClick={() => setFicha('novo')} />}
         abas={[{ id: 'bilheteria', nome: 'Bilheteria', n: prox.length || null }, { id: 'mural', nome: 'Mural', n: fui.length || null }, { id: 'turnes', nome: 'Turnês', n: comTurne || null }]} aba={aba} mudar={setAba} />
 

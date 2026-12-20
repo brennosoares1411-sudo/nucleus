@@ -1,6 +1,12 @@
 // Banca, sem banco e sem tela: ler feeds RSS 2.0 e Atom de notícias, achar o feed de um site, montar a primeira página de cada assunto.
 // Sem imports com alias: o teste roda com `node lib/banca.check.ts`.
-import { desescapar } from './radio.ts'
+const ENT: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' }
+/** Tira CDATA, entidades e tags de um trecho de XML. */
+export function desescapar(s: string) {
+  return s.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
+    .replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (m, e: string) => e[0] === '#' ? String.fromCodePoint(e[1].toLowerCase() === 'x' ? parseInt(e.slice(2), 16) : Number(e.slice(1))) : ENT[e.toLowerCase()] ?? m)
+    .replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim()
+}
 
 export type Noticia = { guid: string; titulo: string; link: string; resumo: string | null; imagem: string | null; publicado_em: string | null }
 export type Lido = { titulo: string; noticias: Noticia[] }

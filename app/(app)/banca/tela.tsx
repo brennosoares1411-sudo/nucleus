@@ -49,7 +49,7 @@ export function TelaBanca({ pronto, assuntos, fontes, itens, abrir, abaInicial }
   const jornal = aberto ? assuntos.find(a => a.id === aberto) : undefined
   return (
     <main className="bc" style={estilo({ '--cor': 'var(--mundo)' })}>
-      <Topo icone={Newspaper} titulo="Banca" resumo={[`${assuntos.length} ${assuntos.length === 1 ? 'jornal' : 'jornais'}`, `${fontes.length} ${fontes.length === 1 ? 'fonte' : 'fontes'}`, novas ? `${novas} novas` : 'tudo lido'].join(' · ')}
+      <Topo icone={Newspaper} titulo="Banca"
         acoes={<><MenuMais itens={[{ nome: atualizando ? 'Atualizando…' : 'Atualizar agora', icone: RefreshCw, onClick: () => recarregar(true) }, { nome: 'Novo assunto', icone: Plus, onClick: () => setNovoAssunto(true) }]} />
           <BotaoNovo nome="Fonte" onClick={() => assuntos.length ? setNovaFonte(jornal?.id ?? assuntos[0].id) : setNovoAssunto(true)} /></>}
         abas={[{ id: 'banca', nome: 'Banca' }, { id: 'tudo', nome: 'Tudo', n: novas || null }, { id: 'guardadas', nome: 'Guardadas', n: todos.filter(i => i.guardado).length || null }, { id: 'fontes', nome: 'Fontes' }]}

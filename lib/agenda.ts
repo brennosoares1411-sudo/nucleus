@@ -5,7 +5,7 @@ import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
 import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
 import { planoEfetivo, proximosTreinos, tituloPlanejado, type PrefTreinoPlano } from '@/lib/treino-plano'
-import { minutosDe, tituloBloco, tituloDoDia } from '@/lib/estudos-hoje'
+import { tituloDoDia } from '@/lib/estudos-hoje'
 
 export const OFFSET = '-03:00'
 
@@ -242,13 +242,10 @@ async function estudioDoPeriodo(supabase: SupabaseClient, de: string, ate: strin
   } catch { return [] }
 }
 
-/** Camada "Estudos": blocos planejados (na hora marcada) e, nos dias passados, o que foi concluído ("Estudos: 3 aulas de Python"). */
+/** Camada "Estudos": nos dias passados, o que foi concluído ("Estudos: 3 aulas de Python"). */
 async function estudosDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
   try {
-    const [{ data: blocos }, { data: feitas }] = await Promise.all([
-      supabase.from('estudos_blocos').select('id, data, hora, minutos, curso_id, estudos_cursos(titulo)').gte('data', de).lte('data', ate),
-      supabase.from('estudos_aulas').select('concluida_em, curso_id, estudos_cursos(titulo)').gte('concluida_em', `${de}T00:00:00${OFFSET}`).lt('concluida_em', `${somarDias(ate, 1)}T00:00:00${OFFSET}`).limit(2000),
-    ])
+    const { data: feitas } = await supabase.from('estudos_aulas').select('concluida_em, curso_id, estudos_cursos(titulo)').gte('concluida_em', `${de}T00:00:00${OFFSET}`).lt('concluida_em', `${somarDias(ate, 1)}T00:00:00${OFFSET}`).limit(2000)
     const nome = (x: { estudos_cursos: unknown }) => (x.estudos_cursos as { titulo: string } | null)?.titulo ?? 'Curso'
     const porDia = new Map<string, { curso: string; concluida_em: string }[]>()
     for (const a of feitas ?? []) {
@@ -256,11 +253,6 @@ async function estudosDoPeriodo(supabase: SupabaseClient, de: string, ate: strin
       porDia.set(d, [...(porDia.get(d) ?? []), { curso: nome(a), concluida_em: a.concluida_em as string }])
     }
     return [
-      ...(blocos ?? []).map(b => {
-        const ini = minutosDe(b.hora as string | null)
-        return { chave: `eb:${b.id}`, tipo: 'estudo' as const, titulo: tituloBloco(nome(b), b.minutos as number), data: b.data as string, ini, fim: ini == null ? null : Math.min(1440, ini + (b.minutos as number)),
-          cor: CORES_CAMADA.estudos, href: `/estudos/curso/${b.curso_id}` }
-      }),
       ...[...porDia].map(([d, f]): Item => ({ chave: `ef:${d}`, tipo: 'estudo', titulo: tituloDoDia(f)!, data: d, ini: null, fim: null, cor: CORES_CAMADA.estudos, href: '/estudos' })),
     ]
   } catch { return [] }

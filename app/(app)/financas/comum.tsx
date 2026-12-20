@@ -45,7 +45,7 @@ const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julh
 export const nomeMes = (mes: string) => MESES[Number(mes.slice(5, 7)) - 1]
 export const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
-export const ABAS = ['painel', 'transacoes', 'cartao', 'orcamento', 'fixas', 'metas', 'pessoas', 'relatorios', 'simulador', 'contas'] as const
+export const ABAS = ['painel', 'transacoes', 'cartao', 'orcamento', 'fixas', 'metas', 'pessoas', 'relatorios', 'contas'] as const
 export type Aba = (typeof ABAS)[number]
 
 const TIPO_CURTO = { corrente: 'Conta', cartao: 'Crédito', poupanca: 'Caixinha', vr: 'Vale-refeição' } as const

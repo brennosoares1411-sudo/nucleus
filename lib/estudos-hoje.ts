@@ -25,7 +25,6 @@ export function tituloDoDia(feitas: AulaFeita[]) {
 export const minutosDe = (hora: string | null) => hora && /^\d{2}:\d{2}/.test(hora) ? Number(hora.slice(0, 2)) * 60 + Number(hora.slice(3, 5)) : null
 
 /** Texto do bloco: "Estudar Cardiologia · 45 min". */
-export const tituloBloco = (curso: string, minutos: number) => `Estudar ${curso} · ${minutos >= 60 && minutos % 60 === 0 ? `${minutos / 60} h` : `${minutos} min`}`
 
 /** Hora válida "HH:MM" ou null. */
 export function horaValida(h: unknown): string | null {

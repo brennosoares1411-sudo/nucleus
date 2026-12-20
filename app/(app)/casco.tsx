@@ -13,12 +13,11 @@ import type { Comodo } from './casa/dialogos'
 import { ProvedorItens, useItens } from './itens'
 import { ProvedorSom } from './musica/som'
 import './musica/som.css'
-import { ProvedorRadio } from './radio/player'
 
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */
 const IR_PARA: Record<string, string> = { i: '/', a: '/agenda', t: '/tarefas', f: '/financas', c: '/casa', k: '/compras', r: '/receitas', d: '/diario', p: '/pessoas',
-  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', o: '/radio', n: '/banca', h: '/bilheteria', x: '/passaporte', v: '/filmes', b: '/livros', j: '/jogos', u: '/estudos', q: '/estudio', z: '/teclado', y: '/mural', s: '/ajustes' }
+  l: '/lugares', w: '/wishlist', g: '/guarda-roupa', e: '/treino', m: '/musica', n: '/banca', h: '/bilheteria', v: '/filmes', b: '/livros', j: '/jogos', u: '/estudos', q: '/estudio', z: '/teclado', y: '/mural', s: '/ajustes' }
 const NOME_ATALHO: Record<string, string> = { i: 'Início', a: 'Agenda', t: 'Tarefas', f: 'Finanças', c: 'Casa', k: 'Compras', r: 'Receitas', d: 'Diário', p: 'Pessoas',
   l: 'Lugares', w: 'Wishlist', g: 'Guarda-roupa', e: 'Treino', m: 'Música', o: 'Rádio', n: 'Banca', h: 'Bilheteria', x: 'Passaporte', v: 'Filmes e séries', b: 'Livros', j: 'Jogos', u: 'Estudos', q: 'Estúdio', z: 'Teclado', s: 'Ajustes' }
 const cor = (id: string) => ({ '--cor': `var(--${id})` }) as React.CSSProperties
@@ -84,7 +83,6 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
   return (
     <ProvedorItens {...base} avisar={setAviso}>
     <ProvedorSom conectado={base.spotify}>
-    <ProvedorRadio>
     <dialog className="busca ajuda-teclas" ref={ajuda} onClick={e => e.target === ajuda.current && ajuda.current?.close()}>
       <h2 className="titulo">Atalhos do teclado</h2>
       <p><kbd>Ctrl</kbd>/<kbd>⌘</kbd> + <kbd>K</kbd> busca em tudo · <kbd>?</kbd> esta lista</p>
@@ -133,7 +131,6 @@ export function Casco({ usuario, recolhidaInicial, base, children }: { usuario: 
 
       <div className={`aviso${aviso ? ' visivel' : ''}`} role="status">{aviso}</div>
     </div>
-    </ProvedorRadio>
     </ProvedorSom>
     </ProvedorItens>
   )

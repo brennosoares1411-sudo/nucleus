@@ -37,8 +37,9 @@ export function TelaDiario() {
 
   return (
     <main className="diario dr" data-aba={busca == null ? aba : 'busca'} style={{ '--cor': 'var(--eu)' } as React.CSSProperties}>
-      <Topo icone={BookOpen} titulo="Diário" resumo={<Selo />}
+      <Topo icone={BookOpen} titulo="Diário"
         acoes={<>
+          <Selo />
           <label className="btn-ic dr-data" title="Ir para um dia"><CalendarDays size={18} />
             <input type="date" max={hoje} value={dia} onChange={e => e.target.value && ir(`?d=${e.target.value}`)} aria-label="Ir para um dia" /></label>
           <button className="btn-ic" aria-label="Buscar no diário" aria-pressed={busca != null} onClick={() => setBusca(busca == null ? '' : null)}><Search size={18} /></button>

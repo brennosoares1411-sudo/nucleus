@@ -101,7 +101,7 @@ export function TelaPessoas(props: Props) {
   return (
     <CorGrupos.Provider value={cores}>
     <main className="pessoas-v pv" style={{ '--cor': 'var(--mundo)' } as React.CSSProperties}>
-      <Topo icone={Users} titulo="Pessoas" resumo={[`${pessoas.length} ${pessoas.length === 1 ? 'pessoa' : 'pessoas'}`, aniversariantes[0] ? `próximo aniversário: ${curto(aniversariantes[0].p)}, ${aniversariantes[0].faltam === 0 ? 'hoje' : `em ${aniversariantes[0].faltam} ${aniversariantes[0].faltam === 1 ? 'dia' : 'dias'}`}` : ''].filter(Boolean).join(' · ')}
+      <Topo icone={Users} titulo="Pessoas"
         acoes={<><MenuMais itens={[
           { nome: 'Presentes', icone: Gift, n: props.presentes.filter(x => comoL(x).direcao === 'dei' && ['comprado', 'embrulhado'].includes(comoL(x).status)).length || null, onClick: () => setAba('presentes') },
           { nome: 'Aniversários', icone: Cake, n: aniversariantes.filter(x => x.faltam <= 30).length || null, onClick: () => setAba('aniversarios') },
