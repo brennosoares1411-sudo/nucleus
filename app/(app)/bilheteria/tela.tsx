@@ -1,10 +1,11 @@
 'use client'
-// Bilheteria (M43): a fachada de um teatro antigo. O letreiro mostra a próxima atração; na parede, os canhotos do que você viu.
+// Bilheteria: uma tela só. Letreiro com a próxima atração, ingressos de papel, faixa de turnês e o mural do que passou.
+// (Origem M43) A fachada de um teatro antigo. O letreiro mostra a próxima atração; na parede, os canhotos do que você viu.
 // O ingresso é o print que você recebeu: o QR é lido aqui no aparelho e o print aparece grande na porta do evento.
 import { useEffect, useMemo, useState } from 'react'
 import jsQR from 'jsqr'
-import { CalendarPlus, Check, ExternalLink, ListMusic, MapPin, Navigation, Plus, RefreshCw, Star, Ticket, Trash2, X } from 'lucide-react'
-import { BotaoNovo, Topo } from '../topo'
+import { CalendarPlus, Check, ExternalLink, ListMusic, MapPin, Navigation, Plus, RefreshCw, Star, Ticket, Trash2, Users, X } from 'lucide-react'
+import { BotaoNovo, MenuMais, Topo } from '../topo'
 import { Campo, Dialogo, EscolherFoto, MESES, brl, dm, fotoMundo, useRodar } from '../mundo-comum'
 import { estilo } from '../agenda/util'
 import { COR_TIPO, STATUS, TIPOS, contagem, gastoNoAno, jeitoDoCanhoto, noBrasil, noLetreiro, passados, proximos, rota, type StatusEv, type TipoEv, type Turne } from '@/lib/bilheteria'
@@ -26,8 +27,8 @@ const quandoTxt = (e: { data: string | null; hora: string | null }) => e.data ? 
 const VAZIO: DadosEvento = { tipo: 'show', titulo: '', artista: '', status: 'quero', data: '', hora: '', local: '', lugar_id: '', preco: null, quantidade: 1, setor: '', link: '', nota: null, texto: '', setlist: '', pessoas: [], qr: null }
 
 export function TelaBilheteria(p: Props) {
-  const { rodar } = useRodar()
-  const [aba, setAba] = useState<Aba>(p.abaInicial)
+  const { rodar, ocupado } = useRodar()
+  const [artistas, setArtistas] = useState(p.abaInicial === 'turnes')
   const [ficha, setFicha] = useState<Evento | 'novo' | null>(p.novo ? 'novo' : null)
   const [verIngresso, setVerIngresso] = useState<Evento | null>(null)
   const porId = useMemo(() => new Map(p.eventos.map(e => [e.id, e])), [p.eventos])
@@ -38,16 +39,16 @@ export function TelaBilheteria(p: Props) {
   const prox = proximos(p.eventos, p.hoje), letreiro = noLetreiro(p.eventos, p.hoje), atrasados = passados(p.eventos, p.hoje)
   const fui = p.eventos.filter(e => e.status === 'fui').sort((a, b) => (b.data ?? '').localeCompare(a.data ?? ''))
   const ano = p.hoje.slice(0, 4), gasto = gastoNoAno(p.eventos, ano)
-  const comTurne = p.artistas.filter(a => noBrasil(a.shows).length).length
+  const turnes = p.artistas.flatMap(a => noBrasil(a.shows).filter(t => t.data.slice(0, 10) >= p.hoje).map(t => ({ a: a.nome, t }))).sort((x, y) => x.t.data.localeCompare(y.t.data)).slice(0, 30)
+  const jaNaLista = (a: string, t: Turne) => p.eventos.some(e => e.data === t.data.slice(0, 10) && (e.titulo.toLowerCase() === a.toLowerCase() || e.artista?.toLowerCase() === a.toLowerCase()))
   const lugar = (id: string | null) => p.lugares.find(l => l.id === id) ?? null
 
   return (
     <main className="bl" style={estilo({ '--cor': 'var(--cultura)' })}>
       <Topo icone={Ticket} titulo="Bilheteria"
-        acoes={<BotaoNovo nome="Evento" onClick={() => setFicha('novo')} />}
-        abas={[{ id: 'bilheteria', nome: 'Bilheteria', n: prox.length || null }, { id: 'mural', nome: 'Mural', n: fui.length || null }, { id: 'turnes', nome: 'Turnês', n: comTurne || null }]} aba={aba} mudar={setAba} />
+        acoes={<><MenuMais itens={[{ nome: 'Artistas que acompanho', icone: Users, onClick: () => setArtistas(true) }]} /><BotaoNovo nome="Evento" onClick={() => setFicha('novo')} /></>} />
 
-      {aba === 'bilheteria' && <>
+      <>
         <Letreiro e={letreiro} hoje={p.hoje} lugar={letreiro ? lugar(letreiro.lugar_id) : null} ingresso={() => letreiro && setVerIngresso(letreiro)} abrir={() => letreiro ? setFicha(letreiro) : setFicha('novo')} />
         {atrasados.map(e => (
           <div key={e.id} className="bl-foi"><span>Você foi a <b>{e.titulo}</b> ({dm(e.data!)})?</span>
@@ -58,10 +59,24 @@ export function TelaBilheteria(p: Props) {
             <section key={st} className="bl-sec"><h2 className="bl-rot">{st === 'comprado' ? 'Ingresso na mão' : 'Quero ir'}</h2>
               <div className="bl-ingressos">{lista.map(e => <Ingresso key={e.id} e={e} hoje={p.hoje} abrir={() => setFicha(e)} verIngresso={() => setVerIngresso(e)} />)}</div>
             </section>) })}
-      </>}
+      </>
 
-      {aba === 'mural' && <Mural fui={fui} perdi={p.eventos.filter(e => e.status === 'perdi')} abrir={setFicha} ano={ano} gasto={gasto} />}
-      {aba === 'turnes' && <Turnes {...p} />}
+      <section className="bl-sec bl-faixa-t">
+        <h2 className="bl-rot">Turnês no Brasil<button className="bl-mini" onClick={() => setArtistas(true)}>{p.artistas.length ? `${p.artistas.length} artistas` : 'acompanhar artistas'}</button></h2>
+        {!turnes.length ? <p className="bl-dica">{p.artistas.length ? 'Nenhuma data no Brasil dos artistas que você acompanha.' : 'Acompanhe artistas (da sua Música ou pelo nome) para ver as turnês aqui.'}</p>
+          : <div className="bl-turnes-fila">{turnes.map(({ a, t }) => { const na = jaNaLista(a, t); return (
+            <article key={a + t.data + t.local} className="bl-tc" style={estilo({ '--t': COR_TIPO.show })}>
+              <span className="bl-tc-d"><b className="titulo">{Number(t.data.slice(8, 10))}</b><small>{MESES[Number(t.data.slice(5, 7)) - 1]} {t.data.slice(0, 4)}</small></span>
+              <span className="bl-tc-t"><b>{a}</b><small>{[t.local, t.cidade].filter(Boolean).join(' · ')}</small></span>
+              <span className="bl-tc-a">{t.link && <a className="btn-ic" href={t.link} target="_blank" rel="noreferrer" aria-label="Ingressos"><ExternalLink size={14} /></a>}
+                <button className="botao secundario" disabled={ocupado || na} onClick={() => rodar(() => quererTurne(a, t), 'Na lista de quero ir')}>{na ? 'Na lista' : 'Quero ir'}</button></span>
+            </article>) })}</div>}
+      </section>
+
+      <h2 className="bl-rot bl-rot-mural">Mural</h2>
+      <Mural fui={fui} perdi={p.eventos.filter(e => e.status === 'perdi')} abrir={setFicha} ano={ano} gasto={gasto} />
+
+      {artistas && <Dialogo titulo="Artistas que acompanho" fechar={() => setArtistas(false)}><Turnes {...p} /></Dialogo>}
 
       {ficha && <Ficha e={ficha === 'novo' ? null : ficha} {...p} fechar={() => setFicha(null)} />}
       {verIngresso && <VerIngresso e={verIngresso} hoje={p.hoje} lugar={lugar(verIngresso.lugar_id)} fechar={() => setVerIngresso(null)} />}

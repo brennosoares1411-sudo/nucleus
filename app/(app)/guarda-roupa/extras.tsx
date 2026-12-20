@@ -2,9 +2,9 @@
 // Guarda-roupa: etiqueta com preço e custo por uso (E36) e combinações novas pela IA (IA42).
 import { useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { Sparkles, Tag } from 'lucide-react'
+import { Backpack, Footprints, Glasses, HardHat, Shirt, Sparkles, SprayCan, Tag, Watch, type LucideIcon } from 'lucide-react'
 import { OCASIOES, usosPorPeca } from '@/lib/guarda-roupa'
-import type { PecaLinha, Usado } from '@/lib/guarda-roupa-dados'
+import { fotoUrl, type PecaLinha, type Usado } from '@/lib/guarda-roupa-dados'
 import { Foto } from './dialogos'
 import { posicaoPara, type Rascunho } from './looks'
 import { combinacoesNovas, salvarPreco, type Combinacao } from './extras-acoes'
@@ -48,6 +48,17 @@ export function CustoPorUso({ pecas, usados, verPeca }: { pecas: PecaLinha[]; us
   )
 }
 
+/** Foto da peça; sem foto (ou se não carregar), um quadrado na cor da peça com o ícone do tipo. */
+const ICONE_TIPO: [RegExp, LucideIcon][] = [[/tenis|sapato|chinelo|bota/, Footprints], [/relogio/, Watch], [/oculos/, Glasses], [/bolsa/, Backpack], [/perfume/, SprayCan], [/bone/, HardHat]]
+function PecaQuadro({ p }: { p: PecaLinha }) {
+  const [erro, setErro] = useState(!p.foto)
+  const I = ICONE_TIPO.find(([re]) => re.test(p.tipo ?? ''))?.[1] ?? Shirt
+  return <span className="gr-quadro" title={p.nome}>
+    {!erro ? <img src={fotoUrl(p)} alt={p.nome} loading="lazy" onError={() => setErro(true)} />
+      : <span className="gr-quadro-cor" style={{ background: p.cor ?? 'var(--fundo)' }}><I size={28} /></span>}
+    <small>{p.nome}</small></span>
+}
+
 export function CombinacoesIA({ pecas, abrir }: { pecas: PecaLinha[]; abrir: (r: Rascunho) => void }) {
   const [oc, setOc] = useState<string>('Casual')
   const [itens, setItens] = useState<Combinacao[]>([])
@@ -61,17 +72,15 @@ export function CombinacoesIA({ pecas, abrir }: { pecas: PecaLinha[]; abrir: (r:
   const montar = (c: Combinacao) => abrir({ nome: c.nome, ocasiao: oc, favorito: false, itens: c.ids.map((id, i) => posicaoPara(pecas.find(p => p.id === id)!, i)) })
   return (
     <section className="caixa-c gr-ia">
-      <div className="rot-c"><span>Combinações novas (IA)</span><span>sem foto, só nomes das peças</span></div>
-      <div className="mu-acoes">
-        <select value={oc} onChange={e => setOc(e.target.value)} aria-label="Ocasião">{OCASIOES.map(o => <option key={o}>{o}</option>)}</select>
-        <button className="botao" onClick={ir} disabled={ocupado}><Sparkles size={15} />{ocupado ? 'Pensando…' : 'Sugerir combinações'}</button>
-      </div>
+      <div className="rot-c"><span>Combinações novas</span></div>
+      <div className="gr-seg" role="group" aria-label="Ocasião">{OCASIOES.map(o => <button key={o} aria-pressed={oc === o} onClick={() => setOc(o)}>{o}</button>)}</div>
+      <button className="botao" onClick={ir} disabled={ocupado} style={{ marginTop: 10 }}><Sparkles size={15} />{ocupado ? 'Pensando…' : 'Sugerir combinações'}</button>
       {msg && <p className="dica" role="alert">{msg}</p>}
       {itens.map(c => (
-        <div key={c.nome + c.ids.join()} className="gr-dv">
-          <span className="gr-miniaturas">{c.ids.map(id => { const p = pecas.find(x => x.id === id); return p ? <Foto key={id} p={p} /> : null })}</span>
-          <span><b>{c.nome}</b><small>{c.motivo}</small></span>
-          <button className="pill" onClick={() => montar(c)}>Montar</button>
+        <div key={c.nome + c.ids.join()} className="gr-comb">
+          <div className="gr-comb-fotos">{c.ids.map(id => { const p = pecas.find(x => x.id === id); return p ? <PecaQuadro key={id} p={p} /> : null })}</div>
+          <div className="gr-comb-txt"><b>{c.nome}</b><small>{c.motivo}</small></div>
+          <button className="botao secundario" onClick={() => montar(c)}>Montar</button>
         </div>))}
     </section>
   )

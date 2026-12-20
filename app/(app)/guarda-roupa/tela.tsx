@@ -173,7 +173,7 @@ function LookDoDia(p: Ctx) {
               <button className="botao secundario" onClick={() => p.usei({ data: usado.data, look_id: usado.look_id, pecas: usado.pecas, lugar: usado.lugar, ocasiao: usado.ocasiao })}><Pencil size={15} />Editar</button>
               <button className="botao secundario" onClick={() => iniciar(async () => { const r = await apagarUso(usado.id); p.avisar(r.erro ?? 'Registro de hoje apagado'); router.refresh() })}>Desfazer</button></div>
           </> : sug.length ? <>
-            <div className="gr-chips">{OCASIOES.map(o => <button key={o} aria-pressed={oc === o} onClick={() => { setOc(o); setPulos({}) }}>{o}</button>)}</div>
+            <div className="gr-seg" role="group" aria-label="Ocasião">{OCASIOES.map(o => <button key={o} aria-pressed={oc === o} onClick={() => { setOc(o); setPulos({}) }}>{o}</button>)}</div>
             <ul className="gr-vagas">{sug.map(s => <li key={s.vaga} className={travadas[s.vaga] ? 'travada' : ''}>
               <button className="gr-mini" onClick={() => p.verPeca(s.peca)}><Foto p={s.peca} /></button><span>{s.peca.nome}</span>
               <button onClick={() => setTravadas(x => { const y = { ...x }; if (y[s.vaga]) delete y[s.vaga]; else y[s.vaga] = s.peca.id; return y })} aria-label={travadas[s.vaga] ? 'Destravar' : 'Travar'} title={travadas[s.vaga] ? 'Destravar' : 'Travar esta peça'}>
