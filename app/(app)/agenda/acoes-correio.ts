@@ -10,7 +10,11 @@ export async function lerCorreioDoPeriodo(de: string, ate: string): Promise<{ er
     if (!DIA.test(de) || !DIA.test(ate) || de > ate) throw new Error('Período inválido.')
     const { userId } = await usuario()
     return await correioDoPeriodo(userId, de, ate)
-  } catch (e) { return { erro: (e as Error).message } }
+  } catch (e) {
+    const erro = (e as Error).message
+    if (!/não conectado/i.test(erro)) console.error('[agenda/correio]', erro)
+    return { erro }
+  }
 }
 
 export async function lerCarta(id: string): Promise<{ erro?: string; carta?: CartaInteira }> {

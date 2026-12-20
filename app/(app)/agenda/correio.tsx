@@ -7,6 +7,8 @@ import type { CartaDia, CartaInteira } from '@/lib/gmail'
 import { lerCarta, lerCorreioDoPeriodo, marcarCartaLida } from './acoes-correio'
 
 export type Correio = { porDia: Record<string, CartaDia[]>; podeMarcar: boolean; lida: (id: string) => void }
+/** Por que o correio não aparece: Gmail não conectado ou erro do Gmail (antes sumia calado). */
+export type AvisoCorreio = { semGmail: boolean; erro?: string }
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
 const quandoLongo = (iso: string) => new Date(iso).toLocaleString('pt-BR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'America/Sao_Paulo' })
@@ -14,11 +16,12 @@ const kb = (n: number) => n > 1_000_000 ? `${(n / 1_000_000).toFixed(1).replace(
 const COR = ['#1a73e8', '#d93025', '#188038', '#e37400', '#9334e6', '#c5221f', '#129eaf', '#b06000']
 const corDe = (t: string) => COR[[...t].reduce((s, c) => s + c.charCodeAt(0), 0) % COR.length]
 
-/** Lê o correio do período visível; guarda o que já leu para andar entre semanas sem voltar ao Gmail. Sem Gmail conectado, fica quieto. */
-export function useCorreio(de: string | null, ate: string | null): Correio | null {
+/** Lê o correio do período visível; guarda o que já leu para andar entre semanas sem voltar ao Gmail. Sem Gmail ou com erro, devolve o aviso. */
+export function useCorreio(de: string | null, ate: string | null): { correio: Correio | null; aviso: AvisoCorreio | null } {
   const cache = useRef(new Map<string, { porDia: Record<string, CartaDia[]>; podeMarcar: boolean }>())
   const [atual, setAtual] = useState<{ porDia: Record<string, CartaDia[]>; podeMarcar: boolean } | null>(null)
   const [semGmail, setSemGmail] = useState(false)
+  const [erro, setErro] = useState<string | undefined>()
   const chave = de && ate ? `${de}:${ate}` : null
   useEffect(() => {
     if (!chave || semGmail) return
@@ -27,20 +30,28 @@ export function useCorreio(de: string | null, ate: string | null): Correio | nul
     let vivo = true
     void lerCorreioDoPeriodo(de!, ate!).then(r => {
       if (!vivo) return
-      if (r.erro) { if (/não conectado/i.test(r.erro)) setSemGmail(true); return }
+      if (r.erro) { if (/não conectado/i.test(r.erro)) setSemGmail(true); else setErro(r.erro); return }
+      setErro(undefined)
       const v = { porDia: r.porDia ?? {}, podeMarcar: Boolean(r.podeMarcar) }
       cache.current.set(chave, v); setAtual(v)
-    })
+    }).catch(() => { if (vivo) setErro('Não deu para falar com o servidor.') })
     return () => { vivo = false }
   }, [chave, semGmail]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (!atual || semGmail) return null
+  if (semGmail) return { correio: null, aviso: { semGmail: true } }
+  if (!atual) return { correio: null, aviso: erro ? { semGmail: false, erro } : null }
   const lida = (id: string) => {
     const marca = (v: { porDia: Record<string, CartaDia[]>; podeMarcar: boolean }) =>
       ({ ...v, porDia: Object.fromEntries(Object.entries(v.porDia).map(([d, l]) => [d, l.map(c => c.id === id ? { ...c, lida: true } : c)])) })
     for (const [k, v] of cache.current) cache.current.set(k, marca(v))
     setAtual(a => a && marca(a))
   }
-  return { ...atual, lida }
+  return { correio: { ...atual, lida }, aviso: erro ? { semGmail: false, erro } : null }
+}
+
+/** Faixa no topo da Agenda quando o correio não pode aparecer. */
+export function FaixaAvisoCorreio({ aviso }: { aviso: AvisoCorreio }) {
+  return <div className="g-faixa"><span>{aviso.semGmail ? 'Conecte o Gmail para ver os e-mails de cada dia na Agenda.' : `O Gmail respondeu com erro: ${aviso.erro}`}</span>
+    <a href="/api/drive/conectar?para=gmail">{aviso.semGmail ? 'Conectar o Gmail' : 'Reconectar'}</a></div>
 }
 
 /** Número de e-mails do dia (semana e mês); os não lidos dão o destaque. */

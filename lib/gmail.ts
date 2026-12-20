@@ -44,6 +44,16 @@ async function acesso(userId: string) {
 
 const cabecalho = (j: { payload?: { headers?: { name: string; value: string }[] } }, n: string) =>
   j.payload?.headers?.find(x => x.name.toLowerCase() === n.toLowerCase())?.value ?? ''
+/** GET no Gmail com nova tentativa quando ele pede calma (429/403 de limite/5xx). */
+async function pedir(url: string, h: Record<string, string>) {
+  for (let t = 0; ; t++) {
+    const r = await fetch(url, { headers: h })
+    const j = await r.json().catch(() => ({}))
+    const limite = r.status === 429 || r.status >= 500 || (r.status === 403 && /rate|quota/i.test(JSON.stringify(j.error ?? '')))
+    if (!limite || t >= 3) return j
+    await new Promise(res => setTimeout(res, 400 * 2 ** t))
+  }
+}
 const nomeDe = (from: string) => from.replace(/<.*>/, '').replace(/"/g, '').trim() || from
 
 /** E-mails da caixa Principal recebidos de `de` a `ate` (dias de São Paulo), agrupados por dia, mais novos primeiro. */
@@ -54,16 +64,16 @@ export async function correioDoPeriodo(userId: string, de: string, ate: string):
   const ids: string[] = []
   let pagina = ''
   for (let i = 0; i < 3 && ids.length < 250; i++) {
-    const j = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${q}${pagina ? `&pageToken=${pagina}` : ''}`, { headers: h }).then(r => r.json())
+    const j = await pedir(`https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=100&q=${q}${pagina ? `&pageToken=${pagina}` : ''}`, h)
     if (j.error) throw new Error(j.error.message ?? 'O Gmail recusou.')
     ids.push(...((j.messages ?? []) as { id: string }[]).map(m => m.id))
     if (!j.nextPageToken) break
     pagina = j.nextPageToken
   }
   const cartas: CartaDia[] = []
-  for (let i = 0; i < ids.length; i += 25) {
-    cartas.push(...await Promise.all(ids.slice(i, i + 25).map(async id => {
-      const j = await fetch(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, { headers: h }).then(r => r.json())
+  for (let i = 0; i < ids.length; i += 10) {
+    cartas.push(...await Promise.all(ids.slice(i, i + 10).map(async id => {
+      const j = await pedir(`https://gmail.googleapis.com/gmail/v1/users/me/messages/${id}?format=metadata&metadataHeaders=From&metadataHeaders=Subject`, h)
       return {
         id, fio: j.threadId ?? id, de: nomeDe(cabecalho(j, 'From')).slice(0, 60), assunto: (cabecalho(j, 'Subject') || '(sem assunto)').slice(0, 140),
         quando: j.internalDate ? new Date(Number(j.internalDate)).toISOString() : '', lida: !(j.labelIds as string[] | undefined)?.includes('UNREAD'),
@@ -71,6 +81,7 @@ export async function correioDoPeriodo(userId: string, de: string, ate: string):
       }
     })))
   }
+  if (ids.length && !cartas.some(c => c.quando)) throw new Error('O Gmail não entregou os e-mails. Tente de novo em instantes.')
   const porDia: Record<string, CartaDia[]> = {}
   for (const c of cartas.filter(c => c.quando).sort((a, b) => b.quando.localeCompare(a.quando))) (porDia[diaSP(Date.parse(c.quando))] ??= []).push(c)
   return { porDia, podeMarcar }
