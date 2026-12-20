@@ -87,10 +87,10 @@
   .p2d { height: clamp(380px, 62vh, 600px); }
 }
 
-/* Casa: a planta é o fundo da página e a lista única flutua por cima, à esquerda. */
+/* Casa: a lista única fica à esquerda e a planta ocupa o resto, ao lado dela (sem ficar tampada). */
 @media (min-width: 900px) {
   .casa-b { display: block; position: relative; min-height: calc(100dvh - 130px); }
-  .casa-b .cs-planta { position: absolute; inset: 0; }
+  .casa-b .cs-planta { position: absolute; inset: 0 0 0 calc(min(420px, 42%) + 24px); }
   .casa-b .pc-papel { height: 100%; padding: 0; background: transparent; box-shadow: none; border: 0; }
   .casa-b .pc-barra { position: absolute; top: 12px; right: 12px; z-index: 2; margin: 0; }
   .casa-b .pc-legenda { position: absolute; right: 14px; bottom: 10px; z-index: 2; background: color-mix(in srgb, var(--superficie) 80%, transparent); padding: 6px 10px; border-radius: 10px; }
