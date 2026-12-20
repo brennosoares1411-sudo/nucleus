@@ -21,7 +21,7 @@ async function tentar(f: () => Promise<unknown>): Promise<Resultado> {
 }
 const ok = <T>(r: { error: { message: string } | null; data?: unknown }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 const data = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
-const TIPOS = ['cafe', 'almoco', 'jantar', 'ceia', 'extra']
+const TIPOS = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
 type Supa = Awaited<ReturnType<typeof usuario>>['supabase']
 /** Põe refeições só nos espaços livres (o índice único da 0006 é parcial, sem extras: o upsert do PostgREST não o enxerga). */
 async function inserirLivres(supabase: Supa, linhas: { data: string; tipo: string; [k: string]: unknown }[]) {

@@ -4,7 +4,7 @@
 import { createContext, Fragment, useContext, useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import Link from 'next/link'
-import { ArrowLeft, Cake, Gift, Calendar, CalendarPlus, Contact, GitFork, House, ListChecks, Lock, Map as MapIcon, MessageCircle, Pencil, Plus, Upload, UserPlus, Users, UsersRound } from 'lucide-react'
+import { ArrowLeft, Gift, CalendarPlus, GitFork, House, ListChecks, Lock, MessageCircle, Pencil, Plus, Upload, UserPlus, Users, UsersRound } from 'lucide-react'
 import { BotaoNovo, MenuMais, Topo } from '../topo'
 import './visual.css'
 import './pessoas.css'
@@ -15,7 +15,7 @@ import { Campo, Dialogo, MESES, brl, dm, dma, useRodar } from '../mundo-comum'
 import { Revisar } from './revisar'
 import { AbaPresentes, comoL, type AmigoSecreto, type Orcamento } from './presentes'
 import type { Status } from '@/lib/presentes'
-import { AgendaAbas, GalhosPorGrupo, Grupos, MapaPessoas, NovoGrupo, type EncontroGrupo } from './extras'
+import { GalhosPorGrupo, Grupos, NovoGrupo, type EncontroGrupo } from './extras'
 import { adicionarParente, anotarEncontro, apagarDe, apagarPessoa, importarPessoas, ligarInstagram, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, tirarParente, type DadosPessoa, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
@@ -59,7 +59,7 @@ export function TelaPessoas(props: Props) {
   const { pessoas, hoje } = props
   const { ocupado, rodar } = useRodar()
   const celular = useCelular()
-  const [aba, setAba] = useState<Aba>(props.abaInicial)
+  const [aba, setAba] = useState<Aba>(props.abaInicial === 'mapa' || props.abaInicial === 'agenda' ? 'mural' : props.abaInicial)
   const [aberta, setAberta] = useState<string | null>(props.abrir ?? null)
   const [fichaM, setFichaM] = useState(Boolean(props.abrir))
   const [editando, setEditando] = useState<Pessoa | 'nova' | null>(props.novo ? 'nova' : null)
@@ -75,6 +75,7 @@ export function TelaPessoas(props: Props) {
   const niver = new Map(aniversariantes.map(a => [a.p.id, a]))
   const atrasadas = new Set(pessoas.filter(p => atrasado(lembrarEm(p, grupos), p.visto, hoje)).map(p => p.id))
   const naoRevisadas = pessoas.filter(p => !p.revisada).length
+  const proximos = aniversariantes.filter(a => a.faltam <= 60 && !escondida(a.p)).slice(0, 8)
   const semGrupo = pessoas.filter(p => !p.grupos.length).length
   const filtradas = pessoas.filter(p => (filtro ? (filtro === '__tempo' ? atrasadas.has(p.id) && !escondida(p) : filtro === '__sem' ? !p.grupos.length : p.grupos.includes(filtro)) : !escondida(p))
     && (!busca || normal(`${p.nome} ${p.apelido ?? ''} ${nomesDe(p, grupos).join(' ')}`).includes(normal(busca))))
@@ -104,10 +105,7 @@ export function TelaPessoas(props: Props) {
       <Topo icone={Users} titulo="Pessoas"
         acoes={<><MenuMais itens={[
           { nome: 'Presentes', icone: Gift, n: props.presentes.filter(x => comoL(x).direcao === 'dei' && ['comprado', 'embrulhado'].includes(comoL(x).status)).length || null, onClick: () => setAba('presentes') },
-          { nome: 'Aniversários', icone: Cake, n: aniversariantes.filter(x => x.faltam <= 30).length || null, onClick: () => setAba('aniversarios') },
           { nome: 'Grupos e encontros', icone: UsersRound, n: props.encontrosGrupo.filter(e => e.data >= hoje).length || null, onClick: () => setAba('grupos') },
-          { nome: 'Agenda', icone: Calendar, onClick: () => setAba('agenda') },
-          { nome: 'Mapa', icone: MapIcon, onClick: () => setAba('mapa') },
           { nome: 'Árvore', icone: GitFork, onClick: () => setAba('arvore') },
           { nome: 'Revisar contatos', n: naoRevisadas || null, icone: ListChecks, onClick: () => setAba('revisar') },
           { nome: 'Importar contatos', icone: Upload, onClick: () => setAba('importar') },
@@ -118,18 +116,12 @@ export function TelaPessoas(props: Props) {
         {props.soltos.length > 0 && <Soltos soltos={props.soltos} pessoas={pessoas} lugares={props.lugares} />}
         <div className="pv-app">
           <div className="pv-lado">
-            <form className="pv-rapido" onSubmit={e => { e.preventDefault(); if (!lido) return
-              let id = ''
-              rodar(async () => { const r = await salvarPessoa({ nome: lido.nome, apelido: '', aniversario: lido.aniversario, grupos: lido.grupos, sexo: lido.sexo ?? '', telefone: '', email: '', instagram: '', cidade: lido.cidade, como_conheci: lido.como_conheci.join(', '), gostos: '', lembrar_dias: '', datas: [] }); id = r.id ?? ''; return r },
-                `${lido.nome} salva. Complete depois na ficha.`, () => { setRapido(''); if (id) abrir(id) }) }}>
-              <UserPlus size={18} className="pv-suave" />
-              <input value={rapido} onChange={e => setRapido(e.target.value)} placeholder="Rápido: 'Ana, amiga da faculdade, 12/03'" aria-label="Pessoa rápida" />
-              <button className="btn-hoje" disabled={ocupado || !lido}>Salvar</button>
-            </form>
-            {lido && <div className="pv-parse"><span>nome: {lido.nome}</span>{lido.grupos.map(g => <span key={g}>grupo: {nomeGrupo(g)}</span>)}{lido.sexo && <span>{lido.sexo === 'f' ? 'Ela' : 'Ele'}</span>}
-              {lido.aniversario && <span>aniversário: {dm(lido.aniversario)}</span>}{lido.cidade && <span>cidade: {lido.cidade}</span>}{lido.como_conheci.map((n, i) => <span key={i}>como conheci: {n}</span>)}</div>}
-            <div className="pv-atalhos"><button className="pv-chip" onClick={() => setAba('presentes')}><Gift size={14} />Presentes</button><button className="pv-chip" onClick={() => setAba('importar')}><Contact size={14} />Importar contatos</button>
-              {naoRevisadas > 0 && <button className="pv-chip" onClick={() => setAba('revisar')}><ListChecks size={14} />Revisar {naoRevisadas}</button>}</div>
+            <input className="pv-busca pv-busca-topo" placeholder="Procurar pessoa" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar pessoa" />
+            {!busca && proximos.length > 0 && <section className="pv-niveres" aria-label="Próximos aniversários">
+              <div className="pv-grupo"><span>Próximos aniversários</span><button onClick={() => setAba('aniversarios')}>ver todos</button></div>
+              <div className="pv-niver-fila">{proximos.map(a => <button key={a.p.id} className="pv-niver-c" onClick={() => abrir(a.p.id)}><Av p={a.p} />
+                <b>{curto(a.p)}</b><small>{a.faltam === 0 ? 'hoje' : a.faltam === 1 ? 'amanhã' : `em ${a.faltam} dias`}</small></button>)}</div>
+            </section>}
             <div className="pv-filtros">
               <button className="pv-chip" aria-pressed={!filtro} onClick={() => setFiltro('')}>Todos {pessoas.length}</button>
               {grupos.filter(g => pessoas.some(p => p.grupos.includes(g.id))).map(g => <button key={g.id} className="pv-chip" aria-pressed={filtro === g.id} onClick={() => setFiltro(filtro === g.id ? '' : g.id)}>
@@ -138,12 +130,21 @@ export function TelaPessoas(props: Props) {
               {semGrupo > 0 && semGrupo < pessoas.length && <button className="pv-chip" aria-pressed={filtro === '__sem'} onClick={() => setFiltro(filtro === '__sem' ? '' : '__sem')}>Sem grupo {semGrupo}</button>}
             </div>
             <div className="pv-lista">
-              <input className="pv-busca" placeholder="Procurar" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar pessoa" />
               {!pessoas.length && <p className="pv-vazio">Ninguém ainda. Escreva acima ("Ana, amiga da faculdade, 12/03") ou importe os contatos.</p>}
               {secao('Pedem atenção', atencao)}
               {secoes.map(g => secao(g.nome, filtradas.filter(p => p.grupos.includes(g.id)), g.id))}
               {secao(semGrupo === pessoas.length ? 'Todo mundo' : 'Sem grupo', filtradas.filter(p => !p.grupos.length))}
             </div>
+            <form className="pv-rapido" onSubmit={e => { e.preventDefault(); if (!lido) return
+              let id = ''
+              rodar(async () => { const r = await salvarPessoa({ nome: lido.nome, apelido: '', aniversario: lido.aniversario, grupos: lido.grupos, sexo: lido.sexo ?? '', telefone: '', email: '', instagram: '', cidade: lido.cidade, como_conheci: lido.como_conheci.join(', '), gostos: '', lembrar_dias: '', datas: [] }); id = r.id ?? ''; return r },
+                `${lido.nome} salva. Complete depois na ficha.`, () => { setRapido(''); if (id) abrir(id) }) }}>
+              <UserPlus size={18} className="pv-suave" />
+              <input value={rapido} onChange={e => setRapido(e.target.value)} placeholder="Cadastro rápido: 'Ana, amiga da faculdade, 12/03'" aria-label="Pessoa rápida" />
+              <button className="btn-hoje" disabled={ocupado || !lido}>Salvar</button>
+            </form>
+            {lido && <div className="pv-parse"><span>nome: {lido.nome}</span>{lido.grupos.map(g => <span key={g}>grupo: {nomeGrupo(g)}</span>)}{lido.sexo && <span>{lido.sexo === 'f' ? 'Ela' : 'Ele'}</span>}
+              {lido.aniversario && <span>aniversário: {dm(lido.aniversario)}</span>}{lido.cidade && <span>cidade: {lido.cidade}</span>}{lido.como_conheci.map((n, i) => <span key={i}>como conheci: {n}</span>)}</div>}
           </div>
           {!celular && <div className="pv-ficha">{ficha ?? <p className="pv-vazio">Escolha alguém.</p>}</div>}
           {celular && fichaM && ficha && createPortal(<div className="pv pv-ficha pv-ficha-m">{ficha}</div>, document.body)}
@@ -152,9 +153,7 @@ export function TelaPessoas(props: Props) {
 
       {aba === 'presentes' && <AbaPresentes pessoas={pessoas} presentes={props.presentes} desejos={props.desejos} orcamentos={props.orcamentos} amigos={props.amigos} hoje={hoje} pronto={props.presentesPronto} abrir={abrir} />}
       {aba === 'aniversarios' && <Aniversarios lista={aniversariantes} hoje={hoje} presentes={props.presentes} abrir={abrir} />}
-      {aba === 'agenda' && <AgendaAbas pessoas={pessoas} grupos={grupos} abrir={abrir} />}
       {aba === 'grupos' && <Grupos pessoas={pessoas} encontros={props.encontrosGrupo} grupos={grupos} hoje={hoje} />}
-      {aba === 'mapa' && <MapaPessoas pessoas={pessoas} grupos={grupos} abrir={abrir} />}
       {aba === 'arvore' && <><GalhosPorGrupo pessoas={pessoas} grupos={grupos} abrir={abrir} /><Arvore pessoas={pessoas} abrir={abrir} /></>}
       {aba === 'importar' && <Importar pessoas={pessoas} />}
       {aba === 'revisar' && <Revisar pessoas={pessoas} grupos={grupos} hoje={hoje} comPresente={new Set(props.presentes.map(x => x.pessoa_id))} />}

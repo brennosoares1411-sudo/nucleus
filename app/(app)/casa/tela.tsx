@@ -113,9 +113,9 @@ function PlantaELista(p: Ctx) {
   const movel = planta.moveis.find(m => m.id === selMovel)
 
   return (
-    <div className="casa-a">
-      <div className="lista-a">
-        {sel && !movel && <h2 className="titulo comodo-tit">{nomeComodo(sel)}<button className="btn-ic" onClick={() => setSel(null)} aria-label="Ver a casa toda"><X size={18} /></button></h2>}
+    <div className="casa-a casa-b">
+      <div className="lista-a cs-vidro">
+        {sel && !movel && <button className="cs-voltar" onClick={() => setSel(null)}><X size={14} />Ver a casa toda</button>}
         {movel && <div className="pc-movel">
           <div className="pc-movel-topo"><span><small>{nomeComodo(sel)}</small><b className="titulo">{movel.nome}</b></span>
             <button className="btn-ic" onClick={() => setSelMovel(null)} aria-label="Voltar ao cômodo"><X size={18} /></button></div>
@@ -127,13 +127,6 @@ function PlantaELista(p: Ctx) {
           </div>
         </div>}
         <ParaFazer {...p} rot={rot} abertas={abertas} nomeComodo={nomeComodo} nomeMovel={nomeMovel} abrirRotina={abrirRotina} abrirPend={abrirPend} sel={sel} />
-        <section className="cs-bloco">
-          <h3>Como está a casa<span>toque = fiz hoje · segure = outro dia</span></h3>
-          <div className="cs-tanques">
-            {rot.map(({ r, f }) => <Tanque key={r.id} r={r} f={f} comodo={nomeComodo(r.comodo_id)} {...p} abrirRotina={abrirRotina} />)}
-            <button className="cs-tanque novo" onClick={() => abrirRotina()}><Plus size={22} /><b>Nova rotina</b><small>lavar roupa, tirar o pó…</small></button>
-          </div>
-        </section>
         {feitas.length > 0 && <details className="feitas"><summary>Pendências feitas nos últimos 30 dias ({feitas.length})</summary>
           {feitas.map(x => <div key={x.id} className="linha-a pend feito"><span className="corpo-l"><b>{x.nome}</b><small>{nomeComodo(x.comodo_id)}{x.feito_em ? ` · ${dm(x.feito_em)}` : ''}</small></span>
             <button className="feita-btn" onClick={() => iniciar(async () => { const r = await statusPendencia(x.id, 'afazer'); if (r.erro) avisar(r.erro) })}>Reabrir</button></div>)}</details>}
@@ -193,22 +186,22 @@ type PFProps = Ctx & {
 function ParaFazer(p: PFProps) {
   const { hoje, avisar, abrir, fechar } = p
   const { feitos, marcar } = useMarcar(avisar)
-  type Linha = { chave: string; nome: string; detalhe: string; tom: 'atrasada' | 'quase' | 'emdia' | 'aguardando'; abrir: () => void; acao: (dia: string) => Promise<{ erro?: string }> }
-  const daRotina = ({ r, f }: { r: Rotina; f: FR }): Linha => ({ chave: `r${r.id}`, nome: r.nome, detalhe: `${p.nomeComodo(r.comodo_id)} · ${f.texto}`, tom: f.estado,
+  type Linha = { chave: string; nome: string; detalhe: string; tom: 'atrasada' | 'quase' | 'emdia' | 'aguardando'; cheio?: number; abrir: () => void; acao: (dia: string) => Promise<{ erro?: string }> }
+  const daRotina = ({ r, f }: { r: Rotina; f: FR }): Linha => ({ chave: `r${r.id}`, nome: r.nome, detalhe: `${p.nomeComodo(r.comodo_id)} · ${f.texto}`, tom: f.estado, cheio: f.cheio,
     abrir: () => p.abrirRotina(r), acao: d => rotinaFeita(r.id, d) })
   const daPend = (x: Pendencia): Linha => ({ chave: `p${x.id}`, nome: x.nome,
     detalhe: [[p.nomeComodo(x.comodo_id), p.nomeMovel(x.movel)].filter(Boolean).join(' › '), x.status === 'aguardando' ? `aguardando${x.quem ? ` ${x.quem}` : ''}` : x.quem, x.prazo && `até ${dm(x.prazo)}`].filter(Boolean).join(' · '),
     tom: x.status === 'aguardando' ? 'aguardando' : x.prazo && x.prazo < hoje ? 'atrasada' : 'quase', abrir: () => p.abrirPend(x), acao: d => statusPendencia(x.id, 'feito', d) })
-  const semana = maisDias(hoje, 7)
+  // Uma lista só: o que está atrasado primeiro (rotinas e pendências), depois as pendências, depois as rotinas em dia.
   const grupos: [string, Linha[]][] = [
-    ['Hoje', [...p.rot.filter(x => x.f.resta <= 0).map(daRotina), ...p.abertas.filter(x => x.status === 'afazer' && x.prazo && x.prazo <= hoje).map(daPend)]],
-    ['Esta semana', [...p.rot.filter(x => x.f.resta > 0 && x.f.vence <= semana).map(daRotina), ...p.abertas.filter(x => x.status === 'afazer' && x.prazo && x.prazo > hoje && x.prazo <= semana).map(daPend)]],
-    ['Quando der', p.abertas.filter(x => x.status === 'aguardando' || !x.prazo || x.prazo > semana).map(daPend)],
+    ['Atrasado', [...p.rot.filter(x => x.f.resta <= 0).map(daRotina), ...p.abertas.filter(x => x.status === 'afazer' && x.prazo && x.prazo <= hoje).map(daPend)]],
+    ['Pendências', p.abertas.filter(x => x.status === 'aguardando' || !x.prazo || x.prazo > hoje).map(daPend)],
+    ['Em dia', p.rot.filter(x => x.f.resta > 0).map(daRotina)],
   ]
-  const total = grupos.reduce((t, [, l]) => t + l.filter(x => !feitos[x.chave]).length, 0)
+  const total = grupos.slice(0, 2).reduce((t, [, l]) => t + l.filter(x => !feitos[x.chave]).length, 0)
   return (
     <section className="cs-bloco cs-fazer">
-      <h3>Para fazer<span>{total ? `${total} ${total === 1 ? 'coisa' : 'coisas'}` : 'tudo em dia'}</span></h3>
+      <h3>{p.sel ? p.nomeComodo(p.sel) : 'A casa'}<span>{total ? `${total} para fazer · toque no círculo = fiz hoje` : 'tudo em dia'}</span></h3>
       {grupos.map(([nome, linhas]) => linhas.length > 0 && (
         <div key={nome} className="cs-grupo">
           <h4>{nome}</h4>
@@ -217,39 +210,17 @@ function ParaFazer(p: PFProps) {
             return (
               <div key={l.chave} className={`cs-linha ${l.tom}${feito ? ' feito' : ''}`}>
                 <button className="cs-check" aria-label={`Fiz hoje: ${l.nome}`} disabled={Boolean(feito)} onClick={() => marcar(l.chave, l.nome, l.acao, hoje, hoje)}><Check size={16} strokeWidth={3.5} /></button>
-                <button className="cs-corpo" onClick={l.abrir}><b>{l.nome}</b><small>{feito ? `feito ${feito === hoje ? 'hoje' : feito === ONTEM(hoje) ? 'ontem' : dm(feito)}` : l.detalhe}</small></button>
+                <button className="cs-corpo" onClick={l.abrir}>{l.cheio != null && <i className="cs-nivel" style={{ '--n': feito ? 1 : l.cheio } as React.CSSProperties} />}<b>{l.nome}</b><small>{feito ? `feito ${feito === hoje ? 'hoje' : feito === ONTEM(hoje) ? 'ontem' : dm(feito)}` : l.detalhe}</small></button>
                 {!feito && <button className="cs-ontem" onClick={() => marcar(l.chave, l.nome, l.acao, ONTEM(hoje), hoje)} title="Fiz ontem">Ontem</button>}
                 {!feito && <button className="cs-mais" aria-label="Fiz em outro dia" title="Fiz em outro dia"
                   onClick={() => abrir(<DialogoQuando nome={l.nome} hoje={hoje} fechar={fechar} escolher={d => marcar(l.chave, l.nome, l.acao, d, hoje)} />)}><CalendarDays size={16} /></button>}
               </div>)
           })}
         </div>))}
-      {!total && <p className="cs-vazio">Nada para fazer{p.sel ? ' neste cômodo' : ''}. Aproveita.</p>}
-      <button className="add-l" onClick={() => p.abrirPend()}><Plus size={16} />Pendência avulsa (consertar, comprar, ligar…)</button>
+      {!total && !grupos[2][1].length && <p className="cs-vazio">Nada aqui{p.sel ? ' neste cômodo' : ''}. Crie uma rotina (lavar roupa, tirar o pó) ou uma pendência.</p>}
+      <div className="cs-novos"><button className="add-l" onClick={() => p.abrirPend()}><Plus size={16} />Pendência</button><button className="add-l" onClick={() => p.abrirRotina()}><Plus size={16} />Rotina</button></div>
       <ProblemaPorFoto />
     </section>
-  )
-}
-
-function Tanque({ r, f, comodo, hoje, avisar, abrir, fechar, abrirRotina }: Ctx & { r: Rotina; f: FR; comodo: string; abrirRotina: (r?: Rotina) => void }) {
-  const { feitos, marcar } = useMarcar(avisar)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const segurou = useRef(false)
-  const feito = feitos[r.id]
-  const cheio = feito ? 1 : f.cheio
-  const escolher = () => abrir(<DialogoQuando nome={r.nome} hoje={hoje} fechar={fechar} escolher={d => marcar(r.id, r.nome, x => rotinaFeita(r.id, x), d, hoje)} />)
-  return (
-    <div className={`cs-tanque ${feito ? 'emdia' : f.estado}`} style={{ '--n': cheio } as React.CSSProperties}>
-      <button className="cs-tq-toque" aria-label={`${r.nome}: toque se fez hoje, segure para outro dia`}
-        onPointerDown={() => { segurou.current = false; timer.current = setTimeout(() => { segurou.current = true; navigator.vibrate?.(15); escolher() }, 480) }}
-        onPointerUp={() => { if (timer.current) clearTimeout(timer.current); if (!segurou.current && !feito) marcar(r.id, r.nome, x => rotinaFeita(r.id, x), hoje, hoje) }}
-        onPointerLeave={() => timer.current && clearTimeout(timer.current)}
-        onContextMenu={e => { e.preventDefault(); if (timer.current) clearTimeout(timer.current); if (!segurou.current) escolher(); segurou.current = true }}>
-        <span className="cs-tq-barra"><i /></span>
-        <span className="cs-tq-txt"><b>{r.nome}</b><small>{comodo}</small><em>{feito ? 'feito agora' : f.texto}</em></span>
-      </button>
-      <button className="cs-tq-ed" onClick={() => abrirRotina(r)} aria-label={`Editar ${r.nome}`}><Pencil size={13} /></button>
-    </div>
   )
 }
 

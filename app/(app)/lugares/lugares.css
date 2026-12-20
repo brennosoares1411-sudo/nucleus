@@ -161,3 +161,13 @@
 .gg-prato.gg-v-sempre { box-shadow: inset 3px 0 0 #34d27f; } .gg-prato.gg-v-nunca { box-shadow: inset 3px 0 0 #ff6d4d; opacity: .7; } .gg-prato.gg-v-nunca b { text-decoration: line-through; }
 .gg-prato-f { padding: 10px; border-radius: 12px; background: #8881; margin: 6px 0; }
 @media (max-width: 700px) { .gg-duas { grid-template-columns: 1fr; } .gg-sec { padding: 12px; } .gg-gasto { grid-template-columns: 1fr auto; } .gg-gasto .gg-barra { display: none; } }
+
+/* Mapa grande em cima; Guia e Sorteio como botões sobre o mapa; lista por categoria embaixo. */
+.lv-mapa-grande { position: relative; margin-bottom: 14px; border-radius: 22px; overflow: hidden; }
+.lv-mapa-grande .mapa { height: min(52dvh, 520px); border-radius: 0; }
+.lv-mapa-bts { position: absolute; top: 12px; right: 12px; z-index: 500; display: flex; gap: 8px; flex-wrap: wrap; }
+.lv-mapa-bts button { display: inline-flex; gap: 6px; align-items: center; padding: 9px 14px; border-radius: 12px; background: var(--superficie); color: var(--tinta); font-weight: 700; font-size: 14px; box-shadow: 0 4px 16px rgb(0 0 0 / .18); }
+.lv-mapa-bts button:hover { background: var(--mundo); color: #000; }
+.lv-busca-topo { margin: 14px 14px 4px; width: calc(100% - 28px); font-size: 16px; }
+.lv-rapido-pe { margin-top: auto; border-top: 1px solid var(--linha); }
+@media (max-width: 700px) { .lv-mapa-grande .mapa { height: 38dvh; } }

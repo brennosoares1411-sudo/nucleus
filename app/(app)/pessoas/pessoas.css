@@ -189,3 +189,14 @@ a.pv-chip { text-decoration: none; }
 @media (max-width: 860px) { .pr-grade { grid-template-columns: 1fr; } }
 @media (max-width: 700px) { .pr-prat { grid-template-columns: 1fr; } .pr-mes { align-self: start; } .pr-orc { grid-template-columns: 1fr 74px; } .pr-orc-b, .pr-orc small { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .pr-caixa { transition: none; } }
+
+/* Uma tela: busca no alto, próximos aniversários, lista e ficha ao lado. */
+.pv-busca-topo { width: 100%; font-size: 16px; padding: 12px 14px; border-radius: 14px; margin-bottom: 12px; }
+.pv-niveres { margin-bottom: 12px; }
+.pv-niveres .pv-grupo button { font-size: 12px; font-weight: 700; color: var(--suave); text-decoration: underline; }
+.pv-niver-fila { display: flex; gap: 10px; overflow-x: auto; padding: 4px 0 6px; }
+.pv-niver-c { flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; width: 74px; padding: 8px 4px; border-radius: 14px; }
+.pv-niver-c:hover { background: var(--fundo); }
+.pv-niver-c b { font-size: 13px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pv-niver-c small { font-size: 11px; color: var(--suave); }
+.pv-lado .pv-rapido { margin-top: 14px; opacity: .85; }

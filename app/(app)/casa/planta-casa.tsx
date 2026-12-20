@@ -49,6 +49,9 @@ export function PlantaCasa({ planta, comodos, rotinas, pendencias, hoje, selComo
   // 3D por padrão no PC (mouse e tela larga); no iPhone começa na planta 2D.
   const [modo, setModo] = useState<'2d' | '3d' | null>(null)
   const [pc, setPc] = useState(false)
+  // No PC a casa ocupa a altura da janela (é o fundo da página); no iPhone, planta 2D leve.
+  const [alto, setAlto] = useState(620)
+  useEffect(() => { const f = () => setAlto(Math.max(480, innerHeight - 150)); f(); addEventListener('resize', f); return () => removeEventListener('resize', f) }, [])
   useEffect(() => { const e = matchMedia('(min-width: 900px) and (pointer: fine)').matches; setPc(e); setModo(e ? '3d' : '2d') }, [])
   const chao = useMemo(() => chaoDa(planta, comodos, rotinas, hoje), [planta, comodos, rotinas, hoje])
   const pins = useMemo(() => pinsDa(planta, comodos, pendencias), [planta, comodos, pendencias])
@@ -71,7 +74,7 @@ export function PlantaCasa({ planta, comodos, rotinas, pendencias, hoje, selComo
         </div>
         <button className="pc-editar" onClick={editar}><Pencil size={15} />Editar planta</button>
       </div>
-      {modo === '3d' && <Planta3D planta={planta} chao={chao} pins={pins} sel={sel} tocar={tocar} altura={pc ? 560 : 440} />}
+      {modo === '3d' && <Planta3D planta={planta} chao={chao} pins={pins} sel={sel} tocar={tocar} altura={pc ? alto : 300} />}
       {modo === '2d' && <Planta2D planta={planta} chao={chao} pins={pins} sel={sel} tocar={tocar} />}
       {!modo && <div className="p3d carregando" />}
       <div className="legenda pc-legenda">

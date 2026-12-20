@@ -3,7 +3,7 @@
 // Fica em cache no aparelho (useCache) para abrir sem internet.
 import { Book, CalendarDays, GraduationCap, CircleCheck, Clapperboard, Dumbbell, MapPin, Music, Shirt, Users, Utensils, Wallet, Wrench, type LucideIcon } from 'lucide-react'
 import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
-import { HORARIOS, REFEICOES } from '@/lib/casa'
+import { HORARIOS, NOME_REFEICAO } from '@/lib/casa'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { nomeDe } from '@/lib/financas'
 import { ordemDaHora } from '@/lib/diario'
@@ -49,7 +49,7 @@ export function useDoDia(dia: string): DoDia | undefined {
     ])
     const pecas = look.data?.pecas?.length ? (await sb.from('pecas').select('nome').in('id', look.data.pecas)).data ?? [] : []
     const ligadas = new Set(agendas.filter(a => a.ligada).map(a => a.google_id))
-    const nomes = Object.fromEntries(REFEICOES)
+    const nomes = NOME_REFEICAO
     const futuro = (hora: string) => dia === agora.data && (minutos(hora || null) ?? 0) > agora.minuto
     const nomeDaPessoa = (id: string) => gente.data?.find(p => p.id === id)?.nome.split(' ')[0]
     const lista: Fato[] = [

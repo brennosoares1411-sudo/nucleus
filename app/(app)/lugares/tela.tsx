@@ -126,16 +126,31 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
     <main className="lugares-v lv" style={estilo({ '--cor': 'var(--mundo)' })}>
       <Topo icone={MapPin} titulo="Lugares"
         acoes={<><MenuMais itens={[
-          { nome: 'Guia: onde comer', icone: Utensils, onClick: () => setAba('comer') },
-          { nome: 'Sorteio: onde vamos?', icone: Dices, onClick: () => setAba('sorteio') },
           { nome: 'Nova categoria', icone: Tag, onClick: () => setNovaCat({ nome: '', icone: 'stethoscope', cor: CORES_CAT[7] }) },
           { nome: 'Importar do Google Maps', icone: Upload, onClick: () => setAba('importar') },
         ]} /><BotaoNovo nome="Lugar" onClick={() => setEditando('novo')} /></>} />
       {aba !== 'mapa' && <div className="topo-barra"><button className="mu-chip" onClick={() => setAba('mapa')}>← Lugares</button><b>{{ comer: 'Guia gastronômico', sorteio: 'Sorteio', importar: 'Importar do Google Maps' }[aba]}</b></div>}
 
+      {aba === 'mapa' && <div className="lv-mapa lv-mapa-grande"><Mapa pinos={pinos} aoAbrir={abrirL} />
+        <div className="lv-mapa-bts"><button onClick={() => setAba('comer')}><Utensils size={16} />Guia: onde comer</button><button onClick={() => setAba('sorteio')}><Dices size={16} />Sorteio</button></div></div>}
       {aba === 'mapa' && <div className="lv-app">
         <div className="lv-lado">
-          <form className="lv-rapido" onSubmit={e => { e.preventDefault(); salvarRapido() }}>
+          <input className="lv-busca lv-busca-topo" placeholder="Procurar nos meus lugares" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar lugar" />
+          <div className="lv-cats">
+            <button className="lv-chip" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todos {lugares.length}</button>
+            <button className="lv-chip" aria-pressed={filtro === '__quero'} onClick={() => setFiltro('__quero')}>Quero ir</button>
+            {usadas.map(c => <button key={c.nome} className="lv-chip" aria-pressed={filtro === c.nome} onClick={() => setFiltro(filtro === c.nome ? null : c.nome)}
+              onDoubleClick={() => setNovaCat(doBanco.find(b => b.nome === c.nome) ?? { ...c })}><i className="lv-pt" style={estilo({ background: c.cor })} />{c.nome}</button>)}
+            <button className="lv-chip lv-trac" onClick={() => setNovaCat({ nome: '', icone: 'stethoscope', cor: CORES_CAT[7] })}><Plus size={14} />Categoria</button>
+          </div>
+
+          <div className="lv-lista">
+            {!lugares.length && <p className="lv-vazio">Nenhum lugar ainda. Cole um link do Maps acima, escreva um nome ou "casa da Lia".</p>}
+            {filtro && filtro !== CASA ? grupo(filtro === '__quero' ? 'Quero ir' : filtro, filtrados)
+              : <>{grupo('Casas de quem você conhece', casas)}{!filtro && [...new Set([...rotina, ...sair].map(l => l.tipo))].sort((a, b) => [...rotina, ...sair].filter(l => l.tipo === b).length - [...rotina, ...sair].filter(l => l.tipo === a).length)
+                .map(t => grupo(t, [...rotina, ...sair].filter(l => l.tipo === t)))}</>}
+          </div>
+          <form className="lv-rapido lv-rapido-pe" onSubmit={e => { e.preventDefault(); salvarRapido() }}>
             <MapPinPlus size={18} className="lv-suave" />
             <input value={rapido} onChange={e => setRapido(e.target.value)} placeholder="Link do Maps, nome, ou 'casa da Lia'" aria-label="Lugar rápido" />
             <button className="btn-hoje" disabled={ocupado || !ent}>Salvar</button>
@@ -147,22 +162,6 @@ export function TelaLugares({ hoje, abrir, novo, lugares, visitas, pessoas, cate
           </div>}
           <p className="lv-dica"><Share size={13} /> No iPhone: no Maps, Compartilhar › copiar link e cole aqui.</p>
 
-          <div className="lv-cats">
-            <button className="lv-chip" aria-pressed={!filtro} onClick={() => setFiltro(null)}>Todos {lugares.length}</button>
-            <button className="lv-chip lv-guia" onClick={() => setAba('comer')}><Utensils size={14} />Onde comer</button>
-            <button className="lv-chip" aria-pressed={filtro === '__quero'} onClick={() => setFiltro('__quero')}>Quero ir</button>
-            {usadas.map(c => <button key={c.nome} className="lv-chip" aria-pressed={filtro === c.nome} onClick={() => setFiltro(filtro === c.nome ? null : c.nome)}
-              onDoubleClick={() => setNovaCat(doBanco.find(b => b.nome === c.nome) ?? { ...c })}><i className="lv-pt" style={estilo({ background: c.cor })} />{c.nome}</button>)}
-            <button className="lv-chip lv-trac" onClick={() => setNovaCat({ nome: '', icone: 'stethoscope', cor: CORES_CAT[7] })}><Plus size={14} />Categoria</button>
-          </div>
-
-          <div className="lv-lista">
-            <div className="lv-mapa"><Mapa pinos={pinos} aoAbrir={abrirL} /></div>
-            <input className="lv-busca" placeholder="Procurar nos meus lugares" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Procurar lugar" />
-            {!lugares.length && <p className="lv-vazio">Nenhum lugar ainda. Cole um link do Maps acima, escreva um nome ou "casa da Lia".</p>}
-            {filtro && filtro !== CASA ? grupo(filtro === '__quero' ? 'Quero ir' : filtro, filtrados)
-              : <>{grupo('Casas de quem você conhece', casas)}{!filtro && grupo('Rotina', rotina)}{!filtro && grupo('Sair', sair)}</>}
-          </div>
         </div>
         {!celular && <div className="lv-ficha">{ficha ?? <p className="lv-vazio">Escolha um lugar.</p>}</div>}
         {celular && fichaM && ficha && createPortal(<div className="lv lv-ficha lv-ficha-m">{ficha}</div>, document.body)}

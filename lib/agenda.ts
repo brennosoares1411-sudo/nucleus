@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
-import { frescor, HORARIOS, REFEICOES, type PrefCasa } from '@/lib/casa'
+import { frescor, HORARIOS, NOME_REFEICAO, type PrefCasa } from '@/lib/casa'
 import { planoEfetivo, proximosTreinos, tituloPlanejado, type PrefTreinoPlano } from '@/lib/treino-plano'
 import { tituloDoDia } from '@/lib/estudos-hoje'
 
@@ -173,7 +173,7 @@ async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: str
       supabase.from('preferencias').select('casa').maybeSingle(),
     ])
     const horarios = { ...HORARIOS, ...((pref?.casa ?? {}) as PrefCasa).horarios }
-    const nomes = Object.fromEntries(REFEICOES)
+    const nomes = NOME_REFEICAO
     return (refs ?? []).map(r => {
       const receita = (r.receitas as unknown as { nome: string } | null)?.nome
       const o_que = receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra', receita: '' }[r.espaco as string] ?? ''

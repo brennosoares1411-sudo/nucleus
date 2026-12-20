@@ -1,17 +1,17 @@
 'use client'
-// Cardápio da semana (15/12): uma coluna por dia com as refeições em cartões (foto da receita quando tem); no iPhone, um dia por vez.
-import { useState, useTransition } from 'react'
+// Cardápio da semana: 7 colunas (no iPhone, um dia por vez, com deslize). As receitas do caderno ficam numa faixa acima:
+// arraste uma para o dia (no PC) ou toque nela e depois no espaço (iPhone). "Gerar lista de compras" manda o que falta.
+import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Sparkles, Trash2, Utensils, X } from 'lucide-react'
+import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Trash2, Utensils, X } from 'lucide-react'
 import { casar } from '@/lib/receitas'
-import { maisDias, REFEICOES } from '@/lib/casa'
-import type { Proposta } from '@/lib/receitas-ia'
-import { aplicarSemana, apagarRefeicao, comeuRefeicao, montarSemana, salvarRefeicao, type DadosRefeicao } from './acoes'
+import { maisDias, NOME_REFEICAO, REFEICOES } from '@/lib/casa'
+import { apagarRefeicao, comeuRefeicao, salvarRefeicao, type DadosRefeicao } from './acoes'
 import { DialogoFaltantes, corDa, fotoDa, type Ctx, type Refeicao } from './tela'
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const ESPACOS = { receita: 'Receita', sobra: 'Sobra', delivery: 'Delivery', fora: 'Comer fora' } as const
-const NOMES: Record<string, string> = Object.fromEntries(REFEICOES)
+const NOMES = NOME_REFEICAO
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 export function Semana(p: Ctx) {
@@ -19,10 +19,26 @@ export function Semana(p: Ctx) {
   const dias = Array.from({ length: 7 }, (_, k) => maisDias(inicio, k))
   const daSemana = refeicoes.filter(r => r.data >= inicio && r.data <= dias[6])
   const nome = (r: Refeicao) => receitas.find(x => x.id === r.receita_id)?.nome ?? r.texto ?? ESPACOS[r.espaco as keyof typeof ESPACOS]
-  const [ocupado, iniciar] = useTransition()
-  const abrir = (data: string, tipo: string, inicial?: Refeicao) => abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} inicial={inicial} />)
+  const [, iniciar] = useTransition()
+  const [pegada, setPegada] = useState<string | null>(null)
+  const [sobre, setSobre] = useState<string | null>(null)
+  const pôr = (data: string, tipo: string, receita_id: string, ja?: Refeicao) => {
+    setPegada(null); setSobre(null)
+    iniciar(async () => {
+      const r = await salvarRefeicao({ id: ja?.id, data, tipo, nome_extra: null, hora_extra: null, espaco: 'receita', receita_id, texto: null, comeu: false })
+      avisar(r.erro ?? `${receitas.find(x => x.id === receita_id)?.nome}: ${NOMES[tipo]?.toLowerCase()} de ${DIAS[(new Date(`${data}T12:00:00Z`).getUTCDay() + 6) % 7]}`)
+    })
+  }
+  const abrir = (data: string, tipo: string, inicial?: Refeicao) => pegada ? pôr(data, tipo, pegada, inicial) : abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} inicial={inicial} />)
+  const alvo = (d: string, tipo: string, r?: Refeicao) => ({
+    onDragOver: (e: React.DragEvent) => { e.preventDefault(); setSobre(`${d}|${tipo}`) },
+    onDragLeave: () => setSobre(s => s === `${d}|${tipo}` ? null : s),
+    onDrop: (e: React.DragEvent) => { e.preventDefault(); const id = e.dataTransfer.getData('text/receita'); if (id) pôr(d, tipo, id, r) },
+  })
+  const doCaderno = receitas.filter(r => !r.rascunho).sort((a, b) => Number(b.favorita) - Number(a.favorita) || a.nome.localeCompare(b.nome))
 
   const [diaSel, setDiaSel] = useState(dias.includes(hoje) ? hoje : dias[0])
+  const toque = useRef(0)
   const receitaDe = (r: Refeicao) => receitas.find(x => x.id === r.receita_id)
   const prato = (r: Refeicao) => {
     const rc = receitaDe(r)
@@ -41,13 +57,13 @@ export function Semana(p: Ctx) {
       <div key={d} className={`cd-dia${d === hoje ? ' hoje' : ''}${d < hoje ? ' passou' : ''}${d === diaSel ? ' sel' : ''}`}>
         <div className="cd-dia-cab"><b className="titulo">{DIAS[k]}</b><span>{d.slice(8, 10)}</span>{d === hoje && <em>hoje</em>}</div>
         {REFEICOES.map(([tipo, n]) => { const r = doDia.find(x => x.tipo === tipo)
-          return <div key={tipo} className="cd-slot"><span className="cd-rot">{n}<small>{horarios[tipo]}</small></span>
+          return <div key={tipo} className={`cd-slot${sobre === `${d}|${tipo}` ? ' sobre' : ''}${pegada ? ' alvo' : ''}`} {...alvo(d, tipo, r)}><span className="cd-rot">{n}<small>{horarios[tipo]}</small></span>
             {r ? prato(r) : <button className="cd-vazio" onClick={() => abrir(d, tipo)}><Plus size={15} />{n}</button>}</div> })}
-        {doDia.filter(x => x.tipo === 'extra').map(r => <div key={r.id} className="cd-slot"><span className="cd-rot">Extra</span>{prato(r)}</div>)}
+        {doDia.filter(x => x.tipo === 'extra' || x.tipo === 'ceia').map(r => <div key={r.id} className="cd-slot"><span className="cd-rot">{r.tipo === 'ceia' ? 'Ceia' : 'Extra'}</span>{prato(r)}</div>)}
         <button className="cd-extra" onClick={() => abrir(d, 'extra')}><Plus size={13} />lanche ou extra</button>
       </div>)
   }
-  const planejadas = daSemana.filter(r => r.tipo !== 'extra').length
+  const planejadas = daSemana.filter(r => REFEICOES.some(([t]) => t === r.tipo)).length
 
   // Faltantes: ingredientes das receitas planejadas daqui em diante (sem as sobras, que já estão prontas).
   const faltantes = () => {
@@ -58,13 +74,6 @@ export function Semana(p: Ctx) {
     if (!unicos.length) return avisar('Tem tudo no estoque para as receitas da semana')
     abrirDlg(<DialogoFaltantes nomes={unicos} avisar={avisar} fechar={fechar} />)
   }
-  const montar = () => iniciar(async () => {
-    const r = await montarSemana(inicio)
-    if (r.erro) return avisar(r.erro)
-    if (!r.propostas?.length) return avisar('O Gemini não encontrou receitas para os espaços vazios')
-    abrirDlg(<DialogoProposta propostas={r.propostas} {...p} />)
-  })
-
   return (
     <>
       <div className="cab-s">
@@ -75,16 +84,23 @@ export function Semana(p: Ctx) {
           {!dias.includes(hoje) && <Link className="btn-mes texto" href="/receitas?aba=semana">Esta semana</Link>}
         </div>
         <div className="cab-acoes">
-          <button className="botao secundario" onClick={faltantes}><ShoppingBasket size={17} />Faltantes para a lista</button>
-          <button className="botao ia" disabled={ocupado || dias[6] < hoje} onClick={montar}><Sparkles size={17} />{ocupado ? 'Montando…' : 'Montar minha semana'}</button>
+          <button className="botao" onClick={faltantes}><ShoppingBasket size={17} />Gerar lista de compras</button>
         </div>
       </div>
       <div className="cd-progresso"><span style={{ width: `${Math.round(planejadas / (7 * REFEICOES.length) * 100)}%` }} /><small>{planejadas} de {7 * REFEICOES.length} refeições planejadas</small></div>
       <div className="cd-seletor" role="tablist">{dias.map((d, k) => (
         <button key={d} role="tab" aria-selected={d === diaSel} className={d === hoje ? 'hoje' : ''} onClick={() => setDiaSel(d)}>
           <small>{DIAS[k]}</small><b>{d.slice(8, 10)}</b><i>{Array.from({ length: Math.min(4, daSemana.filter(x => x.data === d).length) }, (_, n) => <span key={n} />)}</i></button>))}</div>
-      <div className="cd-semana">{dias.map(coluna)}</div>
-      <p className="dica" style={{ marginTop: 10 }}>Toque num espaço para escolher receita, sobra, delivery ou comer fora. Aparece na Agenda, camada Refeições.</p>
+      {doCaderno.length > 0 && <div className="cd-caderno" aria-label="Receitas do caderno">
+        {doCaderno.map(r => <button key={r.id} draggable className={`cd-rc${pegada === r.id ? ' on' : ''}`} style={{ '--rc': corDa(r) } as React.CSSProperties}
+          onDragStart={e => { e.dataTransfer.setData('text/receita', r.id); e.dataTransfer.effectAllowed = 'copy' }} onDragEnd={() => setSobre(null)}
+          onClick={() => setPegada(pegada === r.id ? null : r.id)} title="Arraste para um dia, ou toque e depois toque no espaço">
+          {r.tem_foto ? <img src={fotoDa(r)} alt="" loading="lazy" draggable={false} /> : <span className="cd-ic"><ChefHat size={16} /></span>}<b>{r.nome}</b></button>)}
+      </div>}
+      {pegada && <p className="cd-pegada">Toque no espaço onde vai <b>{receitas.find(x => x.id === pegada)?.nome}</b> <button onClick={() => setPegada(null)}>cancelar</button></p>}
+      <div className="cd-semana" onTouchStart={e => { toque.current = e.touches[0].clientX }} onTouchEnd={e => {
+        const dx = e.changedTouches[0].clientX - toque.current; const k = dias.indexOf(diaSel)
+        if (Math.abs(dx) > 60) setDiaSel(dias[Math.max(0, Math.min(6, k + (dx < 0 ? 1 : -1)))]) }}>{dias.map(coluna)}</div>
     </>
   )
 }
@@ -114,22 +130,6 @@ export function DialogoRefeicao({ inicial, data: dataIni, tipo: tipoIni, receita
         {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarRefeicao(inicial.id), 'Espaço livre de novo')}><Trash2 size={17} />Limpar</button>}
         {inicial && !inicial.comeu && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => comeuRefeicao(inicial.id, true), 'Marcado como comido')}><Check size={17} />Comi</button>}
         <button className="botao" disabled={ocupado}>Salvar</button></div>
-    </form>
-  )
-}
-
-function DialogoProposta({ propostas, receitas, avisar, fechar }: Ctx & { propostas: Proposta[] }) {
-  const [marc, setMarc] = useState(() => new Set(propostas.map((_, k) => k)))
-  const [ocupado, iniciar] = useTransition()
-  return (
-    <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); iniciar(async () => {
-      const r = await aplicarSemana(propostas.filter((_, k) => marc.has(k))); if (r.erro) return avisar(r.erro); avisar(`${marc.size} refeições no cardápio`); fechar() }) }}>
-      <div className="dlg-topo"><span className="tipo-rotulo">Sugestão do Gemini</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <p className="dica">Só com receitas do seu caderno, puxando o que vence logo. Desmarque o que não quiser.</p>
-      <div className="baixa">{propostas.map((x, k) => <label key={k} className="b-linha b-marca"><input type="checkbox" checked={marc.has(k)}
-        onChange={e => setMarc(s => { const n = new Set(s); if (e.target.checked) n.add(k); else n.delete(k); return n })} />
-        <span><b>{receitas.find(r => r.id === x.receita_id)?.nome}</b><small>{DIAS[(new Date(`${x.data}T12:00:00Z`).getUTCDay() + 6) % 7]} {dm(x.data)} · {NOMES[x.tipo]}</small></span></label>)}</div>
-      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !marc.size}>Pôr no cardápio</button></div>
     </form>
   )
 }
