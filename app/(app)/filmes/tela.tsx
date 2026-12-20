@@ -1,10 +1,11 @@
 'use client'
-// Filmes e séries (fase 12): a sala de cinema é o fundo da página inteira (tela com a imagem do TMDB, cortina ao trocar;
-// 3D no PC, 2D no iPhone) e as funções ficam por cima, em vidro, como na Música.
-// Modos: Sala (abas, pôsteres, em cartaz na tela, episódio novo e bilheteria), Sugestões e Buscar.
+// Filmes e séries no modo sala: o cinema ocupa a tela inteira (tela com a imagem do TMDB; 3D no PC, 2D no iPhone).
+// Rótulos na cena (Em cartaz, Quero ver, Já vi, Sugestões, Abandonei) abrem um painel lateral; "/" ou Buscar abre a busca em modal.
 import { useEffect, useState } from 'react'
-import { CalendarClock, Clapperboard, Search, Sparkles, Ticket, Upload } from 'lucide-react'
+import { Clapperboard, Search, Ticket, Upload } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { SalaModo } from '../sala-modo'
+import { BuscaModal } from '../busca-modal'
 import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo, MenuMais } from '../topo'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
@@ -17,8 +18,6 @@ import { TelaDoCinema, quandoPassa, useCompletarFundos } from './cinema'
 import { SemSpoiler } from '../cultura-ia'
 import { alterarTitulo, adicionarTitulo, apagarTitulo, buscarNoTmdb, casarLetterboxd, detalhesDoTmdb, importarLetterboxd } from './acoes'
 import '../musica/sala.css'
-import '../jogos/sala-vidro.css'
-import '../livros/sala-vidro.css'
 import './sala-vidro.css'
 
 export type Titulo = {
@@ -27,19 +26,18 @@ export type Titulo = {
   proximo_ep: string | null; proximo_ep_info: string | null; visto_em: string | null; indicou_id: string | null; indicado_para: string[]; fundo?: string | null
 }
 type Aba = 'cartaz' | 'quero' | 'parede' | 'aband'
-type Modo = 'sala' | 'sug' | 'busca'
 const ESTADOS: [Titulo['estado'], string, string][] = [['quero', 'Quero ver', '#5b8cff'], ['vendo', 'Vendo', '#d38bff'], ['vi', 'Vi', '#34d27f'], ['aband', 'Abandonei', '#9a9aa2']]
-const NOME_ESTADO = Object.fromEntries(ESTADOS.map(([id, n]) => [id, n]))
 const capaDe = (t: Titulo) => imagemDe(t.foto, imagemTmdb(t.poster))
 const diasAte = (d: string, hoje: string) => Math.round((Date.parse(d) - Date.parse(hoje)) / 864e5)
 
+type Painel = 'cartaz' | 'quero' | 'vi' | 'aband' | 'sug'
+
 export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tmdb }: { hoje: string; abrir: string | null; novo: boolean; abaInicial: Aba; titulos: Titulo[]; pessoas: PessoaMin[]; tmdb: boolean }) {
-  const [modo, setModo] = useState<Modo>('sala')
-  const [aba, setAba] = useState<Aba>(abaInicial)
+  const [painel, setPainel] = useState<Painel | null>(abaInicial === 'cartaz' ? null : abaInicial === 'parede' ? 'vi' : abaInicial)
   const [aberto, setAberto] = useState(abrir)
-  const [criando, setCriando] = useState(novo)
+  const [buscando, setBuscando] = useState(novo)
+  const [manual, setManual] = useState(false)
   const [importando, setImportando] = useState(false)
-  const [busca, setBusca] = useState('')
   const [tipo, setTipo] = useState<'todos' | 'filme' | 'serie'>('todos')
   const [sel, setSel] = useState<string | null>(null)
   const [tresD, setTresD] = useState(false)
@@ -47,101 +45,94 @@ export function TelaFilmes({ hoje, abrir, novo, abaInicial, titulos, pessoas, tm
   useCompletarFundos(titulos)
   const por = (e: Titulo['estado']) => titulos.filter(t => t.estado === e)
   const vendo = por('vendo').sort((a, b) => (a.proximo_ep ?? '9').localeCompare(b.proximo_ep ?? '9'))
-  const lista = (aba === 'cartaz' ? vendo : aba === 'quero' ? por('quero') : aba === 'parede' ? por('vi').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0) || (b.visto_em ?? '').localeCompare(a.visto_em ?? '')) : por('aband'))
-    .filter(t => (tipo === 'todos' || t.tipo === tipo) && (!busca || t.titulo.toLowerCase().includes(busca.toLowerCase())))
-  const proximos = vendo.filter(t => t.proximo_ep && t.proximo_ep >= hoje).slice(0, 3)
-  const titulo = titulos.find(t => t.id === aberto)
   const ano = hoje.slice(0, 4)
   const vistosAno = por('vi').filter(t => t.visto_em?.startsWith(ano)).sort((a, b) => (b.visto_em ?? '').localeCompare(a.visto_em ?? ''))
-  const nomes = { cartaz: 'Em cartaz', quero: 'Próximas sessões', parede: 'Já vi', aband: 'Abandonei' }
-  const naTelaT = lista.find(x => x.id === sel) ?? lista[0] ?? null
+  const listaDe = (p: Painel | null) => (p === 'quero' ? por('quero') : p === 'vi' ? por('vi').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0) || (b.visto_em ?? '').localeCompare(a.visto_em ?? '')) : p === 'aband' ? por('aband') : vendo)
+    .filter(t => tipo === 'todos' || t.tipo === tipo)
+  const lista = listaDe(painel)
+  const novosEps = vendo.filter(t => t.proximo_ep && diasAte(t.proximo_ep, hoje) <= 0 && diasAte(t.proximo_ep, hoje) >= -7)
+  const proximos = vendo.filter(t => t.proximo_ep && t.proximo_ep >= hoje).slice(0, 4)
+  const titulo = titulos.find(t => t.id === aberto)
+  const naTelaT = titulos.find(x => x.id === sel) ?? lista[0] ?? vendo[0] ?? null
   const naTela = naTelaT ? { id: naTelaT.id, titulo: naTelaT.titulo, fundo: naTelaT.fundo || null, poster: naTelaT.poster } : null
   const tocar = (id: string) => naTelaT?.id === id ? setAberto(id) : setSel(id)
+  const letreiro = { cartaz: 'Em cartaz', quero: 'Próximas sessões', vi: 'Já vi', aband: 'Abandonei', sug: 'Sugestões' }[painel ?? 'cartaz']
+
+  const capas = (xs: Titulo[]) => <div className="sm-capas">{xs.map(t => {
+    const novoEp = t.estado === 'vendo' && t.proximo_ep && diasAte(t.proximo_ep, hoje) <= 0 && diasAte(t.proximo_ep, hoje) >= -7
+    return <button key={t.id} className={t.id === naTelaT?.id ? 'sel' : ''} onClick={() => tocar(t.id)} title={t.titulo}>
+      <Capa img={capaDe(t)} titulo={t.titulo} />
+      {novoEp ? <em>Ep. novo</em> : t.estado === 'vi' && t.nota ? <small>{'★'.repeat(t.nota)}</small> : t.estado === 'vendo' && t.tipo === 'serie' ? <em>T{t.temporada ?? 1}·{t.episodio ?? 0}</em> : null}
+    </button>
+  })}</div>
+  const filtroTipo = <div className="sm-filtro" role="group" aria-label="Tipo">{([['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries']] as const).map(([id, nome]) =>
+    <button key={id} aria-pressed={tipo === id} onClick={() => setTipo(id)}>{nome}</button>)}</div>
+  const destaque = naTelaT && lista.some(x => x.id === naTelaT.id) && <div className="sm-destaque">
+    <Capa img={capaDe(naTelaT)} titulo={naTelaT.titulo} />
+    <div className="t"><small>Na tela do cinema</small><b>{naTelaT.titulo}</b>
+      <small>{[naTelaT.tipo === 'serie' ? 'Série' : 'Filme', naTelaT.ano, naTelaT.streaming].filter(Boolean).join(' · ')}</small>
+      {naTelaT.estado === 'vendo' && naTelaT.proximo_ep_info && <small>Próximo: {naTelaT.proximo_ep_info}{naTelaT.proximo_ep ? ` · ${dm(naTelaT.proximo_ep)}` : ''}</small>}
+      {naTelaT.estado === 'vi' && naTelaT.nota ? <Estrelas nota={naTelaT.nota} /> : null}
+      <div className="acoes"><button className="bm-bt p" onClick={() => setAberto(naTelaT.id)}><Ticket size={15} /> Abrir</button></div></div>
+  </div>
 
   return (
-    <main className={`ms ms-${modo} fvs`} style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="ms-fundo fvs-fundo">
-        <TelaDoCinema naTela={naTela} letreiro={nomes[aba]} tresD={tresD} />
-        <div className={`ms-sombra${modo === 'sala' ? '' : ' forte'}`} />
-      </div>
+    <SalaModo titulo="Filmes" painel={painel} mudar={x => { setPainel(x as Painel | null); setSel(null) }} aoBuscar={() => setBuscando(true)}
+      fundo={<div className="fvs-fundo"><TelaDoCinema naTela={naTela} letreiro={letreiro} tresD={tresD} /></div>}
+      pontos={[
+        { id: 'cartaz', rotulo: 'Em cartaz', n: vendo.length, x: 50, y: 20, alerta: novosEps.length > 0 },
+        { id: 'quero', rotulo: 'Quero ver', n: por('quero').length, x: 17, y: 62 },
+        { id: 'vi', rotulo: 'Já vi', n: por('vi').length, x: 83, y: 62 },
+        { id: 'sug', rotulo: 'Sugestões', x: 50, y: 86 },
+        { id: 'aband', rotulo: 'Abandonei', n: por('aband').length, x: 88, y: 88 },
+      ]}
+      acoes={<><MenuMais itens={[{ nome: 'Cadastrar à mão', icone: Clapperboard, onClick: () => setManual(true) }, { nome: 'Importar do Letterboxd', icone: Upload, onClick: () => setImportando(true) }]} /><BotaoNovo nome="Filme ou série" onClick={() => setBuscando(true)} /></>}>
 
-      <div className="ms-cima">
-        <header className="ms-cab">
-          <div>
-            <h1 className="titulo ms-tit">Filmes</h1>
-            <nav className="ms-modos" aria-label="Modos">
-              {([['sala', 'Sala', Clapperboard], ['sug', 'Sugestões', Sparkles], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
-                <button key={id} aria-pressed={modo === id} onClick={() => setModo(id)}><I size={17} />{nome}</button>)}
-            </nav>
-          </div>
-          <div className="ms-placar">
-            <span><b>{por('quero').length}</b>quero ver</span>
-            <span><b>{vendo.length}</b>vendo</span>
-            <span><b>{vistosAno.length}</b>vistos em {ano}</span>
-          </div>
-          <div className="ms-acoes"><MenuMais itens={[{ nome: 'Importar do Letterboxd', icone: Upload, onClick: () => setImportando(true) }]} /><BotaoNovo nome="Filme ou série" onClick={() => setCriando(true)} /></div>
-        </header>
-
-        {modo === 'sala' && <div className="ms-grade">
-          <section className="ms-vidro ms-esq">
-            <div className="ms-abas">{([['cartaz', 'Em cartaz', vendo.length], ['quero', 'Quero ver', por('quero').length], ['parede', 'Vi', por('vi').length], ['aband', 'Abandonei', por('aband').length]] as const).map(([id, nome, n]) =>
-              <button key={id} aria-pressed={aba === id} onClick={() => { setAba(id); setSel(null) }}>{nome} <b className="jv-n">{n}</b></button>)}</div>
-            <div className="ms-abas jv-plat">{([['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries']] as const).map(([id, nome]) => <button key={id} aria-pressed={tipo === id} onClick={() => setTipo(id)}>{nome}</button>)}</div>
-            <label className="ms-q jv-q"><Search size={14} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
-            <div className="ms-rolar">
-              {!lista.length && <p className="ms-suave">{titulos.length ? 'Nada aqui.' : '“+ Filme ou série” ou “Buscar”: procure no TMDB, ou importe o histórico do Letterboxd pelo menu.'}</p>}
-              <div className="ms-capas">{lista.map(t => {
-                const novoEp = t.estado === 'vendo' && t.proximo_ep && diasAte(t.proximo_ep, hoje) <= 0 && diasAte(t.proximo_ep, hoje) >= -7
-                return <button key={t.id} className={t.id === naTelaT?.id ? 'sel' : ''} onClick={() => tocar(t.id)} title={t.titulo}>
-                  <Capa img={capaDe(t)} titulo={t.titulo} />
-                  {novoEp ? <em>Ep. novo</em> : t.estado === 'vi' && t.nota ? <small>{'★'.repeat(t.nota)}</small> : t.estado === 'vendo' && t.tipo === 'serie' ? <em>T{t.temporada ?? 1}·{t.episodio ?? 0}</em> : null}
-                </button>
-              })}</div>
-            </div>
-          </section>
-
-          <div className="ms-meio">
-            {naTelaT && <div className="ms-vidro lvs-sel fvs-sel" key={naTelaT.id}>
-              <span className="lvs-capa"><Capa img={capaDe(naTelaT)} titulo={naTelaT.titulo} /></span>
-              <span className="ms-pt"><small>Em cartaz na sua tela</small><b>{naTelaT.titulo}</b>
-                <small>{[naTelaT.tipo === 'serie' ? 'Série' : 'Filme', naTelaT.ano, NOME_ESTADO[naTelaT.estado], naTelaT.streaming].filter(Boolean).join(' · ')}</small>
-                {naTelaT.estado === 'vendo' && naTelaT.proximo_ep_info && <small>Próximo: {naTelaT.proximo_ep_info}{naTelaT.proximo_ep ? ` · ${dm(naTelaT.proximo_ep)}` : ''}</small>}
-                {naTelaT.estado === 'vi' && naTelaT.nota ? <Estrelas nota={naTelaT.nota} /> : null}</span>
-              <button className="botao" onClick={() => setAberto(naTelaT.id)}><Ticket size={16} /> Abrir</button>
-            </div>}
-          </div>
-
-          <div className="ms-dir">
-            {proximos.length > 0 && <section className="ms-vidro">
-              <div className="ms-col-cab"><CalendarClock size={18} /><h2 className="titulo">Episódio novo</h2></div>
-              {proximos.map(t => <button key={t.id} className="fvs-ep" onClick={() => setAberto(t.id)}>
-                <span className="d"><b>{Number(t.proximo_ep!.slice(8))}</b><small>{dm(t.proximo_ep!).split(' ')[1]}</small></span>
-                <span className="ms-tx"><b>{t.titulo}</b><small>{t.proximo_ep_info ?? 'Episódio novo'}{t.streaming ? ` · ${t.streaming}` : ''}</small></span>
-                <em>{(n => n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`)(diasAte(t.proximo_ep!, hoje))}</em>
-              </button>)}
-            </section>}
-            <section className="ms-vidro ms-col fvs-bil">
-              <div className="ms-col-cab"><Ticket size={18} /><h2 className="titulo">Bilheteria</h2><small className="lvs-tot">{vistosAno.length} em {ano}</small></div>
-              <div className="ms-rolar">
-                {!vistosAno.length && <p className="ms-suave">Nenhum visto este ano ainda.</p>}
-                <ol>{vistosAno.slice(0, 80).map(x => <li key={x.id}><button onClick={() => setAberto(x.id)}>
-                  <span className="h">{x.visto_em ? dm(x.visto_em) : quandoPassa(x, hoje)}</span><span className="n">{x.titulo}</span><span className="tp">{x.nota ? `${x.nota}★` : x.tipo === 'serie' ? 'SÉR' : 'FIL'}</span>
-                </button></li>)}</ol>
-              </div>
-            </section>
-          </div>
-        </div>}
-
-        {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="filme" /></section>}
-        {modo === 'busca' && <section className="ms-vidro ms-central"><PainelAdicionar tmdb={tmdb} aoImportar={() => setImportando(true)} /></section>}
-        <p className="cu-credito jv-cred">Dados de filmes e séries: TMDB. Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado por ele.</p>
-      </div>
+      {painel === 'cartaz' && <>
+        {destaque}
+        {novosEps.length + proximos.length > 0 && <><h3 className="sm-sec">Episódios</h3>
+          {[...novosEps, ...proximos.filter(x => !novosEps.includes(x))].map(t => <button key={t.id} className="sm-linha" onClick={() => setAberto(t.id)}>
+            <Capa img={capaDe(t)} titulo={t.titulo} /><span className="t"><b>{t.titulo}</b><small>{t.proximo_ep_info ?? 'Episódio novo'}{t.streaming ? ` · ${t.streaming}` : ''}</small></span>
+            <em>{(n => n < 0 ? 'saiu' : n === 0 ? 'hoje' : n === 1 ? 'amanhã' : `em ${n} dias`)(diasAte(t.proximo_ep!, hoje))}</em></button>)}</>}
+        <h3 className="sm-sec">Vendo</h3>
+        {lista.length ? capas(lista) : <p className="sm-vazio">Nada em cartaz. Marque um filme ou série como “Vendo”.</p>}
+      </>}
+      {(painel === 'quero' || painel === 'vi' || painel === 'aband') && <>
+        {destaque}
+        {filtroTipo}
+        {lista.length ? capas(lista) : <p className="sm-vazio">{titulos.length ? 'Nada aqui.' : 'Use “Buscar” para achar no TMDB, ou importe o Letterboxd pelo menu.'}</p>}
+        {painel === 'vi' && vistosAno.length > 0 && <><h3 className="sm-sec">Vistos em {ano} · {vistosAno.length}</h3>
+          {vistosAno.slice(0, 60).map(x => <button key={x.id} className="sm-linha" onClick={() => setAberto(x.id)}>
+            <Capa img={capaDe(x)} titulo={x.titulo} /><span className="t"><b>{x.titulo}</b><small>{x.visto_em ? dm(x.visto_em) : quandoPassa(x, hoje)}</small></span><em>{x.nota ? `${x.nota}★` : ''}</em></button>)}</>}
+      </>}
+      {painel === 'sug' && <Sugestoes tipo="filme" />}
+      <p className="sm-credito">Dados de filmes e séries: TMDB. Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado por ele.</p>
 
       {titulo && <DetalheTitulo key={titulo.id} t={titulo} pessoas={pessoas} hoje={hoje} tmdb={tmdb} fechar={() => setAberto(null)} />}
-      {criando && <Adicionar tmdb={tmdb} fechar={() => setCriando(false)} aoImportar={() => { setCriando(false); setImportando(true) }} />}
+      {buscando && <BuscaFilmes tmdb={tmdb} titulos={titulos} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />}
+      {manual && <Adicionar tmdb={false} fechar={() => setManual(false)} aoImportar={() => { setManual(false); setImportando(true) }} />}
       {importando && <ImportarLetterboxd fechar={() => setImportando(false)} />}
-    </main>
+    </SalaModo>
   )
+}
+
+function BuscaFilmes({ tmdb, titulos, fechar, manual }: { tmdb: boolean; titulos: Titulo[]; fechar: () => void; manual: () => void }) {
+  const { rodar, ocupado } = useRodar()
+  const [na, setNa] = useState(() => new Set(titulos.map(t => `${t.tipo}${t.tmdb_id}`)))
+  const por = (r: Resultado, estado: string) => rodar(async () => {
+    const x = await adicionarTitulo({ tmdb_id: r.id, tipo: r.tipo, titulo: r.titulo, ano: r.ano, poster: r.poster, fundo: r.fundo, estado })
+    if (!x.erro) setNa(v => new Set(v).add(`${r.tipo}${r.id}`))
+    return x
+  }, `${r.titulo} entrou na lista.`)
+  return <BuscaModal<Resultado> titulo="Buscar filme ou série" placeholder="Nome do filme ou da série" fechar={fechar}
+    dica={tmdb ? 'Comece a escrever: os resultados do TMDB aparecem sozinhos.' : 'A busca do TMDB não está ligada no servidor. Cadastre à mão.'}
+    filtros={[['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries']]}
+    buscar={async (q, pagina, f) => { const r = await buscarNoTmdb(q, pagina); return { ...r, achados: (r.achados ?? []).filter(x => f === 'todos' || x.tipo === f) } }}
+    chave={r => `${r.tipo}${r.id}`}
+    linha={r => <div className="bm-res"><Capa img={imagemTmdb(r.poster, 'w92')} titulo={r.titulo} /><span className="t"><b>{r.titulo}</b><small>{r.ano ?? '—'} · {r.tipo === 'serie' ? 'Série' : 'Filme'}</small></span>
+      <span className="acoes">{na.has(`${r.tipo}${r.id}`) ? <span className="bm-bt" aria-disabled>Na lista</span>
+        : ([['quero', 'Quero ver'], ['vendo', 'Vendo'], ['vi', 'Vi']] as const).map(([e, n], k) => <button key={e} className={`bm-bt${k === 0 ? ' p' : ''}`} disabled={ocupado} onClick={() => por(r, e)}>{n}</button>)}</span></div>}
+    rodape={<button className="bm-bt" onClick={manual}>Cadastrar à mão</button>} />
 }
 
 function DetalheTitulo({ t, pessoas, hoje, tmdb, fechar }: { t: Titulo; pessoas: PessoaMin[]; hoje: string; tmdb: boolean; fechar: () => void }) {

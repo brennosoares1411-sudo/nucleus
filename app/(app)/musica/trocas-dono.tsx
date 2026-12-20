@@ -1,7 +1,7 @@
 'use client'
 // Música › Trocas (seu lado): criar o link secreto da pessoa, mandar músicas e ver o que ela mandou.
 import { useEffect, useState, useTransition } from 'react'
-import { Copy, Pencil, RefreshCw, Share2, Trash2, UserPlus } from 'lucide-react'
+import { Copy, Headphones, Pencil, RefreshCw, Share2, Trash2, UserPlus } from 'lucide-react'
 import { useItens } from '../itens'
 import { previaDoLink } from '../../r/acoes'
 import type { Amigo, Comentario, Rec } from '@/lib/trocas'
@@ -27,7 +27,7 @@ export function TrocasDono({ amigos, recs, comentarios }: { amigos: Amigo[]; rec
 
   if (!a || novoAberto) return (
     <div className="tr-convite">
-      <span style={{ fontSize: 40 }}>🎧</span>
+      <Headphones size={36} />
       <h2 className="titulo">Trocar músicas com alguém</h2>
       <p>Você cria um link secreto e manda para a pessoa. Ela abre sem precisar de conta e só enxerga esta troca: o que você mandou, o que ela mandou e as reações. Instalando o link na tela de início do iPhone, ela recebe notificação quando chega música, e você também.</p>
       <form onSubmit={e => { e.preventDefault(); rodar(async () => { const r = await criarPessoaTroca(nome); if (!r.erro) { setNome(''); setNovoAberto(false) } return r }, 'Link criado. Agora é só mandar para ela.') }}>

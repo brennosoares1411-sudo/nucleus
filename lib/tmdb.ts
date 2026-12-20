@@ -21,9 +21,9 @@ const paraResultado = (r: Bruto, tipo: 'filme' | 'serie'): Resultado => ({
   ano: Number((r.release_date ?? r.first_air_date ?? '').slice(0, 4)) || null, poster: r.poster_path ?? null, fundo: r.backdrop_path ?? null,
 })
 
-export async function buscarTitulos(q: string): Promise<Resultado[]> {
-  const j = await pegar<{ results: Bruto[] }>('/search/multi', { query: q, include_adult: 'false' })
-  return j.results.filter(r => r.media_type === 'movie' || r.media_type === 'tv').slice(0, 12).map(r => paraResultado(r, r.media_type === 'tv' ? 'serie' : 'filme'))
+export async function buscarTitulos(q: string, pagina = 1): Promise<{ achados: Resultado[]; mais: boolean }> {
+  const j = await pegar<{ results: Bruto[]; total_pages?: number }>('/search/multi', { query: q, include_adult: 'false', page: String(pagina) })
+  return { achados: j.results.filter(r => r.media_type === 'movie' || r.media_type === 'tv').map(r => paraResultado(r, r.media_type === 'tv' ? 'serie' : 'filme')), mais: pagina < (j.total_pages ?? 1) && pagina < 20 }
 }
 
 /** Candidatos de filme para casar um filme do Letterboxd (nome e ano). */

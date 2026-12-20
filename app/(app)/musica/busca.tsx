@@ -1,5 +1,5 @@
 'use client'
-// Busca da Música (fase 12): tipos no alto, Melhor resultado com as Músicas ao lado, "Na sua coleção" e Todos os resultados
+// Busca da Música (modal central, busca enquanto digita, começa em Músicas): tipos no alto, Melhor resultado com as Músicas ao lado, "Na sua coleção" e Todos os resultados
 // em lista, carregando mais ao rolar. Usa a busca do Spotify pelo servidor (não precisa estar conectado para buscar).
 import { useEffect, useRef, useState } from 'react'
 import { useAoDigitar } from '../ao-digitar'
@@ -11,7 +11,7 @@ import { adicionarAlbum, adicionarFaixa, buscarNoSpotify } from './acoes'
 import type { Album } from './tela'
 
 type Tipo = 'tudo' | ItemSp['tipo']
-const TIPOS: [Tipo, string][] = [['tudo', 'Tudo'], ['album', 'Álbuns'], ['track', 'Músicas'], ['artist', 'Artistas'], ['playlist', 'Playlists']]
+const TIPOS: [Tipo, string][] = [['track', 'Músicas'], ['album', 'Álbuns'], ['artist', 'Artistas'], ['playlist', 'Playlists'], ['tudo', 'Tudo']]
 const NOME_TIPO: Record<ItemSp['tipo'], string> = { album: 'Álbum', track: 'Música', artist: 'Artista', playlist: 'Playlist' }
 const igual = (a: string, b: string) => a.localeCompare(b, 'pt', { sensitivity: 'base' }) === 0
 
@@ -19,7 +19,7 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
   const [texto, setTexto] = useState('')
   const pularAuto = useRef<string | null>(null)
   const [q, setQ] = useState('')
-  const [tipo, setTipo] = useState<Tipo>('tudo')
+  const [tipo, setTipo] = useState<Tipo>('track')
   const [itens, setItens] = useState<ItemSp[]>([])
   const [topo, setTopo] = useState<{ melhor: ItemSp | null; faixas: ItemSp[] } | null>(null)
   const [offset, setOffset] = useState<number | null>(null)
@@ -70,7 +70,6 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
     <div className="mb">
       <form className="mb-pedido" onSubmit={e => { e.preventDefault(); buscar(texto, tipo) }}>
         <Search size={18} /><input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Artista, álbum, música ou playlist" aria-label="Buscar música" autoFocus />
-        <button className="ms-btn ms-cor" disabled={texto.trim().length < 2}>Buscar</button>
       </form>
       <div className="ms-abas mb-tipos">{TIPOS.map(([id, n]) => <button key={id} aria-pressed={tipo === id} onClick={() => q ? buscar(q, id) : setTipo(id)}>{n}</button>)}</div>
       {!chave && <p className="ms-suave">A busca do Spotify ainda não está ligada no servidor. Use "+ Álbum ou música" para cadastrar à mão.</p>}

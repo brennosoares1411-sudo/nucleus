@@ -9,12 +9,15 @@ const ESTADOS = ['quero', 'jogando', 'zerei', 'aband']
 const nota = (n: unknown) => typeof n === 'number' && n >= 1 && n <= 5 ? Math.round(n) : null
 const imagem = (v: unknown) => typeof v === 'string' && /^[\w-]{1,40}$/.test(v) ? v : null
 
-export async function buscarNoIgdb(q: string) {
-  return tentar<{ achados: JogoIgdb[] }>(async () => {
+/** Busca com páginas (rolagem infinita). Sem tentar(): buscar não muda dados. */
+export async function buscarNoIgdb(q: string, pagina = 1): Promise<{ erro?: string; achados?: JogoIgdb[]; mais?: boolean }> {
+  try {
     await usuario()
     if (!temIgdb()) throw new Error('O IGDB ainda não está ligado no servidor (TWITCH_CLIENT_ID e TWITCH_CLIENT_SECRET). Cadastre à mão enquanto isso.')
-    return { achados: q.trim().length < 2 ? [] : await buscarJogos(q.trim()) }
-  })
+    if (q.trim().length < 2) return { achados: [], mais: false }
+    const achados = await buscarJogos(q.trim(), pagina)
+    return { achados, mais: achados.length >= 20 && pagina < 10 }
+  } catch (e) { return { erro: (e as Error).message } }
 }
 
 export type NovoJogo = { igdb_id: number | null; titulo: string; ano: number | null; capa: string | null; fundo: string | null; generos: string[]; estudio: string | null; resumo: string | null; estado: string; onde: string | null }

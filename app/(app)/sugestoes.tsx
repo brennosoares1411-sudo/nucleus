@@ -3,7 +3,7 @@
 // Capas reais quando a fonte tem; sem capa, uma capa desenhada pelo tipo (pôster, disco com vinil, caixa de jogo, livro).
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { Check, ExternalLink, Plus, RefreshCw, Sparkles, X } from 'lucide-react'
+import { Check, ExternalLink, Plus, RefreshCw, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react'
 import { guardarSugestao, ondeAssistir, pedirSugestoes, sugestoes, type ItemSug, type TipoSug } from './sugestoes-acoes'
 import './sugestoes.css'
 
@@ -43,6 +43,10 @@ export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void
   const vez = useRef(0), fim = useRef<HTMLDivElement>(null)
   const chaveFora = `nucleus-sug-fora-${tipo}`
   useEffect(() => { try { setFora(new Set(JSON.parse(localStorage.getItem(chaveFora) ?? '[]') as string[])) } catch {} }, [chaveFora])
+  // "Menos assim" esconde tudo o que veio da mesma semente (o mesmo "porque"); fica guardado neste aparelho.
+  const chaveMenos = `nucleus-sug-menos-${tipo}`
+  const [menos, setMenos] = useState<Set<string>>(new Set())
+  useEffect(() => { try { setMenos(new Set(JSON.parse(localStorage.getItem(chaveMenos) ?? '[]') as string[])) } catch {} }, [chaveMenos])
 
   const carregar = useCallback(async (f: string, p: number, fl: string, g: string, somar: boolean) => {
     const minha = ++vez.current
@@ -65,7 +69,7 @@ export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void
     ob.observe(el); return () => ob.disconnect()
   }, [mais, carregando, pagina, fileira, filtro, genero, carregar])
 
-  const visiveis = itens.filter(i => !fora.has(i.chave) && !guardados.has(i.chave))
+  const visiveis = itens.filter(i => !fora.has(i.chave) && !guardados.has(i.chave) && !(i.porque && menos.has(i.porque)))
   // O destaque sai da primeira fileira carregada e fica até você pedir outro.
   useEffect(() => { if (!heroi && visiveis.length) setHeroi(visiveis.find(i => i.img) ?? visiveis[0]) }, [visiveis.length]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -85,6 +89,15 @@ export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void
     localStorage.setItem(chaveFora, JSON.stringify([...n].slice(-800)))
     if (heroi?.chave === i.chave) outro()
   }
+  const menosAssim = (i: ItemSug) => {
+    dispensar(i)
+    if (!i.porque || !/^(Parecido com|Mais de)/.test(i.porque)) return
+    const n = new Set(menos).add(i.porque); setMenos(n)
+    localStorage.setItem(chaveMenos, JSON.stringify([...n].slice(-200)))
+    avisar('Menos sugestões assim')
+  }
+  const maisAssim = (i: ItemSug) => { const t = `Mais parecido com ${i.titulo}${i.sub ? ` (${i.sub})` : ''}`; setPedido(t); setGenero(''); setItens([]); setHeroi(null)
+    void pedirSugestoes(tipo, t).then(r => { if (r.erro) { setErro(r.erro); return } setMotivo(`Mais parecido com ${i.titulo}`); setItens(r.itens ?? []); setMais(false); setFileira('pedido') }) }
   const pedir = (e: React.FormEvent) => { e.preventDefault(); if (!pedido.trim()) return; setGenero(''); setItens([]); if (fileira === 'pedido') void carregar('pedido', 0, filtro, '', false); else setFileira('pedido') }
   const trocarGenero = (g: string) => { const n = genero === g ? '' : g; setGenero(n); if (tipo === 'musica' && n && fileira !== 'genero') setFileira('genero') }
 
@@ -110,7 +123,8 @@ export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void
             <button className="sg-bt sg-p" onClick={() => guardar(heroi)} disabled={guardados.has(heroi.chave)}><Plus size={16} />Guardar</button>
             <button className="sg-bt" onClick={outro}><RefreshCw size={16} />Outra</button>
             {heroi.link && <a className="sg-bt" href={heroi.link} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver</a>}
-            <button className="sg-bt" onClick={() => dispensar(heroi)}><X size={16} />Não quero</button>
+            <button className="sg-bt" onClick={() => maisAssim(heroi)}><ThumbsUp size={16} />Mais assim</button>
+            <button className="sg-bt" onClick={() => menosAssim(heroi)}><ThumbsDown size={16} />Menos assim</button>
           </div>
         </div>
       </div>}
@@ -140,11 +154,11 @@ export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void
             <div className="sg-ac">
               <button onClick={() => guardar(i)} aria-label={`Guardar ${i.titulo}`} title="Guardar"><Plus size={15} /></button>
               {i.link && <a href={i.link} target="_blank" rel="noreferrer" aria-label={`Abrir ${i.titulo}`} title="Abrir"><ExternalLink size={15} /></a>}
-              <button onClick={() => dispensar(i)} aria-label={`Não quero ${i.titulo}`} title="Não quero"><X size={15} /></button>
+              <button onClick={() => menosAssim(i)} aria-label={`Menos como ${i.titulo}`} title="Menos assim"><ThumbsDown size={15} /></button>
             </div></div>
             <b className="sg-tt">{i.titulo}</b>
             <small>{i.sub}</small>
-            {i.porque && fileira === 'pedido' && <span className="sg-pq">{i.porque}</span>}
+            {i.porque && (fileira === 'pedido' || fileira === 'pra-voce') && <span className="sg-pq">{i.porque}</span>}
           </div>))}
       </div>
       {!carregando && !erro && !visiveis.length && <p className="sg-vazio">{fileira === 'pra-voce' ? 'Guarde e dê nota a algumas coisas: as sugestões “para você” saem disso.' : 'Nada novo aqui.'}</p>}

@@ -8,8 +8,9 @@ import { dataOuNull, ok, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from
 const ESTADOS = ['quero', 'vendo', 'vi', 'aband']
 const nota = (n: unknown) => typeof n === 'number' && n >= 1 && n <= 5 ? Math.round(n) : null
 
-export async function buscarNoTmdb(q: string) {
-  return tentar<{ achados: Resultado[] }>(async () => { await usuario(); return { achados: q.trim().length < 2 ? [] : await buscarTitulos(q.trim().slice(0, 80)) } })
+/** Busca com páginas (rolagem infinita). Sem tentar(): buscar não muda dados, então não revalida a tela a cada página. */
+export async function buscarNoTmdb(q: string, pagina = 1): Promise<{ erro?: string; achados?: Resultado[]; mais?: boolean }> {
+  try { await usuario(); return q.trim().length < 2 ? { achados: [], mais: false } : await buscarTitulos(q.trim().slice(0, 80), pagina) } catch (e) { return { erro: (e as Error).message } }
 }
 export async function detalhesDoTmdb(tipo: 'filme' | 'serie', id: number) {
   return tentar<{ d: Detalhe }>(async () => { await usuario(); return { d: await detalheDe(tipo, id) } })

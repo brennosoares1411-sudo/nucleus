@@ -3,14 +3,20 @@ import { validarDesenho } from '@/lib/estante'
 // Livros. Dados por título ou ISBN (Open Library e Google Books). Citações com foto; o Gemini só lê o texto da foto quando você pede, e você revisa.
 import { hojeSP } from '@/lib/linguagem'
 import { geminiJSON } from '@/lib/gemini'
-import { buscarLivros, type LivroAchado } from '@/lib/livros-api'
+import { POR_PAGINA, buscarLivros, type LivroAchado } from '@/lib/livros-api'
 import { dataOuNull, ok, subirFoto, tentar, texto, trocarFotoDe, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const ESTADOS = ['quero', 'lendo', 'lido', 'aband']
 const nota = (n: unknown) => typeof n === 'number' && n >= 1 && n <= 5 ? Math.round(n) : null
 
-export async function procurarLivro(q: string) {
-  return tentar<{ achados: LivroAchado[] }>(async () => { await usuario(); return { achados: q.trim().length < 2 ? [] : await buscarLivros(q.trim().slice(0, 120)) } })
+/** Busca com páginas (rolagem infinita). Sem tentar(): buscar não muda dados. */
+export async function procurarLivro(q: string, pagina = 1): Promise<{ erro?: string; achados?: LivroAchado[]; mais?: boolean }> {
+  try {
+    await usuario()
+    if (q.trim().length < 2) return { achados: [], mais: false }
+    const achados = await buscarLivros(q.trim().slice(0, 120), pagina)
+    return { achados, mais: achados.length >= POR_PAGINA && pagina < 10 }
+  } catch (e) { return { erro: (e as Error).message } }
 }
 
 export type NovoLivro = { isbn: string | null; titulo: string; autor: string; capa: string | null; paginas: number | null; estado: string; formato: string }

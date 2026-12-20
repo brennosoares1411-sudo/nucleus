@@ -2,8 +2,10 @@
 // Jogos (fase 12): a sala é o fundo da página inteira (TV de tubo: 3D no PC, 2D no iPhone) e as funções ficam por cima,
 // em painéis de vidro, como na Música. Modos: Sala (abas por estado, plataforma, grade de capas, canal e guia), Sugestões e Buscar.
 import { useEffect, useState } from 'react'
-import { Gamepad2, Search, Sparkles, Tv } from 'lucide-react'
+import { Search } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { SalaModo } from '../sala-modo'
+import { BuscaModal } from '../busca-modal'
 import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo } from '../topo'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
@@ -18,109 +20,94 @@ export type Jogo = {
   id: string; igdb_id: number | null; titulo: string; ano: number | null; capa: string | null; fundo: string | null; generos: string[]; estudio: string | null; resumo: string | null
   onde: string | null; estado: EstadoJogo; nota: number | null; horas: number | null; comentario: string | null; zerado_em: string | null; indicou_id: string | null; indicado_para: string[]
 }
-const COR = Object.fromEntries(ESTADOS_JOGO.map(([id, , c]) => [id, c]))
 const NOMES: Record<EstadoJogo, string> = { jogando: 'Jogando', quero: 'Quero jogar', zerei: 'Zerei', aband: 'Abandonei' }
 const h = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
-type Modo = 'sala' | 'sug' | 'busca'
+type Painel = EstadoJogo | 'sug'
 
+// Jogos no modo sala: a TV ocupa a tela inteira; cada jogo da lista aberta vira um canal. Rótulos abrem o painel lateral.
 export function TelaJogos({ abrir, novo, abaInicial, jogos, pessoas, igdb }: { abrir: string | null; novo: boolean; abaInicial: EstadoJogo; jogos: Jogo[]; pessoas: PessoaMin[]; igdb: boolean }) {
-  const [modo, setModo] = useState<Modo>('sala')
-  const [aba, setAba] = useState<EstadoJogo>(abaInicial)
+  const [painel, setPainel] = useState<Painel | null>(null)
+  const [canais, setCanais] = useState<EstadoJogo>(abaInicial)
   const [aberto, setAberto] = useState(abrir)
-  const [criando, setCriando] = useState(novo)
-  const [busca, setBusca] = useState('')
+  const [buscando, setBuscando] = useState(novo)
+  const [manual, setManual] = useState(false)
   const [onde, setOnde] = useState<string | null>(null)
   const [tresD, setTresD] = useState(false)
   useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
   const por = (e: EstadoJogo) => jogos.filter(j => j.estado === e)
-  const base = aba === 'zerei' ? por('zerei').sort((a, b) => (b.nota ?? 0) - (a.nota ?? 0) || (b.zerado_em ?? '').localeCompare(a.zerado_em ?? '')) : por(aba)
-  const lista = base.filter(j => (!onde || j.onde === onde) && (!busca || j.titulo.toLowerCase().includes(busca.toLowerCase())))
-  const lugares = ONDE.filter(o => jogos.some(j => j.onde === o))
-  const total = jogos.reduce((t, j) => t + (Number(j.horas) || 0), 0)
+  const ordenar = (e: EstadoJogo) => e === 'zerei' ? por('zerei').sort((a, b) => (b.zerado_em ?? '').localeCompare(a.zerado_em ?? '') || (b.nota ?? 0) - (a.nota ?? 0)) : por(e)
+  const lista = ordenar(canais).filter(j => !onde || j.onde === onde)
+  const lugares = ONDE.filter(o => ordenar(canais).some(j => j.onde === o))
   const ano = new Date().getFullYear()
   const zeradosAno = jogos.filter(j => j.estado === 'zerei' && j.zerado_em?.startsWith(String(ano))).length
   const jogo = jogos.find(j => j.id === aberto)
-  const { idx, ir, noCanal, aoBotao } = useCanais(modo === 'sala' ? lista : [], setAberto)
+  const { idx, ir, noCanal, aoBotao } = useCanais(lista, setAberto)
   const noAr = lista[idx]
   const porOnde = ONDE.map(o => [o, jogos.filter(j => j.onde === o).reduce((t, j) => t + (Number(j.horas) || 0), 0)] as const).filter(([, n]) => n > 0)
   const maxH = Math.max(1, ...porOnde.map(([, n]) => n))
+  const mudar = (x: string | null) => { setPainel(x as Painel | null); if (x && x !== 'sug') { setCanais(x as EstadoJogo); setOnde(null) } }
 
   return (
-    <main className={`ms ms-${modo} jv`} style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="ms-fundo jv-fundo">
-        <TVDaSala noCanal={noCanal} aoBotao={aoBotao} tresD={tresD} />
-        <div className={`ms-sombra${modo === 'sala' ? '' : ' forte'}`} />
-      </div>
+    <SalaModo titulo="Jogos" painel={painel} mudar={mudar} aoBuscar={() => setBuscando(true)}
+      fundo={<div className="jvs-fundo"><TVDaSala noCanal={noCanal} aoBotao={aoBotao} tresD={tresD} /></div>}
+      pontos={[
+        { id: 'jogando', rotulo: 'Jogando', n: por('jogando').length, x: 50, y: 14 },
+        { id: 'quero', rotulo: 'Quero jogar', n: por('quero').length, x: 15, y: 48 },
+        { id: 'zerei', rotulo: 'Zerei', n: por('zerei').length, x: 85, y: 48 },
+        { id: 'sug', rotulo: 'Sugestões', x: 30, y: 88 },
+        { id: 'aband', rotulo: 'Abandonei', n: por('aband').length, x: 70, y: 88 },
+      ]}
+      acoes={<BotaoNovo nome="Jogo" onClick={() => setBuscando(true)} />}
+      rodape={!painel && noAr ? <div className="sm-destaque jv-canal">
+        <span className="jv-cp"><Capa img={imgIgdb(noAr.capa)} titulo={noAr.titulo} /></span>
+        <span className="t"><small>Canal {numCanal(idx + 1)} · {NOMES[noAr.estado]}</small><b>{noAr.titulo}</b><small>{[noAr.ano, noAr.onde, noAr.horas ? `${h(noAr.horas)} h` : null].filter(Boolean).join(' · ')}</small></span>
+        <span className="jv-ctl">
+          <button onClick={() => aoBotao('esq')} aria-label="Canal anterior">◀</button>
+          <button className="g" onClick={() => aoBotao('a')} aria-label="Abrir o jogo">A</button>
+          <button onClick={() => aoBotao('dir')} aria-label="Próximo canal">▶</button>
+          <button onClick={() => aoBotao('b')} aria-label="Canal aleatório" title="Sortear">B</button>
+        </span>
+      </div> : null}>
 
-      <div className="ms-cima">
-        <header className="ms-cab">
-          <div>
-            <h1 className="titulo ms-tit">Jogos</h1>
-            <nav className="ms-modos" aria-label="Modos">
-              {([['sala', 'Sala', Tv], ['sug', 'Sugestões', Sparkles], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
-                <button key={id} aria-pressed={modo === id} onClick={() => setModo(id)}><I size={17} />{nome}</button>)}
-            </nav>
-          </div>
-          <div className="ms-placar">
-            <span><b>{por('jogando').length}</b>jogando</span>
-            <span><b>{zeradosAno}</b>zerados em {ano}</span>
-            <span><b>{h(total)}</b>horas</span>
-          </div>
-          <div className="ms-acoes"><BotaoNovo nome="Jogo" onClick={() => setCriando(true)} /></div>
-        </header>
-
-        {modo === 'sala' && <div className="ms-grade">
-          <section className="ms-vidro ms-esq">
-            <div className="ms-abas">{ESTADOS_JOGO.map(([id, nome]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{nome} <b className="jv-n">{por(id).length}</b></button>)}</div>
-            {lugares.length > 1 && <div className="ms-abas jv-plat">
-              <button aria-pressed={!onde} onClick={() => setOnde(null)}>Todas</button>
-              {lugares.map(o => <button key={o} aria-pressed={onde === o} onClick={() => setOnde(onde === o ? null : o)}>{o}</button>)}</div>}
-            <label className="ms-q jv-q"><Search size={14} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar na lista" aria-label="Buscar na lista" /></label>
-            <div className="ms-rolar">
-              {!lista.length && <p className="ms-suave">{jogos.length ? 'Nada aqui.' : '“+ Jogo” ou “Buscar”: procure no IGDB pelo nome. Cada jogo vira um canal da TV.'}</p>}
-              <div className="ms-capas">{lista.map((j, k) => <button key={j.id} className={k === idx ? 'sel' : ''} onClick={() => k === idx ? setAberto(j.id) : ir(k)} title={j.titulo}>
-                <Capa img={imgIgdb(j.capa)} titulo={j.titulo} />
-                {j.estado === 'zerei' && j.nota ? <small>{'★'.repeat(j.nota)}</small> : j.horas ? <em>{h(j.horas)} h</em> : j.onde ? <em>{j.onde.split(' ')[0]}</em> : null}
-              </button>)}</div>
-            </div>
-          </section>
-
-          <div className="ms-meio">
-            {noAr && <div className="ms-vidro jv-canal">
-              <span className="jv-cp"><Capa img={imgIgdb(noAr.capa)} titulo={noAr.titulo} /></span>
-              <span className="ms-pt"><small>No canal {numCanal(idx + 1)} · {NOMES[noAr.estado]}</small><b>{noAr.titulo}</b><small>{[noAr.ano, noAr.onde, noAr.horas ? `${h(noAr.horas)} h` : null].filter(Boolean).join(' · ')}</small></span>
-              <span className="jv-ctl">
-                <button onClick={() => aoBotao('esq')} aria-label="Canal anterior">◀</button>
-                <button className="g" onClick={() => aoBotao('a')} aria-label="Abrir o jogo">A</button>
-                <button onClick={() => aoBotao('dir')} aria-label="Próximo canal">▶</button>
-                <button onClick={() => aoBotao('b')} aria-label="Canal aleatório" title="Sortear">B</button>
-              </span>
-            </div>}
-          </div>
-
-          <div className="ms-dir">
-            <section className="ms-vidro ms-col">
-              <div className="ms-col-cab"><Tv size={18} /><h2 className="titulo">Guia de canais</h2></div>
-              <div className="ms-rolar">{lista.slice(0, 99).map((x, k) => <button key={x.id} className={`ms-it jv-guia${k === idx ? ' on' : ''}`} onClick={() => k === idx ? setAberto(x.id) : ir(k)}>
-                <span className="n">{numCanal(k + 1)}</span><span className="ms-tx"><b>{x.titulo}</b><small>{[x.ano, x.onde].filter(Boolean).join(' · ') || '—'}</small></span>
-                {x.estado === 'zerei' && x.nota ? <small className="jv-nota">{x.nota}★</small> : <span />}</button>)}</div>
-            </section>
-            {porOnde.length > 0 && <section className="ms-vidro">
-              <div className="ms-col-cab"><Gamepad2 size={18} /><h2 className="titulo">Horas por onde</h2></div>
-              {porOnde.map(([o, n]) => <div key={o} className="jv-barra"><span>{o}</span><i style={{ width: `${n / maxH * 100}%` }} /><b>{h(n)} h</b></div>)}
-            </section>}
-          </div>
-        </div>}
-
-        {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="jogo" /></section>}
-        {modo === 'busca' && <section className="ms-vidro ms-central"><PainelAdicionar igdb={igdb} /></section>}
-        <p className="cu-credito jv-cred">Dados de jogos: IGDB.com.</p>
-      </div>
+      {painel && painel !== 'sug' && <>
+        {lugares.length > 1 && <div className="sm-filtro"><button aria-pressed={!onde} onClick={() => setOnde(null)}>Todas</button>
+          {lugares.map(o => <button key={o} aria-pressed={onde === o} onClick={() => setOnde(onde === o ? null : o)}>{o}</button>)}</div>}
+        {!lista.length && <p className="sm-vazio">{jogos.length ? 'Nada aqui.' : 'Use “Buscar” para procurar no IGDB pelo nome. Cada jogo vira um canal da TV.'}</p>}
+        {lista.map((x, k) => <button key={x.id} className={`sm-linha${k === idx ? ' on' : ''}`} onClick={() => k === idx ? setAberto(x.id) : ir(k)}>
+          <span className="jvs-cp"><Capa img={imgIgdb(x.capa)} titulo={x.titulo} /></span>
+          <span className="t"><b>{x.titulo}</b><small>{[numCanal(k + 1), x.ano, x.onde, x.horas ? `${h(x.horas)} h` : null].filter(Boolean).join(' · ')}</small></span>
+          <em>{x.nota ? `${x.nota}★` : ''}</em></button>)}
+        {painel === 'zerei' && <h3 className="sm-sec">{zeradosAno} {zeradosAno === 1 ? 'zerado' : 'zerados'} em {ano}</h3>}
+        {painel === 'jogando' && porOnde.length > 0 && <><h3 className="sm-sec">Horas por onde</h3>
+          {porOnde.map(([o, n]) => <div key={o} className="jv-barra"><span>{o}</span><i style={{ width: `${n / maxH * 100}%` }} /><b>{h(n)} h</b></div>)}</>}
+      </>}
+      {painel === 'sug' && <Sugestoes tipo="jogo" />}
 
       {jogo && <DetalheJogo key={jogo.id} j={jogo} pessoas={pessoas} fechar={() => setAberto(null)} />}
-      {criando && <Adicionar igdb={igdb} fechar={() => setCriando(false)} />}
-    </main>
+      {buscando && (igdb ? <BuscaJogos jogos={jogos} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />
+        : <Adicionar igdb={false} fechar={() => setBuscando(false)} />)}
+      {manual && <Adicionar igdb={false} fechar={() => setManual(false)} />}
+    </SalaModo>
   )
+}
+
+function BuscaJogos({ jogos, fechar, manual }: { jogos: Jogo[]; fechar: () => void; manual: () => void }) {
+  const { rodar, ocupado } = useRodar()
+  const [onde, setOnde] = useState<string | null>(null)
+  const [na, setNa] = useState(() => new Set(jogos.map(j => j.igdb_id).filter(Boolean) as number[]))
+  const por = (r: JogoIgdb, estado: EstadoJogo) => rodar(async () => {
+    const x = await adicionarJogo({ igdb_id: r.igdb_id, titulo: r.titulo, ano: r.ano, capa: r.capa, fundo: r.fundo, generos: r.generos, estudio: r.estudio, resumo: r.resumo, estado, onde })
+    if (!x?.erro) setNa(v => new Set(v).add(r.igdb_id)); return x
+  }, `${r.titulo} entrou na lista.`)
+  return <BuscaModal<JogoIgdb> titulo="Buscar jogo" placeholder="Nome do jogo (em inglês acha mais)" fechar={fechar}
+    buscar={(q, pagina) => buscarNoIgdb(q, pagina)} chave={r => String(r.igdb_id)}
+    linha={r => <div className="bm-res"><Capa img={imgIgdb(r.capa, 'cover_big')} titulo={r.titulo} /><span className="t"><b>{r.titulo}</b><small>{[r.ano ?? '—', r.estudio, r.plataformas.slice(0, 3).join(', ')].filter(Boolean).join(' · ')}</small></span>
+      <span className="acoes">{na.has(r.igdb_id) ? <span className="bm-bt" aria-disabled>Na lista</span>
+        : (['quero', 'jogando', 'zerei'] as const).map((e, k) => <button key={e} className={`bm-bt${k === 0 ? ' p' : ''}`} disabled={ocupado} onClick={() => por(r, e)}>{NOMES[e]}</button>)}</span></div>}
+    rodape={<>
+      <select className="bm-sel" value={onde ?? ''} onChange={e => setOnde(e.target.value || null)} aria-label="Onde vai jogar"><option value="">Onde vai jogar?</option>{ONDE.map(o => <option key={o}>{o}</option>)}</select>
+      <span className="sm-credito">Dados: IGDB.com</span>
+      <button className="bm-bt" onClick={manual}>Cadastrar à mão</button></>} />
 }
 
 function DetalheJogo({ j, pessoas, fechar }: { j: Jogo; pessoas: PessoaMin[]; fechar: () => void }) {

@@ -11,8 +11,8 @@ export const imgIgdb = (id: string | null | undefined, tam: 'cover_big' | 'scree
 export type JogoIgdb = { igdb_id: number; titulo: string; ano: number | null; capa: string | null; fundo: string | null; generos: string[]; plataformas: string[]; estudio: string | null; resumo: string | null }
 
 /** Pedido de busca do IGDB (linguagem "apicalypse"). Aspas e barras saem do texto. */
-export const consultaBusca = (q: string) =>
-  `search "${q.replace(/["\\]/g, ' ').trim().slice(0, 80)}"; fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.abbreviation,summary,involved_companies.company.name,involved_companies.developer; where version_parent = null; limit 12;`
+export const consultaBusca = (q: string, offset = 0) =>
+  `search "${q.replace(/["\\]/g, ' ').trim().slice(0, 80)}"; fields name,first_release_date,cover.image_id,artworks.image_id,screenshots.image_id,genres.name,platforms.abbreviation,summary,involved_companies.company.name,involved_companies.developer; where version_parent = null; limit 20; offset ${Math.max(0, Math.round(offset))};`
 
 type Bruto = {
   id?: unknown; name?: unknown; first_release_date?: unknown; summary?: unknown

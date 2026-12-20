@@ -1,11 +1,13 @@
 'use client'
-// Livros (fase 12): a estante é o fundo da página inteira (3D no PC, 2D no iPhone) e as funções ficam por cima, em vidro,
-// como na Música. Modos: Sala (abas por estado, lista, livro puxado, lendo agora e o ano), Citações, Sugestões e Buscar.
+// Livros no modo sala: a estante ocupa a tela inteira (3D no PC, 2D no iPhone). Rótulos na cena abrem um painel lateral
+// (Lendo, Quero ler, Lidos com o ano, Citações, Sugestões, Abandonei); "/" ou Buscar abre a busca em modal.
 // Sem capa real, o livro ganha uma capa desenhada (cor e estilo escolhidos no livro).
 import { useEffect, useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { BookOpen, Camera, Library, Quote, Search, Sparkles } from 'lucide-react'
+import { BookOpen, Camera, Search } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
+import { SalaModo } from '../sala-modo'
+import { BuscaModal } from '../busca-modal'
 import { useAoDigitar, useVez } from '../ao-digitar'
 import { BotaoNovo } from '../topo'
 import { CORES_CAPA, ESTILOS, arrumar, desenhoDe } from '@/lib/estante'
@@ -18,7 +20,6 @@ import { Estante2D } from './estante2d'
 import { ParaMural } from '../mural/para-mural'
 import { adicionarLivro, alterarLivro, apagarCitacao, apagarLivro, capaDoLivro, lerTextoDaFoto, procurarLivro, salvarCitacao } from './acoes'
 import '../musica/sala.css'
-import '../jogos/sala-vidro.css'
 import './sala-vidro.css'
 
 const Estante3D = dynamic(() => import('./estante3d'), { ssr: false, loading: () => <div className="lv-3d carregando">Montando a estante…</div> })
@@ -26,112 +27,94 @@ const Estante3D = dynamic(() => import('./estante3d'), { ssr: false, loading: ()
 export type Livro = { id: string; isbn: string | null; titulo: string; autor: string; capa: string | null; foto: string | null; paginas: number | null; estado: 'quero' | 'lendo' | 'lido' | 'aband'; pagina_atual: number | null; nota: number | null; formato: 'fisico' | 'digital'; terminado_em: string | null; indicou_id: string | null; indicado_para: string[]; desenho?: unknown }
 export type Citacao = { id: string; livro_id: string; texto: string; pagina: number | null; foto: string | null }
 const ESTADOS: [Livro['estado'], string, string][] = [['quero', 'Quero ler', '#5b8cff'], ['lendo', 'Lendo', '#d38bff'], ['lido', 'Lido', '#34d27f'], ['aband', 'Abandonei', '#9a9aa2']]
-const ABAS: [Livro['estado'], string][] = [['lendo', 'Lendo'], ['quero', 'Quero ler'], ['lido', 'Lidos'], ['aband', 'Abandonei']]
 const COR = Object.fromEntries(ESTADOS.map(([id, , c]) => [id, c]))
-type Modo = 'sala' | 'cit' | 'sug' | 'busca'
+type Painel = 'lendo' | 'quero' | 'lido' | 'aband' | 'cit' | 'sug'
 
 export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: string | null; novo: boolean; livros: Livro[]; citacoes: Citacao[]; pessoas: PessoaMin[] }) {
-  const [modo, setModo] = useState<Modo>('sala')
+  const [painel, setPainel] = useState<Painel | null>(null)
   const [aberto, setAberto] = useState(abrir)
-  const [criando, setCriando] = useState(novo)
-  const [busca, setBusca] = useState('')
+  const [buscando, setBuscando] = useState(novo)
+  const [manual, setManual] = useState(false)
   const por = (e: Livro['estado']) => livros.filter(l => l.estado === e)
-  const [aba, setAba] = useState<Livro['estado']>(() => livros.some(l => l.estado === 'lendo') ? 'lendo' : 'quero')
-  const filtra = (l: Livro) => !busca || `${l.titulo} ${l.autor}`.toLowerCase().includes(busca.toLowerCase())
   const livro = livros.find(l => l.id === aberto)
   const [sel, setSel] = useState<string | null>(null)
   const [tresD, setTresD] = useState(false)
   useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
-  const visiveis = useMemo(() => livros.filter(filtra), [livros, busca]) // eslint-disable-line react-hooks/exhaustive-deps
-  const { prateleiras, postos } = useMemo(() => arrumar(visiveis), [visiveis])
+  const { prateleiras, postos } = useMemo(() => arrumar(livros), [livros])
   const cores = useCores(livros)
-  const escolhido = visiveis.find(l => l.id === sel) ?? null
   const ano = new Date().getFullYear()
   const doAno = livros.filter(l => l.estado === 'lido' && l.terminado_em?.startsWith(String(ano)))
   const porMes = MESES.map((_, m) => doAno.filter(l => Number(l.terminado_em!.slice(5, 7)) === m + 1).length)
   const maxMes = Math.max(1, ...porMes)
-  const lista = (aba === 'lido' ? por('lido').sort((a, b) => (b.terminado_em ?? '').localeCompare(a.terminado_em ?? '')) : por(aba)).filter(filtra)
+  const estado = painel && painel !== 'cit' && painel !== 'sug' ? painel : null
+  const lista = estado === 'lido' ? por('lido').sort((a, b) => (b.terminado_em ?? '').localeCompare(a.terminado_em ?? '')) : estado ? por(estado) : []
+  const escolhido = livros.find(l => l.id === sel) ?? null
   const tocar = (id: string) => sel === id ? setAberto(id) : setSel(id)
+  const mudar = (x: string | null) => { setPainel(x as Painel | null); setSel(null) }
+
+  const linha = (l: Livro) => <button key={l.id} className={`sm-linha${sel === l.id ? ' on' : ''}`} onClick={() => tocar(l.id)}>
+    <span className="lvs-cp"><CapaLivro l={l} /></span>
+    <span className="t"><b>{l.titulo}</b><small>{[l.autor, l.estado === 'lendo' && l.paginas ? `${progresso(l.pagina_atual, l.paginas)}%` : null, l.formato === 'digital' ? 'digital' : null].filter(Boolean).join(' · ') || '—'}</small>
+      {l.estado === 'lendo' && l.paginas ? <span className="cu-barra"><i style={{ width: `${progresso(l.pagina_atual, l.paginas)}%` }} /></span> : null}</span>
+    <em>{l.nota ? `${l.nota}★` : ''}</em></button>
 
   return (
-    <main className={`ms ms-${modo} lvs`} style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <div className="ms-fundo lvs-fundo">
-        {livros.length > 0 && (tresD ? <Estante3D postos={postos} prateleiras={prateleiras} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />
-          : <Estante2D livros={visiveis} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />)}
-        <div className={`ms-sombra${modo === 'sala' ? '' : ' forte'}`} />
-      </div>
+    <SalaModo titulo="Livros" painel={painel} mudar={mudar} aoBuscar={() => setBuscando(true)}
+      fundo={<div className="lvs-fundo">{livros.length > 0 && (tresD ? <Estante3D postos={postos} prateleiras={prateleiras} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />
+        : <Estante2D livros={livros} cores={cores} sel={sel} tocar={setSel} abrir={setAberto} />)}</div>}
+      pontos={[
+        { id: 'lendo', rotulo: 'Lendo', n: por('lendo').length, x: 50, y: 18 },
+        { id: 'quero', rotulo: 'Quero ler', n: por('quero').length, x: 16, y: 50 },
+        { id: 'lido', rotulo: 'Lidos', n: por('lido').length, x: 84, y: 50 },
+        { id: 'cit', rotulo: 'Citações', n: citacoes.length, x: 28, y: 86 },
+        { id: 'sug', rotulo: 'Sugestões', x: 62, y: 86 },
+        { id: 'aband', rotulo: 'Abandonei', n: por('aband').length, x: 88, y: 88 },
+      ]}
+      acoes={<BotaoNovo nome="Livro" onClick={() => setBuscando(true)} />}
+      rodape={!painel && escolhido ? <div className="sm-destaque lvs-pego">
+        <span className="lvs-capa"><CapaLivro l={escolhido} /></span>
+        <div className="t"><small style={{ color: COR[escolhido.estado] }}>{ESTADOS.find(e => e[0] === escolhido.estado)?.[1]}</small><b>{escolhido.titulo}</b><small>{escolhido.autor}</small>
+          <div className="acoes"><button className="bm-bt p" onClick={() => setAberto(escolhido.id)}><BookOpen size={15} /> Abrir</button></div></div>
+      </div> : null}>
 
-      <div className="ms-cima">
-        <header className="ms-cab">
-          <div>
-            <h1 className="titulo ms-tit">Livros</h1>
-            <nav className="ms-modos" aria-label="Modos">
-              {([['sala', 'Estante', Library], ['cit', 'Citações', Quote], ['sug', 'Sugestões', Sparkles], ['busca', 'Buscar', Search]] as const).map(([id, nome, I]) =>
-                <button key={id} aria-pressed={modo === id} onClick={() => setModo(id)}><I size={17} />{nome}</button>)}
-            </nav>
-          </div>
-          <div className="ms-placar">
-            <span><b>{doAno.length}</b>lidos em {ano}</span>
-            <span><b>{por('lendo').length}</b>lendo</span>
-            <span><b>{por('quero').length}</b>quero ler</span>
-          </div>
-          <div className="ms-acoes"><BotaoNovo nome="Livro" onClick={() => setCriando(true)} /></div>
-        </header>
-
-        {modo === 'sala' && <div className="ms-grade">
-          <section className="ms-vidro ms-esq">
-            <div className="ms-abas">{ABAS.map(([id, nome]) => <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{nome} <b className="jv-n">{por(id).length}</b></button>)}</div>
-            <label className="ms-q jv-q"><Search size={14} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Buscar título ou autor" aria-label="Buscar título ou autor" /></label>
-            <div className="ms-rolar">
-              {!lista.length && <p className="ms-suave">{livros.length ? 'Nada aqui.' : 'A estante está vazia. “+ Livro” ou “Buscar”: por título ou ISBN.'}</p>}
-              {lista.map(l => <button key={l.id} className={`ms-it${sel === l.id ? ' on' : ''}`} onClick={() => tocar(l.id)}>
-                <span className="cp lvs-cp"><CapaLivro l={l} /></span>
-                <span className="ms-tx"><b>{l.titulo}</b><small>{[l.autor, l.estado === 'lendo' && l.paginas ? `${progresso(l.pagina_atual, l.paginas)}%` : null, l.formato === 'digital' ? 'digital' : null].filter(Boolean).join(' · ') || '—'}</small></span>
-                {l.nota ? <small className="jv-nota">{l.nota}★</small> : <span />}
-              </button>)}
-            </div>
-          </section>
-
-          <div className="ms-meio">
-            {escolhido ? <div className="ms-vidro lvs-sel">
-              <span className="lvs-capa"><CapaLivro l={escolhido} /></span>
-              <span className="ms-pt"><small style={{ color: COR[escolhido.estado] }}>{ESTADOS.find(e => e[0] === escolhido.estado)?.[1]}{escolhido.formato === 'digital' ? ' · digital' : ''}</small>
-                <b>{escolhido.titulo}</b><small>{escolhido.autor}</small>
-                {escolhido.estado === 'lendo' && escolhido.paginas ? <div className="cu-barra"><i style={{ width: `${progresso(escolhido.pagina_atual, escolhido.paginas)}%` }} /></div> : null}
-                {escolhido.nota ? <Estrelas nota={escolhido.nota} /> : null}</span>
-              <button className="botao" onClick={() => setAberto(escolhido.id)}><BookOpen size={16} /> Abrir</button>
-            </div> : livros.length > 0 && <p className="ms-vidro lvs-dica">{tresD ? 'Toque num livro para puxar da estante; toque de novo para abrir. Arraste para olhar de lado.' : 'Toque num livro da lista para puxar; toque de novo para abrir.'}</p>}
-          </div>
-
-          <div className="ms-dir">
-            {por('lendo').length > 0 && <section className="ms-vidro">
-              <div className="ms-col-cab"><BookOpen size={18} /><h2 className="titulo">Lendo agora</h2></div>
-              {por('lendo').map(l => <button key={l.id} className="ms-it" onClick={() => setAberto(l.id)}>
-                <span className="cp lvs-cp"><CapaLivro l={l} /></span>
-                <span className="ms-tx"><b>{l.titulo}</b><small>{l.paginas ? `p. ${l.pagina_atual ?? 0} de ${l.paginas}` : `p. ${l.pagina_atual ?? 0}`}</small>
-                  {l.paginas ? <span className="cu-barra"><i style={{ width: `${progresso(l.pagina_atual, l.paginas)}%` }} /></span> : null}</span><span /></button>)}
-            </section>}
-            <section className="ms-vidro">
-              <div className="ms-col-cab"><Library size={18} /><h2 className="titulo">O ano</h2><small className="lvs-tot">{doAno.length} {doAno.length === 1 ? 'lido' : 'lidos'}</small></div>
-              <div className="lvs-meses">{porMes.map((n, m) => <span key={m} title={`${MESES[m]}: ${n}`}><i style={{ height: `${n / maxMes * 100}%` }} /><small>{MESES[m].slice(0, 1).toUpperCase()}</small></span>)}</div>
-              {doAno.slice(0, 4).map(l => <button key={l.id} className="ms-it" onClick={() => setAberto(l.id)}><span className="cp lvs-cp"><CapaLivro l={l} /></span><span className="ms-tx"><b>{l.titulo}</b><small>{l.autor}</small></span>{l.nota ? <small className="jv-nota">{l.nota}★</small> : <span />}</button>)}
-            </section>
-          </div>
-        </div>}
-
-        {modo === 'cit' && <section className="ms-vidro ms-central">
-          {!citacoes.length && <p className="ms-suave">Nenhuma citação. Abra um livro e toque em “Citação com foto”.</p>}
-          <div className="cu-citacoes">{citacoes.map(c => { const l = livros.find(x => x.id === c.livro_id); return (
-            <button key={c.id} className="cu-cit" onClick={() => setAberto(c.livro_id)}>{c.foto && <img src={fotoMundo(c.foto)} alt="" loading="lazy" />}{c.texto && <i>“{c.texto}”</i>}<small>{l?.titulo}{c.pagina ? ` · p. ${c.pagina}` : ''}</small></button>) })}</div>
-        </section>}
-        {modo === 'sug' && <section className="ms-vidro ms-central"><Sugestoes tipo="livro" /></section>}
-        {modo === 'busca' && <section className="ms-vidro ms-central"><PainelAdicionar /></section>}
-      </div>
+      {estado && <>
+        {!lista.length && <p className="sm-vazio">{livros.length ? 'Nada aqui.' : 'A estante está vazia. Use “Buscar”: por título ou ISBN.'}</p>}
+        {lista.map(linha)}
+        {estado === 'lido' && <><h3 className="sm-sec">{ano} · {doAno.length} {doAno.length === 1 ? 'lido' : 'lidos'}</h3>
+          <div className="lvs-meses">{porMes.map((n, m) => <span key={m} title={`${MESES[m]}: ${n}`}><i style={{ height: `${n / maxMes * 100}%` }} /><small>{MESES[m].slice(0, 1).toUpperCase()}</small></span>)}</div></>}
+      </>}
+      {painel === 'cit' && <>
+        {!citacoes.length && <p className="sm-vazio">Nenhuma citação. Abra um livro e toque em “Citação com foto”.</p>}
+        <div className="cu-citacoes">{citacoes.map(c => { const l = livros.find(x => x.id === c.livro_id); return (
+          <button key={c.id} className="cu-cit" onClick={() => setAberto(c.livro_id)}>{c.foto && <img src={fotoMundo(c.foto)} alt="" loading="lazy" />}{c.texto && <i>“{c.texto}”</i>}<small>{l?.titulo}{c.pagina ? ` · p. ${c.pagina}` : ''}</small></button>) })}</div>
+      </>}
+      {painel === 'sug' && <Sugestoes tipo="livro" />}
 
       {livro && <DetalheLivro key={livro.id} l={livro} citacoes={citacoes.filter(c => c.livro_id === livro.id)} pessoas={pessoas} fechar={() => setAberto(null)} />}
-      {criando && <Adicionar fechar={() => setCriando(false)} />}
-    </main>
+      {buscando && <BuscaLivros livros={livros} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />}
+      {manual && <Adicionar fechar={() => setManual(false)} />}
+    </SalaModo>
   )
+}
+
+function BuscaLivros({ livros, fechar, manual }: { livros: Livro[]; fechar: () => void; manual: () => void }) {
+  const { rodar, ocupado } = useRodar()
+  const [formato, setFormato] = useState<'fisico' | 'digital'>('fisico')
+  const chave = (x: { isbn: string | null; titulo: string; autor: string }) => x.isbn ?? `${x.titulo}|${x.autor}`.toLowerCase()
+  const [na, setNa] = useState(() => new Set(livros.map(chave)))
+  const guardar = (x: LivroAchado, estado: string) => rodar(async () => {
+    const r = await adicionarLivro({ ...x, estado, formato }); if (!r.erro) setNa(v => new Set(v).add(chave(x))); return r
+  }, `${x.titulo} entrou na estante.`)
+  return <BuscaModal<LivroAchado> titulo="Buscar livro" placeholder="Título, autor ou ISBN" fechar={fechar}
+    filtros={[['livro', 'Livros']]}
+    buscar={(q, pagina) => procurarLivro(q, pagina)}
+    chave={chave}
+    linha={x => <div className="bm-res"><Capa img={x.capa} titulo={x.titulo} forma="l" /><span className="t"><b>{x.titulo}</b><small>{x.autor || '—'}{x.paginas ? ` · ${x.paginas} págs.` : ''}</small></span>
+      <span className="acoes">{na.has(chave(x)) ? <span className="bm-bt" aria-disabled>Na estante</span>
+        : ([['quero', 'Quero ler'], ['lendo', 'Lendo'], ['lido', 'Lido']] as const).map(([e, n], k) => <button key={e} className={`bm-bt${k === 0 ? ' p' : ''}`} disabled={ocupado} onClick={() => guardar(x, e)}>{n}</button>)}</span></div>}
+    rodape={<>
+      <span className="bm-formato">{(['fisico', 'digital'] as const).map(f => <button key={f} className="bm-bt" aria-pressed={formato === f} onClick={() => setFormato(f)}>{f === 'fisico' ? 'Físico' : 'Digital'}</button>)}</span>
+      <button className="bm-bt" onClick={manual}>Cadastrar à mão</button></>} />
 }
 
 function DetalheLivro({ l, citacoes, pessoas, fechar }: { l: Livro; citacoes: Citacao[]; pessoas: PessoaMin[]; fechar: () => void }) {
