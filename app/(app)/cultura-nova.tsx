@@ -1,8 +1,8 @@
 'use client'
 // A cara das quatro páginas da Cultura (Filmes, Livros, Jogos, Música): cabeçalho com busca e abas, destaque do que está em andamento,
-// fileiras de capas, "ver tudo", janela de detalhe com imagem no alto e o aviso com "Desfazer". A cor vem das capas; o resto é o tema do app.
+// fileiras de capas, "ver tudo" e o aviso com "Desfazer". A cor vem das capas; o resto é o tema do app.
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Search, Star, X, type LucideIcon } from 'lucide-react'
+import { ArrowLeft, ChevronDown, ChevronLeft, ChevronRight, Search, Star, type LucideIcon } from 'lucide-react'
 import { MenuMais, type ItemMais } from './topo-acoes'
 import { useCorDe, type Artes } from './cor-capa'
 import './cultura-nova.css'
@@ -71,7 +71,7 @@ export function Destaque({ itens, abrir }: { itens: EmDestaque[]; abrir: (id: st
 
 // ---------- Fileiras ----------
 /** Uma fileira que rola de lado. No PC, setas; no iPhone, o dedo. */
-export function Fileira({ titulo, n, verTudo, classe = '', children }: { titulo: string; n?: React.ReactNode; verTudo?: () => void; classe?: string; children: React.ReactNode }) {
+export function Fileira({ titulo, n, verTudo, classe = '', moldura, children }: { titulo: string; n?: React.ReactNode; verTudo?: () => void; classe?: string; moldura?: (trilho: React.ReactNode) => React.ReactNode; children: React.ReactNode }) {
   const tr = useRef<HTMLDivElement>(null)
   const [pontas, setPontas] = useState({ ini: true, fim: true })
   const medir = useCallback(() => { const e = tr.current; if (e) setPontas(p => { const ini = e.scrollLeft < 8, fim = e.scrollLeft + e.clientWidth > e.scrollWidth - 8; return p.ini === ini && p.fim === fim ? p : { ini, fim } }) }, [])
@@ -85,7 +85,7 @@ export function Fileira({ titulo, n, verTudo, classe = '', children }: { titulo:
             <button className="ct-seta" disabled={pontas.fim} onClick={() => andar(1)} aria-label={`${titulo}: avançar`}><ChevronRight size={20} /></button></>}
           {verTudo && <button className="ct-vt" onClick={verTudo}>Ver tudo</button>}
         </div></header>
-      <div className={`ct-trilho ${classe}`} ref={tr} onScroll={medir}>{children}</div>
+      {(moldura ?? (x => x))(<div className={`ct-trilho ${classe}`} ref={tr} onScroll={medir}>{children}</div>)}
     </section>
   )
 }
@@ -143,24 +143,6 @@ export function VerTudo<T extends { id: string; titulo: string; nota: number | n
       {lista.length ? <div className={`ct-grade ${forma}`}>{lista.slice(0, ate).map(cartao)}</div> : <p className="ct-vazio">Nada aqui.</p>}
       {ate < lista.length && <Sentinela chave={ate} aoVer={() => setAte(n => n + 60)} />}
     </section>
-  )
-}
-
-// ---------- Janela de detalhe ----------
-/** Janela grande com imagem no alto; no iPhone ocupa a tela toda. `larga` é uma imagem deitada; sem ela, a capa. */
-export function Janela({ titulo, sub, arte, larga, capa, fechar, children }: { titulo: string; sub?: React.ReactNode; arte: Artes; larga?: string | null; capa: React.ReactNode; fechar: () => void; children: React.ReactNode }) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const cor = useCorDe(arte)
-  useEffect(() => { ref.current?.showModal() }, [])
-  return (
-    <dialog ref={ref} className="mu-dlg ct-jan" style={cor} aria-label={titulo} onClose={e => e.target === ref.current && fechar()} onClick={e => e.target === ref.current && fechar()}>
-      <div className="ct-x"><button type="button" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <div className={`ct-alto${larga ? ' larga' : ''}`}>
-        {larga ? <img src={larga} alt="" /> : <span className="ct-alto-capa">{capa}</span>}
-        <div><h2 className="titulo">{titulo}</h2>{sub && <p>{sub}</p>}</div>
-      </div>
-      <div className="ct-cp">{children}</div>
-    </dialog>
   )
 }
 

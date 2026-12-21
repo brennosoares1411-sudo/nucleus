@@ -107,13 +107,14 @@ function useSomInterno(conectado: boolean) {
 
   const falhou = (e: unknown) => { setErro({ texto: (e as Error).message, reconectar: (e as { status?: number }).status === 403 }); return false }
 
-  /** Toca um álbum, playlist ou artista (contexto) ou uma música. No PC toca aqui; no celular, no aparelho que estiver ativo. `dentro`: começar nesta música do contexto. */
-  const tocar = useCallback(async (uri: string, dentro?: string) => {
+  /** Toca um álbum, playlist ou artista (contexto), uma música ou uma lista de músicas. No PC toca aqui; no celular, no aparelho que estiver ativo. `dentro`: começar nesta música do contexto. */
+  const tocar = useCallback(async (uri: string | string[], dentro?: string) => {
     if (!conectado) return false
     try {
       let aparelho = ''
       if (pc) { await ligar(); await player.current!.activateElement(); aparelho = `?device_id=${aqui.current}` }
-      const corpo = uri.includes(':track:') ? { uris: [uri] } : { context_uri: uri, ...(dentro ? { offset: { uri: dentro } } : {}) }
+      const inicio = dentro ? { offset: { uri: dentro } } : {}
+      const corpo = Array.isArray(uri) ? { uris: uri, ...inicio } : uri.includes(':track:') ? { uris: [uri] } : { context_uri: uri, ...inicio }
       await api(`/me/player/play${aparelho}`, { method: 'PUT', body: JSON.stringify(corpo) })
       setErro(null); setTimeout(() => void ler(), 700)
       return true

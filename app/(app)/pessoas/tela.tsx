@@ -12,11 +12,12 @@ import { salvarLugar } from '../lugares/acoes'
 import { atrasado, haQuanto, lerMeta, lerVCard, normal, proximoAniversario, type Contato } from '@/lib/mundo'
 import { lembrarEm, lerRapido, nomesDe, parentesDe, type Grupo, type Papel } from '@/lib/familia'
 import { Campo, Dialogo, MESES, brl, dm, dma, useRodar } from '../mundo-comum'
+import { Capa, imagemDe, imagemTmdb } from '../cultura-comum'
 import { Revisar } from './revisar'
 import { AbaPresentes, comoL, type AmigoSecreto, type Orcamento } from './presentes'
 import type { Status } from '@/lib/presentes'
 import { GalhosPorGrupo, Grupos, NovoGrupo, type EncontroGrupo } from './extras'
-import { adicionarParente, anotarEncontro, apagarDe, apagarPessoa, importarPessoas, ligarInstagram, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, tirarParente, type DadosPessoa, type Momento, type Solto } from './acoes'
+import { adicionarParente, anotarEncontro, apagarDe, apagarPessoa, importarPessoas, ligarInstagram, ligarSoltos, linhaDoTempo, salvarPessoa, salvarPresente, tirarParente, type DadosPessoa, type Junto, type Momento, type Solto } from './acoes'
 
 export type Pessoa = {
   id: string; nome: string; apelido: string | null; aniversario: string | null; grupos: string[]; sexo: 'm' | 'f' | null
@@ -196,10 +197,11 @@ function Aniversarios({ lista, hoje, presentes, abrir }: { lista: ({ p: Pessoa }
 function Ficha({ p, pessoas, presentes, grupos, desejos, hoje, lugares, visitasL, voltar, editar, irPara }: Props & { p: Pessoa; voltar: () => void; editar: () => void; irPara: (id: string) => void }) {
   const { ocupado, rodar, avisar } = useRodar()
   const [momentos, setMomentos] = useState<Momento[]>()
+  const [filmesJuntos, setFilmesJuntos] = useState<Junto[]>([])
   const [encontro, setEncontro] = useState<{ data: string; nota: string } | null>(null)
   const [presente, setPresente] = useState('')
   const [versao, setVersao] = useState(0)
-  useEffect(() => { linhaDoTempo(p.id).then(r => r.erro ? avisar(r.erro) : setMomentos(r.momentos)) }, [p.id, versao]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { linhaDoTempo(p.id).then(r => { if (r.erro) return avisar(r.erro); setMomentos(r.momentos); setFilmesJuntos(r.juntos ?? []) }) }, [p.id, versao]) // eslint-disable-line react-hooks/exhaustive-deps
   const aniv = p.aniversario ? proximoAniversario(p.aniversario, hoje) : null
   const doDela = presentes.filter(x => x.pessoa_id === p.id)
   const ideias = doDela.filter(x => !x.dado_em && x.direcao !== 'recebi'), dados = doDela.filter(x => x.dado_em && x.direcao !== 'recebi')
@@ -241,6 +243,10 @@ function Ficha({ p, pessoas, presentes, grupos, desejos, hoje, lugares, visitasL
           <input className="mu-in" autoFocus placeholder="Como foi (opcional)" value={encontro.nota} onChange={e => setEncontro({ ...encontro, nota: e.target.value })} />
           <button className="botao" disabled={ocupado}>Guardar</button>
         </form>}
+        {filmesJuntos.length > 0 && <>
+          <h3 className="pv-sec">Vocês viram juntos</h3>
+          <div className="pv-juntos">{filmesJuntos.map(t => <Link key={t.id} href={`/filmes?t=${t.id}`} title={t.titulo}><Capa img={imagemDe(t.foto, imagemTmdb(t.poster, 'w185'))} titulo={t.titulo} /></Link>)}</div>
+        </>}
         <h3 className="pv-sec">Linha do tempo</h3>
         {!momentos && <p className="pv-vazio">Carregando…</p>}
         {momentos?.length === 0 && <p className="pv-vazio">Nada ligado a {curto(p)} ainda. Toque em "Nos vimos", marque {curto(p)} numa visita ou cite no diário.</p>}

@@ -20,7 +20,7 @@ export default async function Pagina({ params }: { params: Promise<{ token: stri
   const { token } = await params
   const a = await amigoDoToken(token)
   if (!a) return (
-    <main className="tr-pagina" style={{ justifyContent: 'center', textAlign: 'center' }}>
+    <main className="tc-pagina" style={{ justifyContent: 'center', textAlign: 'center' }}>
       <h1 className="titulo" style={{ fontSize: 56 }}>Link vencido</h1>
       <p>Este link de trocas de música não vale mais. Peça um novo para quem te mandou.</p>
     </main>

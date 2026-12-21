@@ -32,7 +32,7 @@ export async function adicionarTitulo(t: NovoTitulo) {
   })
 }
 
-export type Mudanca = { estado?: string; nota?: number | null; comentario?: string; streaming?: string; temporada?: number | null; episodio?: number | null; visto_em?: string | null; indicou_id?: string | null; indicado_para?: string[] }
+export type Mudanca = { estado?: string; nota?: number | null; comentario?: string; streaming?: string; temporada?: number | null; episodio?: number | null; visto_em?: string | null; indicou_id?: string | null; indicado_para?: string[]; com_quem?: string[] }
 export async function alterarTitulo(id: string, m: Mudanca) {
   return tentar(async () => {
     const { supabase } = await usuario()
@@ -46,6 +46,7 @@ export async function alterarTitulo(id: string, m: Mudanca) {
     if (m.visto_em !== undefined) linha.visto_em = dataOuNull(m.visto_em)
     if (m.indicou_id !== undefined) linha.indicou_id = uuidOuNull(m.indicou_id)
     if (m.indicado_para !== undefined) linha.indicado_para = m.indicado_para.filter(x => uuidOuNull(x))
+    if (m.com_quem !== undefined) linha.com_quem = m.com_quem.filter(x => uuidOuNull(x)).slice(0, 30)
     ok(await supabase.from('titulos').update(linha).eq('id', id))
   })
 }

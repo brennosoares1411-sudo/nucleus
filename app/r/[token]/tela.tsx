@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import { Bell, Share } from 'lucide-react'
 import type { Comentario, Rec } from '@/lib/trocas'
-import { Conversa, MandarMusica, type AcoesTroca } from '../../(app)/musica/trocas'
+import { Trocas, type AcoesTroca } from '../../(app)/musica/trocas'
 import { apagarComentarioPessoa, apagarDaPessoa, comentarPessoa, enviarDaPessoa, inscreverPessoa, lerComentariosPessoa, ouviuPessoa, previaDoLink, reagirPessoa } from '../acoes'
 
 /**
@@ -42,15 +42,11 @@ export function TelaPessoa({ token, nome, dono, recs, comentarios }: { token: st
   const papos = comentarios.filter(c => c.de_mim && !c.lido_em).length
   const resumo = [novas && `${novas} ${novas === 1 ? 'música nova' : 'músicas novas'}`, papos && `${papos} ${papos === 1 ? 'comentário novo' : 'comentários novos'}`].filter(Boolean).join(' e ')
   return (
-    <main className="tr-pagina" style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
-      <header className="tr-cab">
-        <h1 className="titulo">Trocas<br />de música</h1>
-        <p>{nome} ⇄ {dono}{resumo ? ` · ${resumo} para você` : ''}</p>
-      </header>
+    <main className="tc-pagina" style={{ '--cor': 'var(--cultura)' } as React.CSSProperties}>
+      <header className="tc-cab"><h1 className="titulo">Trocas</h1><p>{nome} e {dono}{resumo ? `. ${resumo} para você` : ''}</p></header>
       <Sino token={token} avisar={avisar} />
-      <MandarMusica para={dono} acoes={acoes} avisar={avisar} />
-      <Conversa eu="pessoa" nomeOutro={dono} recs={recs} comentarios={comentarios} acoes={acoes} avisar={avisar} />
-      <div className={`tr-aviso${aviso ? ' on' : ''}`} role="status">{aviso}</div>
+      <Trocas eu="pessoa" nomeOutro={dono} recs={recs} comentarios={comentarios} acoes={acoes} avisar={avisar} />
+      <div className={`tc-aviso${aviso ? ' on' : ''}`} role="status">{aviso}</div>
     </main>
   )
 }
@@ -83,7 +79,7 @@ function Sino({ token, avisar }: { token: string; avisar: (t: string) => void })
     setEstado('ligado'); avisar('Pronto: os avisos estão ligados')
   })
   if (estado === '?' || estado === 'ligado' || estado === 'sem') return null
-  if (estado === 'instalar') return <div className="tr-sino"><Share size={18} /><span>Para receber aviso quando chegar música: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra por lá.</span></div>
-  if (estado === 'negado') return <div className="tr-sino"><Bell size={18} /><span>As notificações estão bloqueadas. Libere em Ajustes › Notificações › Trocas.</span></div>
-  return <div className="tr-sino"><Bell size={18} /><span>Quer saber na hora quando chegar música?</span><button onClick={ligar} disabled={ocupado}>Ativar avisos</button></div>
+  if (estado === 'instalar') return <div className="tc-sino"><Share size={18} /><span>Para receber aviso quando chegar música: toque em <b>Compartilhar</b> e depois em <b>Adicionar à Tela de Início</b>. Abra por lá.</span></div>
+  if (estado === 'negado') return <div className="tc-sino"><Bell size={18} /><span>As notificações estão bloqueadas. Libere em Ajustes › Notificações › Trocas.</span></div>
+  return <div className="tc-sino"><Bell size={18} /><span>Quer saber na hora quando chegar música?</span><button onClick={ligar} disabled={ocupado}>Ativar avisos</button></div>
 }

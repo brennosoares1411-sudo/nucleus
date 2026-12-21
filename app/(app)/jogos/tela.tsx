@@ -1,14 +1,16 @@
 'use client'
 // Jogos: destaque do que você está jogando (com as horas ali mesmo) e fileiras (Quero jogar, Zerei), horas por plataforma; Abandonei recolhido no fim.
 // Aba Descobrir com as sugestões. "/" ou o campo do alto abre a busca, que mostra primeiro o que já está na lista.
-import { useState } from 'react'
-import { Gamepad2, Play, Plus, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { Gamepad2, Play, Plus, Trash2, Trophy } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
 import { BuscaModal, type Meu } from '../busca-modal'
-import { Cartao, Destaque, Fileira, Janela, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
+import { Cartao, Destaque, Fileira, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
 import { ESTADOS_JOGO, ONDE, imgIgdb, type EstadoJogo, type JogoIgdb } from '@/lib/jogos'
-import { Dialogo, dm, useRodar } from '../mundo-comum'
-import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
+import { Dialogo, useRodar } from '../mundo-comum'
+import { Capa, Estados, type PessoaMin } from '../cultura-comum'
+import { Bloco, BotaoEstado, Comentario, Fim, Linha, Painel, Parte, Pessoas, recentesDe } from '../painel'
+import { horasDoJogo } from '../sugestoes-acoes'
 import { adicionarJogo, alterarJogo, apagarJogo, buscarNoIgdb } from './acoes'
 
 export type Jogo = {
@@ -71,7 +73,7 @@ export function TelaJogos({ abrir, novo, tudoInicial, jogos, pessoas, igdb }: { 
           <Recolhido titulo="Abandonei" n={aband.length}>{aband.map(cartao)}</Recolhido>
         </>}
 
-      {jogo && <DetalheJogo key={jogo.id} j={jogo} pessoas={pessoas} fechar={() => setAberto(null)} />}
+      {jogo && <DetalheJogo key={jogo.id} j={jogo} pessoas={pessoas} recentes={recentesDe(jogos)} fechar={() => setAberto(null)} />}
       {buscando && <BuscaJogos igdb={igdb} jogos={jogos} meus={meus} abrir={id => { setBuscando(false); setAberto(id) }} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />}
       {manual && <Manual fechar={() => setManual(false)} />}
       {recado}
@@ -99,32 +101,39 @@ function BuscaJogos({ igdb, jogos, meus, abrir, fechar, manual }: { igdb: boolea
       <button className="bm-bt" onClick={manual}>Cadastrar à mão</button></>} />
 }
 
-function DetalheJogo({ j, pessoas, fechar }: { j: Jogo; pessoas: PessoaMin[]; fechar: () => void }) {
+function DetalheJogo({ j, pessoas, recentes, fechar }: { j: Jogo; pessoas: PessoaMin[]; recentes: string[]; fechar: () => void }) {
   const { rodar } = useRodar()
-  const [comentario, setComentario] = useState(j.comentario ?? '')
-  const [horas, setHoras] = useState(j.horas != null ? String(j.horas).replace('.', ',') : '')
+  const [fim, setFim] = useState(false), [media, setMedia] = useState<number | null>(null)
+  useEffect(() => { if (j.igdb_id) void horasDoJogo(j.igdb_id).then(r => setMedia(r.horas ?? null), () => {}) }, [j.igdb_id])
   const muda = (m: Parameters<typeof alterarJogo>[1]) => rodar(() => alterarJogo(j.id, m))
-  const salvarHoras = (v: string) => { const n = v.trim() ? Number(v.replace(',', '.')) : null; if (n === null || (Number.isFinite(n) && n >= 0)) { if (n !== j.horas) muda({ horas: n }) } }
+  const estado = (e: EstadoJogo) => { muda({ estado: e }); setFim(e === 'zerei') }
+  const horas = Number(j.horas) || 0
+  const onde = <select value={j.onde ?? ''} aria-label="Onde jogo" onChange={e => muda({ onde: e.target.value || null })}><option value="">Onde jogo</option>{ONDE.map(o => <option key={o}>{o}</option>)}</select>
   return (
-    <Janela titulo={j.titulo} arte={arteDe(j)} larga={larga(j)} capa={<Capa img={imgIgdb(j.capa)} titulo={j.titulo} />} fechar={fechar}
-      sub={[j.ano, j.estudio, nomeDe(pessoas, j.indicou_id) && `indicado por ${nomeDe(pessoas, j.indicou_id)}`].filter(Boolean).join(' · ')}>
-      <div className="ct-lin"><div><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS_JOGO} valor={j.estado} aoMudar={estado => muda({ estado })} /></div>
-        <div><div className="cu-rot">Nota</div><Estrelas nota={j.nota} aoMudar={nota => muda({ nota })} /></div></div>
-      <div className="cu-rot">Onde jogo</div>
-      <div className="mu-chips">{ONDE.map(o => <button key={o} className="mu-chip" aria-pressed={j.onde === o} onClick={() => muda({ onde: j.onde === o ? null : o })}>{o}</button>)}</div>
-      <div className="jg-linha">
-        <label className="mu-campo"><span>Horas jogadas</span><input inputMode="decimal" value={horas} placeholder="0" onChange={e => setHoras(e.target.value)} onBlur={e => salvarHoras(e.target.value)} /></label>
-        {j.estado === 'zerei' && <label className="mu-campo"><span>Zerei em</span><input type="date" defaultValue={j.zerado_em ?? ''} onBlur={e => e.target.value !== (j.zerado_em ?? '') && muda({ zerado_em: e.target.value || null })} /></label>}
-      </div>
-      {j.estado === 'zerei' && j.zerado_em && <p className="mu-suave">Zerado em {dm(j.zerado_em)} de {j.zerado_em.slice(0, 4)}.</p>}
-      <label className="mu-campo"><span>Comentário</span><textarea rows={3} value={comentario} onChange={e => setComentario(e.target.value)} onBlur={() => comentario !== (j.comentario ?? '') && muda({ comentario })} /></label>
-      {j.generos.length > 0 && <><div className="cu-rot">Gêneros</div><div className="mu-chips">{j.generos.map(g => <span key={g} className="chip">{g}</span>)}</div></>}
-      {j.resumo && <><div className="cu-rot">Resumo</div><p className="mu-suave">{j.resumo}</p></>}
-      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={j.indicou_id} para={j.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
+    <Painel titulo={j.titulo} arte={arteDe(j)} larga={larga(j)} capa={<Capa img={imgIgdb(j.capa)} titulo={j.titulo} />} fechar={fechar} sub={[j.estudio, j.ano].filter(Boolean).join(' · ')}
+      menu={[{ nome: 'Apagar', icone: Trash2, onClick: () => { if (confirm(`Tirar "${j.titulo}" da lista?`)) rodar(() => apagarJogo(j.id), 'Tirado da lista.', fechar) } }]}>
+      <Linha><BotaoEstado opcoes={ESTADOS_JOGO} valor={j.estado} mudar={estado} /><Notas nota={j.nota} nome={j.titulo} mudar={nota => muda({ nota })} /></Linha>
+      {fim && j.estado === 'zerei' && <Fim titulo="Zerou. Que nota ele leva?" nota={j.nota} nomeNota={j.titulo} darNota={nota => muda({ nota })} fechar={() => setFim(false)} />}
+      <Bloco>
+        {j.estado === 'quero' ? <><div className="pn-bar"><button className="ct-bt" onClick={() => estado('jogando')}><Play size={17} />Comecei a jogar</button>{onde}</div>{media && <p>Quem termina leva umas {media} horas.</p>}</> : <>
+          <div className="pn-gd"><Horas key={horas} valor={horas} salvar={n => muda({ horas: n })} />{onde}</div>
+          {media && <p>Quem termina leva umas {media} horas.</p>}
+          <div className="pn-bar"><button className="ct-bt" onClick={() => muda({ horas: horas + 1 })}>+1 hora</button><button className="ct-bt" onClick={() => muda({ horas: horas + 3 })}>+3 horas</button>
+            {j.estado !== 'zerei' ? <button className="ct-bt v" onClick={() => estado('zerei')}><Trophy size={17} />Zerei</button>
+              : <label className="pn-bar">Zerei em <input type="date" defaultValue={j.zerado_em ?? ''} onBlur={e => e.target.value !== (j.zerado_em ?? '') && muda({ zerado_em: e.target.value || null })} /></label>}</div></>}
+      </Bloco>
+      <Pessoas pessoas={pessoas} recentes={recentes} indicou={j.indicou_id} para={j.indicado_para} mudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} />
+      <Comentario valor={j.comentario} salvar={comentario => muda({ comentario })} />
+      {(j.resumo || j.generos.length > 0) && <Parte titulo="Sobre">{j.resumo && <p>{j.resumo}</p>}{j.generos.length > 0 && <p className="pn-meta">{j.generos.join(', ')}</p>}</Parte>}
       {j.igdb_id && <p className="cu-credito">Dados: IGDB.com</p>}
-      <div className="mu-acoes"><button className="botao secundario" onClick={() => confirm(`Tirar "${j.titulo}" da lista?`) && rodar(() => apagarJogo(j.id), 'Tirado da lista.', fechar)}>Apagar</button></div>
-    </Janela>
+    </Painel>
   )
+}
+
+function Horas({ valor, salvar }: { valor: number; salvar: (n: number) => void }) {
+  const [t, setT] = useState(h(valor))
+  const vai = () => { const n = Number(t.replace(',', '.')); if (t.trim() && Number.isFinite(n) && n >= 0) { if (n !== valor) salvar(n) } else setT(h(valor)) }
+  return <form className="pn-bar" onSubmit={e => { e.preventDefault(); vai() }}><input className="pn-num" inputMode="decimal" value={t} onChange={e => setT(e.target.value)} onFocus={e => e.target.select()} onBlur={vai} aria-label="Horas jogadas" /><b>horas</b></form>
 }
 
 function Manual({ fechar }: { fechar: () => void }) {

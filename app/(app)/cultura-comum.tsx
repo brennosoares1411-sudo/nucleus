@@ -1,5 +1,5 @@
 'use client'
-// Peças comuns de Filmes e séries, Música e Livros: capa, estrelas, estados e "quem indicou".
+// Peças comuns de Filmes e séries, Música e Livros: capa, estrelas, estados.
 import { Star } from 'lucide-react'
 import { fotoMundo } from './mundo-comum'
 import './cultura.css'
@@ -31,21 +31,6 @@ export function Estrelas({ nota, aoMudar }: { nota: number | null; aoMudar?: (n:
 
 export function Estados<T extends string>({ opcoes, valor, aoMudar }: { opcoes: [T, string, string][]; valor: T; aoMudar: (v: T) => void }) {
   return <div className="cu-estados">{opcoes.map(([id, nome, cor]) => <button key={id} type="button" aria-pressed={valor === id} style={{ '--e': cor } as React.CSSProperties} onClick={() => aoMudar(id)}>{nome}</button>)}</div>
-}
-
-/** "Quem indicou" (opcional) e "indicado para" (várias pessoas). Liga à tabela de Pessoas; sem tela própria. */
-export function Indicacao({ pessoas, indicou, para, aoMudar }: { pessoas: PessoaMin[]; indicou: string | null; para?: string[]; aoMudar: (v: { indicou: string | null; para: string[] }) => void }) {
-  if (!pessoas.length) return <p className="mu-suave">Cadastre pessoas para marcar quem indicou.</p>
-  return (
-    <>
-      <label className="mu-campo"><span>Quem indicou (opcional)</span>
-        <select value={indicou ?? ''} onChange={e => aoMudar({ indicou: e.target.value || null, para: para ?? [] })}><option value="">Ninguém</option>{pessoas.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label>
-      {para && <>
-        <div className="mu-campo"><span>Indiquei para</span></div>
-        <div className="mu-chips">{pessoas.map(p => <button key={p.id} type="button" className="mu-chip" aria-pressed={para.includes(p.id)} onClick={() => aoMudar({ indicou, para: para.includes(p.id) ? para.filter(x => x !== p.id) : [...para, p.id] })}>{p.nome.split(' ')[0]}</button>)}</div>
-      </>}
-    </>
-  )
 }
 
 export const nomeDe = (pessoas: PessoaMin[], id: string | null) => pessoas.find(p => p.id === id)?.nome.split(' ')[0] ?? null

@@ -3,21 +3,22 @@
 // Aba Descobrir com as sugestões. "/" ou o campo do alto abre a busca, que mostra primeiro o que já está na estante.
 // Sem capa real, o livro ganha uma capa desenhada (cor e estilo escolhidos no livro).
 import { useState } from 'react'
-import { BookOpen, Camera, Check } from 'lucide-react'
+import { BookOpen, Camera, Check, Hash, Trash2 } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
 import { BuscaModal, type Meu } from '../busca-modal'
-import { Cartao, Destaque, Fileira, Janela, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
+import { Cartao, Destaque, Fileira, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
 import { urlDaCapa, useCorDe } from '../cor-capa'
 import { CORES_CAPA, ESTILOS, desenhoDe } from '@/lib/estante'
 import { progresso } from '@/lib/cultura'
 import type { LivroAchado } from '@/lib/livros-api'
 import { Dialogo, EscolherFoto, fotoMundo, useRodar } from '../mundo-comum'
-import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
+import { Capa, type PessoaMin } from '../cultura-comum'
+import { Bloco, BotaoEstado, Comentario, Dobra, Fim, Linha, Painel, Parte, Pessoas, recentesDe } from '../painel'
 import { CapaLivro } from './capas'
 import { ParaMural } from '../mural/para-mural'
 import { adicionarLivro, alterarLivro, apagarCitacao, apagarLivro, capaDoLivro, lerTextoDaFoto, procurarLivro, salvarCitacao } from './acoes'
 
-export type Livro = { id: string; isbn: string | null; titulo: string; autor: string; capa: string | null; foto: string | null; paginas: number | null; estado: 'quero' | 'lendo' | 'lido' | 'aband'; pagina_atual: number | null; nota: number | null; formato: 'fisico' | 'digital'; terminado_em: string | null; indicou_id: string | null; indicado_para: string[]; desenho?: unknown }
+export type Livro = { id: string; isbn: string | null; titulo: string; autor: string; capa: string | null; foto: string | null; paginas: number | null; estado: 'quero' | 'lendo' | 'lido' | 'aband'; pagina_atual: number | null; nota: number | null; formato: 'fisico' | 'digital'; terminado_em: string | null; indicou_id: string | null; indicado_para: string[]; desenho?: unknown; comentario?: string | null }
 export type Citacao = { id: string; livro_id: string; texto: string; pagina: number | null; foto: string | null }
 type Estado = Livro['estado']
 const ESTADOS: [Estado, string, string][] = [['quero', 'Quero ler', '#5b8cff'], ['lendo', 'Lendo', '#d38bff'], ['lido', 'Lido', '#34d27f'], ['aband', 'Abandonei', '#9a9aa2']]
@@ -70,7 +71,7 @@ export function TelaLivros({ abrir, novo, livros, citacoes, pessoas }: { abrir: 
           <Recolhido titulo="Abandonei" n={aband.length}>{aband.map(cartao)}</Recolhido>
         </>}
 
-      {livro && <DetalheLivro key={livro.id} l={livro} citacoes={citacoes.filter(c => c.livro_id === livro.id)} pessoas={pessoas} fechar={() => setAberto(null)} />}
+      {livro && <DetalheLivro key={livro.id} l={livro} citacoes={citacoes.filter(c => c.livro_id === livro.id)} pessoas={pessoas} recentes={recentesDe(livros)} fechar={() => setAberto(null)} />}
       {buscando && <BuscaLivros livros={livros} meus={meus} abrir={id => { setBuscando(false); setAberto(id) }} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />}
       {manual && <Adicionar fechar={() => setManual(false)} />}
       {recado}
@@ -110,32 +111,44 @@ function BuscaLivros({ livros, meus, abrir, fechar, manual }: { livros: Livro[];
       <button className="bm-bt" onClick={manual}>Cadastrar à mão</button></>} />
 }
 
-function DetalheLivro({ l, citacoes, pessoas, fechar }: { l: Livro; citacoes: Citacao[]; pessoas: PessoaMin[]; fechar: () => void }) {
-  const { rodar, ocupado } = useRodar()
-  const [citando, setCitando] = useState(false)
-  const [pag, setPag] = useState(String(l.pagina_atual ?? ''))
+function DetalheLivro({ l, citacoes, pessoas, recentes, fechar }: { l: Livro; citacoes: Citacao[]; pessoas: PessoaMin[]; recentes: string[]; fechar: () => void }) {
+  const { rodar } = useRodar()
+  const [citando, setCitando] = useState(false), [fim, setFim] = useState(false)
   const muda = (m: Parameters<typeof alterarLivro>[1]) => rodar(() => alterarLivro(l.id, m))
+  const estado = (e: Estado) => { muda({ estado: e }); setFim(e === 'lido') }
+  const total = () => { const n = Number(prompt('Quantas páginas tem?', String(l.paginas ?? ''))); if (n > 0) muda({ paginas: Math.floor(n) }) }
   return (
-    <Janela titulo={l.titulo} arte={{ titulo: l.titulo, capa: l.capa, foto: l.foto, desenho: l.desenho }} capa={<CapaLivro l={l} />} fechar={fechar}
-      sub={[l.autor, l.paginas && `${l.paginas} páginas`, nomeDe(pessoas, l.indicou_id) && `indicado por ${nomeDe(pessoas, l.indicou_id)}`].filter(Boolean).join(' · ')}>
-      <div className="ct-lin"><div><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS} valor={l.estado} aoMudar={estado => muda({ estado })} /></div>
-        <div><div className="cu-rot">Nota</div><Estrelas nota={l.nota} aoMudar={nota => muda({ nota })} /></div></div>
-      {l.estado === 'lendo' && <div className="mu-bloco">
-        <div className="mu-rot">Página atual<small>{l.paginas ? `de ${l.paginas} · ${progresso(l.pagina_atual, l.paginas)}%` : 'sem total de páginas'}</small></div>
-        <form style={{ display: 'flex', gap: 8 }} onSubmit={e => { e.preventDefault(); muda({ pagina_atual: Number(pag) }) }}>
-          <input className="mu-in" inputMode="numeric" value={pag} onChange={e => setPag(e.target.value)} aria-label="Página atual" /><button className="botao" disabled={ocupado}>Salvar</button></form>
-        {!l.paginas && <label className="mu-campo"><span>Total de páginas</span><input inputMode="numeric" defaultValue="" onBlur={e => Number(e.target.value) > 0 && muda({ paginas: Number(e.target.value) })} /></label>}
-      </div>}
-      <div className="mu-chips" style={{ marginTop: 12 }}>{(['fisico', 'digital'] as const).map(f => <button key={f} className="mu-chip" aria-pressed={l.formato === f} onClick={() => muda({ formato: f })}>{f === 'fisico' ? 'Físico' : 'Digital'}</button>)}
-        <EscolherFoto rotulo="Trocar a capa" aoEscolher={f => rodar(() => capaDoLivro(l.id, f), 'Capa trocada.')} /></div>
-      {!urlDaCapa(l) && <DesenharCapa l={l} mudar={desenho => muda({ desenho })} />}
-      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={l.indicou_id} para={l.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
-      <div className="cu-rot">Citações</div>
-      {!citacoes.length && <p className="livre">Nenhuma citação.</p>}
-      {citacoes.map(c => <div key={c.id} className="cu-cit" style={{ marginBottom: 8, background: 'var(--fundo)' }}>{c.foto && <img src={fotoMundo(c.foto)} alt="" />}{c.texto && <i>“{c.texto}”</i>}<small>{c.pagina ? `p. ${c.pagina} · ` : ''}<button onClick={() => rodar(() => apagarCitacao(c.id))}>apagar</button></small>{c.texto && <ParaMural texto={c.texto} autor={l.titulo} origem="livros" origemId={c.id} />}</div>)}
-      {citando ? <NovaCitacao livroId={l.id} fechar={() => setCitando(false)} /> : <div className="mu-acoes"><button className="botao secundario" onClick={() => setCitando(true)}><Camera size={16} /> Citação com foto</button></div>}
-      <div className="mu-acoes"><button className="botao secundario" onClick={() => confirm(`Tirar "${l.titulo}" da estante? As citações vão junto.`) && rodar(() => apagarLivro(l.id), 'Tirado.', fechar)}>Apagar livro</button></div>
-    </Janela>
+    <Painel titulo={l.titulo} arte={{ titulo: l.titulo, capa: l.capa, foto: l.foto, desenho: l.desenho }} capa={<CapaLivro l={l} />} fechar={fechar}
+      sub={[l.autor, l.paginas && `${l.paginas} páginas`].filter(Boolean).join(' · ')}
+      menu={[{ nome: 'Total de páginas', icone: Hash, onClick: total }, { nome: l.formato === 'fisico' ? 'Marcar como digital' : 'Marcar como físico', icone: BookOpen, onClick: () => muda({ formato: l.formato === 'fisico' ? 'digital' : 'fisico' }) },
+        { nome: 'Apagar livro', icone: Trash2, onClick: () => { if (confirm(`Tirar "${l.titulo}" da estante? As citações vão junto.`)) rodar(() => apagarLivro(l.id), 'Tirado.', fechar) } }]}>
+      <Linha><BotaoEstado opcoes={ESTADOS} valor={l.estado} mudar={estado} /><Notas nota={l.nota} nome={l.titulo} mudar={nota => muda({ nota })} /></Linha>
+      {fim && l.estado === 'lido' ? <Fim titulo="Terminou. Que nota ele leva?" nota={l.nota} nomeNota={l.titulo} darNota={nota => muda({ nota })} fechar={() => setFim(false)} />
+        : l.estado === 'lendo' ? <BlocoPagina key={l.pagina_atual ?? 0} l={l} salvar={n => muda({ pagina_atual: n })} terminei={() => estado('lido')} total={total} />
+        : l.estado === 'lido' ? null : <Bloco><button className="ct-bt" onClick={() => estado('lendo')}><BookOpen size={17} />Comecei a ler</button></Bloco>}
+      <Pessoas pessoas={pessoas} recentes={recentes} indicou={l.indicou_id} para={l.indicado_para} mudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} />
+      <Comentario valor={l.comentario} salvar={comentario => muda({ comentario })} />
+      <Parte titulo="Citações">
+        {citacoes.map(c => <div key={c.id} className="cu-cit" style={{ marginBottom: 8, background: 'var(--fundo)' }}>{c.foto && <img src={fotoMundo(c.foto)} alt="" />}{c.texto && <i>“{c.texto}”</i>}<small>{c.pagina ? `p. ${c.pagina} · ` : ''}<button onClick={() => rodar(() => apagarCitacao(c.id))}>apagar</button></small>{c.texto && <ParaMural texto={c.texto} autor={l.titulo} origem="livros" origemId={c.id} />}</div>)}
+        {citando ? <NovaCitacao livroId={l.id} fechar={() => setCitando(false)} /> : <button className="pn-mais" style={{ marginLeft: -12 }} onClick={() => setCitando(true)}><Camera size={18} />{citacoes.length ? 'Outra citação' : 'Guardar uma citação'}</button>}
+      </Parte>
+      <Dobra titulo="Capa"><EscolherFoto rotulo="Trocar a capa" aoEscolher={f => rodar(() => capaDoLivro(l.id, f), 'Capa trocada.')} />{!urlDaCapa(l) && <DesenharCapa l={l} mudar={desenho => muda({ desenho })} />}</Dobra>
+    </Painel>
+  )
+}
+
+/** Página atual: escrever, arrastar ou somar 10. */
+function BlocoPagina({ l, salvar, terminei, total }: { l: Livro; salvar: (n: number) => void; terminei: () => void; total: () => void }) {
+  const atual = l.pagina_atual ?? 0
+  const [p, setP] = useState(String(atual))
+  const vai = (v: string | number) => { const n = Math.floor(Number(v)); if (!String(v).trim() || !Number.isFinite(n) || n < 0) return setP(String(atual)); const m = l.paginas ? Math.min(n, l.paginas) : n; setP(String(m)); if (m !== atual) salvar(m) }
+  return (
+    <Bloco>
+      <form className="pn-gd" onSubmit={e => { e.preventDefault(); vai(p) }}><input className="pn-num" inputMode="numeric" value={p} onChange={e => setP(e.target.value)} onFocus={e => e.target.select()} onBlur={() => vai(p)} aria-label="Página atual" />
+        {l.paginas ? <b>de {l.paginas} páginas, {progresso(Number(p) || 0, l.paginas)}%</b> : <button type="button" className="pn-lnk" onClick={total}>Quantas páginas tem?</button>}</form>
+      {l.paginas ? <input type="range" min={0} max={l.paginas} value={Math.min(Number(p) || 0, l.paginas)} aria-label="Arraste até a página" onChange={e => setP(e.target.value)} onPointerUp={e => vai(e.currentTarget.value)} onKeyUp={e => vai(e.currentTarget.value)} /> : null}
+      <div className="pn-bar"><button className="ct-bt" onClick={() => vai(atual + 10)}>+10 páginas</button><button className="ct-bt v" onClick={terminei}><Check size={17} />Terminei</button></div>
+    </Bloco>
   )
 }
 

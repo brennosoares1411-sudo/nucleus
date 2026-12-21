@@ -31,7 +31,7 @@ export async function adicionarLivro(l: NovoLivro) {
   })
 }
 
-export type MudancaLivro = { estado?: string; nota?: number | null; pagina_atual?: number | null; paginas?: number | null; formato?: string; indicou_id?: string | null; indicado_para?: string[]; terminado_em?: string | null; desenho?: unknown }
+export type MudancaLivro = { estado?: string; nota?: number | null; pagina_atual?: number | null; paginas?: number | null; formato?: string; indicou_id?: string | null; indicado_para?: string[]; terminado_em?: string | null; desenho?: unknown; comentario?: string }
 export async function alterarLivro(id: string, m: MudancaLivro) {
   return tentar(async () => {
     const { supabase } = await usuario()
@@ -49,6 +49,7 @@ export async function alterarLivro(id: string, m: MudancaLivro) {
     if (m.formato !== undefined) linha.formato = m.formato === 'digital' ? 'digital' : 'fisico'
     if (m.indicou_id !== undefined) linha.indicou_id = uuidOuNull(m.indicou_id)
     if (m.indicado_para !== undefined) linha.indicado_para = m.indicado_para.filter(x => uuidOuNull(x))
+    if (m.comentario !== undefined) linha.comentario = texto(m.comentario, 2000)
     if (m.desenho !== undefined) linha.desenho = validarDesenho(m.desenho)
     ok(await supabase.from('livros').update(linha).eq('id', id))
   })

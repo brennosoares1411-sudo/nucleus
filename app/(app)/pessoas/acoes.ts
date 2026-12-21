@@ -149,13 +149,14 @@ export async function apagarDe(tabela: 'presentes' | 'encontros' | 'encontros_gr
   })
 }
 export type Momento = { data: string; tipo: 'encontro' | 'visita' | 'evento' | 'tarefa' | 'acerto' | 'diario' | 'indicacao'; titulo: string; detalhe: string; href?: string; id?: string }
-/** Tudo o que está ligado à pessoa, do mais novo ao mais antigo. */
+export type Junto = { id: string; titulo: string; poster: string | null; foto: string | null }
+/** Tudo o que está ligado à pessoa, do mais novo ao mais antigo, e o que vocês viram juntos. */
 export async function linhaDoTempo(id: string) {
-  return tentar<{ momentos: Momento[] }>(async () => {
+  return tentar<{ momentos: Momento[]; juntos: Junto[] }>(async () => {
     const { supabase } = await usuario()
     const p = ok<{ nome: string; email: string | null }>(await supabase.from('pessoas').select('nome, email').eq('id', id).single())
     const termo = p.nome.replace(/[%_\\,()"]/g, ' ').trim()
-    const [enc, vis, tar, ace, ind, ev, conv, reg, mIndFilme, mIndAlbum, mIndLivro, mParaFilme, mParaAlbum, mParaLivro] = await Promise.all([
+    const [enc, vis, tar, ace, ind, ev, conv, reg, mIndFilme, mIndAlbum, mIndLivro, mParaFilme, mParaAlbum, mParaLivro, mJuntos] = await Promise.all([
       supabase.from('encontros').select('id, data, nota').eq('pessoa_id', id),
       supabase.from('visitas').select('data, comida, lugares(id, nome)').contains('pessoas', [id]),
       supabase.from('tarefas').select('titulo, data, concluida_em').eq('pessoa_id', id),
@@ -170,6 +171,7 @@ export async function linhaDoTempo(id: string) {
       supabase.from('titulos').select('id, titulo, criado_em').contains('indicado_para', [id]),
       supabase.from('albuns').select('id, titulo, criado_em').contains('indicado_para', [id]),
       supabase.from('livros').select('id, titulo, criado_em').contains('indicado_para', [id]),
+      supabase.from('titulos').select('id, titulo, poster, foto').contains('com_quem', [id]).order('visto_em', { ascending: false, nullsFirst: false }).limit(60),
     ])
     const dinheiro = (v: number) => new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(Math.abs(v))
     const eventos = new Map([...(ev.data ?? []), ...(conv.data ?? [])].map(e => [`${e.titulo}${e.inicio ?? e.dia_inicio}`, e]))
@@ -191,7 +193,7 @@ export async function linhaDoTempo(id: string) {
       ...(mParaLivro.data ?? []).map(x => ({ data: x.criado_em.slice(0, 10), tipo: 'indicacao' as const, titulo: x.titulo, detalhe: 'Indiquei este livro', href: `/livros?l=${x.id}` })),
       ...(reg.data ?? []).map(r => ({ data: r.data, tipo: 'diario' as const, titulo: 'No diário', detalhe: r.texto.replace(/@\[([^\]]*)\]\([^)]*\)/g, '$1').slice(0, 90), href: `/diario?d=${r.data}` })),
     ]
-    return { momentos: momentos.sort((a, b) => b.data.localeCompare(a.data)) }
+    return { momentos: momentos.sort((a, b) => b.data.localeCompare(a.data)), juntos: mJuntos.data ?? [] }
   })
 }
 

@@ -2,23 +2,24 @@
 // Filmes e séries: destaque do que você está vendo, próximos episódios e fileiras (Quero ver, Já vi); Abandonei recolhido no fim.
 // Aba Descobrir com as sugestões. "/" ou o campo do alto abre a busca, que mostra primeiro o que já está na lista.
 import { useEffect, useRef, useState } from 'react'
-import { Check, Clapperboard, Play, Upload } from 'lucide-react'
+import { Check, ChevronLeft, ChevronRight, Clapperboard, LayoutGrid, Play, Trash2, Tv, Upload } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
 import { BuscaModal, type Meu } from '../busca-modal'
-import { Cartao, Destaque, Fileira, Janela, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
+import { Cartao, Destaque, Fileira, Notas, PaginaCultura, Recolhido, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
 import { lerLetterboxd, type DoLetterboxd } from '@/lib/cultura'
 import { lerZip } from '@/lib/zip'
 import type { Detalhe, Resultado } from '@/lib/tmdb'
 import { Dialogo, MESES, dm, useRodar } from '../mundo-comum'
-import { ParaMural } from '../mural/para-mural'
-import { Capa, Estados, Estrelas, Indicacao, imagemDe, imagemTmdb, nomeDe, type PessoaMin } from '../cultura-comum'
+import { Bloco, BotaoEstado, Comentario, Dobra, Fim, Linha, Painel, Parte, Pessoas, recentesDe } from '../painel'
+import { novoItemMural } from '../mural/acoes'
+import { Capa, Estados, imagemDe, imagemTmdb, type PessoaMin } from '../cultura-comum'
 import { SemSpoiler } from '../cultura-ia'
 import { alterarTitulo, adicionarTitulo, apagarTitulo, buscarNoTmdb, casarLetterboxd, completarFundos, detalhesDoTmdb, importarLetterboxd } from './acoes'
 
 export type Titulo = {
   id: string; tmdb_id: number | null; tipo: 'filme' | 'serie'; titulo: string; ano: number | null; poster: string | null; foto: string | null
   estado: 'quero' | 'vendo' | 'vi' | 'aband'; nota: number | null; comentario: string | null; streaming: string | null; temporada: number | null; episodio: number | null
-  proximo_ep: string | null; proximo_ep_info: string | null; visto_em: string | null; indicou_id: string | null; indicado_para: string[]; fundo?: string | null
+  proximo_ep: string | null; proximo_ep_info: string | null; visto_em: string | null; indicou_id: string | null; indicado_para: string[]; fundo?: string | null; com_quem?: string[]
 }
 type Estado = Titulo['estado']
 const ESTADOS: [Estado, string, string][] = [['quero', 'Quero ver', '#5b8cff'], ['vendo', 'Vendo', '#d38bff'], ['vi', 'Vi', '#34d27f'], ['aband', 'Abandonei', '#9a9aa2']]
@@ -83,7 +84,7 @@ export function TelaFilmes({ hoje, abrir, novo, tudoInicial, titulos, pessoas, t
         </>}
       <p className="ct-credito">Dados de filmes e séries: TMDB. Onde assistir: JustWatch. Este produto usa a API do TMDB, mas não é endossado nem certificado por ele.</p>
 
-      {titulo && <DetalheTitulo key={titulo.id} t={titulo} pessoas={pessoas} hoje={hoje} tmdb={tmdb} fechar={() => setAberto(null)} />}
+      {titulo && <DetalheTitulo key={titulo.id} t={titulo} pessoas={pessoas} recentes={recentesDe(titulos)} hoje={hoje} tmdb={tmdb} fechar={() => setAberto(null)} />}
       {buscando && <BuscaFilmes tmdb={tmdb} titulos={titulos} meus={meus} abrir={id => { setBuscando(false); setAberto(id) }} fechar={() => setBuscando(false)} manual={() => { setBuscando(false); setManual(true) }} />}
       {manual && <Dialogo titulo="Cadastrar à mão" fechar={() => setManual(false)}><ManualTitulo fechar={() => setManual(false)} /></Dialogo>}
       {importando && <ImportarLetterboxd fechar={() => setImportando(false)} />}
@@ -120,42 +121,44 @@ function BuscaFilmes({ tmdb, titulos, meus, abrir, fechar, manual }: { tmdb: boo
     rodape={<button className="bm-bt" onClick={manual}>Cadastrar à mão</button>} />
 }
 
-function DetalheTitulo({ t, pessoas, hoje, tmdb, fechar }: { t: Titulo; pessoas: PessoaMin[]; hoje: string; tmdb: boolean; fechar: () => void }) {
+function DetalheTitulo({ t, pessoas, recentes, hoje, tmdb, fechar }: { t: Titulo; pessoas: PessoaMin[]; recentes: string[]; hoje: string; tmdb: boolean; fechar: () => void }) {
   const { rodar, ocupado } = useRodar()
   const [d, setD] = useState<Detalhe | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
-  const [comentario, setComentario] = useState(t.comentario ?? '')
-  useEffect(() => { if (tmdb && t.tmdb_id) detalhesDoTmdb(t.tipo, t.tmdb_id).then(r => r.erro ? setAviso(r.erro) : setD(r.d ?? null)) }, [tmdb, t.tmdb_id, t.tipo])
+  const [fim, setFim] = useState(false)
+  useEffect(() => { if (tmdb && t.tmdb_id) detalhesDoTmdb(t.tipo, t.tmdb_id).then(r => r.erro ? setAviso(r.erro) : setD(r.d ?? null), () => setAviso('Sem conexão com o TMDB.')) }, [tmdb, t.tmdb_id, t.tipo])
   const muda = (m: Parameters<typeof alterarTitulo>[1]) => rodar(() => alterarTitulo(t.id, m))
-  const temp = d?.temporadas.find(x => x.numero === (t.temporada ?? 1))
-  const eps = temp?.episodios ?? 0
+  const estado = (e: Estado) => { muda({ estado: e }); setFim(e === 'vi') }
+  const ep = t.episodio ?? 0, tp = t.temporada ?? 1, eps = d?.temporadas.find(x => x.numero === tp)?.episodios ?? 0
+  const marcas = { pessoas, recentes, com: t.com_quem ?? [], indicou: t.indicou_id, para: t.indicado_para, mudar: (v: { com?: string[]; indicou: string | null; para: string[] }) => muda({ com_quem: v.com ?? [], indicou_id: v.indicou, indicado_para: v.para }) }
+  const onde = (d?.provedores.length ?? 0) > 0 && <><p>Dá para ver agora em</p><div className="pn-bar">{d!.provedores.map(p => <button key={p} className={`ct-bt${t.streaming === p ? '' : ' v'}`} aria-pressed={t.streaming === p} onClick={() => muda({ streaming: t.streaming === p ? '' : p })}>{p}</button>)}</div></>
+  const frase = () => { const x = prompt('Frase para o mural:')?.trim(); if (x) rodar(() => novoItemMural({ tipo: 'frase', texto: x, autor: t.titulo, origem: 'filmes', origem_id: t.id }), 'No mural, em "Sem parede".') }
   return (
-    <Janela titulo={t.titulo} arte={arteDe(t)} larga={larga(t)} capa={<Capa img={capaDe(t)} titulo={t.titulo} />} fechar={fechar}
-      sub={[t.ano, t.tipo === 'serie' ? 'Série' : 'Filme', nomeDe(pessoas, t.indicou_id) && `indicado por ${nomeDe(pessoas, t.indicou_id)}`].filter(Boolean).join(' · ')}>
-      <div className="ct-lin"><div><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS} valor={t.estado} aoMudar={estado => muda({ estado })} /></div>
-        <div><div className="cu-rot">Nota</div><Estrelas nota={t.nota} aoMudar={nota => muda({ nota })} /></div></div>
-      {t.tipo === 'serie' && t.estado === 'vendo' && (t.temporada || t.episodio) ? <SemSpoiler titulo={t.titulo} ate={`temporada ${t.temporada ?? 1}, episódio ${t.episodio ?? 0}`} /> : null}
-      {t.tipo === 'serie' && t.estado !== 'quero' && <div className="mu-bloco">
-        <div className="mu-rot">Onde parei<small>temporada {t.temporada ?? 1}, episódio {t.episodio ?? 0}{eps ? ` de ${eps}` : ''}</small></div>
-        {eps > 0 && <div className="cu-eps">{Array.from({ length: eps }, (_, i) => <button key={i} className={i + 1 <= (t.episodio ?? 0) ? 'v' : i === (t.episodio ?? 0) ? 'n' : ''} onClick={() => muda({ episodio: i + 1 === t.episodio ? i : i + 1 })}>{i + 1}</button>)}</div>}
-        <div className="mu-acoes">
-          <button className="botao secundario" onClick={() => muda({ temporada: Math.max(1, (t.temporada ?? 1) - 1), episodio: 0 })}>− temporada</button>
-          <button className="botao secundario" onClick={() => muda({ temporada: (t.temporada ?? 1) + 1, episodio: 0 })}>+ temporada</button>
-          <button className="botao" disabled={ocupado} onClick={() => muda({ episodio: (t.episodio ?? 0) + 1 })}>Vi o próximo</button>
-        </div>
-        {t.proximo_ep && t.proximo_ep >= hoje && <p className="mu-suave" style={{ marginTop: 10 }}>Próximo episódio: {dm(t.proximo_ep)}{t.proximo_ep_info ? ` · ${t.proximo_ep_info}` : ''}. Aviso no iPhone às 9h do dia.</p>}
-      </div>}
-      <label className="mu-campo"><span>Comentário</span><textarea rows={3} value={comentario} onChange={e => setComentario(e.target.value)} onBlur={() => comentario !== (t.comentario ?? '') && muda({ comentario })} /></label>
-      <label className="mu-campo"><span>Streaming</span><input defaultValue={t.streaming ?? ''} placeholder="Max, Netflix, Prime Video, Stremio…" onBlur={e => e.target.value !== (t.streaming ?? '') && muda({ streaming: e.target.value })} /></label>
-      {(d?.provedores.length ?? 0) > 0 && <><div className="cu-rot">Disponível agora no Brasil</div><div className="mu-chips">{d!.provedores.map(p => <button key={p} className="mu-chip" onClick={() => muda({ streaming: p })}>{p}</button>)}</div></>}
-      {d?.sinopse && <><div className="cu-rot">Sinopse</div><p className="mu-suave">{d.sinopse}</p></>}
-      <ParaMural autor={t.titulo} origem="filmes" origemId={t.id} rotulo="Frase para o mural" />
-      {(d?.elenco.length ?? 0) > 0 && <><div className="cu-rot">Elenco</div><p className="mu-suave">{d!.elenco.join(', ')}</p></>}
+    <Painel titulo={t.titulo} arte={arteDe(t)} larga={larga(t)} capa={<Capa img={capaDe(t)} titulo={t.titulo} />} fechar={fechar}
+      sub={[t.tipo === 'serie' ? 'Série' : 'Filme', t.ano, t.streaming].filter(Boolean).join(' · ')}
+      menu={[{ nome: 'Frase para o mural', icone: LayoutGrid, onClick: frase },
+        { nome: 'Digitar o streaming', icone: Tv, onClick: () => { const x = prompt('Onde você vê (Max, Netflix, Stremio…):', t.streaming ?? ''); if (x != null && x !== (t.streaming ?? '')) muda({ streaming: x }) } },
+        { nome: 'Apagar', icone: Trash2, onClick: () => { if (confirm(`Tirar "${t.titulo}" da lista?`)) rodar(() => apagarTitulo(t.id), 'Tirado da lista.', fechar) } }]}>
+      <Linha><BotaoEstado opcoes={ESTADOS} valor={t.estado} mudar={estado} /><Notas nota={t.nota} nome={t.titulo} mudar={nota => muda({ nota })} /></Linha>
+      {fim && t.estado === 'vi' ? <Fim titulo={t.tipo === 'serie' ? 'Terminou a série. Que nota ela leva?' : 'Que nota ele leva?'} nota={t.nota} nomeNota={t.titulo} darNota={nota => muda({ nota })} fechar={() => setFim(false)}><Pessoas soCom {...marcas} /></Fim>
+        : t.tipo === 'serie' && t.estado !== 'quero' ? <Bloco>
+          <div className="pn-gd"><span className="pn-num">{ep}{eps > 0 && <small>de {eps}</small>}</span>
+            <span className="pn-bar"><button className="pn-ic" disabled={tp <= 1} aria-label="Temporada anterior" onClick={() => muda({ temporada: tp - 1, episodio: 0 })}><ChevronLeft size={20} /></button><b>Temporada {tp}</b><button className="pn-ic" aria-label="Próxima temporada" onClick={() => muda({ temporada: tp + 1, episodio: 0 })}><ChevronRight size={20} /></button></span></div>
+          {eps > 0 && <div className="pn-eps">{Array.from({ length: eps }, (_, i) => <button key={i} className={i < ep ? 'v' : ''} aria-label={`Episódio ${i + 1}`} aria-pressed={i < ep} onClick={() => muda({ episodio: i + 1 === ep ? i : i + 1 })}>{i + 1}</button>)}</div>}
+          <div className="pn-bar">
+            {(!eps || ep < eps) && <button className="ct-bt" disabled={ocupado} onClick={() => muda({ episodio: ep + 1 })}><Check size={17} />Vi o episódio {ep + 1}</button>}
+            {t.estado !== 'vi' && (!eps || ep >= eps) && <button className={`ct-bt${eps ? '' : ' v'}`} onClick={() => estado('vi')}>Terminei a série</button>}</div>
+          {t.proximo_ep && t.proximo_ep >= hoje && <p>Próximo episódio em {dm(t.proximo_ep)}{t.proximo_ep_info ? `, ${t.proximo_ep_info}` : ''}. Aviso no iPhone às 9h do dia.</p>}
+          {t.estado === 'vendo' && (t.temporada || t.episodio) ? <SemSpoiler titulo={t.titulo} ate={`temporada ${tp}, episódio ${ep}`} /> : null}
+        </Bloco>
+        : t.estado === 'vi' ? null : <Bloco>{onde}<div className="pn-bar">{t.tipo === 'serie' ? <button className="ct-bt" onClick={() => estado('vendo')}><Play size={17} />Comecei a ver</button> : <button className="ct-bt" onClick={() => estado('vi')}><Check size={17} />Já vi</button>}</div></Bloco>}
+      <Pessoas {...marcas} />
+      <Comentario valor={t.comentario} salvar={comentario => muda({ comentario })} />
+      {d?.sinopse && <Parte titulo="Sobre"><p>{d.sinopse}</p></Parte>}
+      {(d?.elenco.length ?? 0) > 0 && <Dobra titulo="Elenco"><p>{d!.elenco.join(', ')}</p></Dobra>}
       {aviso && <p className="mu-suave">{aviso}</p>}
-      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={t.indicou_id} para={t.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
-      {t.tmdb_id && <p className="cu-credito">TMDB · onde assistir: JustWatch</p>}
-      <div className="mu-acoes"><button className="botao secundario" onClick={() => confirm(`Tirar "${t.titulo}" da lista?`) && rodar(() => apagarTitulo(t.id), 'Tirado da lista.', fechar)}>Apagar</button></div>
-    </Janela>
+      {t.tmdb_id && <p className="cu-credito">TMDB. Onde assistir: JustWatch.</p>}
+    </Painel>
   )
 }
 

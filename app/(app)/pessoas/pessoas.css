@@ -54,6 +54,9 @@
 .pv-corpo { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; padding: 0 28px 60px; }
 .pv-corpo > * { min-width: 0; }
 .pv-sec { font: italic 900 20px/1 "Archivo", sans-serif; font-stretch: 62%; text-transform: uppercase; margin: 6px 0 10px; }
+/* Filmes e séries que vocês viram juntos: fileira de cartazes. */
+.pv-juntos { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 18px; scrollbar-width: thin; }
+.pv-juntos a { flex: 0 0 84px; color: inherit; }
 .pv-tl { position: relative; padding-left: 22px; }
 .pv-tl::before { content: ""; position: absolute; left: 7px; top: 6px; bottom: 6px; width: 2px; background: var(--linha); }
 .pv-tl-it { position: relative; padding: 0 0 18px; }

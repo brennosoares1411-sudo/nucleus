@@ -1,8 +1,8 @@
 'use client'
-// Peças da Cultura: pedir sugestões à IA, resumo sem spoiler, capa de playlist, ingresso (filmes) e cartucho (jogos).
+// Peças da Cultura: pedir sugestões à IA, resumo sem spoiler, ingresso (filmes) e cartucho (jogos).
 import { useState } from 'react'
 import { Sparkles, Ticket } from 'lucide-react'
-import { resumoSemSpoiler, playlistPorHumor, type Playlist, type Sugestao } from './cultura-ia-acoes'
+import { resumoSemSpoiler, type Sugestao } from './cultura-ia-acoes'
 
 export function PedirSugestoes({ rotulo, dica, pedir, aoEscolher }: {
   rotulo: string; dica: string; pedir: (p: string) => Promise<{ erro?: string; itens?: Sugestao[] }>; aoEscolher?: (titulo: string) => void
@@ -42,38 +42,6 @@ export function SemSpoiler({ titulo, ate }: { titulo: string; ate: string }) {
     setOcupado(false); setTxt(r.resumo ?? r.erro ?? '')
   }
   return <div><button className="pill" onClick={ir} disabled={ocupado}><Sparkles size={15} />{ocupado ? 'Lembrando…' : `Onde parei (resumo até ${ate})`}</button>{txt && <p className="dica">{txt}</p>}</div>
-}
-
-/** E: capa desenhada pelo app a partir do nome e das cores que a IA escolheu. */
-export function CapaPlaylist({ p }: { p: Playlist }) {
-  return (
-    <div className="capa-pl" style={{ background: `linear-gradient(135deg, ${p.cores[0]}, ${p.cores[1]})` }} role="img" aria-label={`Capa da playlist ${p.nome}`}>
-      <span>{p.nome}</span><i />
-    </div>
-  )
-}
-const HUMORES = ['Domingo calmo', 'Foco para estudar', 'Treino pesado', 'Festa', 'Noite de chuva', 'Estrada']
-export function PlaylistPorHumor() {
-  const [h, setH] = useState(''), [pl, setPl] = useState<Playlist | null>(null), [msg, setMsg] = useState(''), [ocupado, setOcupado] = useState(false)
-  const ir = async (humor = h) => {
-    setOcupado(true); setMsg(''); setH(humor)
-    const r = await playlistPorHumor(humor).catch(() => ({ erro: 'Sem conexão.', playlist: undefined }))
-    setOcupado(false)
-    if (r.playlist) setPl(r.playlist); else setMsg(r.erro ?? '')
-  }
-  return (
-    <section className="mu-bloco ia-sug">
-      <div className="mu-rot">Playlist para o seu humor<small>só os artistas que você avaliou bem vão à IA</small></div>
-      <form className="mu-acoes" onSubmit={e => { e.preventDefault(); void ir() }}>
-        <input value={h} onChange={e => setH(e.target.value)} placeholder="Ex.: domingo chuvoso, foco para estudar, treino pesado" aria-label="Humor ou ocasião" maxLength={120} />
-        <button className="botao" disabled={ocupado}><Sparkles size={15} />{ocupado ? 'Montando…' : 'Montar'}</button>
-      </form>
-      <div className="mu-chips pl-humores">{HUMORES.map(x => <button key={x} type="button" className="mu-chip" aria-pressed={h === x} disabled={ocupado} onClick={() => void ir(x)}>{x}</button>)}</div>
-      {msg && <p className="dica" role="alert">{msg}</p>}
-      {pl && <div className="pl-corpo"><CapaPlaylist p={pl} />
-        <ol>{pl.faixas.map(f => <li key={f.titulo + f.artista}><a href={`https://open.spotify.com/search/${encodeURIComponent(`${f.titulo} ${f.artista}`)}`} target="_blank" rel="noreferrer"><b>{f.titulo}</b> · {f.artista}</a></li>)}</ol></div>}
-    </section>
-  )
 }
 
 /** E27: canhoto de ingresso para cada filme visto. */

@@ -116,7 +116,7 @@ export function quebrar(texto: string, max: number, linhas = 4) {
 }
 
 // ---------- Capas de fora (proxy para ler a cor no navegador) ----------
-export const HOSTS_CAPA = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com', 'image.tmdb.org', 'i.scdn.co', 'images.igdb.com']
+export const HOSTS_CAPA = ['covers.openlibrary.org', 'books.google.com', 'books.googleusercontent.com', 'image.tmdb.org', 'i.scdn.co', 'images.igdb.com', 'cdn-images.dzcdn.net', 'i.ytimg.com']
 export function capaPermitida(url: string) {
   try { const u = new URL(url); return u.protocol === 'https:' && HOSTS_CAPA.includes(u.hostname) } catch { return false }
 }

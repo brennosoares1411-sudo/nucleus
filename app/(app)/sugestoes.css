@@ -1,16 +1,15 @@
-/* Aba Descobrir da Cultura. As fileiras e capas vêm de cultura-nova.css. */
-.sg-pedir { display: flex; gap: 10px; margin-top: 24px; flex-wrap: wrap; }
-.sg-pedir form { flex: 1 1 380px; display: flex; align-items: center; background: var(--superficie); border: 1px solid var(--linha); border-radius: 16px; padding: 6px 6px 6px 16px; }
-.sg-pedir form:focus-within { outline: 3px solid var(--cultura); }
-.sg-pedir form > svg { color: var(--suave); }
-.sg-pedir input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 0 12px; font-size: 18px; min-height: 46px; outline: 0; }
-.sg-pedir .ct-sel { height: 60px; border-radius: 16px; }
+/* Topo da aba Descobrir (um campo só), pedido, playlist e ossos. As fileiras estão em descobrir.css; as capas, em cultura-nova.css. */
+.sg-ped { margin-top: 24px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 18px; padding: 8px; } .sg-ped:focus-within { outline: 3px solid var(--cultura); }
+.sg-ped form { display: flex; gap: 8px; align-items: center; } .sg-ped input { flex: 1; min-width: 0; border: 0; background: none; color: inherit; font: inherit; padding: 0 12px; font-size: 18px; height: 48px; outline: 0; }
+.sg-chips { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 12px 4px 4px; margin-top: 8px; border-top: 1px solid var(--linha); }
+.sg-chips select { margin-left: auto; height: 40px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--tinta) 7%, transparent); color: inherit; padding: 0 10px; font: inherit; font-weight: 600; font-size: 16px; max-width: 100%; } .sg-chips option, .sg-chips optgroup { background: var(--superficie); color: var(--tinta); }
+.sg-chip { min-height: 40px; padding: 0 14px; border-radius: 10px; background: color-mix(in srgb, var(--tinta) 7%, transparent); font-weight: 600; } .sg-chip:hover { background: color-mix(in srgb, var(--tinta) 12%, transparent); } .sg-chip[aria-pressed="true"] { background: var(--cultura); color: #000; }
+.sg-seg { display: flex; gap: 3px; background: color-mix(in srgb, var(--tinta) 7%, transparent); padding: 3px; border-radius: 12px; flex: none; } .sg-seg button { min-height: 42px; padding: 0 14px; border-radius: 9px; font-weight: 600; color: var(--suave); } .sg-seg button[aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
 .sg .ct-fil > header .ct-vt { display: flex; gap: 6px; align-items: center; }
 .sg-osso { display: block; aspect-ratio: 2 / 3; border-radius: 10px; background: var(--superficie); animation: sg-pulsa 1.4s ease-in-out infinite; } .sg-osso.q { aspect-ratio: 1; }
-.sg-olho { position: absolute; }
+.sg-olho { position: relative; width: 1px; }
 @keyframes sg-pulsa { 50% { opacity: .5; } }
-.sg-erro { grid-column: span 3; padding: 18px; color: var(--suave); } .sg-erro button { text-decoration: underline; font-weight: 700; color: var(--tinta); }
-.sg-porque { display: flex; gap: 8px; align-items: center; margin-top: 18px; font-weight: 600; }
-.sg-sinopse { margin-top: 12px; line-height: 1.55; max-width: 66ch; }
-@media (max-width: 700px) { .sg-pedir input { font-size: 16px; } .sg-pedir .ct-sel { width: 100%; height: 48px; } }
+.sg-erro { padding: 18px 0; color: var(--suave); } .sg-erro button { text-decoration: underline; font-weight: 700; color: var(--tinta); }
+.sg-amanha { margin-top: 44px; color: var(--suave); }
+@media (max-width: 700px) { .sg-ped form { flex-wrap: wrap; } .sg-seg { flex: 1 0 100%; } .sg-seg button { flex: 1; } .sg-ped input { font-size: 16px; flex: 1 1 170px; } .sg-chips select { margin-left: 0; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .sg-osso { animation: none; } }

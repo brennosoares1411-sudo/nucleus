@@ -2,23 +2,24 @@
 // Música: o que você está ouvindo, as playlists e os álbuns do Spotify, a coleção (Para ouvir, Ouvidos) e as músicas avulsas.
 // Abas Descobrir (sugestões e playlist por humor) e Trocas. O som é global (som.tsx) e os controles ficam na faixa de baixo (player.tsx).
 import { useEffect, useRef, useState } from 'react'
-import { Check, Disc3, ExternalLink, Headphones, Library, Link2, ListMusic, Pause, Play, Plus, X } from 'lucide-react'
+import { Check, Disc3, ExternalLink, Headphones, Library, Link2, ListMusic, Pause, Play, Plus, Trash2, X } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
 import { ModalCentral } from '../busca-modal'
-import { Cartao, Destaque, Fileira, Janela, Notas, PaginaCultura, Sentinela, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
+import { Cartao, Destaque, Fileira, Notas, PaginaCultura, Sentinela, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
 import type { ItemMais } from '../topo-acoes'
 import { useSom, type ItemSp } from './som'
 import type { AlbumSp } from '@/lib/spotify'
 import { itemSp } from '@/lib/spotify-itens'
 import { Dialogo, useRodar } from '../mundo-comum'
-import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
-import { PlaylistPorHumor } from '../cultura-ia'
+import { Capa, Estados, nomeDe, type PessoaMin } from '../cultura-comum'
+import { Bloco, BotaoEstado, Comentario, Fim, Linha, Painel, Pessoas, recentesDe } from '../painel'
+import { faixasDoAlbum, type FaixaAlbum } from '../sugestoes-acoes'
 import { TrocasDono, type RecDono } from './trocas-dono'
-import type { Amigo, Comentario } from '@/lib/trocas'
+import type { Amigo, Comentario as ComentarioTroca } from '@/lib/trocas'
 import { BuscaMusica } from './busca'
 import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca } from './acoes'
 
-export type Album = { id: string; spotify_id: string | null; titulo: string; artista: string; ano: number | null; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null; estado: 'ouvir' | 'ouvindo' | 'ouvi'; nota: number | null; indicou_id: string | null; indicado_para: string[]; ouvido_em?: string | null }
+export type Album = { id: string; spotify_id: string | null; titulo: string; artista: string; ano: number | null; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null; estado: 'ouvir' | 'ouvindo' | 'ouvi'; nota: number | null; indicou_id: string | null; indicado_para: string[]; ouvido_em?: string | null; comentario?: string | null }
 export type Faixa = { id: string; spotify_id?: string | null; titulo: string; artista: string; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null }
 type Sp = { chave: boolean; conectado: boolean; dias: number | null; retorno: string | null }
 type Aba = 'minha' | 'descobrir' | 'trocas'
@@ -30,7 +31,7 @@ const uriDe = (x: Album) => x.servico === 'spotify' && x.spotify_id ? `spotify:a
 const arteDe = (a: Album) => ({ titulo: a.titulo, capa: a.capa, foto: null })
 const conectarDeNovo = () => { location.href = '/api/spotify/conectar' }
 
-export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[]; comentarios: Comentario[] }; abaInicial: Aba }) {
+export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[]; comentarios: ComentarioTroca[] }; abaInicial: Aba }) {
   const som = useSom()
   const { rodar } = useRodar()
   const { recado, dizer } = useRecado()
@@ -82,7 +83,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
       {spotify.conectado && (spotify.dias ?? 0) > 150 && <p className="ct-nota">A conexão com o Spotify vale 6 meses e está acabando. <a href="/api/spotify/conectar">Conectar de novo</a></p>}
       {som.erro && <p className="ct-nota" role="alert">{som.erro.texto} {som.erro.reconectar && <a href="/api/spotify/conectar">Conectar de novo</a>} <button onClick={som.limparErro}>Fechar</button></p>}
 
-      {aba === 'descobrir' ? <Sugestoes tipo="musica"><PlaylistPorHumor /></Sugestoes>
+      {aba === 'descobrir' ? <Sugestoes tipo="musica" />
         : aba === 'trocas' ? <TrocasDono amigos={trocas.amigos} recs={trocas.recs} comentarios={trocas.comentarios} />
         : tudo ? <VerTudo forma="q" itens={ordenado(tudo)} estados={ESTADOS.map(([id, n]) => [id, n])} estado={tudo} mudarEstado={e => setTudo(e as Album['estado'])} voltar={() => setTudo(null)} cartao={cartao} />
         : <>
@@ -100,7 +101,7 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
         </>}
 
       {buscando && <ModalCentral titulo="Buscar música" fechar={() => setBuscando(false)}><div className="bm-lista"><BuscaMusica albuns={albuns} conectado={spotify.conectado} chave={spotify.chave} abrir={id => { setBuscando(false); setAberto(id) }} /></div></ModalCentral>}
-      {album && <DetalheAlbum key={album.id} a={album} pessoas={pessoas} fechar={() => setAberto(null)} tocar={toca(album) ? () => void tocar(album) : undefined} tocando={tocando(album)} />}
+      {album && <DetalheAlbum key={album.id} a={album} pessoas={pessoas} recentes={recentesDe(albuns)} naVez={naVez(album)} fechar={() => setAberto(null)} tocar={toca(album) ? () => void tocar(album) : undefined} tocando={tocando(album)} />}
       {manual && <Adicionar fechar={() => setManual(false)} />}
       {biblioteca && <Biblioteca fechar={() => setBiblioteca(false)} />}
       {recado}
@@ -153,19 +154,32 @@ function FaixaAvulsa({ f }: { f: Faixa }) {
   </div>
 }
 
-function DetalheAlbum({ a, pessoas, fechar, tocar, tocando }: { a: Album; pessoas: PessoaMin[]; fechar: () => void; tocar?: () => void; tocando: boolean }) {
+const minutos = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.floor(ms / 1000) % 60).padStart(2, '0')}`
+function DetalheAlbum({ a, pessoas, recentes, fechar, tocar, tocando, naVez }: { a: Album; pessoas: PessoaMin[]; recentes: string[]; fechar: () => void; tocar?: () => void; tocando: boolean; naVez: boolean }) {
   const { rodar } = useRodar()
+  const som = useSom()
+  const [faixas, setFaixas] = useState<FaixaAlbum[] | null>(null), [fim, setFim] = useState(false)
+  const uri = uriDe(a)
+  useEffect(() => { if (uri) void faixasDoAlbum(a.spotify_id!).then(r => setFaixas(r.faixas ?? []), () => {}) }, [uri, a.spotify_id])
   const muda = (m: Parameters<typeof alterarAlbum>[1]) => rodar(() => alterarAlbum(a.id, m))
+  const estado = (e: Album['estado']) => { muda({ estado: e }); setFim(e === 'ouvi') }
+  const faixa = (f: FaixaAlbum) => { if (!tocar) return void window.open(f.uri.replace(/^spotify:track:/, 'https://open.spotify.com/track/'), '_blank', 'noopener')
+    if (som.tocando?.uri === f.uri) return void som.alternar()
+    void som.tocar(uri!, f.uri).then(r => { if (r && a.estado === 'ouvir') muda({ estado: 'ouvindo' }) }) }
   return (
-    <Janela titulo={a.titulo} sub={[a.artista, a.ano].filter(Boolean).join(' · ')} arte={arteDe(a)} capa={<Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />} fechar={fechar}>
-      <div className="mu-acoes">
-        {tocar && <button className="botao" onClick={tocar}>{tocando ? <><Pause size={16} /> Pausar</> : <><Play size={16} /> Tocar</>}</button>}
-        <a className={`botao${tocar ? ' secundario' : ''}`} href={linkMusica(a)} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Abrir no {NOME_SERVICO[a.servico]}</a></div>
-      <div className="ct-lin"><div><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS} valor={a.estado} aoMudar={estado => muda({ estado })} /></div>
-        <div><div className="cu-rot">Nota</div><Estrelas nota={a.nota} aoMudar={nota => muda({ nota })} /></div></div>
-      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={a.indicou_id} para={a.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
-      <div className="mu-acoes"><button className="botao secundario" onClick={() => confirm(`Tirar "${a.titulo}" da coleção?`) && rodar(() => apagarMusica('albuns', a.id), 'Tirado.', fechar)}>Apagar</button></div>
-    </Janela>
+    <Painel titulo={a.titulo} sub={[a.artista, a.ano].filter(Boolean).join(' · ')} arte={arteDe(a)} quadrada capa={<Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />} fechar={fechar}
+      menu={[...(tocar ? [{ nome: `Abrir no ${NOME_SERVICO[a.servico]}`, icone: ExternalLink, onClick: () => { window.open(linkMusica(a), '_blank', 'noopener') } }] : []),
+        { nome: 'Apagar', icone: Trash2, onClick: () => { if (confirm(`Tirar "${a.titulo}" da coleção?`)) rodar(() => apagarMusica('albuns', a.id), 'Tirado.', fechar) } }]}>
+      <Linha><BotaoEstado opcoes={ESTADOS} valor={a.estado} mudar={estado} /><Notas nota={a.nota} nome={a.titulo} mudar={nota => muda({ nota })} /></Linha>
+      {fim && a.estado === 'ouvi' && <Fim titulo="Que nota ele leva?" nota={a.nota} nomeNota={a.titulo} darNota={nota => muda({ nota })} fechar={() => setFim(false)} />}
+      <Bloco>
+        {tocar ? <button className="ct-bt" onClick={tocar}>{tocando ? <><Pause size={17} />Pausar</> : <><Play size={17} />{naVez ? 'Continuar' : 'Tocar álbum'}</>}</button>
+          : <a className="ct-bt" href={linkMusica(a)} target="_blank" rel="noreferrer"><ExternalLink size={17} />Abrir no {NOME_SERVICO[a.servico]}</a>}
+        {(faixas?.length ?? 0) > 0 && <div>{faixas!.map((f, i) => { const on = som.tocando?.uri === f.uri; return <button key={f.uri} className={`pn-fx${on ? ' on' : ''}`} onClick={() => faixa(f)} aria-label={`${on && !som.tocando!.pausado ? 'Pausar' : 'Tocar'} ${f.nome}`}><span>{i + 1}</span><span>{f.nome}</span><span>{minutos(f.ms)}</span></button> })}</div>}
+      </Bloco>
+      <Pessoas pessoas={pessoas} recentes={recentes} indicou={a.indicou_id} para={a.indicado_para} mudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} />
+      <Comentario valor={a.comentario} salvar={comentario => muda({ comentario })} />
+    </Painel>
   )
 }
 

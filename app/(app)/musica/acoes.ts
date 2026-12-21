@@ -39,7 +39,7 @@ export async function adicionarFaixa(f: { spotify_id: string | null; titulo: str
     ok(await supabase.from('faixas').insert({ spotify_id: f.spotify_id, titulo, artista: texto(f.artista, 200) ?? '', capa: f.capa, link: texto(f.link, 500), servico: f.servico === 'ytmusic' ? 'ytmusic' : 'spotify' }))
   })
 }
-export async function alterarAlbum(id: string, m: { estado?: string; nota?: number | null; indicou_id?: string | null; indicado_para?: string[] }) {
+export async function alterarAlbum(id: string, m: { estado?: string; nota?: number | null; indicou_id?: string | null; indicado_para?: string[]; comentario?: string }) {
   return tentar(async () => {
     const { supabase } = await usuario()
     const linha: Record<string, unknown> = {}
@@ -47,6 +47,7 @@ export async function alterarAlbum(id: string, m: { estado?: string; nota?: numb
     if (m.nota !== undefined) linha.nota = nota(m.nota)
     if (m.indicou_id !== undefined) linha.indicou_id = uuidOuNull(m.indicou_id)
     if (m.indicado_para !== undefined) linha.indicado_para = m.indicado_para.filter(x => uuidOuNull(x))
+    if (m.comentario !== undefined) linha.comentario = texto(m.comentario, 2000)
     ok(await supabase.from('albuns').update(linha).eq('id', id))
   })
 }
