@@ -28,7 +28,7 @@ const picosCertos = (p: unknown) => (Array.isArray(p) ? p : []).slice(0, N_PICOS
 
 const idCerto = (v: unknown) => { const id = uuidOuNull(v); if (!id) throw new Error('Fita não encontrada.'); return id }
 
-export type NovaFita = { id: string; titulo: string; mime: string; tamanho: number; duracao: number; picos: number[]; origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string; analise?: Analise | null; papel?: string | null }
+export type NovaFita = { id: string; titulo: string; mime: string; tamanho: number; duracao: number; picos: number[]; origem: 'nucleus' | 'importada' | 'whats'; musica_id: string | null; criada_em: string; analise?: Analise | null; papel?: string | null; nova?: boolean }
 
 /** A linha da fita de áudio, antes do áudio chegar ao Drive. Repetir (a fila tenta de novo) não duplica. */
 export async function registrarFita(f: NovaFita) {
@@ -44,6 +44,10 @@ export async function registrarFita(f: NovaFita) {
       musica_id: uuidOuNull(f.musica_id),
       criada_em: !isNaN(Date.parse(f.criada_em)) ? new Date(f.criada_em).toISOString() : new Date().toISOString(),
     }
+    // Gravou, já é música: a fita com `nova` cria antes a música dela (com o id que o aparelho escolheu).
+    if (f.nova && linha.musica_id) {
+      certo(await supabase.from('estudio_musicas').upsert({ id: linha.musica_id, titulo: linha.titulo }, { onConflict: 'id', ignoreDuplicates: true }))
+    } else if (linha.musica_id) await supabase.from('estudio_musicas').update({ mexida_em: new Date().toISOString() }).eq('id', linha.musica_id)
     const papel = papelValido(f.papel) ?? (f.papel === 'teclado' ? 'teclado' : null) // teclado: gravação do mês (M18), fora da parede de Fitas
     const r = await supabase.from('estudio_fitas').upsert({ ...linha, ...daAnalise(f.analise), ...(papel && { papel }) }, { onConflict: 'id', ignoreDuplicates: true })
     // Sem a 0042 ainda: guarda sem o tom e o BPM (a fita não espera a migração).
@@ -145,14 +149,15 @@ export async function virarMusica(id: string) {
   return tentar<{ musica: string }>(async () => {
     const { supabase } = await usuario()
     const fid = idCerto(id)
-    let f = (await supabase.from('estudio_fitas').select('titulo, musica_id, tom, tom_ok, bpm, bpm_ok, sem_tempo').eq('id', fid).single()).data as
-      { titulo: string; musica_id: string | null; tom?: string | null; tom_ok?: boolean; bpm?: number | null; bpm_ok?: boolean; sem_tempo?: boolean } | null
-    f ??= certo<{ titulo: string; musica_id: string | null }>(await supabase.from('estudio_fitas').select('titulo, musica_id').eq('id', fid).single())
+    let f = (await supabase.from('estudio_fitas').select('titulo, tipo, texto, musica_id, tom, tom_ok, bpm, bpm_ok, sem_tempo').eq('id', fid).single()).data as
+      { titulo: string; tipo?: string; texto?: string | null; musica_id: string | null; tom?: string | null; tom_ok?: boolean; bpm?: number | null; bpm_ok?: boolean; sem_tempo?: boolean } | null
+    f ??= certo<{ titulo: string; tipo: string; texto: string | null; musica_id: string | null }>(await supabase.from('estudio_fitas').select('titulo, tipo, texto, musica_id').eq('id', fid).single())
     if (f.musica_id) return { musica: f.musica_id }
     // A música nasce com o tom e o BPM que você confirmou na fita.
     const m = certo<{ id: string }>(await supabase.from('estudio_musicas').insert({
       titulo: f.titulo, ...(f.tom_ok && f.tom && { tom: f.tom }), ...(f.sem_tempo ? { sem_tempo: true } : f.bpm_ok && f.bpm ? { bpm: Number(f.bpm) } : {}),
     }).select('id').single())
+    if (f.tipo === 'texto' && f.texto) certo(await supabase.from('estudio_blocos').insert({ musica_id: m.id, ordem: 0, tipo: 'verso', nome: 'Verso 1', letra: f.texto }))
     certo(await supabase.from('estudio_fitas').update({ musica_id: m.id }).eq('id', fid))
     return { musica: m.id }
   })

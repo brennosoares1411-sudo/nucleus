@@ -1,27 +1,20 @@
 'use client'
-// Estúdio · gaveta de rimas: do dicionário (arquivo por rima toante, baixado só quando a gaveta abre),
-// da sua lista e "Rimas com sentido" pelo Gemini (a pedido; nada é escrito na letra).
+// Estúdio · rimas da palavra em que você está: a sua lista, o dicionário (um arquivo por rima toante, baixado só quando precisa)
+// e, a pedido, rimas com sentido pelo Gemini (rascunho).
 import { useEffect, useState } from 'react'
-import { Copy, Sparkles, Star, X } from 'lucide-react'
+import { Sparkles, Star } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
+import { Painel } from '../../../base-musica'
 import { arquivoDaToante, terminacao } from '@/lib/rimas'
 import type { RimaIA } from '@/lib/estudio-ia'
 import type { MinhaRima } from '../../dados'
 import { guardarRima, rimasComSentido, tirarRima } from '../../acoes-rimas'
 
-/** Cor de cada grupo de rima (A, B, C…), a mesma na margem e na gaveta. */
-export const CORES_RIMA = ['#ff4fb0', '#3b82f6', '#f59e0b', '#10b981', '#8b5cf6', '#ef4444', '#06b6d4', '#84cc16']
-export const corDaRima = (g: number) => CORES_RIMA[g % CORES_RIMA.length]
-
-/** A palavra em que o cursor está (fora dos [acordes]). */
+/** A palavra do cursor; em espaço ou pontuação, a última antes dele. */
 export function palavraNoCursor(texto: string, pos: number): string {
-  const ehL = (c: string | undefined) => c != null && /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(c)
-  let a = pos, b = pos
-  while (ehL(texto[a - 1])) a--
-  while (ehL(texto[b])) b++
-  const antes = texto.slice(texto.lastIndexOf('\n', a - 1) + 1, a)
-  if (antes.lastIndexOf('[') > antes.lastIndexOf(']')) return ''
-  return texto.slice(a, b)
+  const antes = texto.slice(0, pos), depois = texto.slice(pos)
+  const ini = /[A-Za-zÀ-ÖØ-öø-ÿ]*$/.exec(antes)![0], fim = /^[A-Za-zÀ-ÖØ-öø-ÿ]*/.exec(depois)![0]
+  return ini + fim || (/([A-Za-zÀ-ÖØ-öø-ÿ]+)[^A-Za-zÀ-ÖØ-öø-ÿ]*$/.exec(antes)?.[1] ?? '')
 }
 
 type Dic = Record<string, string[]>
@@ -32,82 +25,54 @@ const dicionario = (toante: string) => {
   return cache.get(nome)!
 }
 
-export function Rimas({ musicaId, palavra, trocar, minhas, pronta }: { musicaId: string; palavra: string; trocar: (p: string) => void; minhas: MinhaRima[]; pronta: boolean }) {
-  const { rodar, ocupado, avisar } = useRodar()
-  const r = palavra ? terminacao(palavra) : null
+function useRimas(palavra: string, minhas: MinhaRima[]) {
+  const p = palavra.toLowerCase(), r = p ? terminacao(p) : null
   const [dic, setDic] = useState<{ chave: string; perfeitas: string[]; toantes: string[] } | null>(null)
-  const [ia, setIa] = useState<{ palavra: string; rimas: RimaIA[] } | null>(null)
-  const [nova, setNova] = useState('')
-  const p = palavra.toLowerCase()
-
   useEffect(() => {
     if (!r) return
     let vivo = true
-    dicionario(r.toante).then(d => {
+    const t = setTimeout(() => void dicionario(r.toante).then(d => {
       if (!vivo) return
       const perfeitas = (d[r.perfeita] ?? []).filter(x => x !== p).slice(0, 60)
-      // toantes: as primeiras de cada terminação vizinha, intercaladas
-      const outras = Object.entries(d).filter(([k]) => k !== r.perfeita).map(([, v]) => v)
-      const toantes: string[] = []
+      const outras = Object.entries(d).filter(([k]) => k !== r.perfeita).map(([, v]) => v), toantes: string[] = []
       for (let i = 0; i < 6 && toantes.length < 48; i++) for (const v of outras) if (v[i] && toantes.length < 48) toantes.push(v[i])
-      setDic({ chave: r.perfeita, perfeitas, toantes })
-    })
-    return () => { vivo = false }
+      setDic({ chave: r.perfeita + p, perfeitas, toantes })
+    }), 250)
+    return () => { vivo = false; clearTimeout(t) }
   }, [r?.perfeita, r?.toante, p]) // eslint-disable-line react-hooks/exhaustive-deps
+  const suas = r ? minhas.filter(m => m.palavra !== p && (m.perfeita === r.perfeita || m.toante === r.toante)).sort((a, b) => Number(b.perfeita === r.perfeita) - Number(a.perfeita === r.perfeita)).map(m => m.palavra) : []
+  const pronto = Boolean(r && dic?.chave === r.perfeita + p)
+  return { suas, perfeitas: pronto ? dic!.perfeitas : [], toantes: pronto ? dic!.toantes : [], pronto }
+}
 
-  const guardadas = new Set(minhas.map(m => m.palavra))
-  const daLista = r ? minhas.filter(m => m.palavra !== p && (m.perfeita === r.perfeita || m.toante === r.toante)).sort((a, b) => Number(b.perfeita === r.perfeita) - Number(a.perfeita === r.perfeita)) : []
-  const copiar = (x: string) => { void navigator.clipboard?.writeText(x).then(() => avisar(`“${x}” copiada.`), () => {}) }
-  const estrela = (x: string) => {
-    const ja = minhas.find(m => m.palavra === x)
-    rodar(() => ja ? tirarRima(ja.id) : guardarRima(x), ja ? 'Saiu da sua lista.' : 'Guardada na sua lista.')
-  }
-  const chip = (x: string, tipo?: string) => (
-    <span key={x} className={`rima-chip${tipo ? ' ' + tipo : ''}`}>
-      <button onClick={() => copiar(x)} title="Copiar">{x}</button>
-      {pronta && <button className={guardadas.has(x) ? 'on' : ''} onClick={() => estrela(x)} aria-label={guardadas.has(x) ? `Tirar ${x} da sua lista` : `Guardar ${x} na sua lista`} disabled={ocupado}><Star size={12} /></button>}
-    </span>
-  )
-
+/** A faixa de rimas embaixo da parte que você está escrevendo. */
+export function FaixaRimas({ musica, palavra, minhas, usar }: { musica: string; palavra: string; minhas: MinhaRima[]; usar: (p: string) => void }) {
+  const { rodar, ocupado, avisar } = useRodar()
+  const r = useRimas(palavra, minhas)
+  const [ia, setIa] = useState<{ palavra: string; rimas: RimaIA[] } | null>(null)
+  const [todas, setTodas] = useState(false)
+  const daIA = ia?.palavra === palavra ? ia.rimas : []
+  const lista = [...new Set([...daIA.map(x => x.palavra), ...r.suas, ...r.perfeitas, ...(r.perfeitas.length < 4 ? r.toantes : [])])].slice(0, 9)
+  if (!palavra) return <div className="el-rimas"><span className="nm-sv nm-pq">As rimas da palavra aparecem aqui</span></div>
+  const estrela = (x: string) => { const ja = minhas.find(m => m.palavra === x); rodar(() => ja ? tirarRima(ja.id) : guardarRima(x), ja ? 'Saiu da sua lista.' : 'Guardada na sua lista.') }
+  const pedir = () => rodar(async () => { const res = await rimasComSentido(musica, palavra); if (res.rimas) { setIa({ palavra, rimas: res.rimas }); if (!res.rimas.length) avisar('A IA não sugeriu nada útil. Tente de novo.') } return res })
+  const chip = (x: string) => <span key={x} className="el-rima"><button onClick={() => { usar(x); setTodas(false) }}>{x}</button><button onClick={() => estrela(x)} disabled={ocupado} aria-label={minhas.some(m => m.palavra === x) ? `Tirar ${x} da sua lista` : `Guardar ${x} na sua lista`}><Star size={16} fill={minhas.some(m => m.palavra === x) ? 'currentColor' : 'none'} /></button></span>
   return (
-    <div className="rimas">
-      <input className="mu-in rimas-palavra" value={palavra} onChange={e => trocar(e.target.value.trim())} placeholder="Palavra para rimar" aria-label="Palavra para rimar" />
-      {!palavra ? <p className="est-dica">Com a camada Rimas ligada, toque numa palavra da letra (ou na letra da margem) para ver o que rima com ela.</p>
-        : !r ? <p className="est-dica">Escreva uma palavra.</p>
-        : <>
-          <p className="est-dica" style={{ margin: 0 }}>Terminação <b>-{r.perfeita.replace(/~/g, '̃')}</b> · vogais <b>{r.toante.replace(/~/g, '̃')}</b>. Tocar copia; a estrela guarda na sua lista.</p>
-          <h3 className="et-sub">Rimam perfeito</h3>
-          {dic?.chave !== r.perfeita ? <p className="est-dica">Abrindo o dicionário…</p>
-            : dic.perfeitas.length ? <div className="rimas-lista">{dic.perfeitas.map(x => chip(x))}</div> : <p className="est-dica">Nenhuma no dicionário.</p>}
-          {dic?.chave === r.perfeita && dic.toantes.length > 0 && <>
-            <h3 className="et-sub">Toantes (só as vogais)</h3>
-            <div className="rimas-lista">{dic.toantes.map(x => chip(x, 'toante'))}</div>
-          </>}
-
-          <h3 className="et-sub">Da sua lista</h3>
-          {!pronta ? <p className="est-dica">Rode a migração <code>0040_estudio_rimas.sql</code> no Supabase para ter a sua lista.</p>
-            : <>
-              {daLista.length > 0 ? <div className="rimas-lista">{daLista.map(m => (
-                <span key={m.id} className={`rima-chip${m.perfeita === r.perfeita ? '' : ' toante'}`}>
-                  <button onClick={() => copiar(m.palavra)}>{m.palavra}</button>
-                  <button onClick={() => rodar(() => tirarRima(m.id), 'Saiu da sua lista.')} aria-label={`Tirar ${m.palavra} da sua lista`} disabled={ocupado}><X size={12} /></button>
-                </span>))}</div>
-                : <p className="est-dica">Nada da sua lista rima com “{palavra}”.</p>}
-              <form className="est-linha" onSubmit={e => { e.preventDefault(); rodar(() => guardarRima(nova), 'Guardada na sua lista.', () => setNova('')) }}>
-                <input className="mu-in" value={nova} onChange={e => setNova(e.target.value)} placeholder="Guardar uma palavra ou expressão" maxLength={60} />
-                <button className="botao secundario" disabled={ocupado || !nova.trim()}>Guardar</button>
-              </form>
-            </>}
-
-          <h3 className="et-sub">Rimas com sentido</h3>
-          {ia?.palavra === palavra && <ul className="rimas-ia">{ia.rimas.map(x => (
-            <li key={x.palavra}>{chip(x.palavra, x.tipo ?? 'solta')}<span>{x.porque}</span></li>
-          ))}{!ia.rimas.length && <li className="est-dica">O Gemini não sugeriu nada útil. Tente de novo.</li>}</ul>}
-          <button className="botao secundario" disabled={ocupado} onClick={() => rodar(async () => { const res = await rimasComSentido(musicaId, palavra); if (res.rimas) setIa({ palavra, rimas: res.rimas }); return res })}>
-            <Sparkles size={15} /> {ia?.palavra === palavra ? 'Pedir outras' : 'Pedir ao Gemini'}</button>
-          <p className="est-dica" style={{ margin: 0 }}>Vão só a palavra, o título e a letra desta música. É rascunho: nada entra na letra sozinho.</p>
-        </>}
-      {palavra && <button className="btn-mes texto" onClick={() => copiar(palavra)}><Copy size={14} /> Copiar “{palavra}”</button>}
+    <div className="el-rimas" aria-live="polite">
+      <span className="nm-sv nm-pq">{!r.pronto ? 'Procurando rimas para' : lista.length ? 'Rima com' : 'Sem rima no dicionário para'} “{palavra}”</span>
+      {/* não tira o foco (nem o teclado do iPhone) de onde você escreve */}
+      <div onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()}>
+        {lista.map(x => <button key={x} className="nm-bt" onClick={() => usar(x)}>{x}</button>)}
+        {r.pronto && <button className="nm-bt" onClick={() => setTodas(true)}>Mais</button>}
+        <button className="nm-bt" onClick={pedir} disabled={ocupado}><Sparkles size={15} />{ocupado ? 'Pedindo' : 'Pedir à IA'}</button>
+      </div>
+      {todas && <Painel titulo={`Rima com ${palavra}`} fechar={() => setTodas(false)}>
+        <p className="nm-sv nm-pq">Toque para usar. A estrela guarda na sua lista, que aparece primeiro.</p>
+        {daIA.length > 0 && <><h3>Sugestões da IA</h3>{daIA.map(x => <div key={x.palavra} className="nm-cartao">{chip(x.palavra)}<span className="nm-pq">{x.porque}</span></div>)}</>}
+        {r.suas.length > 0 && <><h3>Da sua lista</h3><div className="nm-ops">{r.suas.map(chip)}</div></>}
+        {r.perfeitas.length > 0 && <><h3>Rimam por inteiro</h3><div className="nm-ops">{r.perfeitas.map(chip)}</div></>}
+        {r.toantes.length > 0 && <><h3>Só as vogais rimam</h3><div className="nm-ops">{r.toantes.map(chip)}</div></>}
+      </Painel>}
     </div>
   )
 }

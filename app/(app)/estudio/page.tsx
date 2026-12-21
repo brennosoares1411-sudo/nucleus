@@ -1,8 +1,8 @@
 import { hojeSP } from '@/lib/linguagem'
-import { lerMesa, lerSoltas } from './dados'
-import { TelaMesa } from './tela-mesa'
+import { lerInicio } from './dados'
+import { TelaInicio } from './tela-inicio'
 
-export default async function PaginaEstudio({ searchParams }: { searchParams: Promise<{ novo?: string }> }) {
-  const [d, soltas, q] = await Promise.all([lerMesa(), lerSoltas(), searchParams])
-  return <TelaMesa {...d} soltas={soltas} hoje={hojeSP().data} novo={q.novo === '1'} />
+export default async function PaginaEstudio({ searchParams }: { searchParams: Promise<{ novo?: string; escrever?: string; gravar?: string; fita?: string }> }) {
+  const [d, q] = await Promise.all([lerInicio(), searchParams])
+  return <TelaInicio {...d} hoje={hojeSP().data} gravar={q.gravar === '1'} escrever={q.novo === '1' || q.escrever === '1'} fita={q.fita ?? null} />
 }
