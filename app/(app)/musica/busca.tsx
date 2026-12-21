@@ -1,10 +1,11 @@
 'use client'
-// Busca da Música (modal central, busca enquanto digita, começa em Músicas): tipos no alto, Melhor resultado com as Músicas ao lado, "Na sua coleção" e Todos os resultados
+// Busca da Música (modal central, busca enquanto digita, começa em Músicas): tipos no alto, "Na sua lista", Melhor resultado com as Músicas ao lado e Todos os resultados
 // em lista, carregando mais ao rolar. Usa a busca do Spotify pelo servidor (não precisa estar conectado para buscar).
 import { useEffect, useRef, useState } from 'react'
 import { useAoDigitar } from '../ao-digitar'
 import { Check, Disc3, ExternalLink, Play, Plus, Search } from 'lucide-react'
 import { Capa } from '../cultura-comum'
+import { NaLista } from '../busca-modal'
 import { useRodar } from '../mundo-comum'
 import { useSom, mmss, type ItemSp } from './som'
 import { adicionarAlbum, adicionarFaixa, buscarNoSpotify } from './acoes'
@@ -15,7 +16,7 @@ const TIPOS: [Tipo, string][] = [['track', 'Músicas'], ['album', 'Álbuns'], ['
 const NOME_TIPO: Record<ItemSp['tipo'], string> = { album: 'Álbum', track: 'Música', artist: 'Artista', playlist: 'Playlist' }
 const igual = (a: string, b: string) => a.localeCompare(b, 'pt', { sensitivity: 'base' }) === 0
 
-export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; conectado: boolean; chave: boolean }) {
+export function BuscaMusica({ albuns, conectado, chave, abrir }: { albuns: Album[]; conectado: boolean; chave: boolean; abrir: (id: string) => void }) {
   const [texto, setTexto] = useState('')
   const pularAuto = useRef<string | null>(null)
   const [q, setQ] = useState('')
@@ -62,7 +63,6 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
     o.observe(el); return () => o.disconnect()
   }) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const naColecao = q ? albuns.filter(a => `${a.titulo} ${a.artista}`.toLowerCase().includes(q.replace(/^artist:"?|"$/g, '').toLowerCase())).slice(0, 6) : []
   const verArtista = (nome: string) => { pularAuto.current = nome; setTexto(nome); buscar(`artist:"${nome}"`, 'album') }
   useAoDigitar(texto, t => { if (pularAuto.current === t) return; pularAuto.current = null; buscar(t, tipo) })
 
@@ -72,10 +72,12 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
         <Search size={18} /><input value={texto} onChange={e => setTexto(e.target.value)} placeholder="Artista, álbum, música ou playlist" aria-label="Buscar música" autoFocus />
       </form>
       <div className="ms-abas mb-tipos">{TIPOS.map(([id, n]) => <button key={id} aria-pressed={tipo === id} onClick={() => q ? buscar(q, id) : setTipo(id)}>{n}</button>)}</div>
-      {!chave && <p className="ms-suave">A busca do Spotify ainda não está ligada no servidor. Use "+ Álbum ou música" para cadastrar à mão.</p>}
+      {!chave && <p className="ms-suave">A busca do Spotify ainda não está ligada no servidor. Use “Cadastrar à mão”, no menu “…”.</p>}
       {!q && chave && <p className="ms-suave mb-vazio"><Disc3 size={32} />Busque um artista, um disco ou uma música. Dá para tocar{conectado ? '' : ' (depois de conectar o Spotify)'}, guardar na coleção ou abrir no Spotify.</p>}
 
-      {q && tipo === 'tudo' && topo && (topo.melhor || naColecao.length > 0) && <div className="mb-topo">
+      <NaLista q={texto} meus={albuns.map(a => ({ id: a.id, titulo: a.titulo, sub: a.artista, capa: <Capa img={a.capa} titulo={a.titulo} forma="q" /> }))} abrir={abrir} />
+
+      {q && tipo === 'tudo' && topo && (topo.melhor || topo.faixas.length > 0) && <div className="mb-topo">
         {topo.melhor && <div className="mb-melhor">
           <h3 className="mb-sec">Melhor resultado</h3>
           <div className={`mb-card ${topo.melhor.tipo}`}>
@@ -87,8 +89,6 @@ export function BuscaMusica({ albuns, conectado, chave }: { albuns: Album[]; con
         <div className="mb-lado">
           {topo.faixas.length > 0 && <><h3 className="mb-sec">Músicas</h3>
             {topo.faixas.map(x => <Linha key={x.uri} x={x} conectado={conectado} guardados={guardados} guardou={id => setGuardados(s => new Set(s).add(id))} verArtista={verArtista} curta />)}</>}
-          {naColecao.length > 0 && <><h3 className="mb-sec">Na sua coleção</h3>
-            <div className="mb-col">{naColecao.map(a => <span key={a.id} title={`${a.titulo} · ${a.artista}`}><Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" /></span>)}</div></>}
         </div>
       </div>}
 

@@ -334,7 +334,7 @@
 .letra-vazia:hover { color: var(--tinta); }
 
 /* gaveta: Rascunho e Versões, só quando pedidas */
-.gaveta { position: fixed; right: 16px; top: 64px; bottom: 16px; width: 380px; z-index: 45; background: var(--superficie); border-radius: 18px; box-shadow: 0 20px 60px #0004; padding: 16px; overflow: auto; transform: translateX(calc(100% + 30px)); visibility: hidden; transition: transform .35s var(--mola), visibility 0s .35s; display: flex; flex-direction: column; gap: 12px; }
+.gaveta { position: fixed; right: 16px; top: 64px; bottom: calc(16px + var(--som)); width: 380px; z-index: 45; background: var(--superficie); border-radius: 18px; box-shadow: 0 20px 60px #0004; padding: 16px; overflow: auto; transform: translateX(calc(100% + 30px)); visibility: hidden; transition: transform .35s var(--mola), visibility 0s .35s; display: flex; flex-direction: column; gap: 12px; }
 .gaveta.on { transform: none; visibility: visible; transition: transform .35s var(--mola); }
 .gaveta-cab { display: flex; justify-content: space-between; align-items: center; }
 .rascunho { display: flex; flex-direction: column; gap: 6px; flex: 1; }
@@ -440,7 +440,7 @@
 .fi-escrever { max-width: 760px; }
 .fi-escrever textarea { font: 500 17px/1.5 Georgia, serif; }
 
-.fi-envios { position: fixed; right: 16px; bottom: 16px; z-index: 60; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px));
+.fi-envios { position: fixed; right: 16px; bottom: calc(16px + var(--som)); z-index: 60; display: flex; align-items: center; gap: 10px; max-width: min(420px, calc(100vw - 32px));
   background: var(--tinta); color: var(--fundo); border-radius: 14px; padding: 10px 12px; font-size: 13px; font-weight: 700; box-shadow: 0 10px 30px #0004; }
 .fi-envios.off { background: #ffb51f; color: #000; }
 .fi-envios span { display: flex; flex-direction: column; }
@@ -460,7 +460,7 @@
   .fi-gravar.feito { grid-template-columns: 1fr; }
   .fi-gravar.feito .fi-rec-col { flex-direction: row; justify-content: center; }
   .fi-gravar.feito .bt-rec { width: 72px; }
-  .fi-envios { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom)); max-width: none; }
+  .fi-envios { left: 12px; right: 12px; bottom: calc(84px + env(safe-area-inset-bottom) + var(--som)); max-width: none; }
   .fi-cab .est-bts { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { .bt-rec.gravando::before, .tocando .cassete .fi-roda, .fi-envios .pulsa { animation: none; } }
@@ -528,7 +528,10 @@
 .est-fita b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .est-fita small { font-size: 11px; color: var(--suave); }
 .est-fita.todas { justify-content: center; font-weight: 700; font-size: 13px; }
-.est-gravar { position: fixed; right: 28px; bottom: 28px; z-index: 40; width: 84px; height: 84px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+.est-gravar { position: fixed; right: 28px; bottom: calc(28px + var(--som)); z-index: 40; width: 84px; height: 84px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
   background: #e5383b; color: #fff; text-decoration: none; font-weight: 800; font-size: 12px; box-shadow: 0 10px 30px rgb(229 56 59 / .45), inset 0 -3px 0 rgb(0 0 0 / .2); transition: transform .15s; }
 .est-gravar:hover { transform: scale(1.06); }
-@media (max-width: 700px) { .est-gravar { bottom: calc(100px + env(safe-area-inset-bottom)); right: 18px; width: 70px; height: 70px; } }
+@media (max-width: 700px) { .est-gravar { bottom: calc(100px + env(safe-area-inset-bottom) + var(--som)); right: 18px; width: 70px; height: 70px; } }
+
+/* Música minimizada: a pílula fica no canto, então o botão de gravar sobe. */
+@media (min-width: 901px) { .som-pilula .est-gravar { bottom: 84px; } .som-pilula .fi-envios { bottom: 76px; } }

@@ -10,6 +10,6 @@ export default async function Jogos({ searchParams }: { searchParams: Promise<{ 
     supabase.from('pessoas').select('id, nome').order('nome'),
   ])
   const lista = (jogos.data ?? []) as Jogo[]
-  const aba = ['jogando', 'quero', 'zerei', 'aband'].includes(q.aba ?? '') ? q.aba as Jogo['estado'] : lista.some(j => j.estado === 'jogando') ? 'jogando' : 'quero'
-  return <TelaJogos key={`${q.j ?? ''}${q.novo ?? ''}`} abrir={q.j ?? null} novo={Boolean(q.novo)} abaInicial={aba} jogos={lista} pessoas={pessoas.data ?? []} igdb={temIgdb()} />
+  const tudo = ['quero', 'zerei', 'aband'].includes(q.aba ?? '') ? q.aba as Jogo['estado'] : null
+  return <TelaJogos key={`${q.j ?? ''}${q.novo ?? ''}`} abrir={q.j ?? null} novo={Boolean(q.novo)} tudoInicial={tudo} jogos={lista} pessoas={pessoas.data ?? []} igdb={temIgdb()} />
 }

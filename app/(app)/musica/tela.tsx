@@ -1,17 +1,14 @@
 'use client'
-// Música (fase 12): a sala é o fundo da página inteira e as funções ficam por cima, em painéis de vidro.
-// No PC, a cena 3D (vitrola, prateleiras); no iPhone, a mesma sala desenhada em 2D.
-// Modos: Sala (Spotify: playlists, álbuns, fila e aparelhos; tocando agora; minha coleção; por humor), Trocas e Buscar.
-// O Spotify toca pelo som global (som.tsx): a música continua quando você sai da página.
-import { useEffect, useMemo, useRef, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { Disc3, ExternalLink, Library, Link2, ListMusic, Music, Pause, Play, Plus, Search, SkipBack, SkipForward, Smartphone, Speaker, Laptop, Volume2 } from 'lucide-react'
+// Música: o que você está ouvindo, as playlists e os álbuns do Spotify, a coleção (Para ouvir, Ouvidos) e as músicas avulsas.
+// Abas Descobrir (sugestões e playlist por humor) e Trocas. O som é global (som.tsx) e os controles ficam na faixa de baixo (player.tsx).
+import { useEffect, useRef, useState } from 'react'
+import { Check, Disc3, ExternalLink, Headphones, Library, Link2, ListMusic, Pause, Play, Plus, X } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
-import { SalaModo } from '../sala-modo'
 import { ModalCentral } from '../busca-modal'
-import { BotaoNovo, MenuMais } from '../topo'
-import { useSom, useRelogio, mmss, posAgora, type Aparelho, type ItemSp } from './som'
-import type { AlbumSp, FaixaSp } from '@/lib/spotify'
+import { Cartao, Destaque, Fileira, Janela, Notas, PaginaCultura, Sentinela, VerTudo, useRecado, type AcaoCapa } from '../cultura-nova'
+import type { ItemMais } from '../topo-acoes'
+import { useSom, type ItemSp } from './som'
+import type { AlbumSp } from '@/lib/spotify'
 import { itemSp } from '@/lib/spotify-itens'
 import { Dialogo, useRodar } from '../mundo-comum'
 import { Capa, Estados, Estrelas, Indicacao, nomeDe, type PessoaMin } from '../cultura-comum'
@@ -19,180 +16,106 @@ import { PlaylistPorHumor } from '../cultura-ia'
 import { TrocasDono, type RecDono } from './trocas-dono'
 import type { Amigo, Comentario } from '@/lib/trocas'
 import { BuscaMusica } from './busca'
-import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca, procurarMusica } from './acoes'
-import './sala.css'
-
-const Vitrola3D = dynamic(() => import('./vitrola3d'), { ssr: false, loading: () => <div className="mv-3d carregando">Montando a sala…</div> })
+import { adicionarAlbum, adicionarFaixa, alterarAlbum, apagarMusica, importarBiblioteca, lerBiblioteca } from './acoes'
 
 export type Album = { id: string; spotify_id: string | null; titulo: string; artista: string; ano: number | null; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null; estado: 'ouvir' | 'ouvindo' | 'ouvi'; nota: number | null; indicou_id: string | null; indicado_para: string[]; ouvido_em?: string | null }
 export type Faixa = { id: string; spotify_id?: string | null; titulo: string; artista: string; capa: string | null; servico: 'spotify' | 'ytmusic'; link: string | null }
 type Sp = { chave: boolean; conectado: boolean; dias: number | null; retorno: string | null }
-type Modo = 'sala' | 'sug' | 'trocas' | 'busca'
-type Painel = 'agora' | 'colecao' | 'humor' | 'sug' | 'trocas'
+type Aba = 'minha' | 'descobrir' | 'trocas'
 const ESTADOS: [Album['estado'], string, string][] = [['ouvir', 'Para ouvir', '#5b8cff'], ['ouvindo', 'Ouvindo', '#d38bff'], ['ouvi', 'Ouvi', '#34d27f']]
 const NOME_SERVICO = { spotify: 'Spotify', ytmusic: 'YouTube Music' }
 export const linkMusica = (x: { servico: 'spotify' | 'ytmusic'; link: string | null; titulo: string; artista: string }) =>
   x.link ?? (x.servico === 'ytmusic' ? `https://music.youtube.com/search?q=${encodeURIComponent(`${x.titulo} ${x.artista}`)}` : `https://open.spotify.com/search/${encodeURIComponent(`${x.titulo} ${x.artista}`)}`)
 const uriDe = (x: Album) => x.servico === 'spotify' && x.spotify_id ? `spotify:album:${x.spotify_id}` : null
+const arteDe = (a: Album) => ({ titulo: a.titulo, capa: a.capa, foto: null })
+const conectarDeNovo = () => { location.href = '/api/spotify/conectar' }
 
-export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[]; comentarios: Comentario[] }; abaInicial: Modo }) {
+export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, trocas, abaInicial }: { abrir: string | null; novo: boolean; albuns: Album[]; faixas: Faixa[]; pessoas: PessoaMin[]; spotify: Sp; trocas: { amigos: Amigo[]; recs: RecDono[]; comentarios: Comentario[] }; abaInicial: Aba }) {
   const som = useSom()
   const { rodar } = useRodar()
-  const [painel, setPainel] = useState<Painel | null>(abaInicial === 'trocas' ? 'trocas' : abaInicial === 'sug' ? 'sug' : null)
-  const [buscando, setBuscando] = useState(abaInicial === 'busca')
-  const [sel, setSel] = useState<string | null>(abrir ?? albuns.find(a => a.estado === 'ouvindo')?.id ?? albuns[0]?.id ?? null)
-  const [detalhe, setDetalhe] = useState<string | null>(abrir)
-  const [criando, setCriando] = useState(novo)
-  const [biblioteca, setBiblioteca] = useState(false)
-  const [tresD, setTresD] = useState(false)
-  useEffect(() => { const m = matchMedia('(pointer: fine) and (min-width: 900px)'); const f = () => setTresD(m.matches); f(); m.addEventListener('change', f); return () => m.removeEventListener('change', f) }, [])
+  const { recado, dizer } = useRecado()
+  const [aba, setAba] = useState<Aba>(abaInicial)
+  const [tudo, setTudo] = useState<Album['estado'] | null>(null)
+  const [aberto, setAberto] = useState(abrir)
+  const [buscando, setBuscando] = useState(novo), [manual, setManual] = useState(false), [biblioteca, setBiblioteca] = useState(false)
 
-  const a = albuns.find(x => x.id === sel)
+  const por = (e: Album['estado']) => albuns.filter(x => x.estado === e)
+  const ordenado = (e: Album['estado']) => e === 'ouvi' ? por('ouvi').sort((a, b) => (b.ouvido_em ?? '').localeCompare(a.ouvido_em ?? '')) : por(e)
+  const ouvindo = por('ouvindo'), ouvir = por('ouvir'), ouvidos = ordenado('ouvi')
   const novas = trocas.recs.filter(r => !r.de_mim && !r.ouvida_em).length + trocas.comentarios.filter(c => !c.de_mim && !c.lido_em).length
   const ano = new Date().getFullYear()
-  const ouvidosAno = albuns.filter(x => x.estado === 'ouvi' && x.ouvido_em?.startsWith(String(ano))).length
-  const quero = albuns.filter(x => x.estado === 'ouvir').length
-  const discos = useMemo(() => [...albuns].sort((x, y) => ['ouvindo', 'ouvir', 'ouvi'].indexOf(x.estado) - ['ouvindo', 'ouvir', 'ouvi'].indexOf(y.estado) || (y.nota ?? 0) - (x.nota ?? 0)), [albuns])
-  const vencendo = spotify.conectado && (spotify.dias ?? 0) > 150
-  const tocandoEste = Boolean(a && som.tocando && som.tocando.albumUri === uriDe(a))
-  const girando = Boolean(som.tocando && !som.tocando.pausado)
+  const ouvidosAno = ouvidos.filter(x => x.ouvido_em?.startsWith(String(ano))).length
+  const album = albuns.find(x => x.id === aberto)
 
-  const tocarAlbum = async (x: Album) => {
-    const uri = uriDe(x)
-    if (!uri || !spotify.conectado) { window.open(linkMusica(x), '_blank', 'noopener'); return }
-    if (som.tocando && som.tocando.albumUri === uri) { void som.alternar(); return }
-    if (await som.tocar(uri) && x.estado === 'ouvir') rodar(() => alterarAlbum(x.id, { estado: 'ouvindo' }))
+  const muda = (a: Album, m: Parameters<typeof alterarAlbum>[1]) => rodar(() => alterarAlbum(a.id, m))
+  const estado = (a: Album, e: Album['estado']) => rodar(() => alterarAlbum(a.id, { estado: e }), undefined, () => dizer({
+    texto: `${a.titulo}: ${ESTADOS.find(x => x[0] === e)![1]}`, desfazer: () => muda(a, { estado: a.estado, nota: a.nota }),
+    nota: e === 'ouvi' ? { valor: a.nota, mudar: nota => muda(a, { nota }) } : undefined }))
+  const toca = (a: Album) => Boolean(spotify.conectado && uriDe(a))
+  const naVez = (a: Album) => Boolean(som.tocando && uriDe(a) && som.tocando.albumUri === uriDe(a))
+  const tocando = (a: Album) => naVez(a) && !som.tocando!.pausado
+  const tocar = async (a: Album) => {
+    if (!toca(a)) { window.open(linkMusica(a), '_blank', 'noopener'); return }
+    if (naVez(a)) { void som.alternar(); return }
+    if (await som.tocar(uriDe(a)!) && a.estado === 'ouvir') void rodar(() => alterarAlbum(a.id, { estado: 'ouvindo' }))
   }
-  // A música que toca em qualquer aparelho vira o disco da vitrola, se o álbum estiver na coleção.
-  const tocandoUri = som.tocando?.albumUri
-  useEffect(() => { const x = albuns.find(y => uriDe(y) === tocandoUri); if (x) setSel(x.id) }, [tocandoUri]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const avisos = <>
-    {spotify.retorno === 'ok' && <p className="sm-aviso">Spotify conectado. Suas playlists e álbuns estão em “Tocando”.</p>}
-    {spotify.retorno === 'erro' && <p className="sm-aviso">O Spotify não liberou o acesso. Tente de novo.</p>}
-    {vencendo && <p className="sm-aviso">A conexão com o Spotify vale 6 meses e está acabando. <a href="/api/spotify/conectar"><b>Conectar de novo</b></a></p>}
-    {som.erro && <p className="sm-aviso">{som.erro.texto}{som.erro.reconectar && <> <a href="/api/spotify/conectar"><b>Conectar de novo</b></a></>} <button onClick={som.limparErro}>ok</button></p>}
-  </>
+  const acoesDe = (a: Album): AcaoCapa[] => [
+    toca(a) ? { nome: tocando(a) ? 'Pausar' : 'Tocar', icone: tocando(a) ? Pause : Play, fn: () => void tocar(a) } : { nome: `Abrir no ${NOME_SERVICO[a.servico]}`, icone: ExternalLink, fn: () => void tocar(a) },
+    ...(a.estado !== 'ouvi' ? [{ nome: 'Já ouvi', icone: Check, fn: () => void estado(a, 'ouvi') }] : [])]
+  const cartao = (a: Album) => <Cartao key={a.id} forma="q" capa={<Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />} titulo={a.titulo} sub={a.artista || '—'} abrir={() => setAberto(a.id)} acoes={acoesDe(a)}
+    embaixo={a.estado === 'ouvi' ? <Notas nota={a.nota} nome={a.titulo} mudar={nota => muda(a, { nota })} /> : undefined} />
+  const destaques = (ouvindo.length ? ouvindo : ouvir.slice(0, 1)).map(a => ({
+    id: a.id, titulo: a.titulo, rotulo: a.estado === 'ouvindo' ? 'Ouvindo' : 'Que tal ouvir este?', arte: arteDe(a), capa: <Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />,
+    sub: [a.artista, a.ano, nomeDe(pessoas, a.indicou_id) && `indicado por ${nomeDe(pessoas, a.indicou_id)}`].filter(Boolean).join(' · '),
+    acoes: <><button className="ct-bt" onClick={() => void tocar(a)}>{!toca(a) ? <><ExternalLink size={17} />Abrir no {NOME_SERVICO[a.servico]}</> : tocando(a) ? <><Pause size={17} />Pausar</> : <><Play size={17} />Tocar</>}</button>
+      <button className="ct-bt v" onClick={() => void estado(a, 'ouvi')}><Check size={17} />Já ouvi</button></>,
+  }))
+  const menu: ItemMais[] = [{ nome: 'Cadastrar à mão', icone: Disc3, onClick: () => setManual(true) },
+    ...(spotify.conectado ? [{ nome: 'Trazer álbuns salvos do Spotify', icone: Library, onClick: () => setBiblioteca(true) }, { nome: 'Conectar o Spotify de novo', icone: Link2, onClick: conectarDeNovo }] : [])]
 
   return (
-    <SalaModo titulo="Música" painel={painel} mudar={x => setPainel(x as Painel | null)} aoBuscar={() => setBuscando(true)} avisos={avisos}
-      classe={painel === 'trocas' ? 'sm-largo' : undefined}
-      fundo={tresD ? <Vitrola3D discos={discos.map(x => ({ id: x.id, titulo: x.titulo, artista: x.artista, capa: x.capa }))} sel={a ? { id: a.id, titulo: a.titulo, artista: a.artista, capa: a.capa } : null}
-          girando={girando && tocandoEste} escolher={setSel} alternar={() => a && void tocarAlbum(a)}
-          progresso={() => som.tocando && tocandoEste && som.tocando.dur ? posAgora(som.tocando) / som.tocando.dur : 0}
-          ir={pr => { if (som.tocando?.dur) void som.ir(pr * som.tocando.dur) }}
-          tocarDisco={id => { const x = albuns.find(y => y.id === id); setSel(id); if (x) void tocarAlbum(x) }} />
-        : <Sala2D discos={discos} girando={girando} capa={som.tocando?.capa ?? a?.capa ?? null} />}
-      pontos={[
-        { id: 'agora', rotulo: som.tocando ? 'Tocando agora' : 'Tocar', x: 50, y: 16 },
-        { id: 'colecao', rotulo: 'Coleção', n: albuns.length, x: 15, y: 50 },
-        { id: 'humor', rotulo: 'Por humor', x: 85, y: 50 },
-        { id: 'sug', rotulo: 'Sugestões', x: 30, y: 88 },
-        { id: 'trocas', rotulo: 'Trocas', n: novas || undefined, alerta: novas > 0, x: 70, y: 88 },
-      ]}
-      acoes={<>
-        {spotify.conectado && <MenuMais itens={[{ nome: 'Trazer álbuns salvos do Spotify', icone: Library, onClick: () => setBiblioteca(true) }, { nome: 'Conectar o Spotify de novo', icone: Link2, onClick: () => { location.href = '/api/spotify/conectar' } }]} />}
-        <BotaoNovo nome="Álbum ou música" onClick={() => setCriando(true)} />
-      </>}
-      rodape={!painel && (som.tocando || a) ? (som.tocando ? <Agora /> : a && <div className="sm-destaque ms-prato">
-        <Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />
-        <span className="t"><small>Na vitrola · {ESTADOS.find(e => e[0] === a.estado)![1]}</small><b>{a.titulo}</b><small>{a.artista}{a.ano ? ` · ${a.ano}` : ''}{nomeDe(pessoas, a.indicou_id) ? ` · de ${nomeDe(pessoas, a.indicou_id)}` : ''}</small></span>
-        <span className="ms-pb">
-          {uriDe(a) && spotify.conectado ? <button className="ms-btn ms-cor" onClick={() => void tocarAlbum(a)}><Play size={15} /> Tocar</button>
-            : <a className="ms-btn ms-cor" href={linkMusica(a)} target="_blank" rel="noreferrer"><ExternalLink size={15} /> Abrir</a>}
-          <button className="ms-btn" onClick={() => setDetalhe(a.id)}>Nota</button>
-        </span>
-      </div>) : null}>
+    <PaginaCultura titulo="Música" busca="Buscar ou adicionar" aoBuscar={() => setBuscando(true)} menu={menu} aba={aba} mudar={a => { setAba(a); setTudo(null) }}
+      numeros={ouvidosAno > 0 && <><b>{ouvidosAno}</b> {ouvidosAno === 1 ? 'álbum ouvido' : 'álbuns ouvidos'} em {ano}</>}
+      abas={[{ id: 'minha', nome: 'Minha música' }, { id: 'descobrir', nome: 'Descobrir' }, { id: 'trocas', nome: 'Trocas', n: novas }]}>
+      {spotify.retorno === 'ok' && <p className="ct-nota">Spotify conectado.</p>}
+      {spotify.retorno === 'erro' && <p className="ct-nota">O Spotify não liberou o acesso. Tente de novo.</p>}
+      {spotify.conectado && (spotify.dias ?? 0) > 150 && <p className="ct-nota">A conexão com o Spotify vale 6 meses e está acabando. <a href="/api/spotify/conectar">Conectar de novo</a></p>}
+      {som.erro && <p className="ct-nota" role="alert">{som.erro.texto} {som.erro.reconectar && <a href="/api/spotify/conectar">Conectar de novo</a>} <button onClick={som.limparErro}>Fechar</button></p>}
 
-      {painel === 'agora' && <>
-        {som.tocando && <Agora />}
-        {a && uriDe(a) && spotify.conectado && !tocandoEste && <button className="sm-linha" onClick={() => void tocarAlbum(a)}><span className="jvs-cp"><Capa img={a.capa} titulo={a.titulo} forma="q" /></span><span className="t"><b>Tocar {a.titulo}</b><small>na vitrola · {a.artista}</small></span><em><Play size={15} /></em></button>}
-        {spotify.conectado ? <div className="mus-sp"><PainelSpotify colecao={albuns} /></div>
-          : <div className="ms-conectar"><Music size={28} /><b>Conecte o Spotify</b><p>Para ver suas playlists, álbuns, fila e aparelhos, e tocar daqui (no PC, com Premium) ou controlar o app no iPhone.</p>
-            {spotify.chave ? <a className="botao" href="/api/spotify/conectar"><Link2 size={16} /> Conectar</a> : <small>O Spotify ainda não está ligado no servidor.</small>}</div>}
-      </>}
-      {painel === 'colecao' && <>
-        <p className="sm-credito">{ouvidosAno} ouvidos em {ano} · {quero} para ouvir</p>
-        <Colecao albuns={albuns} faixas={faixas} sel={sel} escolher={id => setSel(id)} abrir={setDetalhe} />
-      </>}
-      {painel === 'humor' && <PlaylistPorHumor />}
-      {painel === 'sug' && <Sugestoes tipo="musica" />}
-      {painel === 'trocas' && <TrocasDono amigos={trocas.amigos} recs={trocas.recs} comentarios={trocas.comentarios} />}
+      {aba === 'descobrir' ? <Sugestoes tipo="musica"><PlaylistPorHumor /></Sugestoes>
+        : aba === 'trocas' ? <TrocasDono amigos={trocas.amigos} recs={trocas.recs} comentarios={trocas.comentarios} />
+        : tudo ? <VerTudo forma="q" itens={ordenado(tudo)} estados={ESTADOS.map(([id, n]) => [id, n])} estado={tudo} mudarEstado={e => setTudo(e as Album['estado'])} voltar={() => setTudo(null)} cartao={cartao} />
+        : <>
+          <Destaque itens={destaques} abrir={setAberto} />
+          {!spotify.conectado && <div className="ct-vazio"><b>Conecte o Spotify</b> para ver suas playlists e álbuns e tocar daqui (no PC, com o Premium; no iPhone, o Nucleus controla o app do Spotify).
+            {spotify.chave ? <p><a className="ct-bt" href="/api/spotify/conectar"><Link2 size={17} />Conectar</a></p> : <p>O Spotify ainda não está ligado no servidor.</p>}</div>}
+          {spotify.conectado && <>
+            {som.playlists ? <FileiraSp titulo="Playlists" caminho="/me/playlists" tipo="playlist" /> : <p className="ct-nota">Para ver as playlists, o Spotify precisa de uma permissão nova. <a href="/api/spotify/conectar">Conectar de novo</a></p>}
+            <FileiraSp titulo="Salvos no Spotify" caminho="/me/albums" tipo="album" colecao={albuns} />
+          </>}
+          {ouvir.length > 0 && <Fileira titulo="Para ouvir" n={ouvir.length} classe="q" verTudo={() => setTudo('ouvir')}>{ouvir.slice(0, 24).map(cartao)}</Fileira>}
+          {ouvidos.length > 0 && <Fileira titulo="Ouvidos" n={ouvidos.length} classe="q" verTudo={() => setTudo('ouvi')}>{ouvidos.slice(0, 24).map(cartao)}</Fileira>}
+          {!albuns.length && <p className="ct-vazio"><b>Sua coleção está vazia.</b> Busque um álbum no alto{spotify.conectado ? ' ou traga os salvos do Spotify pelo menu “…”' : ''}.</p>}
+          {faixas.length > 0 && <Fileira titulo="Músicas avulsas" n={faixas.length} classe="faixas">{faixas.map(f => <FaixaAvulsa key={f.id} f={f} />)}</Fileira>}
+        </>}
 
-      {buscando && <ModalCentral titulo="Buscar música" fechar={() => setBuscando(false)}><div className="bm-lista"><BuscaMusica albuns={albuns} conectado={spotify.conectado} chave={spotify.chave} /></div></ModalCentral>}
-      {detalhe && albuns.find(x => x.id === detalhe) && <DetalheAlbum a={albuns.find(x => x.id === detalhe)!} pessoas={pessoas} fechar={() => setDetalhe(null)} tocar={spotify.conectado ? x => void tocarAlbum(x) : undefined} />}
-      {criando && <Adicionar temSp={spotify.chave} fechar={() => setCriando(false)} />}
+      {buscando && <ModalCentral titulo="Buscar música" fechar={() => setBuscando(false)}><div className="bm-lista"><BuscaMusica albuns={albuns} conectado={spotify.conectado} chave={spotify.chave} abrir={id => { setBuscando(false); setAberto(id) }} /></div></ModalCentral>}
+      {album && <DetalheAlbum key={album.id} a={album} pessoas={pessoas} fechar={() => setAberto(null)} tocar={toca(album) ? () => void tocar(album) : undefined} tocando={tocando(album)} />}
+      {manual && <Adicionar fechar={() => setManual(false)} />}
       {biblioteca && <Biblioteca fechar={() => setBiblioteca(false)} />}
-    </SalaModo>
+      {recado}
+    </PaginaCultura>
   )
 }
 
-/** A sala do iPhone (e do PC sem 3D): parede verde, capas na parede, aparador e a vitrola. */
-function Sala2D({ discos, girando, capa }: { discos: Album[]; girando: boolean; capa: string | null }) {
-  return (
-    <div className="ms-2d">
-      <div className="parede" /><div className="chao" />
-      <div className="discos">{Array.from({ length: 12 }, (_, i) => { const d = discos[i]
-        return <span key={i} style={{ '--h': d ? [...d.titulo].reduce((t, c) => t + c.charCodeAt(0), 0) % 360 : i * 30 } as React.CSSProperties}>{d?.capa && <img src={d.capa} alt="" loading="lazy" />}</span> })}</div>
-      <div className="aparador" />
-      <div className="vitrola"><div className={`prato${girando ? ' gira' : ''}`}><span>{capa && <img src={capa} alt="" />}</span></div><i className="braco" /></div>
-      <div className="luz" />
-    </div>
-  )
-}
-
-/** Tocando agora: faixa, tempo e controles (no aparelho que estiver tocando). */
-function Agora() {
+/** Playlists ou álbuns salvos do Spotify, 50 por vez, carregando mais ao chegar no fim da fileira. Tocar toca no aparelho certo. */
+function FileiraSp({ titulo, caminho, tipo, colecao }: { titulo: string; caminho: string; tipo: 'playlist' | 'album'; colecao?: Album[] }) {
   const som = useSom()
-  const t = som.tocando!
-  const pos = useRelogio(t)
-  const [fila, setFila] = useState(false)
-  return (
-    <div className="ms-vidro ms-agora">
-      <span className="cp">{t.capa ? <img src={t.capa} alt="" /> : <Disc3 />}</span>
-      <div className="meio">
-        <b>{t.faixa}</b><small>{t.artista}{t.album ? ` · ${t.album}` : ''} · <em>{t.aparelho}</em></small>
-        <div className="tempo"><small>{mmss(pos)}</small>
-          <input type="range" min={0} max={t.dur} value={pos} onChange={e => void som.ir(Number(e.target.value))} aria-label="Posição na música" style={{ '--p': `${t.dur ? pos / t.dur * 100 : 0}%` } as React.CSSProperties} />
-          <small>{mmss(t.dur)}</small></div>
-        <div className="ctl">
-          <button onClick={() => void som.anterior()} aria-label="Anterior"><SkipBack size={18} /></button>
-          <button className="g" onClick={() => void som.alternar()} aria-label={t.pausado ? 'Tocar' : 'Pausar'}>{t.pausado ? <Play size={20} /> : <Pause size={20} />}</button>
-          <button onClick={() => void som.proxima()} aria-label="Próxima"><SkipForward size={18} /></button>
-          <button onClick={() => setFila(f => !f)} aria-pressed={fila} aria-label="Fila"><ListMusic size={18} /></button>
-          {t.aqui && <label className="vol"><Volume2 size={16} /><input type="range" min={0} max={1} step={.05} defaultValue={.7} onChange={e => void som.volume(Number(e.target.value))} aria-label="Volume" /></label>}
-        </div>
-        {fila && <div className="fila-curta"><Fila curta /></div>}
-      </div>
-    </div>
-  )
-}
-
-type AbaSp = 'playlists' | 'albuns' | 'fila' | 'aparelhos'
-function PainelSpotify({ colecao }: { colecao: Album[] }) {
-  const som = useSom()
-  const [aba, setAba] = useState<AbaSp>('playlists')
-  return <>
-    <div className="ms-abas">{([['playlists', 'Playlists'], ['albuns', 'Álbuns'], ['fila', 'Fila'], ['aparelhos', 'Aparelhos']] as const).map(([id, n]) =>
-      <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-    <div className="ms-rolar">
-      {aba === 'playlists' && (som.playlists ? <ListaSp caminho="/me/playlists" chave="playlists" /> : <p className="ms-suave">Para ver as playlists, o Spotify precisa de uma permissão nova. <a href="/api/spotify/conectar"><b>Conectar de novo</b></a></p>)}
-      {aba === 'albuns' && <ListaSp caminho="/me/albums" chave="albuns" colecao={colecao} />}
-      {aba === 'fila' && <Fila />}
-      {aba === 'aparelhos' && <Aparelhos />}
-    </div>
-  </>
-}
-
-/** Playlists ou álbuns salvos do Spotify, 50 por vez, carregando mais ao chegar no fim. Tocar toca no aparelho certo. */
-function ListaSp({ caminho, chave, colecao }: { caminho: string; chave: string; colecao?: Album[] }) {
-  const som = useSom()
-  const { rodar, ocupado } = useRodar()
+  const { rodar } = useRodar()
   const [itens, setItens] = useState<ItemSp[]>([])
   const [prox, setProx] = useState<number | null>(0)
   const [erro, setErro] = useState('')
   const carregando = useRef(false)
-  const fim = useRef<HTMLDivElement>(null)
   const tenho = new Set((colecao ?? []).map(x => x.spotify_id))
   const mais = async () => {
     if (carregando.current || prox == null) return
@@ -200,140 +123,64 @@ function ListaSp({ caminho, chave, colecao }: { caminho: string; chave: string; 
     try {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const j = await som.api<{ items: any[]; next: string | null }>(`${caminho}?limit=50&offset=${prox}`)
-      const novos = (j?.items ?? []).map(x => (x.album ? { ...x.album } : x)).map(x => ({ ...x, type: x.type ?? (chave === 'albuns' ? 'album' : 'playlist') }))
+      const novos = (j?.items ?? []).filter(Boolean).map(x => x.album ? { ...x.album } : x).map(x => ({ ...x, type: x.type ?? tipo }))
       setItens(v => { const ja = new Set(v.map(x => x.uri)); return [...v, ...novos.map(itemSp).filter((x): x is ItemSp => Boolean(x) && !ja.has(x!.uri))] })
       setProx(j?.next ? prox + 50 : null)
     } catch (e) { setErro((e as Error).message); setProx(null) } finally { carregando.current = false }
   }
   useEffect(() => { void mais() }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    const el = fim.current; if (!el) return
-    const o = new IntersectionObserver(es => es[0].isIntersecting && void mais(), { rootMargin: '200px' })
-    o.observe(el); return () => o.disconnect()
-  })
-  return <>
-    {itens.map(x => { const naColecao = tenho.has(x.id), tocando = som.tocando?.contexto === x.uri || som.tocando?.albumUri === x.uri
-      return <div key={x.uri} className={`ms-it${tocando ? ' on' : ''}`}>
-        <button className="cp" onClick={() => void som.tocar(x.uri)} aria-label={`Tocar ${x.nome}`}>{x.capa ? <img src={x.capa} alt="" loading="lazy" /> : <Disc3 />}<i><Play size={14} /></i></button>
-        <span className="ms-tx"><b>{x.nome}</b><small>{x.sub}</small></span>
-        {x.tipo === 'album' && !naColecao && <button className="ms-mini" title="Pôr na coleção" disabled={ocupado} onClick={() => rodar(() => adicionarAlbum({ spotify_id: x.id, titulo: x.nome, artista: x.artista ?? x.sub, ano: x.ano ?? null, capa: x.capa, link: x.link, servico: 'spotify', estado: 'ouvi' }), `${x.nome} entrou na coleção.`)}><Plus size={14} /></button>}
-      </div> })}
-    {erro && <p className="ms-suave">{erro}</p>}
-    {!erro && prox != null && <div ref={fim} className="ms-carreg"><i /><i /><i /></div>}
-    {!erro && prox == null && !itens.length && <p className="ms-suave">Nada por aqui ainda.</p>}
-  </>
+  if (erro && !itens.length) return <p className="ct-nota">{titulo}: {erro}</p>
+  if (prox == null && !itens.length) return null
+  return <Fileira titulo={titulo} classe="q">
+    {itens.map(x => { const daVez = som.tocando?.contexto === x.uri || som.tocando?.albumUri === x.uri, tocando = daVez && !som.tocando!.pausado, naColecao = tenho.has(x.id)
+      const tocar = () => void (daVez ? som.alternar() : som.tocar(x.uri))
+      return <Cartao key={x.uri} forma="q" capa={<Capa img={x.capa} titulo={x.nome} forma="q" />} titulo={x.nome} sub={x.sub} abrir={tocar}
+        acoes={[{ nome: tocando ? 'Pausar' : 'Tocar', icone: tocando ? Pause : x.tipo === 'playlist' ? ListMusic : Play, fn: tocar },
+          ...(x.tipo === 'album' && !naColecao ? [{ nome: 'Pôr na coleção', icone: Plus, fn: () => void rodar(() => adicionarAlbum({ spotify_id: x.id, titulo: x.nome, artista: x.artista ?? x.sub, ano: x.ano ?? null, capa: x.capa, link: x.link, servico: 'spotify', estado: 'ouvi' }), `${x.nome} entrou na coleção.`) }] : [])]} /> })}
+    {itens.length > 0 && prox != null && <Sentinela chave={itens.length} aoVer={() => void mais()} />}
+    {!itens.length && <p className="ct-carrega">Carregando…</p>}
+  </Fileira>
 }
 
-function Fila({ curta }: { curta?: boolean }) {
+function FaixaAvulsa({ f }: { f: Faixa }) {
   const som = useSom()
-  const [fila, setFila] = useState<ItemSp[] | null>(null)
-  const [erro, setErro] = useState('')
-  const uri = som.tocando?.uri
-  useEffect(() => { som.fila().then(f => { setFila(f); setErro('') }).catch(e => setErro((e as Error).message)) }, [uri]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (erro) return <p className="ms-suave">{erro}</p>
-  if (!fila) return <div className="ms-carreg"><i /><i /><i /></div>
-  if (!som.tocando) return <p className="ms-suave">A fila aparece quando algo está tocando.</p>
-  return <>{(curta ? fila.slice(0, 5) : fila).map((x, i) => <div key={`${x.uri}${i}`} className="ms-it"><span className="cp">{x.capa ? <img src={x.capa} alt="" loading="lazy" /> : <Disc3 />}</span><span className="ms-tx"><b>{x.nome}</b><small>{x.sub}</small></span><small className="n">{i + 1}</small></div>)}
-    {!fila.length && <p className="ms-suave">Fila vazia: depois desta, o Spotify segue o álbum ou a playlist.</p>}</>
-}
-
-const ICONE_AP: Record<string, typeof Laptop> = { Computer: Laptop, Smartphone, Speaker }
-function Aparelhos() {
-  const som = useSom()
-  const [lista, setLista] = useState<Aparelho[] | null>(null)
-  const [erro, setErro] = useState('')
-  const ler = () => som.aparelhos().then(l => { setLista(l); setErro('') }).catch(e => setErro((e as Error).message))
-  useEffect(() => { void ler() }, [som.tocando?.aparelho]) // eslint-disable-line react-hooks/exhaustive-deps
-  if (erro) return <p className="ms-suave">{erro}</p>
-  if (!lista) return <div className="ms-carreg"><i /><i /><i /></div>
-  const temAqui = lista.some(d => d.name === 'Nucleus')
-  return <>
-    {som.pc && !temAqui && <button className="ms-it ap" onClick={() => void som.transferir('aqui').then(() => ler())}><span className="cp"><Laptop size={18} /></span><span className="ms-tx"><b>Este PC (Nucleus)</b><small>tocar aqui no navegador · Premium</small></span></button>}
-    {lista.map(d => { const I = ICONE_AP[d.type] ?? Speaker
-      return <button key={d.id} className={`ms-it ap${d.is_active ? ' on' : ''}`} onClick={() => !d.is_active && void som.transferir(d.id).then(() => ler())}>
-        <span className="cp"><I size={18} /></span><span className="ms-tx"><b>{d.name === 'Nucleus' ? 'Este PC (Nucleus)' : d.name}</b><small>{d.is_active ? 'tocando aqui' : 'tocar neste aparelho'}</small></span></button> })}
-    {!lista.length && !som.pc && <p className="ms-suave">Nenhum aparelho aberto. Abra o Spotify no iPhone e ele aparece aqui.</p>}
-    <p className="ms-suave">No iPhone, o Nucleus controla o app do Spotify; tocar dentro do navegador só funciona no PC.</p>
-  </>
-}
-
-type AbaCol = 'todos' | 'ouvir' | 'ouvindo' | 'fav' | 'musicas'
-function Colecao({ albuns, faixas, sel, escolher, abrir }: { albuns: Album[]; faixas: Faixa[]; sel: string | null; escolher: (id: string) => void; abrir: (id: string) => void }) {
-  const som = useSom()
-  const [aba, setAba] = useState<AbaCol>('todos')
-  const [q, setQ] = useState('')
-  const filtra = (x: { titulo: string; artista: string }) => !q || `${x.titulo} ${x.artista}`.toLowerCase().includes(q.toLowerCase())
-  const lista = albuns.filter(x => (aba === 'todos' || (aba === 'fav' ? (x.nota ?? 0) >= 4 : x.estado === aba)) && filtra(x))
-  return (
-    <section className="ms-vidro ms-col">
-      <div className="ms-col-cab"><h2 className="titulo">Minha coleção</h2><label className="ms-q"><Search size={14} /><input value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar" aria-label="Buscar na coleção" /></label></div>
-      <div className="ms-abas">{([['todos', 'Todos'], ['ouvir', 'Quero ouvir'], ['ouvindo', 'Ouvindo'], ['fav', 'Favoritos'], ['musicas', 'Músicas']] as const).map(([id, n]) =>
-        <button key={id} aria-pressed={aba === id} onClick={() => setAba(id)}>{n}</button>)}</div>
-      <div className="ms-rolar">
-        {aba !== 'musicas' ? <div className="ms-capas">{lista.map(x => <button key={x.id} className={x.id === sel ? 'sel' : ''} onClick={() => x.id === sel ? abrir(x.id) : escolher(x.id)} title={`${x.titulo} · ${x.artista}`}>
-          <Capa img={x.capa} titulo={x.titulo} sub={x.artista} forma="q" />{x.estado === 'ouvir' && <em>quero</em>}{x.nota ? <small>{'★'.repeat(x.nota)}</small> : null}</button>)}
-          {!lista.length && <p className="ms-suave">{albuns.length ? 'Nada aqui.' : 'Coleção vazia. Busque um álbum ou traga os salvos do Spotify.'}</p>}</div>
-          : <>{faixas.filter(filtra).map(f => <FaixaLinha key={f.id} f={f} tocar={som.conectado && f.servico === 'spotify' && f.spotify_id ? () => void som.tocar(`spotify:track:${f.spotify_id}`) : undefined} />)}
-            {!faixas.length && <p className="ms-suave">Nenhuma música avulsa. Na busca, "Guardar" numa música.</p>}</>}
-      </div>
-    </section>
-  )
-}
-
-function FaixaLinha({ f, tocar }: { f: Faixa; tocar?: () => void }) {
   const { rodar } = useRodar()
-  return <div className="ms-it">
-    <button className="cp" onClick={tocar ?? (() => window.open(linkMusica(f), '_blank', 'noopener'))} aria-label={`Tocar ${f.titulo}`}>{f.capa ? <img src={f.capa} alt="" loading="lazy" /> : <Disc3 />}<i><Play size={14} /></i></button>
-    <span className="ms-tx"><b>{f.titulo}</b><small>{f.artista} · {NOME_SERVICO[f.servico]}</small></span>
-    <button className="ms-mini" title="Tirar" onClick={() => rodar(() => apagarMusica('faixas', f.id))}>×</button>
+  const uri = som.conectado && f.servico === 'spotify' && f.spotify_id ? `spotify:track:${f.spotify_id}` : null
+  return <div className="ct-fx">
+    <button className="t" onClick={() => uri ? void som.tocar(uri) : window.open(linkMusica(f), '_blank', 'noopener')} aria-label={`${uri ? 'Tocar' : 'Abrir'} ${f.titulo}`}>
+      <span className="cp">{f.capa ? <img src={f.capa} alt="" loading="lazy" /> : <Headphones size={20} />}</span><span className="n"><b>{f.titulo}</b><small>{f.artista}</small></span></button>
+    <button className="x" aria-label={`Tirar ${f.titulo}`} title="Tirar" onClick={() => rodar(() => apagarMusica('faixas', f.id), 'Tirada.')}><X size={16} /></button>
   </div>
 }
 
-function DetalheAlbum({ a, pessoas, fechar, tocar }: { a: Album; pessoas: PessoaMin[]; fechar: () => void; tocar?: (a: Album) => void }) {
+function DetalheAlbum({ a, pessoas, fechar, tocar, tocando }: { a: Album; pessoas: PessoaMin[]; fechar: () => void; tocar?: () => void; tocando: boolean }) {
   const { rodar } = useRodar()
   const muda = (m: Parameters<typeof alterarAlbum>[1]) => rodar(() => alterarAlbum(a.id, m))
   return (
-    <Dialogo titulo={a.titulo} fechar={fechar}>
-      <div className="cu-det"><Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />
-        <div><h3>{a.titulo}</h3><p>{a.artista}{a.ano ? ` · ${a.ano}` : ''}</p><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS} valor={a.estado} aoMudar={estado => muda({ estado })} /><div className="cu-rot">Nota</div><Estrelas nota={a.nota} aoMudar={nota => muda({ nota })} /></div></div>
-      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={a.indicou_id} para={a.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
+    <Janela titulo={a.titulo} sub={[a.artista, a.ano].filter(Boolean).join(' · ')} arte={arteDe(a)} capa={<Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />} fechar={fechar}>
       <div className="mu-acoes">
-        {tocar && uriDe(a) && <button className="botao" onClick={() => { tocar(a); fechar() }}><Play size={16} /> Tocar</button>}
-        <a className={`botao${tocar && uriDe(a) ? ' secundario' : ''}`} href={linkMusica(a)} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Abrir no {NOME_SERVICO[a.servico]}</a>
-        <button className="botao secundario" onClick={() => confirm(`Tirar "${a.titulo}" da coleção?`) && rodar(() => apagarMusica('albuns', a.id), 'Tirado.', fechar)}>Apagar</button></div>
-    </Dialogo>
+        {tocar && <button className="botao" onClick={tocar}>{tocando ? <><Pause size={16} /> Pausar</> : <><Play size={16} /> Tocar</>}</button>}
+        <a className={`botao${tocar ? ' secundario' : ''}`} href={linkMusica(a)} target="_blank" rel="noreferrer"><ExternalLink size={16} /> Abrir no {NOME_SERVICO[a.servico]}</a></div>
+      <div className="ct-lin"><div><div className="cu-rot">Estado</div><Estados opcoes={ESTADOS} valor={a.estado} aoMudar={estado => muda({ estado })} /></div>
+        <div><div className="cu-rot">Nota</div><Estrelas nota={a.nota} aoMudar={nota => muda({ nota })} /></div></div>
+      <div className="mu-bloco"><Indicacao pessoas={pessoas} indicou={a.indicou_id} para={a.indicado_para} aoMudar={v => muda({ indicou_id: v.indicou, indicado_para: v.para })} /></div>
+      <div className="mu-acoes"><button className="botao secundario" onClick={() => confirm(`Tirar "${a.titulo}" da coleção?`) && rodar(() => apagarMusica('albuns', a.id), 'Tirado.', fechar)}>Apagar</button></div>
+    </Janela>
   )
 }
 
-function Adicionar({ temSp, fechar }: { temSp: boolean; fechar: () => void }) {
-  const { rodar, ocupado, avisar } = useRodar()
-  const [q, setQ] = useState('')
-  const [achou, setAchou] = useState<{ albuns: AlbumSp[]; faixas: FaixaSp[] } | null>(null)
-  const [manual, setManual] = useState(!temSp)
+function Adicionar({ fechar }: { fechar: () => void }) {
+  const { rodar, ocupado } = useRodar()
   const [m, setM] = useState({ titulo: '', artista: '', servico: 'spotify' as 'spotify' | 'ytmusic', tipo: 'album' as 'album' | 'faixa' })
-  const procurar = async () => { const r = await procurarMusica(q); if (r.erro) { avisar(r.erro); setManual(true) } else setAchou({ albuns: r.albuns ?? [], faixas: r.faixas ?? [] }) }
   return (
-    <Dialogo titulo="Adicionar música" fechar={fechar}>
-      {!manual ? <>
-        <form onSubmit={e => { e.preventDefault(); void procurar() }} style={{ display: 'flex', gap: 8 }}><label className="cu-busca" style={{ flex: 1 }}><Search size={16} /><input autoFocus value={q} onChange={e => setQ(e.target.value)} placeholder="Buscar no Spotify" aria-label="Buscar no Spotify" /></label><button className="botao">Buscar</button></form>
-        {achou && <div className="mu-bloco">
-          {achou.albuns.map(x => <div key={x.spotify_id} className="cu-res"><Capa img={x.capa} titulo={x.titulo} forma="q" /><span><b>{x.titulo}</b><small>{x.artista} · {x.ano ?? '—'} · álbum</small></span>
-            <span className="mu-chips">{([['ouvir', 'Para ouvir'], ['ouvi', 'Ouvi']] as const).map(([e, n]) => <button key={e} className="mu-chip" disabled={ocupado} onClick={() => rodar(() => adicionarAlbum({ ...x, servico: 'spotify', estado: e }), `${x.titulo} entrou na coleção.`)}>{n}</button>)}</span></div>)}
-          {achou.faixas.map(x => <div key={x.spotify_id} className="cu-res"><Capa img={x.capa} titulo={x.titulo} forma="q" /><span><b>{x.titulo}</b><small>{x.artista} · música</small></span>
-            <button className="mu-chip" disabled={ocupado} onClick={() => rodar(() => adicionarFaixa({ ...x, servico: 'spotify' }), `${x.titulo} guardada.`)}>Guardar</button></div>)}
-          {!achou.albuns.length && !achou.faixas.length && <p className="mu-suave">Nada achado.</p>}
-        </div>}
-      </> : <div className="mu-bloco">
-        <div className="mu-chips">{([['album', 'Álbum'], ['faixa', 'Música avulsa']] as const).map(([id, n]) => <button key={id} className="mu-chip" aria-pressed={m.tipo === id} onClick={() => setM({ ...m, tipo: id })}>{n}</button>)}</div>
-        <label className="mu-campo"><span>Título</span><input value={m.titulo} onChange={e => setM({ ...m, titulo: e.target.value })} /></label>
-        <label className="mu-campo"><span>Artista</span><input value={m.artista} onChange={e => setM({ ...m, artista: e.target.value })} /></label>
-        <div className="mu-chips" style={{ marginTop: 10 }}>{(['spotify', 'ytmusic'] as const).map(s => <button key={s} className="mu-chip" aria-pressed={m.servico === s} onClick={() => setM({ ...m, servico: s })}>{NOME_SERVICO[s]}</button>)}</div>
-        <div className="mu-acoes"><button className="botao" disabled={ocupado || !m.titulo.trim()} onClick={() => rodar(() => m.tipo === 'album'
-          ? adicionarAlbum({ spotify_id: null, titulo: m.titulo, artista: m.artista, ano: null, capa: null, link: null, servico: m.servico, estado: 'ouvir' })
-          : adicionarFaixa({ spotify_id: null, titulo: m.titulo, artista: m.artista, capa: null, link: null, servico: m.servico }), 'Guardado.', fechar)}>Salvar</button></div>
-      </div>}
-      <div className="mu-acoes"><button className="botao secundario" onClick={() => setManual(!manual)}>{manual && temSp ? 'Buscar no Spotify' : 'Cadastrar à mão'}</button></div>
-      {!temSp && <p className="mu-suave">A busca do Spotify ainda não está ligada. Por enquanto, cadastre à mão; "Abrir" procura o título no serviço.</p>}
+    <Dialogo titulo="Cadastrar à mão" fechar={fechar}>
+      <div className="mu-chips">{([['album', 'Álbum'], ['faixa', 'Música avulsa']] as const).map(([id, n]) => <button key={id} className="mu-chip" aria-pressed={m.tipo === id} onClick={() => setM({ ...m, tipo: id })}>{n}</button>)}</div>
+      <label className="mu-campo"><span>Título</span><input value={m.titulo} onChange={e => setM({ ...m, titulo: e.target.value })} /></label>
+      <label className="mu-campo"><span>Artista</span><input value={m.artista} onChange={e => setM({ ...m, artista: e.target.value })} /></label>
+      <div className="mu-chips" style={{ marginTop: 10 }}>{(['spotify', 'ytmusic'] as const).map(s => <button key={s} className="mu-chip" aria-pressed={m.servico === s} onClick={() => setM({ ...m, servico: s })}>{NOME_SERVICO[s]}</button>)}</div>
+      <div className="mu-acoes"><button className="botao" disabled={ocupado || !m.titulo.trim()} onClick={() => rodar(() => m.tipo === 'album'
+        ? adicionarAlbum({ spotify_id: null, titulo: m.titulo, artista: m.artista, ano: null, capa: null, link: null, servico: m.servico, estado: 'ouvir' })
+        : adicionarFaixa({ spotify_id: null, titulo: m.titulo, artista: m.artista, capa: null, link: null, servico: m.servico }), 'Guardado.', fechar)}>Salvar</button></div>
     </Dialogo>
   )
 }

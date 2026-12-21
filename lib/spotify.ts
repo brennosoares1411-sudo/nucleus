@@ -32,19 +32,9 @@ async function get<T>(acesso: string, caminho: string, params: Record<string, st
 }
 
 export type AlbumSp = { spotify_id: string; titulo: string; artista: string; ano: number | null; capa: string | null; link: string }
-export type FaixaSp = { spotify_id: string; titulo: string; artista: string; capa: string | null; link: string }
 type Img = { url: string }[]
 type AlbumBruto = { id: string; name: string; release_date?: string; artists?: { name: string }[]; images?: Img; external_urls?: { spotify?: string } }
 const album = (a: AlbumBruto): AlbumSp => ({ spotify_id: a.id, titulo: a.name, artista: (a.artists ?? []).map(x => x.name).join(', '), ano: Number(a.release_date?.slice(0, 4)) || null, capa: a.images?.[1]?.url ?? a.images?.[0]?.url ?? null, link: a.external_urls?.spotify ?? `https://open.spotify.com/album/${a.id}` })
-
-/** Busca sem login (credenciais do app). Máximo de 10 por tipo. */
-export async function buscarMusica(q: string) {
-  const j = await get<{ albums?: { items: AlbumBruto[] }; tracks?: { items: { id: string; name: string; artists?: { name: string }[]; album?: AlbumBruto; external_urls?: { spotify?: string } }[] } }>(await acessoDoApp(), '/search', { q, type: 'album,track', limit: '10' })
-  return {
-    albuns: (j.albums?.items ?? []).map(album),
-    faixas: (j.tracks?.items ?? []).map((t): FaixaSp => ({ spotify_id: t.id, titulo: t.name, artista: (t.artists ?? []).map(x => x.name).join(', '), capa: t.album?.images?.[1]?.url ?? t.album?.images?.[0]?.url ?? null, link: t.external_urls?.spotify ?? `https://open.spotify.com/track/${t.id}` })),
-  }
-}
 
 /** Álbuns salvos na biblioteca do usuário (precisa da conexão). */
 export async function albunsSalvos(refresh: string): Promise<AlbumSp[]> {

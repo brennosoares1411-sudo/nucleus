@@ -12,7 +12,6 @@ import type { Categoria, Conta } from '@/lib/financas-banco'
 import type { Comodo } from './casa/dialogos'
 import { ProvedorItens, useItens } from './itens'
 import { ProvedorSom } from './musica/som'
-import './musica/som.css'
 
 type Usuario = { nome: string; foto?: string }
 /** Atalhos de teclado: "g" e depois a letra (ou "?" para ver a lista). */

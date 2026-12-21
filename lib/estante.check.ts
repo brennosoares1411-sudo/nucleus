@@ -1,6 +1,6 @@
 // node lib/estante.check.ts
 import assert from 'node:assert/strict'
-import { arrumar, capaLegivel, capaPermitida, corDominante, desenhoDe, medidas, quebrar, textoSobre, validarDesenho } from './estante.ts'
+import { arrumar, capaLegivel, capaPermitida, corDeFundo, corDominante, deHex, desenhoDe, luminancia, medidas, quebrar, textoSobre, validarDesenho } from './estante.ts'
 
 // Medidas: estáveis, espessura cresce com as páginas e tem teto
 const a = medidas({ id: '1', titulo: 'Duna', paginas: 600 }), b = medidas({ id: '1', titulo: 'Duna', paginas: 600 })
@@ -27,6 +27,12 @@ const r = corDominante([...px([200, 30, 30, 255], 60), ...px([250, 250, 250, 255
 assert.equal(r.cor, '#c81e1e'); assert.equal(r.detalhe, '#fafafa')
 assert.equal(corDominante([]).cor, '#6b5b4b')
 assert.equal(textoSobre('#ffffff'), '#151515'); assert.equal(textoSobre('#1f3a5f'), '#f7f4ee')
+
+// Fundo de texto pequeno: o contraste passa de 4,5:1 em qualquer cor
+for (const c of ['#ffffff', '#000000', '#3f8f5a', '#c4572e', '#8a8a8a', '#d9b44a', '#2dd2bf']) {
+  const f = corDeFundo(c), a = luminancia(deHex(f.cor)), b = luminancia(deHex(f.texto))
+  assert.ok((Math.max(a, b) + .05) / (Math.min(a, b) + .05) >= 4.5, c)
+}
 
 // Capa desenhada: padrão estável; validação
 assert.deepEqual(desenhoDe({ titulo: 'Duna' }), desenhoDe({ titulo: 'Duna' }))

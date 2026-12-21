@@ -237,16 +237,16 @@ async function sugerirDiscos(pedido: string): Promise<Resultado<{ itens: { titul
 }
 
 /** Guarda a sugestão na coleção como "quero" (ou "ouvir", na música). */
-export async function guardarSugestao(tipo: TipoSug, i: ItemSug): Promise<Resultado<{ id?: string }>> {
+export async function guardarSugestao(tipo: TipoSug, i: ItemSug, estado = tipo === 'musica' ? 'ouvir' : 'quero'): Promise<Resultado<{ id?: string }>> {
   const s = i.salvar ?? {}
-  if (tipo === 'filme') return adicionarTitulo({ tmdb_id: s.tmdb_id ?? null, tipo: s.midia === 'serie' ? 'serie' : 'filme', titulo: i.titulo, ano: i.ano, poster: s.poster ?? null, fundo: s.fundo ?? null, estado: 'quero' })
-  if (tipo === 'jogo') return adicionarJogo({ igdb_id: s.igdb_id ?? null, titulo: i.titulo, ano: i.ano, capa: s.capa ?? null, fundo: s.fundo ?? null, generos: s.generos ?? [], estudio: s.estudio ?? null, resumo: i.sinopse, estado: 'quero', onde: null })
-  if (tipo === 'livro') return adicionarLivro({ isbn: s.isbn ?? null, titulo: i.titulo, autor: s.autor ?? '', capa: s.capa ?? null, paginas: s.paginas ?? null, estado: 'quero', formato: 'fisico' })
-  const r = await adicionarAlbum({ spotify_id: s.spotify_id ?? null, titulo: i.titulo, artista: s.artista ?? '', ano: i.ano, capa: s.capa ?? null, link: i.link, servico: 'spotify', estado: 'ouvir' })
+  if (tipo === 'filme') return adicionarTitulo({ tmdb_id: s.tmdb_id ?? null, tipo: s.midia === 'serie' ? 'serie' : 'filme', titulo: i.titulo, ano: i.ano, poster: s.poster ?? null, fundo: s.fundo ?? null, estado: estado as 'quero' })
+  if (tipo === 'jogo') return adicionarJogo({ igdb_id: s.igdb_id ?? null, titulo: i.titulo, ano: i.ano, capa: s.capa ?? null, fundo: s.fundo ?? null, generos: s.generos ?? [], estudio: s.estudio ?? null, resumo: i.sinopse, estado: estado as 'quero', onde: null })
+  if (tipo === 'livro') return adicionarLivro({ isbn: s.isbn ?? null, titulo: i.titulo, autor: s.autor ?? '', capa: s.capa ?? null, paginas: s.paginas ?? null, estado: estado as 'quero', formato: 'fisico' })
+  const r = await adicionarAlbum({ spotify_id: s.spotify_id ?? null, titulo: i.titulo, artista: s.artista ?? '', ano: i.ano, capa: s.capa ?? null, link: i.link, servico: 'spotify', estado })
   return r as Resultado<{ id?: string }>
 }
 
-/** Onde assistir (só para o destaque do alto). */
+/** Onde assistir (na janela da sugestão). */
 export async function ondeAssistir(midia: 'filme' | 'serie', id: number): Promise<Resultado<{ onde: string[] }>> {
   try {
     await usuario()

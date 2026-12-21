@@ -1,53 +1,9 @@
 'use client'
-// Capas e lombadas dos livros: cor tirada da capa real (pixels, sem IA, guardada no aparelho) e capa desenhada quando não há capa.
-// O mesmo desenho serve à estante 2D (canvas na tela) e à 3D (textura).
+// Capa do livro: a imagem real, ou uma capa desenhada (canvas) quando não há imagem.
 import { useEffect, useRef, useState } from 'react'
-import { capaLegivel, corDominante, desenhoDe, misturar, quebrar, textoSobre, type Desenho } from '@/lib/estante'
-import { imagemDe } from '../cultura-comum'
-
-export type LivroCapa = { id: string; titulo: string; autor: string; capa: string | null; foto: string | null; desenho?: unknown }
-export type Cores = { cor: string; detalhe: string; texto: string }
-
-export const urlDaCapa = (l: LivroCapa) => imagemDe(l.foto, l.capa)
-const CHAVE = 'nucleus:lombada:'
-
-/** Lê a cor da capa (uma vez por capa; fica no localStorage). Sem capa, a cor do desenho. */
-export function lerCores(l: LivroCapa): Promise<Cores> {
-  const url = capaLegivel(urlDaCapa(l))
-  const doDesenho = (): Cores => { const d = desenhoDe(l); return { cor: d.cor, detalhe: misturar(d.cor, textoSobre(d.cor), .55), texto: textoSobre(d.cor) } }
-  if (!url) return Promise.resolve(doDesenho())
-  try { const c = localStorage.getItem(CHAVE + url); if (c) return Promise.resolve(JSON.parse(c) as Cores) } catch { /* sem localStorage */ }
-  return new Promise(res => {
-    const img = new Image()
-    img.onload = () => {
-      try {
-        if (img.naturalWidth < 8) return res(doDesenho()) // Open Library devolve 1×1 quando não tem capa
-        const cv = document.createElement('canvas'); cv.width = 24; cv.height = 36
-        const ctx = cv.getContext('2d', { willReadFrequently: true })!
-        ctx.drawImage(img, 0, 0, 24, 36)
-        const { cor, detalhe } = corDominante(ctx.getImageData(0, 0, 24, 36).data)
-        const c = { cor, detalhe, texto: textoSobre(cor) }
-        try { localStorage.setItem(CHAVE + url, JSON.stringify(c)) } catch { /* cheio */ }
-        res(c)
-      } catch { res(doDesenho()) }
-    }
-    img.onerror = () => res(doDesenho())
-    img.src = url
-  })
-}
-
-/** Cores de todos os livros, preenchidas aos poucos (padrão do desenho enquanto carrega). */
-export function useCores(livros: LivroCapa[]) {
-  const [cores, setCores] = useState<Record<string, Cores>>({})
-  const chave = livros.map(l => `${l.id}:${l.capa ?? ''}:${l.foto ?? ''}:${JSON.stringify(l.desenho ?? null)}`).join('|')
-  useEffect(() => {
-    let vivo = true
-    for (const l of livros) void lerCores(l).then(c => { if (vivo) setCores(x => x[l.id]?.cor === c.cor && x[l.id]?.detalhe === c.detalhe ? x : { ...x, [l.id]: c }) })
-    return () => { vivo = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [chave])
-  return (l: LivroCapa): Cores => cores[l.id] ?? (() => { const d = desenhoDe(l); return { cor: d.cor, detalhe: misturar(d.cor, textoSobre(d.cor), .55), texto: textoSobre(d.cor) } })()
-}
+import { desenhoDe, misturar, quebrar, textoSobre, type Desenho } from '@/lib/estante'
+import { urlDaCapa, type LivroCapa } from '../cor-capa'
+import '../cultura.css'
 
 const SERIF = "Georgia, 'Times New Roman', serif"
 const SANS = "'Archivo', system-ui, sans-serif"
@@ -95,28 +51,6 @@ export function desenharCapa(ctx: CanvasRenderingContext2D, w: number, h: number
   // dobra da capa (luz perto da lombada)
   const g = ctx.createLinearGradient(0, 0, u * 8, 0); g.addColorStop(0, 'rgba(0,0,0,.28)'); g.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.globalAlpha = 1; ctx.fillStyle = g; ctx.fillRect(0, 0, u * 8, h)
-  ctx.restore()
-}
-
-/** Lombada em `w`×`h` px (w pequeno, h grande): título deitado, autor embaixo, duas faixas na cor do detalhe. */
-export function desenharLombada(ctx: CanvasRenderingContext2D, w: number, h: number, l: { titulo: string; autor: string }, c: Cores) {
-  ctx.save()
-  ctx.fillStyle = c.cor; ctx.fillRect(0, 0, w, h)
-  const g = ctx.createLinearGradient(0, 0, w, 0)
-  g.addColorStop(0, 'rgba(0,0,0,.22)'); g.addColorStop(.18, 'rgba(255,255,255,.08)'); g.addColorStop(.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.25)')
-  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h)
-  ctx.fillStyle = c.detalhe
-  ctx.fillRect(0, h * .055, w, Math.max(2, h * .008)); ctx.fillRect(0, h * .945 - Math.max(2, h * .008), w, Math.max(2, h * .008))
-  ctx.translate(w / 2, h / 2); ctx.rotate(Math.PI / 2)
-  ctx.fillStyle = c.texto; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
-  const largura = h * .62
-  let tam = Math.min(w * .5, 40)
-  ctx.font = `800 ${tam}px ${SANS}`
-  while (tam > 9 && ctx.measureText(l.titulo).width > largura) { tam -= 1; ctx.font = `800 ${tam}px ${SANS}` }
-  const titulo = ctx.measureText(l.titulo).width > largura ? l.titulo.slice(0, Math.max(4, Math.floor(l.titulo.length * largura / ctx.measureText(l.titulo).width) - 1)) + '…' : l.titulo
-  ctx.fillText(titulo, -h * .07, 0)
-  const sobrenome = (l.autor.split(',')[0] ?? '').trim().split(/\s+/).pop() ?? ''
-  if (sobrenome) { ctx.globalAlpha = .8; ctx.font = `600 ${Math.min(tam * .7, w * .36)}px ${SANS}`; ctx.fillText(sobrenome.toUpperCase(), h * .36, 0, h * .16) }
   ctx.restore()
 }
 

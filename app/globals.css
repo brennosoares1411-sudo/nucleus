@@ -1,5 +1,5 @@
 /* Identidade Nucleus (ver DESIGN.md): menu preto e títulos condensados da Raia, cores chapadas das Faixas. */
-:root {
+:root { --som: 0px;
   color-scheme: light dark;
   --hoje: #5b8cff; --casa: #ffb51f; --dinheiro: #34d27f; --eu: #ff6d4d; --cultura: #d38bff; --mundo: #2dd2bf; --estudos: #14a3ad; --estudio: #ff4fb0;
   --sobre-cor: #000;
@@ -31,7 +31,7 @@ main { padding: 30px clamp(24px, 4vw, 56px) 80px; min-width: 0; }
 
 /* Menu lateral: bloco preto */
 .lateral {
-  position: sticky; top: 0; height: 100dvh; overflow: hidden auto; scrollbar-width: none;
+  position: sticky; top: 0; height: calc(100dvh - var(--som)); overflow: hidden auto; scrollbar-width: none;
   background: var(--slab); color: #fff; padding: 22px 14px; display: flex; flex-direction: column; gap: 18px;
 }
 /* Nada no menu encolhe: com muitos módulos, o topo era espremido e a busca subia por cima do botão de recolher. */
@@ -133,7 +133,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .criar .opcoes button { display: flex; flex-direction: column; align-items: flex-start; gap: 24px; padding: 14px; border-radius: 12px; background: var(--cor); color: var(--sobre-cor); font-weight: 700; }
 
 .aviso {
-  position: fixed; left: 50%; bottom: 32px; z-index: 120; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 14px;
+  position: fixed; left: 50%; bottom: calc(32px + var(--som)); z-index: 120; transform: translate(-50%, 20px); padding: 12px 18px; border-radius: 14px;
   background: #1c1c1e; color: #fff; font-weight: 600; opacity: 0; pointer-events: none; transition: opacity .25s, transform .35s var(--mola);
 }
 .aviso.visivel { opacity: 1; transform: translate(-50%, 0); }
@@ -173,7 +173,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
   .barra-inferior .mais { width: 52px; height: 52px; justify-self: center; border-radius: 14px; transform: skewX(-10deg); display: grid; place-items: center;
     background: conic-gradient(var(--hoje) 0 25%, var(--casa) 0 50%, var(--eu) 0 75%, var(--dinheiro) 0); }
   .barra-inferior .mais svg { width: 30px; height: 30px; padding: 4px; border-radius: 8px; background: #000; color: #fff; transform: skewX(10deg); }
-  .aviso { bottom: calc(104px + env(safe-area-inset-bottom)); }
+  .aviso { bottom: calc(104px + env(safe-area-inset-bottom) + var(--som)); }
   .criar .opcoes { grid-template-columns: 1fr 1fr; }
   dialog.criar { margin: auto 0 0; width: 100%; max-width: none; border-radius: 22px 22px 0 0; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   dialog.busca { margin-top: calc(16px + env(safe-area-inset-top)); }
@@ -806,7 +806,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
 .mk.feito b { text-decoration: line-through; color: var(--suave); }
 .mk-ed { width: 34px; height: 34px; display: grid; place-items: center; color: var(--suave); border-radius: 8px; }
 .mk-ed:disabled { opacity: .3; }
-.carrinho { position: sticky; bottom: 16px; margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; border-radius: 16px; background: var(--tinta); color: var(--fundo); font-weight: 700; z-index: 5; }
+.carrinho { position: sticky; bottom: calc(16px + var(--som)); margin-top: 18px; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 18px; border-radius: 16px; background: var(--tinta); color: var(--fundo); font-weight: 700; z-index: 5; }
 .carrinho .botao { margin-left: auto; background: var(--casa); color: #000; }
 .area-texto { width: 100%; border-radius: 12px; background: var(--fundo); border: 0; padding: 12px; font: inherit; color: inherit; resize: vertical; }
 .guardar { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
@@ -841,7 +841,7 @@ dialog[open] { animation: sobe .35s var(--mola); }
   .c-nome { font-size: 11px; left: 5px; top: 5px; }
   .c-nome svg { display: none; }
   .mercado-a { grid-template-columns: 1fr; }
-  .carrinho { bottom: calc(96px + env(safe-area-inset-bottom)); }
+  .carrinho { bottom: calc(96px + env(safe-area-inset-bottom) + var(--som)); }
 }
 
 /* ---------- Fase 3: Receitas e Semana (direção B · Bloco) ---------- */

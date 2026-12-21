@@ -1,14 +1,11 @@
 'use client'
 // Som do Nucleus (fase 12): o Spotify fica ligado no app inteiro, não só na página da Música.
 // No PC, o Nucleus vira um aparelho do Spotify (Web Playback SDK, Premium). No iPhone, controla o app do Spotify pela Web API.
-// Fora da Música aparece o mini-player no canto; tocar nele abre a janela flutuante.
+// O que se vê (filete embaixo, pílula e tela cheia) fica em player.tsx.
 import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
-import { usePathname } from 'next/navigation'
-import { ChevronDown, Disc3, Pause, Play, SkipBack, SkipForward } from 'lucide-react'
 import { tokenDoPlayer } from './acoes'
 import { itemSp, nomes, type ItemSp } from '@/lib/spotify-itens'
-import { musicasParaReferencia, novaReferencia } from '../estudio/acoes-refs'
+import { Player } from './player'
 export type { ItemSp }
 
 type EstadoSdk = { paused: boolean; position: number; duration: number; track_window: { current_track: { name: string; uri: string; artists: { name: string }[]; album: { name: string; uri: string; images: { url: string }[] } } } }
@@ -158,7 +155,7 @@ export const useSom = () => useContext(Contexto)!
 
 export function ProvedorSom({ conectado, children }: { conectado: boolean; children: React.ReactNode }) {
   const som = useSomInterno(conectado)
-  return <Contexto.Provider value={som}>{children}<MiniPlayer /></Contexto.Provider>
+  return <Contexto.Provider value={som}>{children}<Player /></Contexto.Provider>
 }
 
 /** Posição agora (o Spotify só avisa nas mudanças; o resto é relógio). */
@@ -170,61 +167,4 @@ export function useRelogio(t: Tocando | null) {
   const [, tic] = useState(0)
   useEffect(() => { if (!t || t.pausado) return; const i = setInterval(() => tic(n => n + 1), 500); return () => clearInterval(i) }, [t?.pausado, t?.em]) // eslint-disable-line react-hooks/exhaustive-deps
   return posAgora(t)
-}
-
-export function MiniPlayer() {
-  const som = useSom()
-  const caminho = usePathname()
-  const [aberta, setAberta] = useState(false)
-  const t = som.tocando
-  const pos = useRelogio(t)
-  useEffect(() => setAberta(false), [caminho])
-  if (!t || caminho.startsWith('/musica')) return null
-  if (!aberta) return (
-    <button className="som-mini" onClick={() => setAberta(true)} aria-label={`Tocando ${t.faixa}. Abrir o player`}>
-      <span className={`som-cp${t.pausado ? '' : ' gira'}`}>{t.capa && <img src={t.capa} alt="" />}</span>
-      <span className="som-txt"><b>{t.faixa}</b><small>{t.artista}</small></span>
-      {t.pausado ? <Play size={16} /> : <span className="som-eq" aria-hidden><i /><i /><i /></span>}
-      <i className="som-prog" style={{ width: `${t.dur ? pos / t.dur * 100 : 0}%` }} />
-    </button>
-  )
-  return (
-    <div className="som-flutua" role="dialog" aria-label="Tocando agora">
-      <div className="som-cab"><span>Tocando · {t.aparelho}</span><button onClick={() => setAberta(false)} aria-label="Fechar"><ChevronDown size={18} /></button></div>
-      <div className="som-capa">{t.capa ? <img src={t.capa} alt="" /> : <Disc3 size={60} />}</div>
-      <b className="som-faixa">{t.faixa}</b>
-      <small className="som-art">{t.artista}{t.album ? ` · ${t.album}` : ''}</small>
-      <div className="som-tempo"><small>{mmss(pos)}</small>
-        <input type="range" min={0} max={t.dur} value={pos} onChange={e => void som.ir(Number(e.target.value))} aria-label="Posição na música" style={{ '--p': `${t.dur ? pos / t.dur * 100 : 0}%` } as React.CSSProperties} />
-        <small>{mmss(t.dur)}</small></div>
-      <div className="som-ctl">
-        <button onClick={() => void som.anterior()} aria-label="Anterior"><SkipBack size={20} /></button>
-        <button className="g" onClick={() => void som.alternar()} aria-label={t.pausado ? 'Tocar' : 'Pausar'}>{t.pausado ? <Play size={22} /> : <Pause size={22} />}</button>
-        <button onClick={() => void som.proxima()} aria-label="Próxima"><SkipForward size={20} /></button>
-      </div>
-      {som.erro && <p className="som-erro">{som.erro.texto}</p>}
-      {t.uri.startsWith('spotify:track:') && <VirarReferencia uri={t.uri} faixa={t.faixa} artista={t.artista} pos={pos} />}
-      <Link href="/musica" className="som-ir">Abrir a Música</Link>
-    </div>
-  )
-}
-
-/** Estúdio · S9: guarda a faixa tocando, no ponto em que está, como referência de uma música do Estúdio. */
-function VirarReferencia({ uri, faixa, artista, pos }: { uri: string; faixa: string; artista: string; pos: number }) {
-  const [musicas, setMusicas] = useState<{ id: string; titulo: string }[] | null>(null)
-  const [msg, setMsg] = useState<string | null>(null)
-  const [ponto, setPonto] = useState(0)
-  if (msg) return <p className="som-ref-msg">{msg}</p>
-  if (!musicas) return <button className="som-ir" onClick={() => { setPonto(pos); void musicasParaReferencia().then(setMusicas, () => setMsg('Não deu para ler as músicas.')) }}>Virar referência</button>
-  if (!musicas.length) return <p className="som-ref-msg">Nenhuma música no Estúdio ainda.</p>
-  return (
-    <select className="som-ref" defaultValue="" aria-label="Referência de qual música?" onChange={e => {
-      const id = e.target.value
-      if (!id) return
-      void novaReferencia(id, { link: uri, tempo: ponto / 1000, titulo: faixa, artista }).then(r => setMsg(r.erro ?? `Referência em ${mmss(ponto)} guardada.`))
-    }}>
-      <option value="">Referência de qual música?</option>
-      {musicas.map(m => <option key={m.id} value={m.id}>{m.titulo}</option>)}
-    </select>
-  )
 }

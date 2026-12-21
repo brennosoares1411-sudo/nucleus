@@ -51,6 +51,12 @@ export function luminancia([r, g, b]: Rgb) {
 /** Texto que se lê sobre a cor: quase-preto ou quase-branco. */
 export const textoSobre = (fundo: string) => luminancia(deHex(fundo)) > .32 ? '#151515' : '#f7f4ee'
 export const misturar = (a: string, b: string, t: number) => { const x = deHex(a), y = deHex(b); return hex([0, 1, 2].map(i => x[i] + (y[i] - x[i]) * t) as Rgb) }
+/** Cor da capa como fundo de texto pequeno: tons médios escurecem até o texto claro passar de 4,5:1. */
+export function corDeFundo(cor: string): { cor: string; texto: string } {
+  let c = cor
+  for (let t = .1; luminancia(deHex(c)) <= .32 && luminancia(deHex(c)) > .15 && t < 1; t += .1) c = misturar(cor, '#000000', t)
+  return { cor: c, texto: textoSobre(c) }
+}
 
 /**
  * Cor dominante dos pixels RGBA da capa (sem IA): agrupa em caixas de 32 níveis e escolhe a mais frequente,

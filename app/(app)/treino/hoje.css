@@ -56,14 +56,14 @@
 .th-mais { display: flex; gap: 4px; align-items: center; justify-content: center; width: 100%; padding: 8px; margin-top: 4px; color: var(--suave); font-weight: 800; font-size: 13px; border-radius: 10px; }
 .th-mais:hover { background: var(--fundo); }
 
-.th-fim { position: sticky; bottom: 16px; z-index: 4; margin-top: 8px; text-align: center; }
+.th-fim { position: sticky; bottom: calc(16px + var(--som)); z-index: 4; margin-top: 8px; text-align: center; }
 .th-fim p { display: inline-flex; gap: 6px; align-items: center; padding: 10px 16px; border-radius: 99px; background: var(--dinheiro); color: #000; font-weight: 800; margin: 0; }
 .th-fim > small { display: block; color: var(--suave); margin-top: 6px; }
 .th-terminar { width: 100%; display: flex; gap: 10px; align-items: center; justify-content: center; padding: 16px; border-radius: 16px; background: var(--tinta); color: var(--fundo); font-weight: 900; font-size: 16px; box-shadow: 0 10px 30px #0004; }
 .th-terminar small { font-size: 12px; padding: 2px 8px; border-radius: 99px; background: color-mix(in srgb, var(--fundo) 20%, transparent); }
 .th-terminar:disabled { opacity: .5; }
 
-.th-descanso { position: fixed; left: 50%; bottom: 92px; transform: translateX(-50%); z-index: 60; width: min(440px, 92vw); display: flex; gap: 14px; align-items: center; background: #111; color: #fff; border-radius: 22px; padding: 12px 14px 12px 20px; box-shadow: 0 20px 40px #0006; animation: th-sobe .4s cubic-bezier(.3, 1.4, .5, 1); }
+.th-descanso { position: fixed; left: 50%; bottom: calc(92px + var(--som)); transform: translateX(-50%); z-index: 60; width: min(440px, 92vw); display: flex; gap: 14px; align-items: center; background: #111; color: #fff; border-radius: 22px; padding: 12px 14px 12px 20px; box-shadow: 0 20px 40px #0006; animation: th-sobe .4s cubic-bezier(.3, 1.4, .5, 1); }
 .th-descanso > b { font: italic 900 44px/1 var(--archivo); font-variation-settings: 'wdth' 62; min-width: 88px; }
 .th-descanso > div { flex: 1; min-width: 0; }
 .th-descanso small { display: block; font-size: 12px; opacity: .7; margin-bottom: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -87,7 +87,7 @@
   .th-trocar span { display: none; }
   .th-cabs, .th-serie { grid-template-columns: 26px 1fr 1fr 50px; }
   .th-antes { display: none; }
-  .th-fim { bottom: calc(92px + env(safe-area-inset-bottom)); }
+  .th-fim { bottom: calc(92px + env(safe-area-inset-bottom) + var(--som)); }
   .th-descanso { bottom: calc(164px + env(safe-area-inset-bottom)); padding-left: 16px; gap: 10px; }
   .th-descanso > b { font-size: 38px; min-width: 70px; }
 }

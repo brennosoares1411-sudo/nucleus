@@ -52,11 +52,12 @@ export function CapaPlaylist({ p }: { p: Playlist }) {
     </div>
   )
 }
+const HUMORES = ['Domingo calmo', 'Foco para estudar', 'Treino pesado', 'Festa', 'Noite de chuva', 'Estrada']
 export function PlaylistPorHumor() {
   const [h, setH] = useState(''), [pl, setPl] = useState<Playlist | null>(null), [msg, setMsg] = useState(''), [ocupado, setOcupado] = useState(false)
-  const ir = async () => {
-    setOcupado(true); setMsg('')
-    const r = await playlistPorHumor(h).catch(() => ({ erro: 'Sem conexão.', playlist: undefined }))
+  const ir = async (humor = h) => {
+    setOcupado(true); setMsg(''); setH(humor)
+    const r = await playlistPorHumor(humor).catch(() => ({ erro: 'Sem conexão.', playlist: undefined }))
     setOcupado(false)
     if (r.playlist) setPl(r.playlist); else setMsg(r.erro ?? '')
   }
@@ -67,6 +68,7 @@ export function PlaylistPorHumor() {
         <input value={h} onChange={e => setH(e.target.value)} placeholder="Ex.: domingo chuvoso, foco para estudar, treino pesado" aria-label="Humor ou ocasião" maxLength={120} />
         <button className="botao" disabled={ocupado}><Sparkles size={15} />{ocupado ? 'Montando…' : 'Montar'}</button>
       </form>
+      <div className="mu-chips pl-humores">{HUMORES.map(x => <button key={x} type="button" className="mu-chip" aria-pressed={h === x} disabled={ocupado} onClick={() => void ir(x)}>{x}</button>)}</div>
       {msg && <p className="dica" role="alert">{msg}</p>}
       {pl && <div className="pl-corpo"><CapaPlaylist p={pl} />
         <ol>{pl.faixas.map(f => <li key={f.titulo + f.artista}><a href={`https://open.spotify.com/search/${encodeURIComponent(`${f.titulo} ${f.artista}`)}`} target="_blank" rel="noreferrer"><b>{f.titulo}</b> · {f.artista}</a></li>)}</ol></div>}

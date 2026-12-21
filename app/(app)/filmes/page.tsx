@@ -10,6 +10,6 @@ export default async function Filmes({ searchParams }: { searchParams: Promise<{
     supabase.from('titulos').select('*').order('criado_em', { ascending: false }),
     supabase.from('pessoas').select('id, nome').order('nome'),
   ])
-  const aba = ['cartaz', 'quero', 'parede', 'aband'].includes(q.aba ?? '') ? q.aba as 'cartaz' : 'cartaz'
-  return <TelaFilmes key={`${q.t ?? ''}${q.novo ?? ''}`} hoje={hojeSP().data} abrir={q.t ?? null} novo={Boolean(q.novo)} abaInicial={aba} titulos={(titulos.data ?? []) as Titulo[]} pessoas={pessoas.data ?? []} tmdb={temTmdb()} />
+  const tudo = ({ quero: 'quero', parede: 'vi', aband: 'aband' } as const)[q.aba ?? ''] ?? null
+  return <TelaFilmes key={`${q.t ?? ''}${q.novo ?? ''}`} hoje={hojeSP().data} abrir={q.t ?? null} novo={Boolean(q.novo)} tudoInicial={tudo} titulos={(titulos.data ?? []) as Titulo[]} pessoas={pessoas.data ?? []} tmdb={temTmdb()} />
 }

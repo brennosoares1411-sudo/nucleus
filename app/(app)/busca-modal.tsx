@@ -1,9 +1,10 @@
 'use client'
-// Busca em modal no meio da tela (Cultura): busca enquanto digita e carrega mais ao rolar até o fim.
+// Busca em modal no meio da tela (Cultura): primeiro o que já está na sua lista, depois o que dá para adicionar.
+// Busca enquanto digita e carrega mais ao rolar até o fim.
 import { useEffect, useRef, useState } from 'react'
 import { Search, X } from 'lucide-react'
 import { useAoDigitar } from './ao-digitar'
-import './sala-modo.css'
+import './busca-modal.css'
 
 /** A moldura: um diálogo central com título e o conteúdo da busca. */
 export function ModalCentral({ titulo, fechar, children }: { titulo: string; fechar: () => void; children: React.ReactNode }) {
@@ -17,13 +18,26 @@ export function ModalCentral({ titulo, fechar, children }: { titulo: string; fec
   )
 }
 
+/** O que já é seu e bate com a busca (sem acento nem maiúscula). */
+export type Meu = { id: string; titulo: string; sub: string; capa: React.ReactNode }
+const simples = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
+export function NaLista({ q, meus, abrir }: { q: string; meus: Meu[]; abrir: (id: string) => void }) {
+  const b = simples(q.trim())
+  const achei = b.length < 2 ? [] : meus.filter(m => simples(`${m.titulo} ${m.sub}`).includes(b)).slice(0, 6)
+  if (!achei.length) return null
+  return <><h3 className="bm-sec">Na sua lista</h3>
+    {achei.map(m => <button key={m.id} type="button" className="bm-item bm-res bm-meu" onClick={() => abrir(m.id)}>{m.capa}<span className="t"><b>{m.titulo}</b><small>{m.sub}</small></span><span className="bm-abrir">Abrir</span></button>)}
+    <h3 className="bm-sec">Adicionar</h3></>
+}
+
 type Resposta<T> = { erro?: string; achados?: T[]; mais?: boolean }
 
-export function BuscaModal<T>({ titulo, placeholder, fechar, buscar, chave, linha, filtros, rodape, dica }: {
+export function BuscaModal<T>({ titulo, placeholder, fechar, buscar, chave, linha, filtros, rodape, dica, meus, abrir }: {
   titulo: string; placeholder: string; fechar: () => void
   buscar: (q: string, pagina: number, filtro: string) => Promise<Resposta<T>>
   chave: (x: T) => string; linha: (x: T) => React.ReactNode
   filtros?: [string, string][]; rodape?: React.ReactNode; dica?: string
+  meus: Meu[]; abrir: (id: string) => void
 }) {
   const [texto, setTexto] = useState('')
   const [filtro, setFiltro] = useState(filtros?.[0][0] ?? '')
@@ -69,6 +83,7 @@ export function BuscaModal<T>({ titulo, placeholder, fechar, buscar, chave, linh
         <button key={id} type="button" aria-pressed={filtro === id} onClick={() => { setFiltro(id); if (q) nova(q, id) }}>{nome}</button>)}</div>}
       <div className="bm-lista">
         {!q && <p className="bm-dica">{dica ?? 'Comece a escrever: os resultados aparecem sozinhos.'}</p>}
+        <NaLista q={texto} meus={meus} abrir={abrir} />
         {itens.map(x => <div key={chave(x)} className="bm-item">{linha(x)}</div>)}
         {erro && <p className="bm-dica">{erro}</p>}
         {q && !erro && pagina != null && <div ref={fim} className="bm-carregando"><i /><i /><i /></div>}

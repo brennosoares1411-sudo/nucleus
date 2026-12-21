@@ -4,7 +4,7 @@ main.ag {
   --pg: light-dark(#f8fafd, #1b1b1b); --sf: light-dark(#fff, #131314); --ink: light-dark(#1f1f1f, #e3e3e3); --mu: light-dark(#5f6368, #a6a8ab);
   --ln: light-dark(#dde3ea, #3c4043); --hv: light-dark(#eef2f7, #26282b); --pri: light-dark(#0b57d0, #a8c7fa); --onpri: light-dark(#fff, #062e6f);
   --pric: light-dark(#d3e3fd, #0842a0); --now: #ea4335; --sh: 0 1px 3px rgba(0, 0, 0, .18), 0 4px 14px rgba(0, 0, 0, .12); --pxh: 48px;
-  padding: 0; height: 100dvh; display: flex; flex-direction: column; background: var(--pg); color: var(--ink); overflow: hidden; position: relative;
+  padding: 0; height: calc(100dvh - var(--som)); display: flex; flex-direction: column; background: var(--pg); color: var(--ink); overflow: hidden; position: relative;
   font: 14px/1.4 var(--roboto), system-ui, sans-serif; -webkit-font-smoothing: auto;
 }
 .ag * { min-width: 0; }
@@ -251,9 +251,9 @@ main.ag {
   .g-cab, .g-topd, .g-grid { grid-template-columns: 40px repeat(var(--n), minmax(0, 1fr)); }
   .g-hrs span { font-size: 9px; padding-right: 4px; }
   .g-topd > div:first-child { font-size: 0; }
-  .g-dir { position: fixed; width: auto; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom)); top: 30%; z-index: 46; margin: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); }
-  .g-pop { position: fixed; left: 8px !important; right: 8px; top: auto !important; bottom: calc(90px + env(safe-area-inset-bottom)); width: auto; max-width: none; max-height: 70dvh; }
-  .g-toast { position: fixed; left: 12px; right: 12px; max-width: none; bottom: calc(90px + env(safe-area-inset-bottom)); }
+  .g-dir { position: fixed; width: auto; left: 0; right: 0; bottom: calc(84px + env(safe-area-inset-bottom) + var(--som)); top: 30%; z-index: 46; margin: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 30px rgba(0, 0, 0, .25); }
+  .g-pop { position: fixed; left: 8px !important; right: 8px; top: auto !important; bottom: calc(90px + env(safe-area-inset-bottom) + var(--som)); width: auto; max-width: none; max-height: 70dvh; }
+  .g-toast { position: fixed; left: 12px; right: 12px; max-width: none; bottom: calc(90px + env(safe-area-inset-bottom) + var(--som)); }
   .g-dlg { position: fixed; padding: 0; align-items: flex-end; z-index: 55; }
   .g-dlg > div { border-radius: 24px 24px 0 0; max-height: 92%; padding-bottom: calc(24px + env(safe-area-inset-bottom)); }
   .g-pd { grid-template-columns: 64px 1fr; padding: 6px 8px; }

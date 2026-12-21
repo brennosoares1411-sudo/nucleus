@@ -1,9 +1,10 @@
 'use client'
-// Sugestões dentro da sala (fase 12): destaque grande no alto, pedido em texto livre, filtros, fileiras como abas e grade sem fim.
-// Capas reais quando a fonte tem; sem capa, uma capa desenhada pelo tipo (pôster, disco com vinil, caixa de jogo, livro).
+// Aba Descobrir (Filmes, Livros, Jogos, Música): pedido em texto livre, um filtro só (tipo e gênero) e fileiras que rolam de lado, sem fim.
+// Na capa, só o "+"; tocar na capa abre a janela com sinopse, onde assistir, "já vi", "mais assim" e "menos assim".
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { createPortal } from 'react-dom'
-import { Check, ExternalLink, Plus, RefreshCw, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { Check, ExternalLink, Plus, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react'
+import { Cartao, Fileira, Janela, Sentinela, useRecado } from './cultura-nova'
+import { Capa } from './cultura-comum'
 import { guardarSugestao, ondeAssistir, pedirSugestoes, sugestoes, type ItemSug, type TipoSug } from './sugestoes-acoes'
 import './sugestoes.css'
 
@@ -11,176 +12,138 @@ const FILEIRAS: Record<TipoSug, [string, string][]> = {
   filme: [['pra-voce', 'Para você'], ['alta', 'Em alta'], ['bem', 'Bem avaliados'], ['novos', 'Estreias']],
   jogo: [['pra-voce', 'Para você'], ['alta', 'Em alta'], ['bem', 'Aclamados'], ['novos', 'Lançamentos']],
   livro: [['pra-voce', 'Para você'], ['alta', 'Em alta'], ['bem', 'Bem avaliados'], ['br', 'Em português']],
-  musica: [['pra-voce', 'Dos seus artistas'], ['novos', 'Lançamentos'], ['genero', 'Por gênero']],
+  musica: [['pra-voce', 'Dos seus artistas'], ['novos', 'Lançamentos']],
 }
-const FILTROS: Partial<Record<TipoSug, [string, string][]>> = { filme: [['todos', 'Tudo'], ['filme', 'Filmes'], ['serie', 'Séries']], jogo: [['todos', 'Todas'], ['pc', 'Só PC']] }
+const FILTROS: Partial<Record<TipoSug, [string, string][]>> = { filme: [['filme', 'Só filmes'], ['serie', 'Só séries']], jogo: [['pc', 'Só PC']] }
 const GENEROS: Record<TipoSug, [string, string][]> = {
   filme: [['acao', 'Ação'], ['comedia', 'Comédia'], ['drama', 'Drama'], ['suspense', 'Suspense'], ['terror', 'Terror'], ['ficcao', 'Ficção científica'], ['animacao', 'Animação'], ['romance', 'Romance']],
   jogo: [['rpg', 'RPG'], ['aventura', 'Aventura'], ['tiro', 'Tiro'], ['estrategia', 'Estratégia'], ['indie', 'Indie'], ['plataforma', 'Plataforma'], ['luta', 'Luta'], ['corrida', 'Corrida']],
   livro: [['fantasia', 'Fantasia'], ['ficcao', 'Ficção científica'], ['misterio', 'Mistério'], ['romance', 'Romance'], ['classico', 'Clássicos'], ['historia', 'História'], ['biografia', 'Biografia'], ['brasil', 'Literatura brasileira']],
   musica: [['mpb', 'MPB'], ['rock', 'Rock'], ['pop', 'Pop'], ['samba', 'Samba'], ['jazz', 'Jazz'], ['hip-hop', 'Hip-hop'], ['indie', 'Indie'], ['eletronica', 'Eletrônica']],
 }
-const DESTAQUE: Record<TipoSug, string> = { filme: 'Para hoje à noite', jogo: 'Para jogar a seguir', livro: 'Para ler a seguir', musica: 'Para ouvir agora' }
-const DICA: Record<TipoSug, string> = { filme: 'Peça do seu jeito: “algo leve e curto para hoje”', jogo: 'Peça do seu jeito: “curto, para jogar à noite”', livro: 'Peça do seu jeito: “curto, que prenda desde o começo”', musica: 'Peça do seu jeito: “jazz calmo para trabalhar”' }
-const GUARDADO: Record<TipoSug, string> = { filme: 'Foi para Quero ver', jogo: 'Foi para Quero jogar', livro: 'Foi para Quero ler', musica: 'Foi para Ouvir' }
+const DICA: Record<TipoSug, string> = { filme: 'Algo leve e curto para hoje', jogo: 'Curto, para jogar à noite', livro: 'Curto, que prenda desde o começo', musica: 'Jazz calmo para trabalhar' }
+const GUARDADO: Record<TipoSug, string> = { filme: 'Quero ver', jogo: 'Quero jogar', livro: 'Quero ler', musica: 'Para ouvir' }
+const JA: Record<TipoSug, [estado: string, nome: string]> = { filme: ['vi', 'Já vi'], jogo: ['zerei', 'Já zerei'], livro: ['lido', 'Já li'], musica: ['ouvi', 'Já ouvi'] }
 
-export function Sugestoes({ tipo, fechar }: { tipo: TipoSug; fechar?: () => void }) {
-  const [fileira, setFileira] = useState('pra-voce')
-  const [filtro, setFiltro] = useState('todos')
-  const [genero, setGenero] = useState('')
-  const [itens, setItens] = useState<ItemSug[]>([])
-  const [motivo, setMotivo] = useState('')
-  const [pagina, setPagina] = useState(0)
-  const [mais, setMais] = useState(true)
-  const [carregando, setCarregando] = useState(false)
-  const [erro, setErro] = useState('')
-  const [pedido, setPedido] = useState('')
-  const [heroi, setHeroi] = useState<ItemSug | null>(null)
-  const [onde, setOnde] = useState<string[]>([])
+const lerSet = (k: string) => { try { return new Set(JSON.parse(localStorage.getItem(k) ?? '[]') as string[]) } catch { return new Set<string>() } }
+const capaDe = (i: ItemSug, tipo: TipoSug) => <Capa img={i.img} titulo={i.titulo} sub={i.sub} forma={tipo === 'musica' ? 'q' : tipo === 'livro' ? 'l' : 'p'} />
+
+export function Sugestoes({ tipo, children }: { tipo: TipoSug; children?: React.ReactNode }) {
+  const [filtro, setFiltro] = useState('') // "t:serie" (tipo) ou "g:drama" (gênero)
+  const [texto, setTexto] = useState('')
+  const [pedido, setPedido] = useState<{ texto: string; titulo: string; itens: ItemSug[] | null; erro?: string } | null>(null)
+  const [aberto, setAberto] = useState<ItemSug | null>(null)
   const [guardados, setGuardados] = useState<Set<string>>(new Set())
-  const [fora, setFora] = useState<Set<string>>(new Set())
-  const [aviso, setAviso] = useState('')
-  const vez = useRef(0), fim = useRef<HTMLDivElement>(null)
-  const chaveFora = `nucleus-sug-fora-${tipo}`
-  useEffect(() => { try { setFora(new Set(JSON.parse(localStorage.getItem(chaveFora) ?? '[]') as string[])) } catch {} }, [chaveFora])
-  // "Menos assim" esconde tudo o que veio da mesma semente (o mesmo "porque"); fica guardado neste aparelho.
-  const chaveMenos = `nucleus-sug-menos-${tipo}`
-  const [menos, setMenos] = useState<Set<string>>(new Set())
-  useEffect(() => { try { setMenos(new Set(JSON.parse(localStorage.getItem(chaveMenos) ?? '[]') as string[])) } catch {} }, [chaveMenos])
+  const [fora, setFora] = useState<Set<string>>(new Set()), [menos, setMenos] = useState<Set<string>>(new Set())
+  const { recado, dizer } = useRecado()
+  const chaveFora = `nucleus-sug-fora-${tipo}`, chaveMenos = `nucleus-sug-menos-${tipo}` // ficam neste aparelho
+  useEffect(() => { setFora(lerSet(chaveFora)); setMenos(lerSet(chaveMenos)) }, [chaveFora, chaveMenos])
 
-  const carregar = useCallback(async (f: string, p: number, fl: string, g: string, somar: boolean) => {
-    const minha = ++vez.current
-    setCarregando(true); setErro('')
-    const r = f === 'pedido' ? await pedirSugestoes(tipo, pedido) : await sugestoes(tipo, f, p, fl, g)
-    if (minha !== vez.current) return
-    setCarregando(false)
-    if (r.erro) { setErro(r.erro); setMais(false); return }
-    setMotivo(r.motivo ?? '')
-    setItens(l => { const ja = new Set(somar ? l.map(x => x.chave) : []); return [...(somar ? l : []), ...(r.itens ?? []).filter(x => !ja.has(x.chave))] })
-    setMais(Boolean(r.mais)); setPagina(p)
-  }, [tipo, pedido])
-
-  useEffect(() => { void carregar(fileira, 0, filtro, genero, false) }, [fileira, filtro, genero]) // eslint-disable-line react-hooks/exhaustive-deps
-  // Rolagem sem fim: quando o fim da grade aparece, busca a próxima página.
-  useEffect(() => {
-    const el = fim.current
-    if (!el) return
-    const ob = new IntersectionObserver(e => { if (e[0].isIntersecting && mais && !carregando && fileira !== 'pedido') void carregar(fileira, pagina + 1, filtro, genero, true) }, { rootMargin: '600px' })
-    ob.observe(el); return () => ob.disconnect()
-  }, [mais, carregando, pagina, fileira, filtro, genero, carregar])
-
-  const visiveis = itens.filter(i => !fora.has(i.chave) && !guardados.has(i.chave) && !(i.porque && menos.has(i.porque)))
-  // O destaque sai da primeira fileira carregada e fica até você pedir outro.
-  useEffect(() => { if (!heroi && visiveis.length) setHeroi(visiveis.find(i => i.img) ?? visiveis[0]) }, [visiveis.length]) // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    setOnde([])
-    if (tipo === 'filme' && heroi?.salvar.tmdb_id) ondeAssistir(heroi.salvar.midia ?? 'filme', heroi.salvar.tmdb_id).then(r => setOnde(r.onde ?? []))
-  }, [heroi, tipo])
-  const outro = () => { const l = visiveis.filter(i => i.chave !== heroi?.chave); if (l.length) setHeroi(l[Math.floor(Math.random() * Math.min(l.length, 12))]) }
-  const avisar = (t: string) => { setAviso(t); setTimeout(() => setAviso(''), 2600) }
-  const guardar = async (i: ItemSug) => {
+  const meio = filtro.startsWith('t:') ? filtro.slice(2) : 'todos', genero = filtro.startsWith('g:') ? filtro.slice(2) : ''
+  const serve = useCallback((i: ItemSug) => !fora.has(i.chave) && !(i.porque && menos.has(i.porque)), [fora, menos])
+  const guardar = async (i: ItemSug, estado?: string) => {
     setGuardados(s => new Set(s).add(i.chave))
-    const r = await guardarSugestao(tipo, i)
-    if (r.erro) { avisar(r.erro); if (!/já está/i.test(r.erro)) setGuardados(s => { const n = new Set(s); n.delete(i.chave); return n }) } else avisar(`${i.titulo}: ${GUARDADO[tipo].toLowerCase()}`)
-    if (heroi?.chave === i.chave) outro()
-  }
-  const dispensar = (i: ItemSug) => {
-    const n = new Set(fora).add(i.chave); setFora(n)
-    localStorage.setItem(chaveFora, JSON.stringify([...n].slice(-800)))
-    if (heroi?.chave === i.chave) outro()
+    const r = await guardarSugestao(tipo, i, estado).catch(() => ({ erro: 'Sem conexão.' }))
+    if (r.erro) { dizer({ texto: r.erro }); if (!/já está/i.test(r.erro)) setGuardados(s => { const n = new Set(s); n.delete(i.chave); return n }) }
+    else dizer({ texto: `${i.titulo}: ${estado ? `marcado como “${JA[tipo][1]}”` : `foi para ${GUARDADO[tipo]}`}` })
   }
   const menosAssim = (i: ItemSug) => {
-    dispensar(i)
-    if (!i.porque || !/^(Parecido com|Mais de)/.test(i.porque)) return
-    const n = new Set(menos).add(i.porque); setMenos(n)
-    localStorage.setItem(chaveMenos, JSON.stringify([...n].slice(-200)))
-    avisar('Menos sugestões assim')
+    const f = new Set(fora).add(i.chave); setFora(f); localStorage.setItem(chaveFora, JSON.stringify([...f].slice(-800)))
+    // "Menos assim" esconde tudo o que veio da mesma semente (o mesmo "porque").
+    if (i.porque && /^(Parecido com|Mais de)/.test(i.porque)) { const n = new Set(menos).add(i.porque); setMenos(n); localStorage.setItem(chaveMenos, JSON.stringify([...n].slice(-200))) }
+    setAberto(null)
+    dizer({ texto: 'Menos sugestões assim', desfazer: () => { setFora(fora); setMenos(menos); localStorage.setItem(chaveFora, JSON.stringify([...fora])); localStorage.setItem(chaveMenos, JSON.stringify([...menos])) } })
   }
-  const maisAssim = (i: ItemSug) => { const t = `Mais parecido com ${i.titulo}${i.sub ? ` (${i.sub})` : ''}`; setPedido(t); setGenero(''); setItens([]); setHeroi(null)
-    void pedirSugestoes(tipo, t).then(r => { if (r.erro) { setErro(r.erro); return } setMotivo(`Mais parecido com ${i.titulo}`); setItens(r.itens ?? []); setMais(false); setFileira('pedido') }) }
-  const pedir = (e: React.FormEvent) => { e.preventDefault(); if (!pedido.trim()) return; setGenero(''); setItens([]); if (fileira === 'pedido') void carregar('pedido', 0, filtro, '', false); else setFileira('pedido') }
-  const trocarGenero = (g: string) => { const n = genero === g ? '' : g; setGenero(n); if (tipo === 'musica' && n && fileira !== 'genero') setFileira('genero') }
+  const vez = useRef(0)
+  const pedir = async (t: string, titulo = `“${t}”`) => {
+    const v = ++vez.current
+    setPedido({ texto: t, titulo, itens: null }); scrollTo({ top: 0, behavior: 'smooth' })
+    const r = await pedirSugestoes(tipo, t).catch(() => ({ erro: 'Sem conexão.', itens: undefined }))
+    if (v === vez.current) setPedido({ texto: t, titulo, itens: r.itens ?? [], erro: r.erro })
+  }
+  const limpar = () => { vez.current++; setPedido(null); setTexto('') }
+  const cartao = (i: ItemSug) => { const ja = guardados.has(i.chave)
+    return <Cartao key={i.chave} forma={tipo === 'musica' ? 'q' : 'p'} capa={capaDe(i, tipo)} titulo={i.titulo} sub={i.sub} abrir={() => setAberto(i)} sempre
+      acoes={[{ nome: ja ? 'Na sua lista' : `Guardar em ${GUARDADO[tipo]}`, icone: ja ? Check : Plus, feito: ja, fn: () => void guardar(i) }]} /> }
 
-  const [montado, setMontado] = useState(false)
-  useEffect(() => {
-    setMontado(true)
-    if (!fechar) return
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') fechar() }
-    const antes = document.body.style.overflow; document.body.style.overflow = 'hidden'
-    addEventListener('keydown', esc); return () => { removeEventListener('keydown', esc); document.body.style.overflow = antes }
-  }, [fechar])
-  const corpo = (
-    <section className={`sg sg-${tipo}${fechar ? ' sg-sobre' : ''}`} aria-label="Sugestões" style={{ '--sgc': 'var(--cultura)' } as React.CSSProperties}>
-      {fechar && <button className="sg-fechar" onClick={fechar} aria-label="Fechar sugestões"><X size={20} /></button>}
-      {heroi && <div className="sg-heroi">
-        <Arte i={heroi} tipo={tipo} grande />
-        <div className="sg-heroi-txt">
-          <span className="sg-rotulo"><Sparkles size={14} />{DESTAQUE[tipo]}</span>
-          <h2>{heroi.titulo}</h2>
-          <div className="sg-meta">{[heroi.sub, heroi.nota != null ? `★ ${String(heroi.nota).replace('.', ',')}` : null, ...onde, heroi.extra].filter(Boolean).map(m => <span key={m}>{m}</span>)}</div>
-          {(heroi.porque || heroi.sinopse) && <p className="sg-por">{heroi.porque && <b>{heroi.porque}. </b>}{heroi.sinopse?.slice(0, 220)}{(heroi.sinopse?.length ?? 0) > 220 ? '…' : ''}</p>}
-          <div className="sg-acoes">
-            <button className="sg-bt sg-p" onClick={() => guardar(heroi)} disabled={guardados.has(heroi.chave)}><Plus size={16} />Guardar</button>
-            <button className="sg-bt" onClick={outro}><RefreshCw size={16} />Outra</button>
-            {heroi.link && <a className="sg-bt" href={heroi.link} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver</a>}
-            <button className="sg-bt" onClick={() => maisAssim(heroi)}><ThumbsUp size={16} />Mais assim</button>
-            <button className="sg-bt" onClick={() => menosAssim(heroi)}><ThumbsDown size={16} />Menos assim</button>
-          </div>
-        </div>
-      </div>}
-
-      <form className="sg-pedido" onSubmit={pedir}>
-        <Sparkles size={18} />
-        <input value={pedido} onChange={e => setPedido(e.target.value)} placeholder={DICA[tipo]} aria-label="Pedido" maxLength={200} />
-        <button disabled={!pedido.trim() || carregando}>Pedir</button>
-      </form>
-      <div className="sg-filtros">
-        {(FILTROS[tipo] ?? []).map(([id, nome]) => <button key={id} aria-pressed={filtro === id} onClick={() => setFiltro(id)}>{nome}</button>)}
-        {FILTROS[tipo] && <i />}
-        {GENEROS[tipo].map(([id, nome]) => <button key={id} aria-pressed={genero === id} onClick={() => trocarGenero(id)}>{nome}</button>)}
+  const fileiras: [string, string][] = tipo === 'musica' && genero ? [['genero', GENEROS.musica.find(g => g[0] === genero)?.[1] ?? 'Gênero']] : FILEIRAS[tipo]
+  return (
+    <section className="sg" aria-label="Descobrir">
+      <div className="sg-pedir">
+        <form onSubmit={e => { e.preventDefault(); if (texto.trim()) void pedir(texto.trim()) }}>
+          <Sparkles size={20} />
+          <input value={texto} onChange={e => setTexto(e.target.value)} placeholder={DICA[tipo]} aria-label="Peça do seu jeito" maxLength={200} />
+          <button className="ct-bt" disabled={!texto.trim() || pedido?.itens === null}>{pedido?.itens === null ? 'Buscando…' : 'Pedir'}</button>
+        </form>
+        <select className="ct-sel" value={filtro} onChange={e => { setFiltro(e.target.value); limpar() }} aria-label="Filtrar por tipo ou gênero">
+          <option value="">Todos os gêneros</option>
+          {FILTROS[tipo] && <optgroup label="Tipo">{FILTROS[tipo]!.map(([id, n]) => <option key={id} value={`t:${id}`}>{n}</option>)}</optgroup>}
+          <optgroup label="Gênero">{GENEROS[tipo].map(([id, n]) => <option key={id} value={`g:${id}`}>{n}</option>)}</optgroup>
+        </select>
       </div>
-      <div className="sg-fileiras" role="tablist">
-        {FILEIRAS[tipo].map(([id, nome]) => <button key={id} role="tab" aria-selected={fileira === id} onClick={() => setFileira(id)}>{nome}</button>)}
-        {fileira === 'pedido' && <button role="tab" aria-selected>Seu pedido</button>}
-      </div>
-      {motivo && <p className="sg-motivo"><Sparkles size={13} />{motivo}</p>}
-      {erro && <p className="sg-erro" role="alert">{erro}</p>}
-
-      <div className="sg-cartaz">
-        {visiveis.map((i, k) => (
-          <div key={i.chave} className="sg-pt" style={{ animationDelay: `${Math.min(k % 24, 12) * 30}ms` }}>
-            <div className="sg-pt-topo">
-            <button className="sg-pt-capa" onClick={() => setHeroi(i)} aria-label={`Ver ${i.titulo} em destaque`}><Arte i={i} tipo={tipo} /></button>
-            <div className="sg-ac">
-              <button onClick={() => guardar(i)} aria-label={`Guardar ${i.titulo}`} title="Guardar"><Plus size={15} /></button>
-              {i.link && <a href={i.link} target="_blank" rel="noreferrer" aria-label={`Abrir ${i.titulo}`} title="Abrir"><ExternalLink size={15} /></a>}
-              <button onClick={() => menosAssim(i)} aria-label={`Menos como ${i.titulo}`} title="Menos assim"><ThumbsDown size={15} /></button>
-            </div></div>
-            <b className="sg-tt">{i.titulo}</b>
-            <small>{i.sub}</small>
-            {i.porque && (fileira === 'pedido' || fileira === 'pra-voce') && <span className="sg-pq">{i.porque}</span>}
-          </div>))}
-      </div>
-      {!carregando && !erro && !visiveis.length && <p className="sg-vazio">{fileira === 'pra-voce' ? 'Guarde e dê nota a algumas coisas: as sugestões “para você” saem disso.' : 'Nada novo aqui.'}</p>}
-      <div ref={fim} className="sg-carreg">{carregando ? <><i /><i /><i /><span>Buscando mais</span></> : !mais && visiveis.length > 0 ? <span>Fim da fileira</span> : null}</div>
-      {aviso && <div className="sg-aviso" role="status"><Check size={16} />{aviso}</div>}
+      {children}
+      {pedido ? <section className="ct-fil">
+        <header><h3>{pedido.titulo}</h3><button className="ct-vt ct-fil-fim" onClick={limpar}><X size={16} />Limpar pedido</button></header>
+        {pedido.itens === null ? <Esqueleto forma={tipo === 'musica' ? 'q' : 'p'} />
+          : pedido.erro ? <p className="ct-vazio" role="alert">{pedido.erro}</p>
+          : pedido.itens.filter(serve).length ? <div className={`ct-grade ${tipo === 'musica' ? 'q' : 'p'}`}>{pedido.itens.filter(serve).map(cartao)}</div>
+          : <p className="ct-vazio">Nada para esse pedido. Tente com outras palavras.</p>}
+      </section>
+        : fileiras.map(([id, nome]) => <FileiraSug key={`${id}|${filtro}`} tipo={tipo} id={id} nome={nome} filtro={meio} genero={genero} serve={serve} cartao={cartao} />)}
+      {aberto && <DetalheSug key={aberto.chave} i={aberto} tipo={tipo} ja={guardados.has(aberto.chave)} fechar={() => setAberto(null)} guardar={e => { void guardar(aberto, e); setAberto(null) }}
+        mais={() => { setAberto(null); setTexto(''); void pedir(`Mais parecido com ${aberto.titulo}${aberto.sub ? ` (${aberto.sub})` : ''}`, `Parecidos com ${aberto.titulo}`) }} menos={() => menosAssim(aberto)} />}
+      {recado}
     </section>
   )
-  return fechar ? (montado ? createPortal(corpo, document.body) : null) : corpo
 }
 
-/** Capa real ou desenhada pelo tipo. */
-function Arte({ i, tipo, grande }: { i: ItemSug; tipo: TipoSug; grande?: boolean }) {
-  const h = [...i.titulo].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 360, 7)
-  const estilo = { '--a': `hsl(${h} 55% 42%)`, '--b': `hsl(${(h + 50) % 360} 60% 22%)` } as React.CSSProperties
+const Esqueleto = ({ forma }: { forma: 'p' | 'q' }) => <div className={`ct-trilho ${forma}`} aria-label="Buscando">{Array.from({ length: 9 }, (_, i) => <span key={i} className={`sg-osso ${forma}`} />)}</div>
+
+/** Uma fileira: busca a primeira página quando chega perto da tela e as seguintes quando a rolagem de lado chega ao fim. */
+function FileiraSug({ tipo, id, nome, filtro, genero, serve, cartao }: { tipo: TipoSug; id: string; nome: string; filtro: string; genero: string; serve: (i: ItemSug) => boolean; cartao: (i: ItemSug) => React.ReactNode }) {
+  const [itens, setItens] = useState<ItemSug[]>([])
+  const [pagina, setPagina] = useState(0)
+  const [mais, setMais] = useState(true), [erro, setErro] = useState('')
+  const [voltas, setVoltas] = useState(0) // a cada página pedida, a sentinela olha de novo
+  const ocupado = useRef(false)
+  const carregar = async () => {
+    if (ocupado.current || !mais) return
+    ocupado.current = true
+    const r = await sugestoes(tipo, id, pagina, filtro, genero).catch(() => ({ erro: 'Sem conexão.' }) as Awaited<ReturnType<typeof sugestoes>>)
+    ocupado.current = false
+    if (r.erro) { setErro(r.erro); setMais(false); return }
+    setItens(l => { const ja = new Set(l.map(x => x.chave)); return [...l, ...(r.itens ?? []).filter(x => !ja.has(x.chave))] })
+    setPagina(p => p + 1); setMais(Boolean(r.mais)); setVoltas(v => v + 1)
+  }
+  const vis = itens.filter(serve)
+  if (!mais && !erro && !vis.length) return id === 'pra-voce' ? <p className="ct-vazio">Dê nota a algumas coisas da sua lista: a fileira “{nome}” sai disso.</p> : null
+  const forma = tipo === 'musica' ? 'q' : 'p'
   return (
-    <span className={`sg-arte sg-${tipo === 'musica' ? 'disco' : tipo}${grande ? ' sg-grande' : ''}`} style={estilo}>
-      {tipo === 'musica' && <i className="sg-vinil" />}
-      <span className="sg-capa">
-        {i.img ? <img src={i.img} alt="" loading="lazy" /> : <b>{i.titulo}</b>}
-        {i.nota != null && tipo !== 'musica' && <em className="sg-nt">{tipo === 'jogo' ? i.nota : `★ ${String(i.nota).replace('.', ',')}`}</em>}
-        {tipo === 'jogo' && i.extra && <em className="sg-faixa">{i.extra}</em>}
-      </span>
-    </span>
+    <Fileira titulo={nome} classe={forma}>
+      {vis.map(cartao)}
+      {erro ? <p className="sg-erro" role="alert">{erro} <button onClick={() => { setErro(''); setMais(true); setVoltas(v => v + 1) }}>Tentar de novo</button></p>
+        : mais && <>{!vis.length && Array.from({ length: 9 }, (_, i) => <span key={i} className={`sg-osso ${forma}`} />)}<span className={vis.length ? `sg-osso ${forma}` : 'sg-olho'}><Sentinela chave={voltas} aoVer={() => void carregar()} /></span></>}
+    </Fileira>
+  )
+}
+
+function DetalheSug({ i, tipo, ja, fechar, guardar, mais, menos }: { i: ItemSug; tipo: TipoSug; ja: boolean; fechar: () => void; guardar: (estado?: string) => void; mais: () => void; menos: () => void }) {
+  const [onde, setOnde] = useState<string[]>([])
+  const fundo = tipo === 'filme' ? i.salvar?.fundo : null
+  useEffect(() => { if (tipo === 'filme' && i.salvar?.tmdb_id) void ondeAssistir(i.salvar.midia ?? 'filme', i.salvar.tmdb_id).then(r => setOnde(r.onde ?? []), () => {}) }, [i, tipo])
+  const nota = i.nota != null ? `★ ${String(i.nota).replace('.', ',')}` : null
+  return (
+    <Janela titulo={i.titulo} sub={[i.sub, nota, i.extra].filter(Boolean).join(' · ')} arte={{ titulo: i.titulo, capa: i.img, foto: null }} larga={fundo ? `https://image.tmdb.org/t/p/w1280${fundo}` : null} capa={capaDe(i, tipo)} fechar={fechar}>
+      <div className="mu-acoes">
+        <button className="botao" disabled={ja} onClick={() => guardar()}>{ja ? <><Check size={16} />Na sua lista</> : <><Plus size={16} />{GUARDADO[tipo]}</>}</button>
+        {!ja && <button className="botao secundario" onClick={() => guardar(JA[tipo][0])}>{JA[tipo][1]}</button>}
+        <button className="botao secundario" onClick={mais}><ThumbsUp size={16} />Mais assim</button>
+        <button className="botao secundario" onClick={menos}><ThumbsDown size={16} />Menos assim</button>
+        {i.link && <a className="botao secundario" href={i.link} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver página</a>}
+      </div>
+      {i.porque && <p className="sg-porque"><Sparkles size={15} />{i.porque}</p>}
+      {i.sinopse && <p className="sg-sinopse">{i.sinopse}</p>}
+      {onde.length > 0 && <><div className="cu-rot">Onde assistir</div><p>{onde.join(', ')}</p></>}
+    </Janela>
   )
 }

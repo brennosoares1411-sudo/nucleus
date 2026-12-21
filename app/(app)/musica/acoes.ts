@@ -2,20 +2,12 @@
 // Música: Spotify (principal) e YouTube Music (pouco usado). Álbuns para ouvir, com nota; músicas avulsas; abrir no serviço. Sem podcasts.
 import { hojeSP } from '@/lib/linguagem'
 import { supabaseAdmin } from '@/lib/supabase/server'
-import { albunsSalvos, buscarMusica, buscarSp, podeTocar, renovarSpotify, temPlaylists, temSpotify, type AlbumSp, type FaixaSp } from '@/lib/spotify'
+import { albunsSalvos, buscarSp, podeTocar, renovarSpotify, temPlaylists, temSpotify, type AlbumSp } from '@/lib/spotify'
 import type { ItemSp } from '@/lib/spotify-itens'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const ESTADOS = ['ouvir', 'ouvindo', 'ouvi']
 const nota = (n: unknown) => typeof n === 'number' && n >= 1 && n <= 5 ? Math.round(n) : null
-
-export async function procurarMusica(q: string) {
-  return tentar<{ albuns: AlbumSp[]; faixas: FaixaSp[] }>(async () => {
-    await usuario()
-    if (!temSpotify()) throw new Error('Falta ligar o Spotify no servidor (SPOTIFY_CLIENT_ID e SPOTIFY_CLIENT_SECRET). Cadastre à mão enquanto isso.')
-    return q.trim().length < 2 ? { albuns: [], faixas: [] } : buscarMusica(q.trim().slice(0, 80))
-  })
-}
 
 export async function buscarNoSpotify(q: string, tipos: ItemSp['tipo'][], offset: number) {
   // Sem tentar(): uma busca não muda dados, então não deve revalidar o layout a cada página.
