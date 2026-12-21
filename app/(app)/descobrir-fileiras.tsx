@@ -1,6 +1,6 @@
 'use client'
 // As fileiras do Descobrir. Cada uma tem o seu formato, tirado do mundo dela: telão e película nos filmes, lombadas e estante nos livros,
-// placar e mapa nos jogos, discos e parada na música. Na capa só o "+"; tocar abre o painel (sugestoes.tsx).
+// placar e mapa nos jogos, vitrola, fita, rádio e disco na música. Na capa só o "+"; tocar abre o painel (sugestoes.tsx).
 import { useEffect, useState } from 'react'
 import { Check, ChevronLeft, ChevronRight, Pause, Play, Plus } from 'lucide-react'
 import { imgIgdb } from '@/lib/jogos'
@@ -10,7 +10,7 @@ import { Capa } from './cultura-comum'
 import { Fileira } from './cultura-nova'
 import { MESES } from './mundo-comum'
 import { useSom } from './musica/som'
-import { acharNoSpotify, resumoDoLivro, type ItemSug, type Semente, type TipoSug } from './sugestoes-acoes'
+import { faixasDoAlbum, resumoDoLivro, type FaixaAlbum, type ItemSug, type Semente, type TipoSug } from './sugestoes-acoes'
 import './descobrir.css'
 
 export type Ctx = { tipo: TipoSug; abrir: (i: ItemSug) => void; guardar: (i: ItemSug) => void; guardados: Set<string>; aberto: string | null; nomeGuardar: string }
@@ -59,13 +59,19 @@ function Telao({ l, c, titulo }: P & { titulo: string }) {
   const { i, setas } = useVez(l), cor = useCor(i)
   return <Sec titulo={titulo}><div className="ds-telao" style={cor}>
     <button className="ds-tela" key={i.chave} onClick={() => c.abrir(i)} aria-label={i.titulo}>{i.salvar.fundo ? <img src={`https://image.tmdb.org/t/p/w1280${i.salvar.fundo}`} alt="" /> : i.img && <img className="p" src={i.img} alt="" />}
-      <span className="tx"><span>{i.porque}</span><span className="titulo">{i.titulo}</span><span>{i.sub}</span></span></button>
+      <span className="ds-tx"><span>{i.porque}</span><span className="titulo">{i.titulo}</span><span>{i.sub}</span></span></button>
     <div className="ds-bar"><Botoes i={i} c={c} />{setas}</div>
     <div className="ds-polt" aria-hidden>{Array.from({ length: 30 }, (_, k) => <i key={k} />)}</div><div className="ds-polt b" aria-hidden>{Array.from({ length: 28 }, (_, k) => <i key={k} />)}</div></div></Sec>
 }
-const hora = (min: number) => { const t = 21 * 60 + min; return `${Math.floor(t / 60) % 24}h${t % 60 ? String(t % 60).padStart(2, '0') : ''}` }
-const Noite = ({ l, c, titulo, nota }: P & { titulo: string; nota?: string }) => <Sec titulo={titulo} nota={nota}><div className="ds-noite"><div className="reg" aria-hidden><span>21h</span><span>22h</span><span>23h</span></div>
-  {l.map(i => <Cor key={i.chave} i={i} classe="ds-nt" estilo={{ '--l': `${(i.min ?? 90) / 1.2}%` }}><button className="ds-mini" onClick={() => c.abrir(i)} tabIndex={-1} aria-hidden><Cx i={i} c={c} /></button><button className="bx" onClick={() => c.abrir(i)}><b>{i.titulo}</b><span>até {hora(i.min ?? 90)}</span></button><Mais i={i} c={c} /></Cor>)}</div></Sec>
+/** Hora do relógio de quem está vendo, `min` minutos depois de `de`. */
+const hora = (de: number, min: number) => { const t = de + min; return `${Math.floor(t / 60) % 24}h${t % 60 ? String(t % 60).padStart(2, '0') : ''}` }
+const agora = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() }
+function Noite({ l, c, titulo, nota }: P & { titulo: string; nota?: string }) {
+  const [de, setDe] = useState(agora)
+  useEffect(() => { const f = () => setDe(agora()), t = setInterval(f, 30_000); document.addEventListener('visibilitychange', f); return () => { clearInterval(t); document.removeEventListener('visibilitychange', f) } }, [])
+  return <Sec titulo={titulo} nota={nota}><div className="ds-noite"><div className="reg" aria-hidden>{[0, 60, 120].map(m => <span key={m}>{hora(de, m)}</span>)}</div>
+    {l.map(i => <Cor key={i.chave} i={i} classe="ds-nt" estilo={{ '--l': `${(i.min ?? 90) / 1.2}%` }}><button className="ds-mini" onClick={() => c.abrir(i)} tabIndex={-1} aria-hidden><Cx i={i} c={c} /></button><button className="ds-bx" onClick={() => c.abrir(i)}><b>{i.titulo}</b><span>até {hora(de, i.min ?? 90)}</span></button><Mais i={i} c={c} /></Cor>)}</div></Sec>
+}
 const SEMANA = ['domingo', 'segunda-feira', 'terça-feira', 'quarta-feira', 'quinta-feira', 'sexta-feira', 'sábado']
 const diaSemana = (d: string) => SEMANA[new Date(`${d}T12:00:00Z`).getUTCDay()]
 const mes = (d: string) => MESES[Number(d.slice(5, 7)) - 1]
@@ -94,33 +100,68 @@ const faltam = (d: string) => Math.max(0, Math.round((Date.parse(d) - Date.parse
 const dataLonga = (d: string) => new Date(`${d}T12:00:00Z`).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'UTC' })
 
 // ---------- Música ----------
+/** Tocar uma sugestão: aqui, se o Spotify está conectado; senão, abre nele. `on`: é ela que está tocando agora. */
+function useTocar() {
+  const som = useSom(), t = som.tocando
+  const da = (uri?: string) => Boolean(uri && t && [t.uri, t.albumUri, t.contexto].includes(uri))
+  return { on: (uri?: string) => da(uri) && !t!.pausado, da,
+    tocar: (uri: string | undefined, link: string | null, lista?: string[]) => {
+      if (!uri || !som.conectado) return void (link && window.open(link, '_blank', 'noopener'))
+      void (da(uri) ? som.alternar() : lista ? som.tocar(lista, uri) : som.tocar(uri))
+    } }
+}
+const albumDe = (i: ItemSug) => i.salvar.spotify_id ? `spotify:album:${i.salvar.spotify_id}` : undefined
+const quando = (d?: string) => d ? `${Number(d.slice(8))} ${mes(d)}` : ''
+
+/** O disco no prato, girando enquanto toca, com as primeiras músicas ao lado e os outros lançamentos embaixo. */
+function Vitrola({ l: todos, c, titulo, nota }: P & { titulo: string; nota?: string }) {
+  const l = todos.slice(0, 14), { i, k, ir } = useVez(l), cor = useCor(i), { on, da, tocar } = useTocar()
+  const [faixas, setFaixas] = useState<Record<string, FaixaAlbum[]>>({}), id = i.salvar.spotify_id
+  useEffect(() => { let vivo = true; if (id && !faixas[id]) void faixasDoAlbum(id).then(r => { if (vivo) setFaixas(f => ({ ...f, [id]: r.faixas ?? [] })) }, () => {}); return () => { vivo = false } }, [id]) // eslint-disable-line react-hooks/exhaustive-deps
+  const uri = albumDe(i), fs = (id && faixas[id]) || [], gira = on(uri), ja = c.guardados.has(i.chave)
+  return <Sec titulo={titulo} nota={nota}><div className="ds-vit" style={cor}>
+    <button className={`ds-x-prato${gira ? ' gira' : ''}`} onClick={() => c.abrir(i)} aria-label={`Ver ${i.titulo}`}><span className="ds-disco" /><Cx i={i} c={c} /></button>
+    <div className="ds-x-lado"><span className="ds-x-qd">{[i.salvar.artista, quando(i.data)].filter(Boolean).join(' · ')}</span><h4 className="titulo">{i.titulo}</h4>
+      <div className="ds-bar"><button className="ct-bt" onClick={() => tocar(uri, i.link)}>{gira ? <Pause size={17} /> : <Play size={17} />}{gira ? 'Pausar' : da(uri) ? 'Continuar' : 'Tocar'}</button><button className="ct-bt v" disabled={ja} onClick={() => c.guardar(i)}>{ja ? <Check size={17} /> : <Plus size={17} />}{ja ? 'Na sua lista' : c.nomeGuardar}</button></div>
+      <div className="ds-x-fxs">{fs.slice(0, 5).map((f, n) => <button key={f.uri} className={da(f.uri) ? 'on' : ''} onClick={() => tocar(f.uri, i.link, fs.map(x => x.uri))} aria-label={`${on(f.uri) ? 'Pausar' : 'Tocar'} ${f.nome}`}><span>{on(f.uri) ? <Pause size={15} /> : n + 1}</span><span>{f.nome}</span></button>)}</div></div>
+    {l.length > 1 && <div className="ds-x-outros ds-mini" role="group" aria-label="Outros lançamentos">{l.map((y, n) => <button key={y.chave} aria-pressed={n === k} aria-label={`${y.titulo}, ${y.salvar.artista}`} title={`${y.titulo} · ${y.salvar.artista}`} onClick={() => ir(n)}>{capaSug(y, c.tipo)}</button>)}</div>}
+  </div></Sec>
+}
+/** As suas mais tocadas do mês: ranking que toca na ordem. */
 function Parada({ l, c, titulo, nota }: P & { titulo: string; nota?: string }) {
-  const som = useSom()
-  const [tocada, setTocada] = useState<Record<string, string>>({}), [indo, setIndo] = useState<string | null>(null)
-  const tocar = async (i: ItemSug) => {
-    if (som.tocando && tocada[i.chave] === som.tocando.uri) return void som.alternar()
-    const artista = i.salvar.artista ?? '', fora = () => window.open(`https://open.spotify.com/search/${encodeURIComponent(`${i.faixa} ${artista}`)}`, '_blank', 'noopener')
-    if (!som.conectado) return void fora()
-    setIndo(i.chave)
-    const r = await acharNoSpotify('track', i.faixa ?? i.titulo, artista).catch(() => null); setIndo(null)
-    if (!r?.item) return void fora()
-    setTocada(t => ({ ...t, [i.chave]: r.item!.uri })); void som.tocar(r.item.uri)
-  }
-  return <Sec titulo={titulo} nota={nota}><div className="ds-parada">{l.slice(0, 12).map((i, k) => { const on = Boolean(som.tocando && tocada[i.chave] === som.tocando.uri && !som.tocando.pausado)
-    return <div key={i.chave} className="ds-lf ds-mini">{num(k + 1)}<button onClick={() => c.abrir(i)} aria-label={`Ver o álbum ${i.titulo}`}><Cx i={i} c={c} /></button><span><b>{i.faixa}</b><small>{i.salvar.artista}</small></span><button className="ds-red" disabled={indo === i.chave} onClick={() => void tocar(i)} aria-label={`${on ? 'Pausar' : 'Tocar'} ${i.faixa}`}>{on ? <Pause size={20} /> : <Play size={20} />}</button></div> })}</div></Sec>
+  const { on, tocar } = useTocar(), lista = l.map(i => i.uri!).filter(Boolean)
+  return <Sec titulo={titulo} nota={nota}><div className="ds-parada">{l.map((i, k) => <div key={i.chave} className={`ds-lf ds-mini${k < 3 ? ' ds-x-topo' : ''}`}>{num(k + 1)}<button onClick={() => c.abrir(i)} aria-label={`Ver o álbum ${i.titulo}`}><Cx i={i} c={c} /></button><span><b>{i.faixa}</b><small>{i.salvar.artista}</small></span>
+    <button className="ds-red" onClick={() => tocar(i.uri, i.link, lista)} aria-label={`${on(i.uri) ? 'Pausar' : 'Tocar'} ${i.faixa}`}>{on(i.uri) ? <Pause size={20} /> : <Play size={20} />}</button></div>)}</div></Sec>
 }
 function Semana({ l, c, titulo, nota }: P & { titulo: string; nota?: string }) {
-  const dias = [...new Set(l.map(i => i.data ?? '').filter(d => d.length === 10))].sort().slice(-5)
+  const dias = [...new Set(l.map(i => i.data ?? '').filter(Boolean))].sort().reverse().slice(0, 6)
   if (!dias.length) return rolar('ds-sq', comNome)({ l, c, titulo, nota })
   return <Sec titulo={titulo} nota={nota}><div className="ds-semana">{dias.map(d => <div key={d} className="di"><h4>{num(Number(d.slice(8)))}{diaSemana(d).slice(0, 3)}, {mes(d)}</h4>{l.filter(i => i.data === d).slice(0, 3).map(i => comNome(i, c))}</div>)}</div></Sec>
 }
+/** Uma fita com a capa no rótulo; tocar nela toca a música e as seguintes. */
+function Fitas({ l, titulo, nota, fim }: P & { titulo: string; nota?: string }) {
+  const { on, tocar } = useTocar(), lista = l.map(i => i.uri!).filter(Boolean)
+  return <Fileira titulo={titulo} n={nota} classe="ds-t ds-k7">{l.map(i => <Cor key={i.chave} i={i} classe={`ds-x-fita${on(i.uri) ? ' gira' : ''}`}><button onClick={() => tocar(i.uri, i.link, lista)} aria-label={`${on(i.uri) ? 'Pausar' : 'Tocar'} ${i.faixa}, de ${i.salvar.artista}`}>
+    <span className="ds-x-rot">{i.img && <img src={i.img} alt="" loading="lazy" />}<span><b>{i.faixa}</b><small>{i.salvar.artista}</small></span></span><span className="ds-x-jan" aria-hidden><i /><i /></span></button></Cor>)}{fim}</Fileira>
+}
+/** Discos que faltam: um cartão por artista, com os discos dele que você ainda não tem. */
+function Faltam({ l, c, titulo, nota, fim }: P & { titulo: string; nota?: string }) {
+  const artistas = [...new Set(l.map(i => i.salvar.artista ?? ''))]
+  return <Fileira titulo={titulo} n={nota} classe="ds-t ds-falta">{artistas.map(a => { const dele = l.filter(i => i.salvar.artista === a)
+    return <Cor key={a} i={{ titulo: a, img: dele[0].img }} classe="ds-x-art"><header className="ds-mini"><Capa img={dele[0].foto ?? null} titulo={a} forma="q" /><b>{a}</b></header><div>{dele.map(i => <It key={i.chave} i={i} c={c}><Cx i={i} c={c} /><span className="ds-n">{i.titulo}</span><span className="ds-s">{i.ano}</span></It>)}</div></Cor> })}{fim}</Fileira>
+}
+/** Playlists públicas: tocar na capa toca direto. */
+function Playlists({ l, titulo, nota, fim }: P & { titulo: string; nota?: string }) {
+  const { on, tocar } = useTocar()
+  return <Fileira titulo={titulo} n={nota} classe="ds-t ds-pls">{l.map(i => <Cor key={i.chave} i={i} classe="ds-x-pl"><button onClick={() => tocar(i.uri, i.link)} aria-label={`${on(i.uri) ? 'Pausar' : 'Tocar'} ${i.titulo}`}><span className="ds-cx">{capaSug(i, 'musica')}<span className="ds-x-tc">{on(i.uri) ? <Pause size={20} /> : <Play size={20} />}</span></span><span className="ds-n">{i.titulo}</span><span className="ds-s">{i.sub}</span></button></Cor>)}{fim}</Fileira>
+}
 
-export const FORMATOS: Record<TipoSug, { fixas: string[]; pool: string[]; f: Record<string, Formato> }> = {
+export const FORMATOS: Record<TipoSug, { fixas: string[]; pool: string[]; porDia?: number; f: Record<string, Formato> }> = {
   filme: { fixas: ['voce', 'alta'], pool: ['porque', 'noite', 'estreias', 'brasil', 'bem'], f: {
     voce: { titulo: 'Para você', F: Telao },
     alta: { titulo: 'Em alta', nota: 'esta semana', F: rolar('ds-rank', (i, c, k) => <It key={i.chave} i={i} c={c} rotulo={`${k + 1}º: ${i.titulo}`}>{num(k + 1)}<Cx i={i} c={c} /></It>) },
     porque: { titulo: porque, F: rolar('', simples, (t, p) => <div className="ds-pelic"><Pux s={p.semente} tipo="filme" />{t}</div>) },
-    noite: { titulo: 'Cabe na noite', nota: 'começando às 21h', F: Noite },
+    noite: { titulo: 'Cabe na noite', nota: 'começando agora', F: Noite },
     estreias: { titulo: 'Estreias', nota: 'nos cinemas', F: rolar('ds-ingr', (i, c) => <It key={i.chave} i={i} c={c}><span className="ds-ing"><Cx i={i} c={c} /><span className="m"><b>{i.titulo}</b><small>{diaSemana(i.data!)}</small></span><span className="d">{num(Number(i.data!.slice(8)))}{mes(i.data!)}</span></span></It>) },
     brasil: { titulo: 'Feito no Brasil', F: rolar('', simples, t => <div className="ds-muro">{t}</div>) },
     bem: { titulo: 'Bem avaliados', nota: 'que você ainda não viu', F: rolar('ds-mold', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c} /><span className="pl">{num(n1(i.nota))}<span><Nome i={i} /></span></span></It>) },
@@ -132,7 +173,7 @@ export const FORMATOS: Record<TipoSug, { fixas: string[]; pool: string[]; f: Rec
     porque: { titulo: porque, F: rolar('ds-est', simples, (t, p) => <div className="ds-estante"><Pux s={p.semente} tipo="livro" />{t}</div>) },
     cordel: { titulo: 'Literatura brasileira', F: rolar('', simples, t => <div className="ds-cordel">{t}</div>) },
     decada: { titulo: 'Uma década por vez', F: rolar('', comNome) },
-    bem: { titulo: 'Bem avaliados', nota: 'pelos leitores', F: rolar('ds-fita', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c}><span className="mk">{num(n1(i.nota))}</span></Cx><Nome i={i} /></It>) },
+    bem: { titulo: 'Bem avaliados', nota: 'pelos leitores', F: rolar('ds-fita', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c}><span className="ds-mk">{num(n1(i.nota))}</span></Cx><Nome i={i} /></It>) },
     pt: { titulo: 'Em português', nota: 'com edição em português', F: rolar('ds-cinta', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c}><span className="ci">Edição em<br />português</span></Cx><Nome i={i} /></It>) },
   } },
   jogo: { fixas: ['voce', 'alta'], pool: ['curtos', 'porque', 'breve', 'aclamados', 'estudio', 'novos'], f: {
@@ -145,17 +186,22 @@ export const FORMATOS: Record<TipoSug, { fixas: string[]; pool: string[]; f: Rec
     estudio: { titulo: 'Do mesmo estúdio', F: rolar('', comNome, (t, p) => <Cor classe="ds-stu" i={{ titulo: p.semente?.titulo ?? '', img: p.semente?.img ?? null }}><div><p>{p.semente?.motivo}</p><p className="titulo">{p.semente?.nome}</p></div>{t}</Cor>) },
     novos: { titulo: 'Lançamentos', nota: 'últimos 3 meses', F: rolar('ds-cart', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c} />{i.data && <span className="dt">{dataLonga(i.data)}</span>}<Nome i={i} /></It>) },
   } },
-  musica: { fixas: ['voce', 'alta'], pool: ['porque', 'semana', 'premiados', 'parecidos', 'anos'], f: {
-    voce: { titulo: 'Dos seus artistas', F: rolar('ds-dsc', (i, c) => <It key={i.chave} i={i} c={c}><Cx i={i} c={c}><span className="ds-disco" /></Cx><Nome i={i} /></It>) },
-    alta: { titulo: 'Mais tocadas no Brasil', nota: 'hoje', F: Parada },
+  musica: { fixas: ['voce', 'alta', 'semana'], pool: ['ouviu', 'faltam', 'redescubra', 'epoca', 'parecidos', 'playlists', 'porque', 'anos'], porDia: 4, f: {
+    voce: { titulo: 'Novos dos seus artistas', F: Vitrola },
+    alta: { titulo: 'Suas mais tocadas', nota: 'no último mês', F: Parada },
+    semana: { titulo: 'Lançamentos pop', nota: 'por dia', F: Semana },
+    ouviu: { titulo: s => `Porque você ouviu ${s?.titulo ?? '…'}`, F: rolar('', comNome, (t, p) => <Cor classe="ds-radio" i={{ titulo: p.semente?.titulo ?? '', img: p.semente?.img ?? null }}><div className="ds-x-vis"><span className="ds-cx ds-mini"><Capa img={p.semente?.img ?? null} titulo={p.semente?.titulo ?? ''} forma="q" /></span><span><small>Você ouviu</small><b>{p.semente?.nome}</b></span><i aria-hidden /></div>{t}</Cor>) },
+    faltam: { titulo: 'Discos que faltam', nota: 'de quem você mais ouve', F: Faltam },
+    redescubra: { titulo: 'Redescubra', nota: 'você ouvia muito e parou', F: Fitas },
+    epoca: { titulo: 'Pop por época', F: rolar('ds-sq', comNome) },
+    playlists: { titulo: 'Playlists para tocar', nota: 'do Spotify', F: Playlists },
     porque: { titulo: porque, F: rolar('fl', simples, (t, p) => <div className="ds-caixa"><Cor classe="cp" i={{ titulo: p.semente?.titulo ?? '', img: p.semente?.img ?? null }}><Pux s={p.semente} tipo="musica" arte={<span className="ds-disco" />} /></Cor>{t}</div>) },
-    semana: { titulo: 'Lançamentos', nota: 'por dia', F: Semana },
-    premiados: { titulo: 'Premiados', F: rolar('ds-ouros', (i, c) => <It key={i.chave} i={i} c={c}><span className="ds-cx ds-mini"><span className="ds-disco ouro" />{capaSug(i, c.tipo)}</span><span className="pr1">{i.premio}</span><Nome i={i} /></It>) },
     parecidos: { titulo: 'Artistas parecidos', nota: 'com quem você mais ouve', F: rolar('ds-par', (i, c) => <It key={i.chave} i={i} c={c} rotulo={`${i.salvar.artista}: ${i.titulo}`}><span className="ds-cx ds-mini"><Capa img={i.foto ?? i.img} titulo={i.salvar.artista ?? ''} forma="q" /><span className="o"><Capa img={i.parece?.img ?? null} titulo={i.parece?.nome ?? ''} forma="q" /></span></span><span className="ds-n">{i.salvar.artista}</span><span className="ds-s">parece com {i.parece?.nome}</span></It>) },
     anos: { titulo: 'Faz anos este mês', F: rolar('ds-anos', (i, c) => <It key={i.chave} i={i} c={c} rotulo={`${i.titulo}: ${i.anos} anos`}>{num(i.anos)}<Cx i={i} c={c} /><span className="t"><Nome i={i} /></span></It>) },
     genero: { titulo: 'Gênero', F: rolar('ds-sq', comNome) },
   } },
 }
-/** As três fileiras do dia: a lista gira de três em três, então tudo aparece em dois dias. */
-export const doDia = (pool: string[], fora: Set<string>) => { const d = Math.floor(Date.parse(hojeSP().data) / 864e5); return pool.map((_, i) => pool[(d * 3 + i) % pool.length]).filter(id => !fora.has(id)).slice(0, 3) }
+/** As fileiras do dia (três; na Música, quatro): a lista gira, então tudo aparece em dois ou três dias. */
+export const doDia = (pool: string[], fora: Set<string>, n = 3) => { const d = Math.floor(Date.parse(hojeSP().data) / 864e5); return pool.map((_, i) => pool[(d * n + i) % pool.length]).filter(id => !fora.has(id)).slice(0, n) }
+export const EPOCAS = [1980, 1990, 2000, 2010]
 export const DECADAS = [1900, 1910, 1920, 1930, 1940, 1950, 1960, 1970, 1980, 1990, 2000, 2010]

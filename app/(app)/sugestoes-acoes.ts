@@ -1,7 +1,7 @@
 'use server'
 // Sugestões dentro das salas (fase 12): fontes reais, sem IA, em fileiras com páginas (rolagem sem fim).
 // Filmes/séries: TMDB (recomendações do que você amou, em alta, bem avaliados, estreias). Jogos: IGDB. Livros: Open Library.
-// Música: Spotify (lançamentos, mais dos seus artistas, por gênero) e Deezer (mais tocadas, parecidos, aniversários). O pedido em texto livre passa pela IA, que vê só títulos e notas.
+// Música: Spotify, partindo do que você ouve lá (mais ouvidos e última música); o Deezer só diz quem se parece com quem e as datas dos aniversários. O pedido em texto livre passa pela IA, que vê só títulos e notas.
 import { tmdbGet, IMG } from '@/lib/tmdb'
 import { igdbPost, temIgdb } from '@/lib/igdb'
 import { imgIgdb, lerJogos } from '@/lib/jogos'
@@ -10,8 +10,9 @@ import { itemSp, type ItemSp } from '@/lib/spotify-itens'
 import { buscarLivros } from '@/lib/livros-api'
 import { normal } from '@/lib/cultura'
 import { hojeSP } from '@/lib/linguagem'
-import { PREMIADOS } from '@/lib/premiados'
-import { albumDz, artistaDz, deezer, discoDe, parecidosDz, topBrasil, type AlbumDz } from '@/lib/deezer'
+import { artistaDz, deezer, parecidosDz, type AlbumDz } from '@/lib/deezer'
+import { catalogo, discosDe, doUsuario, type AlbumBruto } from '@/lib/spotify-gosto'
+import { POP_EPOCA, POP_HOJE } from '@/lib/pop'
 import { geminiJSON } from '@/lib/gemini'
 import { ok, texto, usuario, type Resultado } from '@/lib/mundo-banco'
 import { sugerirJogos, sugerirLivros, sugerirTitulos } from './cultura-ia-acoes'
@@ -27,8 +28,8 @@ export type ItemSug = {
   // o que é preciso para guardar na coleção
   salvar: { tmdb_id?: number; midia?: 'filme' | 'serie'; poster?: string | null; fundo?: string | null; igdb_id?: number; capa?: string | null; generos?: string[]; estudio?: string | null
     isbn?: string | null; autor?: string; paginas?: number | null; spotify_id?: string; artista?: string }
-  // o que só alguns formatos de fileira mostram: duração (min), data de lançamento, horas para terminar, peso da barra, prêmio, anos completados, artista e com quem ele se parece
-  min?: number; data?: string; horas?: number; peso?: number; premio?: string; anos?: number; faixa?: string; foto?: string | null; parece?: { nome: string; img: string | null }
+  // o que só alguns formatos de fileira mostram: duração (min), data de lançamento, horas para terminar, peso da barra, anos completados, música e o endereço dela para tocar, foto do artista e com quem ele se parece
+  min?: number; data?: string; horas?: number; peso?: number; anos?: number; faixa?: string; uri?: string; foto?: string | null; parece?: { nome: string; img: string | null }
 }
 /** O que deu origem à fileira ("Porque você gostou de X", "Do mesmo estúdio"). */
 export type Semente = { titulo: string; img: string | null; nota: number | null; nome?: string; motivo?: string }
@@ -81,7 +82,7 @@ async function filmes(fileira: string, pagina: number, filtro: string, genero: s
     if (!s) return { itens: [], mais: false, motivo: '' }
     return { itens: await parecidos(s, pagina + 1), mais: pagina < 1, motivo: '', semente: { titulo: s.titulo, img: IMG(s.poster), nota: s.nota } }
   }
-  if (fileira === 'noite') { // até 100 minutos: cabe entre 21h e 22h40
+  if (fileira === 'noite') { // até 100 minutos: cabe numa noite, a partir da hora em que se olha
     if (filtro === 'serie') return { itens: [], mais: false, motivo: '' }
     const l = await descobrir('filme', { page: String(dia() % 5 + 1), 'with_runtime.gte': '70', 'with_runtime.lte': '100', 'vote_count.gte': '400', 'vote_average.gte': '6.8', sort_by: 'popularity.desc' }, 'Curto, cabe numa noite')
     const com = await Promise.all(l.slice(0, 8).map(async i => ({ ...i, min: (await tmdbGet<{ runtime?: number }>(`/movie/${i.salvar.tmdb_id}`).catch(() => null))?.runtime || undefined })))
@@ -231,75 +232,120 @@ function deSp(a: ItemSp, porque: string): ItemSug {
   return { chave: `sp-${a.id}`, titulo: a.nome, sub: [a.artista ?? a.sub, a.ano].filter(Boolean).join(' · '), img: a.capa, nota: null, extra: null, porque, link: a.link, sinopse: null, ano: a.ano ?? null,
     salvar: { spotify_id: a.id, artista: a.artista ?? a.sub, capa: a.capa } }
 }
-function deDz(a: AlbumDz, porque: string, artista = a.artist?.name ?? ''): ItemSug {
-  const ano = Number(a.release_date?.slice(0, 4)) || null, img = a.cover_medium ?? null
-  return { chave: `dz-${a.id}`, titulo: a.title, sub: [artista, ano].filter(Boolean).join(' · '), img, nota: null, extra: null, porque, link: a.link ?? `https://www.deezer.com/album/${a.id}`, sinopse: null, ano, data: a.release_date, salvar: { artista, capa: a.cover_big ?? img } }
-}
+type FaixaBruta = { id: string; uri: string; name: string; artists?: { name: string }[]; album?: AlbumBruto }
+type ArtistaOuvido = { nome: string; foto: string | null; generos: string[] }
+const deBruto = (b: AlbumBruto, porque: string): ItemSug | null => { const a = itemSp({ ...b, type: 'album' }); return a ? { ...deSp(a, porque), data: b.release_date?.length === 10 ? b.release_date : undefined } : null }
+const deFaixa = (f: FaixaBruta, porque: string): ItemSug | null => { const a = f.album && deBruto(f.album, porque); return a ? { ...a, chave: `fx-${f.id}`, faixa: f.name, uri: f.uri, salvar: { ...a.salvar, artista: f.artists?.[0]?.name ?? a.salvar.artista } } : null }
+const cheio = <T,>(x: T | null | undefined): x is T => x != null
+/** Ao vivo, remix, trilha comentada… vão para o fim: a primeira escolha é o disco de verdade. */
+const secundario = (n: string) => /\b(ao vivo|live|remix(es|ed)?|karaok[eê]|instrumental|commentary|acoustic|ac[uú]stico|sped up|tour)\b/i.test(n)
+
 async function musica(fileira: string, pagina: number, _filtro: string, genero: string): Promise<PaginaSug> {
-  const { supabase } = await usuario()
+  const { supabase, userId } = await usuario()
+  if (!temSpotify()) throw new Error('O Spotify ainda não está ligado no servidor.')
   const meus = ok<{ spotify_id: string | null; titulo: string; artista: string; nota: number | null; capa: string | null; estado: string }[]>(await supabase.from('albuns').select('spotify_id, titulo, artista, nota, capa, estado').order('criado_em', { ascending: false }).limit(2000)) ?? []
   const tem = new Set(meus.map(a => a.spotify_id).filter(Boolean)), nomes = new Set(meus.map(a => normal(`${a.artista} ${a.titulo}`)))
-  const novo = (artista: string, titulo: string) => !nomes.has(normal(`${artista} ${titulo}`))
-  const fora = (a: ItemSp) => a.tipo === 'album' && !tem.has(a.id) && novo(a.artista ?? '', a.nome)
+  const novo = (i: ItemSug) => !tem.has(i.salvar.spotify_id ?? '') && !nomes.has(normal(`${i.salvar.artista} ${i.titulo}`))
   const nada: PaginaSug = { itens: [], mais: false, motivo: '' }
+  const uma = (itens: ItemSug[], semente?: Semente): PaginaSug => { const v = new Set<string>(); return { itens: itens.filter(i => !v.has(i.chave) && Boolean(v.add(i.chave))), mais: false, motivo: '', semente } }
   const principal = (a: { artista: string }) => a.artista.split(',')[0].trim()
-  /** Seus artistas, dos mais queridos (nota e número de discos) para os menos. */
-  const peso = new Map<string, number>(); for (const a of meus) if (a.artista) peso.set(principal(a), (peso.get(principal(a)) ?? 0) + (a.nota ?? 3))
-  const artistas = [...peso].sort((a, b) => b[1] - a[1]).map(x => x[0]).slice(0, 24)
 
-  if (fileira === 'alta') return { itens: (await topBrasil()).map(f => ({ ...deDz(f.album, 'Entre as mais tocadas no Brasil hoje', f.artist.name), chave: `dzf-${f.id}`, faixa: f.title })), mais: false, motivo: '' }
-  if (fileira === 'premiados') {
-    const l = await Promise.all(girar(PREMIADOS.filter(p => novo(p[3], p[2])), dia() * 10, 10).map(async ([premio, ano, titulo, artista]) => {
-      const a = await albumDz(titulo, artista); return a ? { ...deDz(a, `${premio}, ${ano}`, artista), premio: `${premio}, ${ano}` } : null }))
-    return { itens: l.filter((x): x is NonNullable<typeof x> => Boolean(x)), mais: false, motivo: '' }
+  /** Quem você mais ouve no Spotify; sem a permissão, os artistas da sua lista (nota e número de discos). */
+  const ouvidos = async (periodos: string[], n: number): Promise<ArtistaOuvido[]> => {
+    const l = await Promise.all(periodos.map(p => doUsuario<{ items?: { name: string; images?: { url: string }[]; genres?: string[] }[] }>(userId, `/me/top/artists?time_range=${p}&limit=30`)))
+    const v = new Map<string, ArtistaOuvido>()
+    for (let i = 0; i < 30; i++) for (const x of l) { const a = x?.items?.[i]; if (a && !v.has(normal(a.name))) v.set(normal(a.name), { nome: a.name, foto: a.images?.[1]?.url ?? a.images?.[0]?.url ?? null, generos: a.genres ?? [] }) }
+    if (!v.size) {
+      const peso = new Map<string, number>(); for (const a of meus) if (a.artista) peso.set(principal(a), (peso.get(principal(a)) ?? 0) + (a.nota ?? 3))
+      for (const [nome] of [...peso].sort((a, b) => b[1] - a[1])) v.set(normal(nome), { nome, foto: meus.find(m => principal(m) === nome)?.capa ?? null, generos: [] })
+    }
+    return [...v.values()].slice(0, n)
   }
-  if (fileira === 'porque') {
-    const amados = meus.filter(a => (a.nota ?? 0) >= 4), s = girar(amados.length ? amados : meus.filter(a => a.estado === 'ouvi'), dia() * 4 + 2, 1)[0]
-    const a = s && await artistaDz(principal(s))
+  const maisTocadas = async (periodo: string, n: number) => (await doUsuario<{ items?: FaixaBruta[] }>(userId, `/me/top/tracks?time_range=${periodo}&limit=${n}`))?.items ?? []
+  /** O que um grupo de artistas lançou nos últimos dias, do mais novo para o mais antigo. */
+  const lancados = async (artistas: string[], dias: number, porque: (a: string) => string) => {
+    const de = somaDias(hoje(), -dias), anos = `${de.slice(0, 4)}-${hoje().slice(0, 4)}`
+    const l = await Promise.all(artistas.map(async a => (await discosDe(a, anos)).filter(b => (b.release_date ?? '') >= de && (b.release_date ?? '') <= hoje() && !secundario(b.name)).map(b => deBruto(b, porque(a))).filter(cheio).filter(novo)
+      .sort((x, y) => (y.data ?? '').localeCompare(x.data ?? '')).slice(0, 3)))
+    return l.flat().sort((x, y) => (y.data ?? '').localeCompare(x.data ?? ''))
+  }
+  /** Um disco de cada artista, para quem não conhece. */
+  const umDisco = async (artista: string, porque: string) => {
+    const l = (await discosDe(artista)).filter(b => b.album_type !== 'compilation').sort((a, b) => Number(secundario(a.name)) - Number(secundario(b.name)) || Number(b.album_type === 'album') - Number(a.album_type === 'album'))
+    return l.map(b => deBruto(b, porque)).filter(cheio).find(novo) ?? null
+  }
+
+  if (fileira === 'voce') { // novos dos seus artistas
+    const artistas = (await ouvidos(['short_term', 'medium_term'], 24)).map(a => a.nome)
+    if (!artistas.length) return nada
+    const l = await lancados(artistas, 120, a => `Novo de ${a}`)
+    return uma((l.length >= 4 ? l : await lancados(artistas, 365, a => `Novo de ${a}`)).slice(0, 14))
+  }
+  if (fileira === 'alta') return uma((await maisTocadas('short_term', 12)).map((f, k) => deFaixa(f, `Sua ${k + 1}ª mais tocada do mês`)).filter(cheio))
+  if (fileira === 'semana') { // lançamentos pop
+    const l = await lancados(POP_HOJE, 45, a => `Lançamento de ${a}`)
+    return uma(l.length >= 8 ? l : await lancados(POP_HOJE, 150, a => `Lançamento de ${a}`))
+  }
+  if (fileira === 'redescubra') {
+    const [antes, meio, agora] = await Promise.all([maisTocadas('long_term', 50), maisTocadas('medium_term', 50), maisTocadas('short_term', 50)])
+    const recentes = new Set([...meio, ...agora].map(f => f.id))
+    return uma(girar(antes.filter(f => !recentes.has(f.id)), dia() * 10, 10).map(f => deFaixa(f, 'Você ouvia muito e parou')).filter(cheio))
+  }
+  if (fileira === 'faltam') {
+    const l = await Promise.all(girar(await ouvidos(['medium_term', 'long_term'], 24), dia() * 6, 6).map(async a => (await discosDe(a.nome)).filter(b => b.album_type === 'album' && !secundario(b.name)).map(b => deBruto(b, `Mais de ${a.nome}`)).filter(cheio).filter(novo).slice(0, 3).map(i => ({ ...i, foto: a.foto, salvar: { ...i.salvar, artista: a.nome } }))))
+    return uma(l.flat())
+  }
+  if (fileira === 'ouviu' || fileira === 'porque') {
+    let s: Semente | null = null, nome = ''
+    if (fileira === 'ouviu') {
+      const f = (await doUsuario<{ items?: { track?: FaixaBruta }[] }>(userId, '/me/player/recently-played?limit=1'))?.items?.[0]?.track
+      nome = f?.artists?.[0]?.name ?? ''
+      if (f && nome) s = { titulo: nome, img: f.album?.images?.[1]?.url ?? f.album?.images?.[0]?.url ?? null, nota: null, nome: f.name }
+    } else {
+      const amados = meus.filter(a => (a.nota ?? 0) >= 4), d = girar(amados.length ? amados : meus.filter(a => a.estado === 'ouvi'), dia() * 4 + 2, 1)[0]
+      if (d) { nome = principal(d); s = { titulo: d.titulo, img: d.capa, nota: d.nota } }
+    }
+    const a = s && await artistaDz(nome)
     if (!s || !a) return nada
-    const discos = await Promise.all((await parecidosDz(a.id, 12)).map(discoDe))
-    return { itens: discos.filter((d): d is AlbumDz => Boolean(d) && novo(d!.artist!.name, d!.title)).map(d => deDz(d, `Parecido com ${s.titulo}`)), mais: false, motivo: '', semente: { titulo: s.titulo, img: s.capa, nota: s.nota } }
+    return uma((await Promise.all((await parecidosDz(a.id, 12)).map(x => umDisco(x.name, `Parecido com ${s.titulo}`)))).filter(cheio), s)
   }
   if (fileira === 'parecidos') {
-    const meusNomes = new Set(artistas.map(normal))
-    const l = await Promise.all(girar(artistas.slice(0, 12), dia() * 4, 4).map(async nome => {
-      const a = await artistaDz(nome); if (!a) return []
-      const outros = (await parecidosDz(a.id, 8)).filter(x => !meusNomes.has(normal(x.name))).slice(0, 3), img = meus.find(m => principal(m) === nome)?.capa ?? null
-      return (await Promise.all(outros.map(async o => { const d = await discoDe(o); return d ? { ...deDz(d, `Parecido com ${nome}`), foto: o.picture_medium ?? null, parece: { nome, img } } : null }))).filter((x): x is NonNullable<typeof x> => Boolean(x))
+    const todos = await ouvidos(['medium_term', 'long_term'], 40), meusNomes = new Set(todos.map(a => normal(a.nome)))
+    const l = await Promise.all(girar(todos.slice(0, 16), dia() * 4, 4).map(async eu => {
+      const a = await artistaDz(eu.nome); if (!a) return []
+      const outros = (await parecidosDz(a.id, 8)).filter(x => !meusNomes.has(normal(x.name))).slice(0, 3)
+      return (await Promise.all(outros.map(async o => { const d = await umDisco(o.name, `Parecido com ${eu.nome}`); return d && { ...d, foto: o.picture_medium ?? null, parece: { nome: eu.nome, img: eu.foto }, salvar: { ...d.salvar, artista: o.name } } }))).filter(cheio)
     }))
-    return { itens: alternar(l), mais: false, motivo: '' }
+    return uma(alternar(l))
   }
   if (fileira === 'anos') { // discos dos seus artistas que completam 5, 10, 15… anos no mês de hoje
     const [ano, mes] = hoje().split('-').map(Number)
-    const l = await Promise.all(artistas.slice(0, 16).map(async nome => {
-      const a = await artistaDz(nome); if (!a) return []
+    const l = (await Promise.all((await ouvidos(['medium_term', 'long_term'], 24)).map(async eu => {
+      const a = await artistaDz(eu.nome); if (!a) return []
       return ((await deezer<{ data?: AlbumDz[] }>(`/artist/${a.id}/albums?limit=100`))?.data ?? []).filter(d => { const [y, m, dd] = (d.release_date ?? '').split('-').map(Number), n = ano - y
-        return d.record_type === 'album' && m === mes && !(m === 1 && dd === 1) && n >= 5 && n % 5 === 0 && novo(nome, d.title) }).map(d => { const n = ano - Number(d.release_date!.slice(0, 4)); return { ...deDz(d, `Faz ${n} anos este mês`, nome), anos: n } })
-    }))
-    return { itens: l.flat().sort((a, b) => Number(b.anos % 10 === 0) - Number(a.anos % 10 === 0) || b.anos - a.anos).slice(0, 12), mais: false, motivo: '' }
+        return d.record_type === 'album' && m === mes && !(m === 1 && dd === 1) && n >= 5 && n % 5 === 0 && !secundario(d.title) }).map(d => ({ titulo: d.title, artista: eu.nome, anos: ano - Number(d.release_date!.slice(0, 4)) }))
+    }))).flat().sort((a, b) => Number(b.anos % 10 === 0) - Number(a.anos % 10 === 0) || b.anos - a.anos).slice(0, 12)
+    return uma((await Promise.all(l.map(async d => { const a = await noSpotify('album', d.titulo, d.artista); return a ? { ...deSp(a, `Faz ${d.anos} anos este mês`), anos: d.anos } : null }))).filter(cheio).filter(novo))
   }
-
-  if (!temSpotify()) throw new Error('O Spotify ainda não está ligado no servidor.')
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  type Lista = { albums?: { items: any[]; next: string | null } }
-  const ler = (j: Lista) => (j.albums?.items ?? []).map(b => { const a = itemSp(b); return a ? { a, data: String(b.release_date ?? '') } : null }).filter((x): x is { a: ItemSp; data: string } => Boolean(x)).filter(x => fora(x.a))
-  if (fileira === 'voce') {
-    if (!artistas.length) return musica('semana', 0, _filtro, genero)
-    const base = girar(artistas, dia() * 4 + pagina * 4, 4)
-    const l = await Promise.all(base.map(a => spotifyApp<Lista>('/search', { q: `artist:"${a}"`, type: 'album', limit: '10', market: 'BR' }).then(j => ler(j).filter(x => normal(x.a.artista ?? '').includes(normal(a))).slice(0, 5).map(x => deSp(x.a, `Mais de ${a}`)), () => [])))
-    return { itens: alternar(l), mais: (pagina + 1) * 4 < artistas.length, motivo: '' }
+  if (fileira.startsWith('epo')) { // pop por época
+    const d = Number(fileira.slice(3)), artistas = POP_EPOCA[d]
+    if (!artistas) return nada
+    const l = await Promise.all(girar(artistas, dia() * 3, artistas.length).map(async a => (await discosDe(a, `${d}-${d + 9}`)).filter(b => b.album_type === 'album' && !secundario(b.name)).map(b => deBruto(b, `Pop dos anos ${d}`)).filter(cheio).filter(novo).slice(0, 2)))
+    return uma(alternar(l))
+  }
+  if (fileira === 'playlists') {
+    const eu = await ouvidos(['short_term', 'medium_term'], 12), generos = [...new Set(eu.flatMap(a => a.generos))].slice(0, 2)
+    const pedidos = [`pop hits ${hoje().slice(0, 4)}`, 'pop brasil', ...(generos.length ? generos : girar(eu, dia(), 2).map(a => `${a.nome} mix`))]
+    const l = await Promise.all(pedidos.map(async q => ((await catalogo<{ playlists?: { items?: unknown[] } }>('/search', { q, type: 'playlist', limit: '10', market: 'BR' }).catch(() => null))?.playlists?.items ?? []).map(itemSp).filter(cheio).filter(p => p.capa).slice(0, 6)
+      .map((p): ItemSug => ({ chave: `pl-${p.id}`, titulo: p.nome, sub: p.sub, img: p.capa, nota: null, extra: null, porque: null, link: p.link, sinopse: null, ano: null, uri: p.uri, salvar: {} }))))
+    return uma(alternar(l))
   }
   if (fileira === 'genero') {
     const gn = GEN_MUSICA.includes(genero) ? genero : 'mpb'
-    const j = await spotifyApp<{ tracks?: { items: { album?: unknown }[]; next: string | null } }>('/search', { q: `genre:"${gn === 'eletronica' ? 'electronic' : gn}"`, type: 'track', limit: '10', offset: String(pagina * 10), market: 'BR' })
-    const vistos = new Set<string>()
-    const itens = (j.tracks?.items ?? []).map(t => itemSp(t.album)).filter((x): x is ItemSp => Boolean(x)).filter(x => fora(x) && !vistos.has(x.id) && Boolean(vistos.add(x.id))).map(x => deSp(x, `Gênero: ${gn}`))
-    return { itens, mais: Boolean(j.tracks?.next) && pagina < 30, motivo: '' }
+    const j = await catalogo<{ tracks?: { items?: FaixaBruta[]; next: string | null } }>('/search', { q: `genre:"${gn === 'eletronica' ? 'electronic' : gn}"`, type: 'track', limit: '10', offset: String(pagina * 10), market: 'BR' })
+    return { ...uma((j.tracks?.items ?? []).map(t => t?.album ? deBruto(t.album, `Gênero: ${gn}`) : null).filter(cheio).filter(novo)), mais: Boolean(j.tracks?.next) && pagina < 30 }
   }
-  // Lançamentos: a lista do Spotify; se ele não der, a busca pelos discos das últimas duas semanas.
-  const pela = async () => { const l = await Promise.all([0, 10, 20].map(o => spotifyApp<Lista>('/search', { q: 'tag:new', type: 'album', limit: '10', offset: String(o), market: 'BR' }))); return l.flatMap(ler) }
-  const l = await spotifyApp<Lista>('/browse/new-releases', { limit: '50' }).then(ler, () => []).then(async r => r.length ? r : await pela())
-  return { itens: l.sort((a, b) => b.data.localeCompare(a.data)).map(x => ({ ...deSp(x.a, 'Lançamento'), data: x.data })), mais: false, motivo: '' }
+  return nada
 }
 
 /** Uma página de uma fileira. */
@@ -358,9 +404,7 @@ export async function guardarSugestao(tipo: TipoSug, i: ItemSug, estado = tipo =
   if (tipo === 'filme') return adicionarTitulo({ tmdb_id: s.tmdb_id ?? null, tipo: s.midia === 'serie' ? 'serie' : 'filme', titulo: i.titulo, ano: i.ano, poster: s.poster ?? null, fundo: s.fundo ?? null, estado: estado as 'quero' })
   if (tipo === 'jogo') return adicionarJogo({ igdb_id: s.igdb_id ?? null, titulo: i.titulo, ano: i.ano, capa: s.capa ?? null, fundo: s.fundo ?? null, generos: s.generos ?? [], estudio: s.estudio ?? null, resumo: i.sinopse, estado: estado as 'quero', onde: null })
   if (tipo === 'livro') return adicionarLivro({ isbn: s.isbn ?? null, titulo: i.titulo, autor: s.autor ?? '', capa: s.capa ?? null, paginas: s.paginas ?? null, estado: estado as 'quero', formato: 'fisico' })
-  // Veio do Deezer: guarda o disco do Spotify, para dar para tocar daqui.
-  const sp = s.spotify_id ? null : await noSpotify('album', i.titulo, s.artista ?? '')
-  const r = await adicionarAlbum({ spotify_id: s.spotify_id ?? sp?.id ?? null, titulo: i.titulo, artista: s.artista ?? '', ano: i.ano ?? sp?.ano ?? null, capa: sp?.capa ?? s.capa ?? null, link: s.spotify_id ? i.link : sp?.link ?? null, servico: 'spotify', estado })
+  const r = await adicionarAlbum({ spotify_id: s.spotify_id ?? null, titulo: i.titulo, artista: s.artista ?? '', ano: i.ano, capa: s.capa ?? null, link: i.link, servico: 'spotify', estado })
   return r as Resultado<{ id?: string }>
 }
 
@@ -376,12 +420,12 @@ export async function ondeAssistir(midia: 'filme' | 'serie', id: number): Promis
 async function noSpotify(tipo: 'album' | 'track', titulo: string, artista: string): Promise<ItemSp | null> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const j = await spotifyApp<Record<string, { items: any[] } | undefined>>('/search', { q: `${titulo.replace(/\s*\((feat|ao vivo).*$/i, '')} ${artista}`, type: tipo, limit: '5', market: 'BR' })
+    const j = await catalogo<Record<string, { items: any[] } | undefined>>('/search', { q: `${titulo.replace(/\s*\((feat|ao vivo).*$/i, '')} ${artista}`, type: tipo, limit: '5', market: 'BR' })
     const l = (j[`${tipo}s`]?.items ?? []).map(itemSp).filter((x): x is ItemSp => Boolean(x)), a = normal(artista)
     return l.find(x => normal(x.artista ?? '').includes(a) || a.includes(normal((x.artista ?? '').split(',')[0]))) ?? null
   } catch { return null }
 }
-/** Acha no Spotify o que veio de outra fonte (tocar uma das mais tocadas, um disco premiado). */
+/** Acha no Spotify o que veio de outra fonte (uma sugestão da IA sem o disco). */
 export async function acharNoSpotify(tipo: 'album' | 'track', titulo: string, artista: string): Promise<Resultado<{ item: ItemSp | null }>> {
   try { await usuario(); return { item: temSpotify() ? await noSpotify(tipo === 'track' ? 'track' : 'album', texto(titulo, 200) ?? '', texto(artista, 200) ?? '') : null } } catch (e) { return { erro: (e as Error).message } }
 }

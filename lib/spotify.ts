@@ -3,9 +3,11 @@ import { itemSp, type ItemSp } from './spotify-itens'
 // Modo de desenvolvimento (2026): o dono do app precisa de Premium; a busca devolve no máximo 10 resultados; o login vale 6 meses.
 const TOKEN = 'https://accounts.spotify.com/api/token'
 // Ler a biblioteca e tocar no PC pelo Nucleus (Web Playback SDK: streaming + e-mail/perfil + controlar o player).
-export const ESCOPO_SPOTIFY = 'user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative'
+export const ESCOPO_SPOTIFY = 'user-library-read streaming user-read-email user-read-private user-read-playback-state user-modify-playback-state user-read-currently-playing playlist-read-private playlist-read-collaborative user-top-read user-read-recently-played'
 /** A conexão tem as permissões da fase 12 (playlists)? Senão, pede para conectar de novo. */
 export const temPlaylists = (escopo: string | undefined) => (escopo ?? '').split(' ').includes('playlist-read-private')
+/** Pode ver o que a pessoa ouve (mais ouvidos e última música)? É o que alimenta o Descobrir da Música. */
+export const veGosto = (escopo: string | undefined) => { const e = (escopo ?? '').split(' '); return e.includes('user-top-read') && e.includes('user-read-recently-played') }
 export const podeTocar = (escopo: string | undefined) => (escopo ?? '').split(' ').includes('streaming')
 export const temSpotify = () => Boolean(process.env.SPOTIFY_CLIENT_ID && process.env.SPOTIFY_CLIENT_SECRET)
 const basico = () => `Basic ${Buffer.from(`${process.env.SPOTIFY_CLIENT_ID}:${process.env.SPOTIFY_CLIENT_SECRET}`).toString('base64')}`
@@ -22,11 +24,23 @@ export const trocarCodigoSpotify = (code: string, redirect: string) => token({ g
 export const acessoDoUsuario = async (refresh: string) => (await token({ grant_type: 'refresh_token', refresh_token: refresh })).access_token
 /** Acesso completo (com escopo e o refresh novo, se o Spotify trocar) para o player do navegador. */
 export const renovarSpotify = (refresh: string) => token({ grant_type: 'refresh_token', refresh_token: refresh })
-const acessoDoApp = async () => (await token({ grant_type: 'client_credentials' })).access_token
+let doApp: { p: Promise<string>; ate: number } | null = null
+/** O acesso do app vale uma hora: guarda por 50 min em vez de pedir um a cada busca. */
+function acessoDoApp() {
+  if (doApp && doApp.ate > Date.now()) return doApp.p
+  const p = token({ grant_type: 'client_credentials' }).then(j => j.access_token)
+  doApp = { p, ate: Date.now() + 50 * 60_000 }
+  p.catch(() => { doApp = null })
+  return p
+}
 
-async function get<T>(acesso: string, caminho: string, params: Record<string, string> = {}): Promise<T> {
+async function get<T>(acesso: string, caminho: string, params: Record<string, string> = {}, repetida = false): Promise<T> {
   const r = await fetch(`https://api.spotify.com/v1${caminho}?${new URLSearchParams(params)}`, { headers: { Authorization: `Bearer ${acesso}` }, cache: 'no-store' })
-  if (r.status === 429) throw new Error('O Spotify pediu para esperar; tente de novo em instantes.')
+  if (r.status === 429) {
+    const s = Number(r.headers.get('retry-after')) || 1
+    if (!repetida && s <= 5) { await new Promise(f => setTimeout(f, s * 1000)); return get(acesso, caminho, params, true) }
+    throw new Error('O Spotify pediu para esperar; tente de novo em instantes.')
+  }
   if (!r.ok) throw new Error(`Spotify respondeu ${r.status}.`)
   return r.json() as Promise<T>
 }

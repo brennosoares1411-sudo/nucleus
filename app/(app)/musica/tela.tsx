@@ -65,7 +65,12 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
     ...(a.estado !== 'ouvi' ? [{ nome: 'Já ouvi', icone: Check, fn: () => void estado(a, 'ouvi') }] : [])]
   const cartao = (a: Album) => <Cartao key={a.id} forma="q" capa={<Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />} titulo={a.titulo} sub={a.artista || '—'} abrir={() => setAberto(a.id)} acoes={acoesDe(a)}
     embaixo={a.estado === 'ouvi' ? <Notas nota={a.nota} nome={a.titulo} mudar={nota => muda(a, { nota })} /> : undefined} />
-  const destaques = (ouvindo.length ? ouvindo : ouvir.slice(0, 1)).map(a => ({
+  // Primeiro, o que toca agora no Spotify ou a última música que você ouviu lá; depois, os álbuns em andamento.
+  const t = som.tocando, doSpotify = t && { id: 'spotify', titulo: t.faixa, rotulo: t.pausado ? t.ultima ? 'A última que você ouviu' : 'Pausada' : 'Tocando agora', arte: { titulo: t.album || t.faixa, capa: t.capa, foto: null }, capa: <Capa img={t.capa} titulo={t.faixa} sub={t.artista} forma="q" />,
+    sub: [t.artista, t.album !== t.faixa && t.album, !t.pausado && t.aparelho].filter(Boolean).join(' · '),
+    acoes: <><button className="ct-bt" onClick={() => void som.alternar()}>{t.pausado ? <><Play size={17} />Continuar</> : <><Pause size={17} />Pausar</>}</button>
+      {t.albumUri && !albuns.some(a => uriDe(a) === t.albumUri) && <button className="ct-bt v" onClick={() => void rodar(() => adicionarAlbum({ spotify_id: t.albumUri.split(':')[2], titulo: t.album, artista: t.artista, ano: null, capa: t.capa, link: `https://open.spotify.com/album/${t.albumUri.split(':')[2]}`, servico: 'spotify', estado: 'ouvindo' }), `${t.album} entrou na coleção.`)}><Plus size={17} />Guardar álbum</button>}</> }
+  const daLista = (doSpotify ? ouvindo.filter(a => uriDe(a) !== t.albumUri) : ouvindo.length ? ouvindo : ouvir.slice(0, 1)).map(a => ({
     id: a.id, titulo: a.titulo, rotulo: a.estado === 'ouvindo' ? 'Ouvindo' : 'Que tal ouvir este?', arte: arteDe(a), capa: <Capa img={a.capa} titulo={a.titulo} sub={a.artista} forma="q" />,
     sub: [a.artista, a.ano, nomeDe(pessoas, a.indicou_id) && `indicado por ${nomeDe(pessoas, a.indicou_id)}`].filter(Boolean).join(' · '),
     acoes: <><button className="ct-bt" onClick={() => void tocar(a)}>{!toca(a) ? <><ExternalLink size={17} />Abrir no {NOME_SERVICO[a.servico]}</> : tocando(a) ? <><Pause size={17} />Pausar</> : <><Play size={17} />Tocar</>}</button>
@@ -87,7 +92,8 @@ export function TelaMusica({ abrir, novo, albuns, faixas, pessoas, spotify, troc
         : aba === 'trocas' ? <TrocasDono amigos={trocas.amigos} recs={trocas.recs} comentarios={trocas.comentarios} />
         : tudo ? <VerTudo forma="q" itens={ordenado(tudo)} estados={ESTADOS.map(([id, n]) => [id, n])} estado={tudo} mudarEstado={e => setTudo(e as Album['estado'])} voltar={() => setTudo(null)} cartao={cartao} />
         : <>
-          <Destaque itens={destaques} abrir={setAberto} />
+          <Destaque itens={[...(doSpotify ? [doSpotify] : []), ...daLista]} abrir={id => { if (id !== 'spotify') return setAberto(id)
+            const a = albuns.find(x => uriDe(x) === t!.albumUri); if (a) setAberto(a.id); else if (t!.albumUri) window.open(`https://open.spotify.com/album/${t!.albumUri.split(':')[2]}`, '_blank', 'noopener') }} />
           {!spotify.conectado && <div className="ct-vazio"><b>Conecte o Spotify</b> para ver suas playlists e álbuns e tocar daqui (no PC, com o Premium; no iPhone, o Nucleus controla o app do Spotify).
             {spotify.chave ? <p><a className="ct-bt" href="/api/spotify/conectar"><Link2 size={17} />Conectar</a></p> : <p>O Spotify ainda não está ligado no servidor.</p>}</div>}
           {spotify.conectado && <>

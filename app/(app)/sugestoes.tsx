@@ -1,6 +1,6 @@
 'use client'
 // Aba Descobrir (Filmes, Livros, Jogos, Música): pedido em texto livre, um filtro só (tipo e gênero) e fileiras que rolam de lado, sem fim.
-// "Para você" e "Em alta" ficam sempre; outras três fileiras se revezam a cada dia. Na capa, só o "+"; tocar nela abre o painel com o motivo,
+// Algumas fileiras ficam sempre; as outras se revezam a cada dia. Na capa, só o "+"; tocar nela abre o painel com o motivo,
 // a sinopse, "já vi", "mais assim" e "menos assim". A IA só entra quando você pede.
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Check, ExternalLink, Pause, Play, Plus, Sparkles, ThumbsDown, ThumbsUp, X } from 'lucide-react'
@@ -10,7 +10,7 @@ import { playlistPorHumor } from './cultura-ia-acoes'
 import { Bloco, Painel, Parte } from './painel'
 import { imgIgdb } from '@/lib/jogos'
 import { useSom, type ItemSp } from './musica/som'
-import { DECADAS, FORMATOS, capaSug, doDia, type Ctx } from './descobrir-fileiras'
+import { DECADAS, EPOCAS, FORMATOS, capaSug, doDia, type Ctx } from './descobrir-fileiras'
 import { acharFaixas, acharNoSpotify, faixasDoAlbum, guardarSugestao, horasDoJogo, ondeAssistir, pedirSugestoes, resumoDoLivro, sugestoes, type FaixaAlbum, type ItemSug, type Semente, type TipoSug } from './sugestoes-acoes'
 import './sugestoes.css'
 
@@ -28,6 +28,8 @@ const PRONTOS: Record<TipoSug, string[]> = {
 }
 const GUARDADO: Record<TipoSug, string> = { filme: 'Quero ver', jogo: 'Quero jogar', livro: 'Quero ler', musica: 'Para ouvir' }
 const JA: Record<TipoSug, [estado: string, nome: string]> = { filme: ['vi', 'Já vi'], jogo: ['zerei', 'Já zerei'], livro: ['lido', 'Já li'], musica: ['ouvi', 'Já ouvi'] }
+
+const VAZIA_MUSICA: Record<string, string> = { voce: 'nada novo por enquanto. A fileira sai de quem você mais ouve no Spotify.', alta: 'aparece quando o Spotify está conectado com a permissão de ver o que você ouve.' }
 
 const lerSet = (k: string) => { try { return new Set(JSON.parse(localStorage.getItem(k) ?? '[]') as string[]) } catch { return new Set<string>() } }
 type Pl = { nome: string; faixas: { titulo: string; artista: string }[]; sp: (ItemSp | null)[] }
@@ -57,7 +59,7 @@ export function Sugestoes({ tipo }: { tipo: TipoSug }) {
   const menosAssim = (i: ItemSug) => {
     const f = new Set(fora).add(i.chave); setFora(f); localStorage.setItem(chaveFora, JSON.stringify([...f].slice(-800)))
     // "Menos assim" esconde tudo o que veio da mesma semente (o mesmo "porque").
-    if (i.porque && /^(Parecido com|Mais de)/.test(i.porque)) { const n = new Set(menos).add(i.porque); setMenos(n); localStorage.setItem(chaveMenos, JSON.stringify([...n].slice(-200))) }
+    if (i.porque && /^(Parecido com|Mais de|Novo de|Lançamento de)/.test(i.porque)) { const n = new Set(menos).add(i.porque); setMenos(n); localStorage.setItem(chaveMenos, JSON.stringify([...n].slice(-200))) }
     setAberto(null)
     dizer({ texto: 'Menos sugestões assim', desfazer: () => { setFora(fora); setMenos(menos); localStorage.setItem(chaveFora, JSON.stringify([...fora])); localStorage.setItem(chaveMenos, JSON.stringify([...menos])) } })
   }
@@ -84,8 +86,8 @@ export function Sugestoes({ tipo }: { tipo: TipoSug }) {
     return <Cartao key={i.chave} forma={quadrada ? 'q' : 'p'} capa={capaSug(i, tipo)} titulo={i.titulo} sub={i.sub} abrir={() => setAberto(i)} sempre
       acoes={[{ nome: ja ? 'Na sua lista' : `Guardar em ${GUARDADO[tipo]}`, icone: ja ? Check : Plus, feito: ja, fn: () => void guardar(i) }]} /> }
 
-  const { fixas, pool } = FORMATOS[tipo]
-  const ids = quadrada && genero ? ['genero'] : [...fixas, ...doDia(pool, vazias)]
+  const { fixas, pool, porDia } = FORMATOS[tipo], som = useSom()
+  const ids = quadrada && genero ? ['genero'] : [...fixas, ...doDia(pool, vazias, porDia)]
   const c: Ctx = { tipo, abrir: setAberto, guardar: i => void guardar(i), guardados, aberto: aberto?.chave ?? null, nomeGuardar: GUARDADO[tipo] }
   return (
     <section className="sg" aria-label="Descobrir">
@@ -113,9 +115,9 @@ export function Sugestoes({ tipo }: { tipo: TipoSug }) {
             : pedido.itens.filter(serve).length ? <div className={`ct-grade ${quadrada ? 'q' : 'p'}`}>{pedido.itens.filter(serve).map(cartao)}</div>
             : <p className="ct-vazio">Nada para esse pedido. Tente com outras palavras.</p>}
         </section> : <>
-          {ids.map(id => id === 'decada' ? <Decada key={`decada|${filtro}`} c={c} genero={genero} serve={serve} /> : <FileiraSug key={`${id}|${filtro}`} c={c} id={id} filtro={meio} genero={genero} serve={serve}
+          {quadrada && som.conectado && !som.gosto && <p className="ct-nota">Para o Descobrir partir do que você ouve, o Spotify precisa de uma permissão nova. <a href="/api/spotify/conectar">Conectar de novo</a></p>}
+          {ids.map(id => id === 'decada' || id === 'epoca' ? <Decada key={`${id}|${filtro}`} epoca={id === 'epoca'} c={c} genero={genero} serve={serve} /> : <FileiraSug key={`${id}|${filtro}`} c={c} id={id} filtro={meio} genero={genero} serve={serve}
             titulo={id === 'genero' ? GENEROS.musica.find(g => g[0] === genero)?.[1] : undefined} vazia={fixas.includes(id) || id === 'genero' ? undefined : () => setVazias(v => new Set(v).add(id))} />)}
-          {ids.length > 1 && <p className="sg-amanha">Amanhã aparecem outras fileiras. “{quadrada ? 'Dos seus artistas' : 'Para você'}” e “{quadrada ? 'Mais tocadas' : 'Em alta'}” ficam sempre.</p>}
         </>}
       </div>
       {aberto && <DetalheSug key={aberto.chave} i={aberto} tipo={tipo} ja={guardados.has(aberto.chave)} fechar={() => setAberto(null)} guardar={e => { void guardar(aberto, e); if (e) setAberto(null) }}
@@ -146,20 +148,22 @@ function FileiraSug({ c, id, filtro, genero, serve, titulo, formato = id, vazia,
   const avisa = useRef(vazia); avisa.current = vazia
   useEffect(() => { if (acabou) avisa.current?.() }, [acabou])
   const nome = titulo ?? (typeof f.titulo === 'string' ? f.titulo : f.titulo(semente))
-  if (acabou) return nadaAqui ? <p className="ct-vazio">{nadaAqui}</p> : vazia ? null : <p className="ct-vazio">{formato === 'voce' ? `Dê nota a algumas coisas da sua lista: a fileira “${nome}” sai disso.` : 'Nada por aqui agora.'}</p>
+  if (acabou) return nadaAqui ? <p className="ct-vazio">{nadaAqui}</p> : vazia ? null : <p className="ct-vazio">{c.tipo === 'musica' ? `${nome}: ${VAZIA_MUSICA[formato] ?? 'nada por aqui agora.'}` : formato === 'voce' ? `Dê nota a algumas coisas da sua lista: a fileira “${nome}” sai disso.` : 'Nada por aqui agora.'}</p>
   const olho = mais && <span className="sg-olho"><Sentinela chave={voltas} aoVer={() => void carregar()} /></span>
   if (!vis.length) return <section className="ct-fil">{(titulo !== '') && <header><h3>{semente || typeof f.titulo === 'string' || titulo ? nome : 'Porque você gostou…'}</h3></header>}
     {erro ? <p className="sg-erro" role="alert">{erro} <button onClick={() => { setErro(''); setMais(true); setVoltas(v => v + 1) }}>Tentar de novo</button></p> : <><span className="ds-osso" aria-label="Buscando" />{olho}</>}</section>
   return <f.F titulo={nome} nota={filtro === 'serie' && formato === 'estreias' ? 'séries' : f.nota} l={vis} c={c} semente={semente} fim={olho} />
 }
 
-function Decada({ c, genero, serve }: { c: Ctx; genero: string; serve: (i: ItemSug) => boolean }) {
-  const [d, setD] = useState(() => DECADAS[new Date().getDate() % DECADAS.length])
+/** Uma época por vez: décadas nos livros, pop dos anos 80 a 2010 na música. */
+function Decada({ c, genero, serve, epoca }: { c: Ctx; genero: string; serve: (i: ItemSug) => boolean; epoca: boolean }) {
+  const lista = epoca ? EPOCAS : DECADAS
+  const [d, setD] = useState(() => lista[new Date().getDate() % lista.length])
   const el = useRef<HTMLDivElement>(null)
   useEffect(() => { const t = el.current, b = t?.querySelector<HTMLElement>('[aria-pressed="true"]'); if (t && b) t.scrollLeft = b.offsetLeft - t.clientWidth / 2 + b.offsetWidth / 2 }, [d])
-  return <div className="ds-decada"><section className="ct-fil"><header><h3>Uma década por vez</h3></header>
-    <div className="ds-dec" ref={el}>{DECADAS.map(x => <button key={x} className="ds-num" aria-pressed={x === d} onClick={() => setD(x)}>{x}</button>)}</div></section>
-    <FileiraSug key={d} c={c} id={`dec${d}`} formato="decada" titulo="" filtro="todos" genero={genero} serve={serve} nadaAqui="Não achei livros dessa década. Escolha outra." /></div>
+  return <div className="ds-decada"><section className="ct-fil"><header><h3>{epoca ? 'Pop por época' : 'Uma década por vez'}</h3></header>
+    <div className="ds-dec" ref={el}>{lista.map(x => <button key={x} className="ds-num" aria-pressed={x === d} onClick={() => setD(x)}>{x}</button>)}</div></section>
+    <FileiraSug key={d} c={c} id={`${epoca ? 'epo' : 'dec'}${d}`} formato={epoca ? 'epoca' : 'decada'} titulo="" filtro="todos" genero={genero} serve={serve} nadaAqui={`Não achei ${epoca ? 'discos' : 'livros'} dessa época. Escolha outra.`} /></div>
 }
 
 function ListaPlaylist({ p }: { p: Pl }) {

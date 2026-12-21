@@ -16,7 +16,7 @@ type SpPlayer = {
 }
 declare global { interface Window { Spotify?: { Player: new (o: { name: string; getOAuthToken: (cb: (t: string) => void) => void; volume?: number }) => SpPlayer }; onSpotifyWebPlaybackSDKReady?: () => void } }
 
-export type Tocando = { faixa: string; uri: string; artista: string; album: string; albumUri: string; capa: string | null; pausado: boolean; pos: number; dur: number; em: number; aparelho: string; aqui: boolean; contexto: string | null }
+export type Tocando = { faixa: string; uri: string; artista: string; album: string; albumUri: string; capa: string | null; pausado: boolean; pos: number; dur: number; em: number; aparelho: string; aqui: boolean; contexto: string | null; ultima?: boolean }
 export type Aparelho = { id: string; name: string; type: string; is_active: boolean; volume_percent: number | null }
 type Erro = { texto: string; reconectar?: boolean }
 
@@ -33,8 +33,9 @@ function useSomInterno(conectado: boolean) {
   const [pronto, setPronto] = useState(false)
   const [erro, setErro] = useState<Erro | null>(null)
   const [tocando, setTocando] = useState<Tocando | null>(null)
-  const [playlists, setPlaylists] = useState(true)
-  const player = useRef<SpPlayer | null>(null)
+  const [playlists, setPlaylists] = useState(true), [gosto, setGosto] = useState(true)
+  const recente = useRef(0) // quando olhou por último a última música ouvida
+  const player = useRef<SpPlayer | null>(null), podeVer = useRef(false)
   const aqui = useRef<string | null>(null)
   const acesso = useRef<{ t: string; ate: number } | null>(null)
   const ligando = useRef<Promise<void> | null>(null)
@@ -46,7 +47,7 @@ function useSomInterno(conectado: boolean) {
     const r = await tokenDoPlayer()
     if (!r.acesso) { setErro({ texto: r.erro ?? 'O Spotify não respondeu.', reconectar: r.reconectar }); throw new Error(r.erro) }
     acesso.current = { t: r.acesso, ate: r.expira ?? Date.now() + 3e6 }
-    setPlaylists(r.playlists !== false)
+    setPlaylists(r.playlists !== false); setGosto(r.gosto !== false); podeVer.current = r.gosto !== false
     return r.acesso
   }, [])
 
@@ -90,7 +91,18 @@ function useSomInterno(conectado: boolean) {
   const ler = useCallback(async () => {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const j = await api<any>('/me/player?additional_types=track').catch(() => null)
-    if (!j?.item) { setTocando(t => t?.aqui ? t : null); return }
+    if (!j?.item) {
+      // Nada tocando: fica a última música, parada. A cada minuto, vê se você ouviu outra coisa em outro aparelho.
+      setTocando(t => !t || t.aqui || t.ultima ? t : { ...t, pausado: true, ultima: true, pos: posAgora(t), em: Date.now() })
+      if (!podeVer.current || Date.now() - recente.current < 60_000) return
+      recente.current = Date.now()
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const u = (await api<{ items?: any[] }>('/me/player/recently-played?limit=1').catch(() => null))?.items?.[0]
+      if (!u?.track) return
+      const f = u.track, em = Date.parse(u.played_at) || 0
+      setTocando(t => t && (!t.ultima || t.uri === f.uri || t.em > em) ? t : { faixa: f.name, uri: f.uri, artista: nomes(f.artists), album: f.album?.name ?? '', albumUri: f.album?.uri ?? '', capa: f.album?.images?.[0]?.url ?? null, pausado: true, pos: 0, dur: f.duration_ms ?? 0, em, aparelho: '', aqui: false, contexto: u.context?.uri ?? null, ultima: true })
+      return
+    }
     const f = j.item
     setTocando({ faixa: f.name, uri: f.uri, artista: nomes(f.artists), album: f.album?.name ?? '', albumUri: f.album?.uri ?? '', capa: f.album?.images?.[0]?.url ?? null, pausado: !j.is_playing, pos: j.progress_ms ?? 0, dur: f.duration_ms ?? 0, em: Date.now(),
       aparelho: j.device?.id === aqui.current ? 'Este PC' : j.device?.name ?? 'Spotify', aqui: j.device?.id === aqui.current, contexto: j.context?.uri ?? null })
@@ -121,17 +133,25 @@ function useSomInterno(conectado: boolean) {
     } catch (e) { return falhou(e) }
   }, [conectado, pc, ligar, api, ler])
 
+  /** A última música ouvida, com o Spotify parado: volta a tocar dentro do disco ou da playlist em que estava. */
+  const retomar = async () => {
+    const t = tocando!, c = [t.contexto, t.albumUri].find(x => x && /:(album|playlist):/.test(x))
+    const foi = await tocar(c ?? t.uri, c ? t.uri : undefined)
+    if (foi && t.pos > 5000) void api(`/me/player/seek?position_ms=${Math.round(t.pos)}`, { method: 'PUT' }).catch(() => {})
+    return foi
+  }
+  const parada = Boolean(tocando?.ultima)
   const local = () => Boolean(tocando?.aqui && player.current)
   const depois = () => setTimeout(() => void ler(), 500)
   const acao = (f: () => Promise<unknown>) => f().then(depois).catch(falhou)
   return {
-    conectado, pc, pronto, erro, tocando, tocar, api, playlists,
+    conectado, pc, pronto, erro, tocando, tocar, api, playlists, gosto,
     limparErro: () => setErro(null),
-    alternar: () => local() ? player.current!.togglePlay() : acao(() => api(`/me/player/${tocando?.pausado ? 'play' : 'pause'}`, { method: 'PUT' })),
-    proxima: () => local() ? player.current!.nextTrack() : acao(() => api('/me/player/next', { method: 'POST' })),
-    anterior: () => local() ? player.current!.previousTrack() : acao(() => api('/me/player/previous', { method: 'POST' })),
-    ir: (ms: number) => local() ? player.current!.seek(ms) : acao(() => api(`/me/player/seek?position_ms=${Math.round(ms)}`, { method: 'PUT' })),
-    volume: (v: number) => local() ? player.current!.setVolume(v) : acao(() => api(`/me/player/volume?volume_percent=${Math.round(v * 100)}`, { method: 'PUT' })),
+    alternar: () => parada ? retomar() : local() ? player.current!.togglePlay() : acao(() => api(`/me/player/${tocando?.pausado ? 'play' : 'pause'}`, { method: 'PUT' })),
+    proxima: () => parada ? retomar() : local() ? player.current!.nextTrack() : acao(() => api('/me/player/next', { method: 'POST' })),
+    anterior: () => parada ? retomar() : local() ? player.current!.previousTrack() : acao(() => api('/me/player/previous', { method: 'POST' })),
+    ir: (ms: number) => parada ? setTocando(t => t && { ...t, pos: ms }) : local() ? player.current!.seek(ms) : acao(() => api(`/me/player/seek?position_ms=${Math.round(ms)}`, { method: 'PUT' })),
+    volume: (v: number) => parada ? undefined : local() ? player.current!.setVolume(v) : acao(() => api(`/me/player/volume?volume_percent=${Math.round(v * 100)}`, { method: 'PUT' })),
     aparelhos: async () => (await api<{ devices: Aparelho[] }>('/me/player/devices'))?.devices ?? [],
     /** Passa a música para outro aparelho. "aqui" liga o Nucleus como aparelho (só no PC). */
     transferir: async (id: string | 'aqui') => {

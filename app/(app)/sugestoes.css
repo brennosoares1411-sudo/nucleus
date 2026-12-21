@@ -10,6 +10,5 @@
 .sg-olho { position: relative; width: 1px; }
 @keyframes sg-pulsa { 50% { opacity: .5; } }
 .sg-erro { padding: 18px 0; color: var(--suave); } .sg-erro button { text-decoration: underline; font-weight: 700; color: var(--tinta); }
-.sg-amanha { margin-top: 44px; color: var(--suave); }
 @media (max-width: 700px) { .sg-ped form { flex-wrap: wrap; } .sg-seg { flex: 1 0 100%; } .sg-seg button { flex: 1; } .sg-ped input { font-size: 16px; flex: 1 1 170px; } .sg-chips select { margin-left: 0; width: 100%; } }
 @media (prefers-reduced-motion: reduce) { .sg-osso { animation: none; } }

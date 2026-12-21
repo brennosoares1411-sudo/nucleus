@@ -113,7 +113,7 @@ function VolumeEAparelho({ t }: { t: Tocando }) {
     <div className="tp-vol">
       {vol != null && <label><Volume2 size={19} /><input type="range" min={0} max={100} value={vol} onChange={e => mudarVol(Number(e.target.value))} aria-label="Volume" style={{ '--p': `${vol}%` } as React.CSSProperties} /></label>}
       <select value={ativo?.id ?? ''} onChange={e => e.target.value && void som.transferir(e.target.value)} aria-label="Aparelho">
-        {!ativo && <option value="">{t.aparelho}</option>}
+        {!ativo && <option value="">{t.aparelho || 'Nenhum aparelho tocando'}</option>}
         {lista.map(d => <option key={d.id} value={d.id}>{d.name === 'Nucleus' ? 'Este PC' : d.name}</option>)}
         {som.pc && !temAqui && <option value="aqui">Este PC</option>}
       </select>
