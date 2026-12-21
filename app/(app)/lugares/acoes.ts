@@ -28,15 +28,20 @@ export async function salvarLugar(l: DadosLugar) {
 export const apagarLugar = async (id: string) => tentar(() => apagarCom('lugares', id))
 
 export type DadosVisita = { lugar_id: string; data: string; pessoas: string[]; comida: string; nota: number | null; texto: string; foto: string | null }
+const linhaVisita = (v: Omit<DadosVisita, 'lugar_id' | 'foto'>) => ({
+  data: dataOuNull(v.data) ?? hojeSP().data, pessoas: v.pessoas.filter(uuidOuNull).slice(0, 30), comida: texto(v.comida, 300),
+  nota: v.nota && v.nota >= 1 && v.nota <= 5 ? v.nota : null, texto: texto(v.texto, 2000),
+})
 export async function salvarVisita(v: DadosVisita) {
-  return tentar(async () => {
+  return tentar<{ id: string }>(async () => {
     const { supabase, userId } = await usuario()
     const foto = v.foto ? await subirFoto(supabase, userId, v.foto) : null
-    ok(await supabase.from('visitas').insert({
-      lugar_id: v.lugar_id, data: dataOuNull(v.data) ?? hojeSP().data, pessoas: v.pessoas.filter(uuidOuNull).slice(0, 30), comida: texto(v.comida, 300),
-      nota: v.nota && v.nota >= 1 && v.nota <= 5 ? v.nota : null, texto: texto(v.texto, 2000), foto,
-    }))
+    return { id: ok<{ id: string }>(await supabase.from('visitas').insert({ lugar_id: v.lugar_id, ...linhaVisita(v), foto }).select('id').single()).id }
   })
+}
+/** Completa ou corrige uma visita já guardada (o "Fui" guarda só o dia). A foto muda por `fotoVisita`. */
+export async function mudarVisita(id: string, v: Omit<DadosVisita, 'lugar_id' | 'foto'>) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('visitas').update(linhaVisita(v)).eq('id', id)) })
 }
 export const apagarVisita = async (id: string) => tentar(() => apagarCom('visitas', id))
 export const fotoVisita = async (id: string, dataUrl: string | null) => tentar(() => trocarFotoDe('visitas', id, dataUrl))

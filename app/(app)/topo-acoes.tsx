@@ -15,7 +15,7 @@ export function BotaoNovo({ nome, onClick, href }: { nome: string; onClick?: () 
 export type ItemMais = { nome: string; n?: number | null; icone?: LucideIcon; onClick?: () => void; href?: string }
 
 /** O "⋯" do cabeçalho: guarda o que se usa pouco (importar, revisar, configurar). */
-export function MenuMais({ itens, rotulo = 'Mais opções' }: { itens: ItemMais[]; rotulo?: string }) {
+export function MenuMais({ itens, rotulo = 'Mais opções', texto }: { itens: ItemMais[]; rotulo?: string; texto?: string }) {
   const [aberto, setAberto] = useState(false)
   const caixa = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -27,7 +27,7 @@ export function MenuMais({ itens, rotulo = 'Mais opções' }: { itens: ItemMais[
   }, [aberto])
   return (
     <div className="topo-mais" ref={caixa}>
-      <button className="btn-ic" aria-label={rotulo} aria-expanded={aberto} onClick={() => setAberto(!aberto)}><MoreHorizontal size={19} /></button>
+      <button className="btn-ic" aria-label={rotulo} aria-expanded={aberto} onClick={() => setAberto(!aberto)}><MoreHorizontal size={19} />{texto}</button>
       {aberto && <div className="topo-menu" role="menu">
         {itens.map(i => {
           const dentro = <>{i.icone && <i.icone size={17} />}<span>{i.nome}</span>{i.n ? <small>{i.n}</small> : null}</>

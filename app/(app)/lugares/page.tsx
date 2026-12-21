@@ -23,7 +23,7 @@ export default async function Lugares({ searchParams }: { searchParams: Promise<
   const cats = juntarCategorias(doBanco, ls.map(l => l.tipo))
   const icones = new Map(cats.map(c => [c.nome, c.icone]))
   const gastos = Object.fromEntries(gastosPorLugar(ls.filter(l => ehComer(l, icones)), (trans.data ?? []).map(t => ({ ...t, valor: Number(t.valor) }))))
-  return <TelaLugares key={`${q.l ?? ''}${q.novo ?? ''}`} hoje={hoje} abrir={q.l ?? null} novo={Boolean(q.novo)} abaInicial={q.aba === 'comer' ? 'comer' : 'mapa'}
+  return <TelaLugares key={`${q.l ?? ''}${q.novo ?? ''}`} hoje={hoje} abrir={q.l ?? null} novo={Boolean(q.novo)} abaInicial={q.aba === 'comer' || q.aba === 'mapa' ? q.aba : 'lugares'}
     lugares={ls} visitas={(visitas.data ?? []) as Visita[]} pessoas={pessoas.data ?? []} categorias={doBanco} cats={cats}
     pratos={(pratos.error ? [] : pratos.data ?? []) as Prato[]} guiaPronto={!pratos.error} gastos={gastos} />
 }

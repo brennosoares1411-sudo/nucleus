@@ -12,3 +12,6 @@ Preferido: mural de polaroids. Prototipar também constelação e aglomerados co
 Mural, ficha, árvore, aniversários, importar.
 ## Dados
 Pessoa (grupos, sexo, pai, mãe, par), grupo, encontro, encontro de grupo, data, presente.
+
+## Tela atual (21/12/2026)
+Próximo aniversário e presente no alto; pessoas em fileiras por grupo, com o nome como arte; ficha no painel do lado. Abas: Pessoas, Aniversários, Presentes, Árvore. Grupos, importar e revisar ficam em "Mais". Troca o mural de polaroids.

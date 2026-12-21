@@ -1,13 +1,15 @@
 'use client'
-// Banca: uma tela só, como um jornal. Manchete do dia no alto e uma seção por assunto, em colunas, em papel creme.
-// A notícia abre no leitor dentro do app (com o link do original). Fontes e sugestões de fontes ficam na engrenagem.
+// Banca: a edição de hoje, curta: a manchete e quatro notícias por assunto; "Ver mais" abre o assunto inteiro.
+// A notícia abre no painel largo do lado (folha no iPhone), com o link do original. Fontes e assuntos ficam em "Mais".
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bookmark, BookmarkCheck, Check, CheckCheck, ExternalLink, Newspaper, Plus, RefreshCw, Search, Settings, Sparkles, Trash2, X } from 'lucide-react'
-import { BotaoNovo, MenuMais, Topo } from '../topo'
+import { Bookmark, Check, CheckCheck, ExternalLink, Plus, RefreshCw, Rss, Settings, Sparkles, Trash2 } from 'lucide-react'
 import { Campo, Dialogo, useRodar } from '../mundo-comum'
 import { estilo } from '../agenda/util'
+import { Painel } from '../painel'
+import { PaginaMundo, css } from '../mundo-novo'
 import { haQuanto, primeiraPagina, semVeiculo } from '@/lib/banca'
+import { normal } from '@/lib/mundo'
 import { adicionarFonte, apagarAssunto, apagarFonte, atualizarBanca, guardar, lerArtigo, marcarLidas, salvarAssunto, sugerirFontes } from './acoes'
 import './banca.css'
 
@@ -19,138 +21,142 @@ type ItemV = Item & { fonte: string; assunto: string | null }
 
 const CORES = ['#2dd2bf', '#5b8cff', '#ff6d4d', '#ffb51f', '#d38bff', '#34d27f', '#ff5fa2', '#9aa4b2']
 const SUGESTOES = ['Brasil', 'Mundo', 'Economia', 'Tecnologia', 'Ciência', 'Cultura', 'Esporte', 'Política']
+const POR_ASSUNTO = 4 // o destaque e mais três
 const corDe = (a: Assunto, i: number) => a.cor ?? CORES[i % CORES.length]
-const hojeLongo = () => new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
 
 export function TelaBanca({ pronto, assuntos, fontes, itens, abrir, abaInicial }: { pronto: boolean; assuntos: Assunto[]; fontes: Fonte[]; itens: Item[]; abrir: string | null; abaInicial: Aba }) {
   const router = useRouter()
-  const [guardadas, setGuardadas] = useState(abaInicial === 'guardadas')
+  const [aba, setAba] = useState<'hoje' | 'guardadas'>(abaInicial === 'guardadas' ? 'guardadas' : 'hoje')
+  const [assunto, setAssunto] = useState<string | null>(assuntos.some(a => a.id === abrir) ? abrir : null)
   const [busca, setBusca] = useState('')
   const [lidosAqui, setLidosAqui] = useState<Set<string>>(new Set())
   const [novoAssunto, setNovoAssunto] = useState(false)
   const [novaFonte, setNovaFonte] = useState<string | null>(null) // id do assunto
   const [verFontes, setVerFontes] = useState(abaInicial === 'fontes')
   const [sugerir, setSugerir] = useState<string | null>(null)
-  const [lendo, setLendo] = useState<ItemV | null>(null)
-  const [abertas, setAbertas] = useState<Set<string>>(new Set(abrir ? [abrir] : []))
+  const [lendo, setLendo] = useState<string | null>(null)
   const [atualizando, setAtualizando] = useState(false)
 
   const fonteDe = useMemo(() => new Map(fontes.map(f => [f.id, f])), [fontes])
+  const cor = useMemo(() => new Map(assuntos.map((a, i) => [a.id, corDe(a, i)])), [assuntos])
   const todos: ItemV[] = useMemo(() => itens.map(i => { const f = fonteDe.get(i.fonte_id); return { ...i, lido: i.lido || lidosAqui.has(i.id), fonte: f?.nome.replace(/^Busca: /, '') ?? '', assunto: f?.assunto_id ?? null } }), [itens, fonteDe, lidosAqui])
-  const novas = todos.filter(i => !i.lido).length
+  // O que você leu nesta visita continua na edição, apagado: a página não se rearruma enquanto você lê.
+  const edicao = useMemo(() => { const novas = todos.map(i => lidosAqui.has(i.id) ? { ...i, lido: false } : i), capa = primeiraPagina(novas).manchete
+    return { capa: capa?.id ?? null, por: new Map(assuntos.map(a => { const p = primeiraPagina(novas.filter(i => i.assunto === a.id && i.id !== capa?.id)); return [a.id, [p.manchete, ...p.destaques, ...p.demais].filter((i): i is ItemV => Boolean(i)).map(i => i.id)] })) } }, [todos, assuntos, lidosAqui])
+  const porId = useMemo(() => new Map(todos.map(i => [i.id, i])), [todos])
+  const pega = (ids: string[]) => ids.map(id => porId.get(id)).filter((i): i is ItemV => Boolean(i))
 
-  const ler = (ids: string[]) => { if (!ids.length) return; setLidosAqui(s => new Set([...s, ...ids])); void marcarLidas(ids) }
-  const abrirNoticia = (i: ItemV) => { setLendo(i); if (!i.lido) ler([i.id]) }
-  const recarregar = (tudo: boolean) => { setAtualizando(true); void atualizarBanca(tudo).then(x => { setAtualizando(false); if (x.novas || tudo) router.refresh() }) }
+  const ler = (ids: string[]) => { if (!ids.length) return; setLidosAqui(s => new Set([...s, ...ids])); for (let k = 0; k < ids.length; k += 500) void marcarLidas(ids.slice(k, k + 500)) }
+  const abrirNoticia = (i: ItemV) => { setLendo(i.id); if (!i.lido) ler([i.id]) }
+  const recarregar = (tudo: boolean) => { setAtualizando(true); void atualizarBanca(tudo).then(x => { if (x.novas || tudo) router.refresh() }).finally(() => setAtualizando(false)) }
 
   // Ao abrir, relê as fontes que passaram de 20 minutos.
   const lido = useRef(false)
   useEffect(() => { if (lido.current || !pronto || !fontes.length) return; lido.current = true; recarregar(false) }, [pronto, fontes.length]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!pronto) return <main className="bc" style={estilo({ '--cor': 'var(--mundo)' })}><Topo icone={Newspaper} titulo="Banca" /><p className="bc-vazio">Falta rodar a migração <b>0028_banca.sql</b> no Supabase para a Banca funcionar.</p></main>
-
-  const q = busca.trim().toLowerCase()
-  const filtrados = todos.filter(i => (!guardadas || i.guardado) && (!q || i.titulo.toLowerCase().includes(q) || i.resumo?.toLowerCase().includes(q)))
-  const capa = !guardadas && !q ? primeiraPagina(todos) : null
-  const naCapa = new Set(capa ? [capa.manchete?.id, ...capa.destaques.slice(0, 3).map(d => d.id)].filter(Boolean) as string[] : [])
+  const q = normal(busca)
+  const novas = todos.filter(i => !i.lido)
+  const doAssunto = assuntos.find(a => a.id === assunto)
+  const noFiltro = todos.filter(i => (aba !== 'guardadas' || i.guardado) && (!assunto || i.assunto === assunto) && (!q || normal(`${i.titulo} ${i.resumo ?? ''} ${i.fonte}`).includes(q)))
+  const manchete = edicao.capa ? porId.get(edicao.capa) : null
+  const escolher = (id: string | null) => { setAssunto(id); scrollTo({ top: 0 }) }
+  const pinta = (i: ItemV) => css({ '--b': cor.get(i.assunto ?? '') ?? CORES[7] })
+  const nomeA = (i: ItemV) => assuntos.find(a => a.id === i.assunto)?.nome ?? ''
+  const lista = (l: ItemV[]) => <div className="bn-lista">{l.slice(0, 300).map(i => <Nota key={i.id} i={i} abrir={abrirNoticia} estiloCor={assunto ? undefined : pinta(i)} assunto={assunto ? '' : nomeA(i)} />)}</div>
+  const aberta = lendo ? porId.get(lendo) : null
+  const novasDoAssunto = noFiltro.filter(i => !i.lido)
 
   return (
-    <main className="bc bc-papel" style={estilo({ '--cor': 'var(--mundo)' })}>
-      <header className="bc-mast">
-        <div className="bc-mast-l"><span>{hojeLongo()}</span><span>{novas ? `${novas} ${novas === 1 ? 'notícia nova' : 'notícias novas'}` : 'tudo lido'}</span></div>
-        <h1 className="bc-mast-t">Banca</h1>
-        <div className="bc-mast-r">
-          <MenuMais itens={[
-            { nome: 'Fontes e assuntos', icone: Settings, onClick: () => setVerFontes(true) },
-            { nome: 'Novo assunto', icone: Plus, onClick: () => setNovoAssunto(true) },
-            { nome: atualizando ? 'Atualizando…' : 'Atualizar agora', icone: RefreshCw, onClick: () => recarregar(true) },
-          ]} />
-          <BotaoNovo nome="Fonte" onClick={() => assuntos.length ? setNovaFonte(assuntos[0].id) : setNovoAssunto(true)} />
-        </div>
-      </header>
-      <nav className="bc-faixa">
-        <button aria-pressed={!guardadas} onClick={() => setGuardadas(false)}>Primeira página</button>
-        <button aria-pressed={guardadas} onClick={() => setGuardadas(true)}><Bookmark size={14} />Guardadas {todos.filter(i => i.guardado).length || ''}</button>
-        {assuntos.map((a, k) => <a key={a.id} href={`#sec-${a.id}`} style={estilo({ '--j': corDe(a, k) })}>{a.nome}</a>)}
-        <label className="bc-busca"><Search size={14} /><input value={busca} onChange={e => setBusca(e.target.value)} placeholder="Procurar" aria-label="Procurar nas notícias" /></label>
-        {atualizando && <span className="bc-atual"><RefreshCw size={13} /> atualizando</span>}
-      </nav>
+    <PaginaMundo titulo="Banca" dica="Procurar nas notícias" busca={busca} setBusca={setBusca}
+      menu={[
+        { nome: atualizando ? 'Atualizando…' : 'Atualizar agora', icone: RefreshCw, onClick: () => recarregar(true) },
+        { nome: 'Fontes e assuntos', icone: Settings, onClick: () => setVerFontes(true) },
+        { nome: 'Nova fonte', icone: Rss, onClick: () => assuntos.length ? setNovaFonte(assunto ?? assuntos[0].id) : setNovoAssunto(true) },
+        { nome: 'Novo assunto', icone: Plus, onClick: () => setNovoAssunto(true) },
+      ]}
+      abas={[{ id: 'hoje', nome: 'Hoje' }, { id: 'guardadas', nome: 'Guardadas' }]} aba={aba} mudar={a => { setAba(a); escolher(null) }}
+      painel={<>
+        {aberta && <Leitor key={aberta.id} i={aberta} assunto={nomeA(aberta)} cor={pinta(aberta)} fechar={() => setLendo(null)} />}
+        {verFontes && <Dialogo titulo="Fontes e assuntos" fechar={() => setVerFontes(false)}>
+          <Fontes assuntos={assuntos} fontes={fontes} todos={todos} novaFonte={setNovaFonte} sugerir={setSugerir} novoAssunto={() => setNovoAssunto(true)} /></Dialogo>}
+        {sugerir && <SugerirFontes assunto={assuntos.find(a => a.id === sugerir)} fechar={() => setSugerir(null)} outra={() => { setNovaFonte(sugerir); setSugerir(null) }} />}
+        {novoAssunto && <NovoAssunto n={assuntos.length} fechar={() => setNovoAssunto(false)} criado={id => { setNovoAssunto(false); setSugerir(id) }} />}
+        {novaFonte && <NovaFonte assuntos={assuntos} inicial={novaFonte} fechar={() => setNovaFonte(null)} />}
+      </>}>
+      {!pronto && <p className="mn-nada">Falta rodar a migração <b>0028_banca.sql</b> no Supabase para a Banca funcionar.</p>}
+      {pronto && !assuntos.length && <section className="mn-vz"><div><h2 className="titulo">Sobre o que você quer ler?</h2><p>Escolha um assunto e o Nucleus sugere as fontes. Dá para pôr outros depois.</p>
+        <div className="mn-chs"><button className="mn-bt" onClick={() => setNovoAssunto(true)}><Plus />Outro assunto</button></div></div>
+        <div className="mn-chs bn-assuntos">{SUGESTOES.map((s, i) => <button key={s} className="mn-ch" style={css({ '--b': CORES[i % CORES.length] })} onClick={() => void salvarAssunto({ nome: s, cor: CORES[i % CORES.length] }).then(r => { if (r.id) setSugerir(r.id) })}>{s}</button>)}</div></section>}
 
-      {!assuntos.length && <div className="bc-vazio"><p>A banca está vazia. Comece por um assunto: o Nucleus sugere as fontes.</p>
-        <div className="bc-sug">{SUGESTOES.map((s, i) => <button key={s} className="chip" onClick={() => void salvarAssunto({ nome: s, cor: CORES[i % CORES.length] }).then(r => { if (r.id) setSugerir(r.id) })}>{s}</button>)}</div>
-        <button className="botao secundario" onClick={() => setNovoAssunto(true)}>Outro assunto</button></div>}
+      {assuntos.length > 0 && <>
+        <div className="mn-chs bn-assuntos"><button className="mn-ch bn-tudo" aria-pressed={!assunto} onClick={() => escolher(null)}>Tudo</button>
+          {assuntos.map(a => <button key={a.id} className="mn-ch" style={css({ '--b': cor.get(a.id)! })} aria-pressed={assunto === a.id} onClick={() => escolher(assunto === a.id ? null : a.id)}>{a.nome}</button>)}</div>
 
-      {capa?.manchete && <section className="bc-capa">
-        <Noticia i={capa.manchete} abrir={abrirNoticia} tipo="manchete" />
-        {capa.destaques.length > 0 && <div className="bc-dest">{capa.destaques.slice(0, 3).map(i => <Noticia key={i.id} i={i} abrir={abrirNoticia} tipo="destaque" />)}</div>}
-      </section>}
+        {aba === 'hoje' && !assunto && !q && <>
+          {manchete && <Manchete i={manchete} abrir={abrirNoticia} cor={pinta(manchete)} assunto={nomeA(manchete)} />}
+          {assuntos.map(a => { const ids = edicao.por.get(a.id) ?? [], l = pega(ids.slice(0, POR_ASSUNTO)), temFonte = fontes.some(f => f.assunto_id === a.id)
+            if (temFonte && !l.length) return null
+            return <section key={a.id} className="bn-sec" style={css({ '--b': cor.get(a.id)! })}>
+              <header><h3 className="titulo">{a.nome}</h3>{ids.length > POR_ASSUNTO && <button onClick={() => escolher(a.id)}>Ver mais {ids.length - POR_ASSUNTO}</button>}</header>
+              {!temFonte ? <p className="mn-sv">Sem fontes. <button className="mn-lnk" onClick={() => setSugerir(a.id)}>Ver sugestões de fontes</button></p>
+                : <><Lead i={l[0]} abrir={abrirNoticia} /><div className="bn-notas">{l.slice(1).map(i => <Nota key={i.id} i={i} abrir={abrirNoticia} />)}</div></>}
+            </section> })}
+          <div className="bn-fim"><b className="titulo">{novas.length || manchete ? 'Fim da edição' : atualizando ? 'Buscando notícias…' : 'Tudo lido'}</b>
+            {atualizando && <span className="mn-sv" role="status">Atualizando as fontes…</span>}
+            {novas.length > 0 && <button className="mn-bt" onClick={() => ler(novas.map(i => i.id))}><CheckCheck />Marcar tudo como lido</button>}</div>
+        </>}
 
-      {capa && assuntos.map((a, k) => {
-        const its = todos.filter(i => i.assunto === a.id && !naCapa.has(i.id))
-        const pp = primeiraPagina(its), resto = [...pp.destaques, ...pp.demais], tudo = abertas.has(a.id), temFonte = fontes.some(f => f.assunto_id === a.id)
-        return <section key={a.id} id={`sec-${a.id}`} className="bc-secao" style={estilo({ '--j': corDe(a, k) })}>
-          <h2><span>{a.nome}</span>{pp.manchete && <button onClick={() => ler(its.filter(i => !i.lido).map(i => i.id))}><CheckCheck size={13} /> marcar como lido</button>}</h2>
-          {!temFonte ? <p className="bc-dica">Sem fontes. <button className="bc-link" onClick={() => setSugerir(a.id)}>Ver sugestões de fontes</button></p>
-            : !pp.manchete ? <p className="bc-dica">Nada novo por aqui.</p>
-            : <div className="bc-sec-corpo">
-              <Noticia i={pp.manchete} abrir={abrirNoticia} tipo="destaque" />
-              <div className="bc-cols">{(tudo ? resto : resto.slice(0, 6)).map(i => <Noticia key={i.id} i={i} abrir={abrirNoticia} tipo="nota" />)}</div>
-              {resto.length > 6 && <button className="bc-link" onClick={() => setAbertas(s => { const n = new Set(s); if (tudo) n.delete(a.id); else n.add(a.id); return n })}>{tudo ? 'menos' : `mais ${resto.length - 6}`}</button>}
-            </div>}
-        </section>
-      })}
-
-      {!capa && <section className="bc-secao"><h2><span>{guardadas ? 'Guardadas' : `Procurando “${busca}”`}</span></h2>
-        {!filtrados.length ? <p className="bc-dica">{guardadas ? 'Nada guardado. O marcador numa notícia guarda para ler depois.' : 'Nada encontrado.'}</p>
-          : <div className="bc-cols">{filtrados.slice(0, 300).map(i => <Noticia key={i.id} i={i} abrir={abrirNoticia} tipo="nota" />)}</div>}</section>}
-
-      {lendo && <Leitor i={lendo} fechar={() => setLendo(null)} />}
-      {verFontes && <Dialogo titulo="Fontes e assuntos" fechar={() => setVerFontes(false)}>
-        <Fontes assuntos={assuntos} fontes={fontes} todos={todos} novaFonte={setNovaFonte} sugerir={setSugerir} novoAssunto={() => setNovoAssunto(true)} /></Dialogo>}
-      {sugerir && <SugerirFontes assunto={assuntos.find(a => a.id === sugerir)} fechar={() => setSugerir(null)} outra={() => { setNovaFonte(sugerir); setSugerir(null) }} />}
-      {novoAssunto && <NovoAssunto n={assuntos.length} fechar={() => setNovoAssunto(false)} criado={id => { setNovoAssunto(false); setSugerir(id) }} />}
-      {novaFonte && <NovaFonte assuntos={assuntos} inicial={novaFonte} fechar={() => setNovaFonte(null)} />}
-    </main>
+        {(aba === 'guardadas' || assunto || q) && <>
+          <div className="mn-volta"><h2>{q ? `Procurando “${busca.trim()}”` : aba === 'guardadas' ? 'Guardadas para depois' : doAssunto?.nome}<small>{noFiltro.length}</small></h2>
+            {aba === 'hoje' && !q && novasDoAssunto.length > 0 && <button className="mn-bt s" onClick={() => ler(novasDoAssunto.map(i => i.id))}><CheckCheck />Marcar tudo como lido</button>}</div>
+          {noFiltro.length ? lista(noFiltro)
+            : <p className="mn-nada">{q ? 'Nada encontrado.' : aba === 'guardadas' ? 'Nada guardado. O marcador ao lado de uma notícia guarda para ler depois.' : <>Nada por aqui ainda. <button className="mn-lnk" onClick={() => setSugerir(assunto)}>Ver sugestões de fontes</button></>}</p>}
+        </>}
+      </>}
+    </PaginaMundo>
   )
 }
 
-function Noticia({ i, abrir, tipo }: { i: ItemV; abrir: (i: ItemV) => void; tipo: 'manchete' | 'destaque' | 'nota' }) {
-  const { rodar } = useRodar()
-  const [semImg, setSemImg] = useState(false)
-  const img = i.imagem && !semImg && tipo !== 'nota'
-  return (
-    <div className={`bc-n bc-${tipo}${i.lido ? ' lido' : ''}${img ? ' com-img' : ''}`}>
-      {img && <img src={i.imagem!} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setSemImg(true)} />}
-      <div className="bc-n-txt">
-        <a href={i.link} onClick={e => { if (e.metaKey || e.ctrlKey) return; e.preventDefault(); abrir(i) }}>{semVeiculo(i.titulo)}</a>
-        {i.resumo && tipo !== 'nota' && <p>{i.resumo}</p>}
-        <small>{i.fonte} · {haQuanto(i.publicado_em)}
-          <button aria-pressed={i.guardado} aria-label={i.guardado ? 'Tirar das guardadas' : 'Guardar para depois'} onClick={() => rodar(() => guardar(i.id, !i.guardado), i.guardado ? undefined : 'Guardada')}>{i.guardado ? <BookmarkCheck size={14} /> : <Bookmark size={14} />}</button>
-        </small>
-      </div>
-    </div>
-  )
+const Rodape = ({ i, assunto }: { i: ItemV; assunto?: string }) => <small>{[assunto, i.fonte, haQuanto(i.publicado_em)].filter(Boolean).join(' · ')}</small>
+
+function Guardar({ i }: { i: ItemV }) {
+  const { ocupado, rodar } = useRodar()
+  return <button className="bn-gd" aria-pressed={i.guardado} disabled={ocupado} aria-label={i.guardado ? 'Tirar das guardadas' : 'Guardar para depois'} onClick={() => rodar(() => guardar(i.id, !i.guardado), i.guardado ? undefined : 'Guardada')}><Bookmark size={20} /></button>
 }
+
+/** Sem imagem (ou se ela não abrir), a manchete e o destaque viram um bloco na cor do assunto. */
+function Manchete({ i, abrir, cor, assunto }: { i: ItemV; abrir: (i: ItemV) => void; cor: React.CSSProperties; assunto: string }) {
+  const [falhou, setFalhou] = useState<string | null>(null)
+  const img = i.imagem && falhou !== i.imagem
+  return <button className={`bn-man${img ? '' : ' bn-so'}`} style={cor} onClick={() => abrir(i)}>
+    <span><b>{assunto}</b><span><h2>{semVeiculo(i.titulo)}</h2>{i.resumo && <p>{i.resumo}</p>}</span><span>{i.fonte}, {haQuanto(i.publicado_em)}</span></span>
+    {img && <img src={i.imagem!} alt="" referrerPolicy="no-referrer" onError={() => setFalhou(i.imagem)} />}</button>
+}
+function Lead({ i, abrir }: { i: ItemV; abrir: (i: ItemV) => void }) {
+  const [falhou, setFalhou] = useState<string | null>(null)
+  const img = i.imagem && falhou !== i.imagem
+  return <div className={`bn-lead${img ? '' : ' bn-so'}${i.lido ? ' bn-lida' : ''}`}><button onClick={() => abrir(i)}>{img && <img src={i.imagem!} alt="" referrerPolicy="no-referrer" loading="lazy" onError={() => setFalhou(i.imagem)} />}<h4>{semVeiculo(i.titulo)}</h4><Rodape i={i} /></button><Guardar i={i} /></div>
+}
+const Nota = ({ i, abrir, estiloCor, assunto }: { i: ItemV; abrir: (i: ItemV) => void; estiloCor?: React.CSSProperties; assunto?: string }) =>
+  <div className={`bn-nota${i.lido ? ' bn-lida' : ''}`} style={estiloCor}><button onClick={() => abrir(i)}><b>{assunto && <i className="bn-pt" />}{semVeiculo(i.titulo)}</b><Rodape i={i} assunto={assunto} /></button><Guardar i={i} /></div>
 
 /** A notícia aberta dentro do app: o texto que o site deixa ler, e o link do original sempre à mão. */
-function Leitor({ i, fechar }: { i: ItemV; fechar: () => void }) {
-  const dlg = useRef<HTMLDialogElement>(null)
+function Leitor({ i, assunto, cor, fechar }: { i: ItemV; assunto: string; cor: React.CSSProperties; fechar: () => void }) {
+  const { ocupado, rodar } = useRodar()
   const [txt, setTxt] = useState<{ paragrafos?: string[]; imagem?: string | null; erro?: string } | null>(null)
-  useEffect(() => { dlg.current?.showModal(); void lerArtigo(i.link).then(setTxt) }, [i.link])
+  useEffect(() => { let vivo = true; void lerArtigo(i.link).then(r => { if (vivo) setTxt(r) }, () => { if (vivo) setTxt({ erro: 'sem resposta' }) }); return () => { vivo = false } }, [i.link])
   const img = txt?.imagem ?? i.imagem
   return (
-    <dialog ref={dlg} className="bc-leitor" onClose={fechar} onClick={e => e.target === dlg.current && dlg.current?.close()} aria-label={i.titulo}>
-      <div className="bc-l-barra"><span>{i.fonte} · {haQuanto(i.publicado_em)}</span>
-        <a href={i.link} target="_blank" rel="noreferrer"><ExternalLink size={14} /> Abrir o original</a>
-        <button onClick={() => dlg.current?.close()} aria-label="Fechar"><X size={18} /></button></div>
-      <article>
-        <h2>{semVeiculo(i.titulo)}</h2>
+    <Painel titulo={semVeiculo(i.titulo)} classe="mn-pn mn-largo" fechar={fechar} alto={<div className="bn-alto" style={cor}><p>{[assunto, i.fonte, haQuanto(i.publicado_em)].filter(Boolean).join(' · ')}</p><h2>{semVeiculo(i.titulo)}</h2></div>}>
+      <div className="mn-chs"><button className="mn-bt" aria-pressed={i.guardado} disabled={ocupado} onClick={() => rodar(() => guardar(i.id, !i.guardado), i.guardado ? undefined : 'Guardada')}>{i.guardado ? <Check /> : <Bookmark />}{i.guardado ? 'Guardada' : 'Guardar'}</button>
+        <a className="mn-bt s" href={i.link} target="_blank" rel="noreferrer"><ExternalLink />Abrir no site</a></div>
+      <article className="bn-texto">
         {img && <img src={img} alt="" referrerPolicy="no-referrer" onError={e => { e.currentTarget.style.display = 'none' }} />}
-        {!txt && <p className="bc-dica">Carregando o texto…</p>}
+        {!txt && <>{i.resumo && <p>{i.resumo}</p>}<p className="mn-sv" role="status">Carregando o texto…</p></>}
         {txt && (txt.paragrafos?.length ? txt.paragrafos.map((t, k) => <p key={k}>{t}</p>)
-          : <>{i.resumo && <p>{i.resumo}</p>}<p className="bc-dica">O site não deixa ler o texto aqui{txt.erro ? ` (${txt.erro})` : ''}. <a href={i.link} target="_blank" rel="noreferrer">Abrir o original</a>.</p></>)}
+          : <>{i.resumo && <p>{i.resumo}</p>}<p className="mn-sv">O site não deixa ler o texto aqui{txt.erro ? ` (${txt.erro})` : ''}. <a href={i.link} target="_blank" rel="noreferrer">Abrir no site</a>.</p></>)}
       </article>
-    </dialog>
+    </Painel>
   )
 }
 

@@ -12,7 +12,7 @@ import { DialogoMercado, DialogoPendencia, type Comodo } from './casa/dialogos'
 import { EnviarFotos } from './guarda-roupa/dialogos'
 import { DialogoDiario } from './diario/dialogos'
 
-export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca' | 'diario'; data?: string; hora?: number | null; horaFim?: number | null; titulo?: string; lista?: string }
+export type Abertura = { texto?: string; item?: Item; tipo?: 'evento' | 'tarefa' | 'gasto' | 'pendencia' | 'mercado' | 'peca' | 'diario'; data?: string; hora?: number | null; horaFim?: number | null; titulo?: string; lista?: string; local?: string }
 type Base = { listas: Lista[]; agendas: Agenda[]; googleAgenda: boolean; contas: Conta[]; categorias: Categoria[]; comodos: Comodo[] }
 type Ctx = Base & { abrir: (a?: Abertura) => void; avisar: (t: string) => void }
 const Contexto = createContext<Ctx | null>(null)
@@ -44,7 +44,7 @@ function formDe(a: Abertura, agendas: Agenda[]): Form {
   const vazio: Form = {
     tipo: a.tipo === 'evento' ? 'evento' : 'tarefa', titulo: a.titulo ?? '', data: a.data ?? '', hora: hhmm(a.hora ?? null), horaFim: a.hora != null ? hhmm(a.horaFim ?? a.hora + 60) : '',
     diaTodo: false, diaFim: '', prazo: '', importante: false, repeticao: '', lembrete: '', notas: '', anexo: '', vinculo: '',
-    lista: a.lista ?? '', noGoogle: false, agenda: principal, local: '', meet: false, convidados: '',
+    lista: a.lista ?? '', noGoogle: false, agenda: principal, local: a.local ?? '', meet: false, convidados: '',
   }
   const t = a.item?.tarefa, e = a.item?.evento
   if (t) return { ...vazio, tipo: 'tarefa', titulo: t.titulo, data: t.data ?? '', hora: t.hora?.slice(0, 5) ?? '', prazo: t.prazo ?? '', importante: t.importante,

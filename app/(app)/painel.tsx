@@ -14,8 +14,9 @@ import './painel.css'
 // Trocar de capa desmonta um painel e monta outro: sem isto, a animação de entrada e o foco recomeçariam a cada troca.
 let montados = 0, saiuEm = 0, voltarPara: HTMLElement | null = null
 
-export function Painel({ titulo, sub, arte, larga, capa, quadrada, menu = [], fechar, children }: {
-  titulo: string; sub?: React.ReactNode; arte: Artes; larga?: string | null; capa: React.ReactNode; quadrada?: boolean; menu?: ItemMais[]; fechar: () => void; children: React.ReactNode
+/** `alto`: um topo próprio no lugar da capa e do título (Mundo). */
+export function Painel({ titulo, sub, arte = null, larga, capa, quadrada, menu = [], alto, classe = '', fechar, children }: {
+  titulo: string; sub?: React.ReactNode; arte?: Artes | null; larga?: string | null; capa?: React.ReactNode; quadrada?: boolean; menu?: ItemMais[]; alto?: React.ReactNode; classe?: string; fechar: () => void; children: React.ReactNode
 }) {
   const ref = useRef<HTMLElement>(null)
   const id = useId()
@@ -44,13 +45,13 @@ export function Painel({ titulo, sub, arte, larga, capa, quadrada, menu = [], fe
   }
   return <>
     <div className="pn-fundo" onClick={sai} aria-hidden />
-    <aside ref={ref} tabIndex={-1} role="dialog" aria-labelledby={id} className={`pn${toda ? ' toda' : ''}`} style={cor}>
+    <aside ref={ref} tabIndex={-1} role="dialog" {...(alto ? { 'aria-label': titulo } : { 'aria-labelledby': id })} className={`pn ${classe}${toda ? ' toda' : ''}`} style={alto ? undefined : cor}>
       <button className="pn-alca" aria-label={toda ? 'Diminuir' : 'Aumentar'} onPointerDown={e => { y0.current = e.clientY; e.currentTarget.setPointerCapture(e.pointerId) }} onPointerUp={e => soltar(e.clientY)} onPointerCancel={() => { y0.current = null }}
         onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setToda(!toda) } }} />
       <div className="pn-bts">{menu.length > 0 && <MenuMais itens={menu} />}<button className="btn-ic" onClick={sai} aria-label="Fechar"><X size={20} /></button></div>
-      <div className={`pn-alto${larga ? ' larga' : ''}${quadrada ? ' q' : ''}`}>{larga && <img src={larga} alt="" />}<span className="pn-capa">{capa}</span></div>
+      {alto ?? <div className={`pn-alto${larga ? ' larga' : ''}${quadrada ? ' q' : ''}`}>{larga && <img src={larga} alt="" />}<span className="pn-capa">{capa}</span></div>}
       <div className="pn-cp">
-        <div><h2 className="titulo" id={id}>{titulo}</h2>{sub && <p className="pn-meta">{sub}</p>}</div>
+        {!alto && <div><h2 className="titulo" id={id}>{titulo}</h2>{sub && <p className="pn-meta">{sub}</p>}</div>}
         {children}
       </div>
     </aside>

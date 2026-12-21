@@ -1,11 +1,12 @@
 'use client'
-// Presentes (M29), aba de Pessoas: um armário com uma prateleira por mês. Ideia é caixa de papelão aberta; comprado e
-// embrulhado viram caixa com papel e fita; entregue fica com o selo. Orçamento por ocasião, recebidos (para agradecer)
-// e amigo secreto com link individual. Nada daqui vai para a IA.
+// Presentes (M29), aba de Pessoas: o que falta dar, por ocasião (a mais próxima primeiro), com o próximo passo num toque.
+// Ao lado, orçamento por ocasião, amigo secreto com link individual e recebidos (para agradecer). Nada daqui vai para a IA.
 import { useMemo, useState } from 'react'
-import { Check, Copy, Gift, Link2, Plus, RefreshCw, Share, Trash2 } from 'lucide-react'
-import { OCASIOES, STATUS, gastoPorOcasiao, ocasioesProximas, prateleiras, proxima, sugerirPessoa, type PresenteL, type Status } from '@/lib/presentes'
-import { Campo, Dialogo, MESES, brl, dm, useRodar } from '../mundo-comum'
+import { Check, Copy, Link2, Plus, RefreshCw, Share, Trash2 } from 'lucide-react'
+import { OCASIOES, STATUS, gastoPorOcasiao, ocasioesProximas, proxima, sugerirPessoa, type PresenteL, type Status } from '@/lib/presentes'
+import { Campo, Dialogo, brl, dm, dma, useRodar } from '../mundo-comum'
+import { chamar } from '@/lib/letreiro'
+import { Dobrado, NomeArte } from '../mundo-novo'
 import { apagarAmigoSecreto, apagarDe, criarAmigoSecreto, resortearAmigo, salvarOrcamento, salvarPresente, type DadosPresente } from './acoes'
 import type { Desejo, Pessoa, Presente } from './tela'
 
@@ -14,14 +15,31 @@ export type Participante = { id: string; sorteio_id: string; nome: string; pesso
 export type AmigoSecreto = { id: string; nome: string; data: string | null; valor: number | null; sorteado_em: string | null; participantes: Participante[] }
 
 const NOME_STATUS: Record<Status, string> = { ideia: 'Ideia', comprado: 'Comprado', embrulhado: 'Embrulhado', entregue: 'Entregue' }
-const curto = (p?: Pessoa) => p ? p.apelido || p.nome.split(' ')[0] : '?'
-const CORES_PAPEL = ['#ff6d4d', '#5b8cff', '#34d27f', '#d38bff', '#ffb51f', '#2dd2bf', '#ff7eb6']
-const corPapel = (id: string) => CORES_PAPEL[[...id].reduce((s, c) => s + c.charCodeAt(0), 0) % CORES_PAPEL.length]
-const nomeMes = (m: string) => `${MESES[Number(m.slice(5, 7)) - 1]}${m.slice(5, 7) === '01' ? ` ${m.slice(0, 4)}` : ''}`
+const curto = (p?: Pessoa) => p ? chamar(p) : '?'
 
 /** Presente do banco nos campos da lógica (antes da migração 0026, os campos novos têm padrão). */
 export const comoL = (x: Presente): PresenteL => ({ id: x.id, pessoa_id: x.pessoa_id, nome: x.nome, status: x.status ?? (x.dado_em ? 'entregue' : 'ideia'), ocasiao: x.ocasiao ?? 'Aniversário',
   para_data: x.para_data ?? null, dado_em: x.dado_em, preco: x.preco == null ? null : Number(x.preco), direcao: x.direcao ?? 'dei', agradeci: Boolean(x.agradeci) })
+
+/** Ainda por dar: ideia, comprado ou embrulhado. */
+export const aFazer = (x: Presente) => { const l = comoL(x); return l.direcao === 'dei' && l.status !== 'entregue' }
+
+/** O próximo passo de um presente, com um toque. Só manda o que muda: o resto fica como está no banco. */
+function BotaoPasso({ x, hoje, pronto, classe = 'v' }: { x: Presente; hoje: string; pronto: boolean; classe?: string }) {
+  const { ocupado, rodar } = useRodar()
+  const compra = pronto && comoL(x).status === 'ideia'
+  const base = { id: x.id, pessoa_id: x.pessoa_id, nome: x.nome, desejo_id: x.desejo_id }
+  return <button className={`mn-bt ${classe}`} disabled={ocupado} onClick={() => rodar(() => salvarPresente(compra ? { ...base, status: 'comprado', dado_em: null } : { ...base, status: 'entregue', dado_em: hoje }), compra ? 'Comprado' : 'Marcado como dado')}>{compra ? 'Comprei' : 'Já dei'}</button>
+}
+
+/** A linha do presente no destaque e na ficha. */
+export function LinhaPresente({ x, hoje, pronto, apagar, deOnde }: { x: Presente; hoje: string; pronto: boolean; apagar?: boolean; deOnde?: string }) {
+  const { ocupado, rodar } = useRodar()
+  const l = comoL(x)
+  return <div className="mn-pres"><span><b>{x.nome}</b><small>{[l.preco != null && brl(l.preco), l.status, l.ocasiao !== 'Aniversário' && l.ocasiao, deOnde].filter(Boolean).join(' · ')}</small></span>
+    <BotaoPasso x={x} hoje={hoje} pronto={pronto} />
+    {apagar && <button className="mn-x" disabled={ocupado} aria-label={`Apagar ${x.nome}`} onClick={() => confirm(`Apagar "${x.nome}"?`) && rodar(() => apagarDe('presentes', x.id))}>×</button>}</div>
+}
 
 type P = { pessoas: Pessoa[]; presentes: Presente[]; desejos: Desejo[]; orcamentos: Orcamento[]; amigos: AmigoSecreto[]; hoje: string; pronto: boolean; abrir: (id: string) => void }
 
@@ -30,88 +48,62 @@ export function AbaPresentes({ pessoas, presentes, desejos, orcamentos, amigos, 
   const ls = useMemo(() => presentes.map(comoL), [presentes])
   const pessoa = (id: string) => pessoas.find(p => p.id === id)
   const prox = useMemo(() => ocasioesProximas(pessoas, hoje, 60), [pessoas, hoje])
-  const sugerida = sugerirPessoa(prox, ls) ?? pessoas[0]?.id ?? ''
   const vazio = (pid: string): DadosPresente => { const p = pessoa(pid); return { pessoa_id: pid, nome: '', dado_em: null, status: 'ideia', ocasiao: 'Aniversário', para_data: p?.aniversario ? proxima(p.aniversario, hoje) : null, preco: null, link: '', direcao: 'dei', agradeci: false, notas: '' } }
-  const [ideia, setIdeia] = useState<DadosPresente>(() => vazio(sugerida))
   const [editando, setEditando] = useState<DadosPresente | null>(null)
-  const [recebi, setRecebi] = useState(false)
   const [novoAmigo, setNovoAmigo] = useState(false)
   const ano = Number(hoje.slice(0, 4))
   const dei = ls.filter(x => x.direcao === 'dei')
-  const arm = prateleiras(dei.filter(x => x.status !== 'entregue' || (x.dado_em ?? x.para_data ?? '') >= hoje.slice(0, 7)), hoje, x => pessoa(x.pessoa_id)?.aniversario ?? null)
+  const dados = dei.filter(x => x.status === 'entregue').sort((a, b) => (b.dado_em ?? '').localeCompare(a.dado_em ?? ''))
   const gastos = gastoPorOcasiao(ls, ano)
   const ocasioesOrc = [...new Set([...OCASIOES.filter(o => o !== 'Outro'), ...orcamentos.filter(o => o.ano === ano).map(o => o.ocasiao), ...gastos.keys()])]
   const recebidos = ls.filter(x => x.direcao === 'recebi').sort((a, b) => (b.dado_em ?? b.para_data ?? '').localeCompare(a.dado_em ?? a.para_data ?? ''))
-  const editar = (x: PresenteL) => { const o = presentes.find(y => y.id === x.id)!; setEditando({ id: o.id, pessoa_id: o.pessoa_id, nome: o.nome, dado_em: o.dado_em, desejo_id: o.desejo_id ?? null, status: x.status, ocasiao: x.ocasiao, para_data: x.para_data, preco: x.preco, link: o.link ?? '', direcao: x.direcao, agradeci: x.agradeci, notas: o.notas ?? '' }) }
-  const ordemPessoas = [...new Set([...prox.map(o => o.pessoa_id).filter(Boolean) as string[], ...pessoas.map(p => p.id)])]
+  const editar = (id: string) => { const o = presentes.find(y => y.id === id)!, x = comoL(o); setEditando({ id: o.id, pessoa_id: o.pessoa_id, nome: o.nome, dado_em: o.dado_em, desejo_id: o.desejo_id ?? null, status: x.status, ocasiao: x.ocasiao, para_data: x.para_data, preco: x.preco, link: o.link ?? '', direcao: x.direcao, agradeci: x.agradeci, notas: o.notas ?? '' }) }
+  // Por ocasião, a mais próxima primeiro. Sem data marcada, vale o próximo aniversário da pessoa.
+  const quando = (x: PresenteL) => { const a = pessoa(x.pessoa_id)?.aniversario; return x.para_data ?? (x.ocasiao === 'Aniversário' && a ? proxima(a, hoje) : null) }
+  const porOcasiao = new Map<string, PresenteL[]>()
+  for (const x of dei.filter(x => x.status !== 'entregue').sort((a, b) => (quando(a) ?? '9').localeCompare(quando(b) ?? '9'))) porOcasiao.set(x.ocasiao, [...porOcasiao.get(x.ocasiao) ?? [], x])
+  const faltam = prox.filter(o => o.pessoa_id && pessoa(o.pessoa_id) && !dei.some(x => x.pessoa_id === o.pessoa_id && x.status !== 'entregue'))
+  const linha = (x: PresenteL, fim: React.ReactNode, sub: string) => { const p = pessoa(x.pessoa_id)
+    return p && <div key={x.id} className="pe-pl"><button className="mn-pc" aria-label={`Abrir ${p.nome}`} onClick={() => abrir(p.id)}><NomeArte id={p.id} nome={curto(p)} /></button>
+      <button className="pe-pl-t" onClick={() => editar(x.id)}><b>{x.nome}</b><small>{sub}</small></button><span className="pe-pl-f">{fim}</span></div> }
 
   return (
     <div className="pr">
       {!pronto && <p className="pr-aviso">Para status, preço, orçamento e amigo secreto, rode a migração 0026 no Supabase.</p>}
+      <div className="pe-duas">
+        <div>
+          <div className="mn-chs"><button className="mn-bt" disabled={!pessoas.length} onClick={() => setEditando(vazio(sugerirPessoa(prox, ls) ?? pessoas[0].id))}><Plus />Nova ideia</button></div>
+          {faltam.length > 0 && <section className="pe-oc"><h3>Ainda sem ideia</h3><div className="mn-chs">{faltam.map(o => <button key={o.pessoa_id} className="mn-ch" onClick={() => setEditando(vazio(o.pessoa_id!))}><Plus />{curto(pessoa(o.pessoa_id!))}, {dm(o.data)}</button>)}</div></section>}
+          {!porOcasiao.size && <p className="mn-nada">Nenhum presente para dar. Anote uma ideia aqui ou na ficha de alguém.</p>}
+          {[...porOcasiao].map(([o, l]) => <section key={o} className="pe-oc"><h3>{o === 'Aniversário' ? 'Aniversários' : o}<small>{l.length}</small></h3>
+            {l.map(x => { const d = quando(x)
+              return linha(x, <><span className={`pe-est ${x.status}`}>{x.status}</span><BotaoPasso x={presentes.find(y => y.id === x.id)!} hoje={hoje} pronto={pronto} classe="s" /></>, [x.preco != null && brl(x.preco), d && dm(d)].filter(Boolean).join(' · ') || 'sem data') })}</section>)}
+          {dados.length > 0 && <Dobrado titulo="Já dei" sub={dados.length}>{dados.map(x => linha(x, null, [x.dado_em && dma(x.dado_em), x.ocasiao, x.preco != null && brl(x.preco)].filter(Boolean).join(' · ')))}</Dobrado>}
+        </div>
 
-      <form className="pr-nova" onSubmit={e => { e.preventDefault(); rodar(() => salvarPresente(ideia), 'Ideia guardada no armário', () => setIdeia(vazio(ideia.pessoa_id))) }}>
-        <Gift size={20} />
-        <span className="pr-nova-t titulo">Ideia para</span>
-        <select value={ideia.pessoa_id} onChange={e => setIdeia({ ...vazio(e.target.value), nome: ideia.nome, preco: ideia.preco })} aria-label="Para quem">
-          {ordemPessoas.map(id => { const p = pessoa(id)!; const o = prox.find(x => x.pessoa_id === id); return <option key={id} value={id}>{p.nome}{o ? ` · ${o.faltam === 0 ? 'hoje' : `em ${o.faltam} d`}` : ''}</option> })}
-        </select>
-        <input required value={ideia.nome} placeholder="o que ela comentou que queria" onChange={e => setIdeia({ ...ideia, nome: e.target.value })} aria-label="Presente" />
-        <input type="number" min={0} inputMode="decimal" className="pr-preco" value={ideia.preco ?? ''} placeholder="R$" onChange={e => setIdeia({ ...ideia, preco: e.target.value === '' ? null : Number(e.target.value) })} aria-label="Preço" />
-        <button className="botao" disabled={ocupado || !ideia.pessoa_id}>Guardar</button>
-      </form>
-
-      {prox.length > 0 && <div className="pr-vem"><span className="pr-rot">Vem aí</span>{prox.slice(0, 8).map(o => {
-        const n = o.pessoa_id ? dei.filter(x => x.pessoa_id === o.pessoa_id && x.status !== 'entregue').length : dei.filter(x => x.ocasiao === 'Natal' && x.status !== 'entregue').length
-        return <button key={`${o.titulo}${o.data}`} className="pr-vem-it" onClick={() => o.pessoa_id ? setIdeia(vazio(o.pessoa_id)) : setIdeia({ ...ideia, ocasiao: 'Natal', para_data: o.data })}>
-          <b>{o.pessoa_id ? curto(pessoa(o.pessoa_id)) : o.titulo}</b><small>{o.faltam === 0 ? 'hoje' : `${dm(o.data)} · ${o.faltam} d`}</small><em className={n ? '' : 'nada'}>{n ? `${n} ${n === 1 ? 'presente' : 'presentes'}` : 'sem ideia'}</em></button> })}</div>}
-
-      <div className="pr-grade">
-        <section className="pr-armario" aria-label="Armário de presentes">
-          <div className="pr-armario-topo titulo">Armário</div>
-          {arm.meses.map(m => <div key={m.mes} className="pr-prat">
-            <span className="pr-mes">{nomeMes(m.mes)}</span>
-            <div className="pr-caixas">
-              {m.caixas.map(x => <Caixa key={x.id} x={x} p={pessoa(x.pessoa_id)} onClick={() => editar(x)} />)}
-              {prox.filter(o => o.data.startsWith(m.mes) && o.pessoa_id && !m.caixas.some(x => x.pessoa_id === o.pessoa_id)).map(o =>
-                <button key={o.pessoa_id} className="pr-vaga" onClick={() => setIdeia(vazio(o.pessoa_id!))} title="Anotar uma ideia"><Plus size={14} />{curto(pessoa(o.pessoa_id!))} · {dm(o.data)}</button>)}
-            </div>
-          </div>)}
-          {arm.sem.length > 0 && <div className="pr-prat"><span className="pr-mes">sem data</span><div className="pr-caixas">{arm.sem.map(x => <Caixa key={x.id} x={x} p={pessoa(x.pessoa_id)} onClick={() => editar(x)} />)}</div></div>}
-        </section>
-
-        <div className="pr-lado">
-          <section className="pr-box"><div className="pr-rot">Orçamento {ano}</div>
+        <div>
+          <section className="pr-box"><h3 className="mn-h3">Orçamento de {ano}</h3>
             {ocasioesOrc.map(o => <Orc key={o} ocasiao={o} gasto={gastos.get(o) ?? 0} limite={orcamentos.find(x => x.ano === ano && x.ocasiao === o)?.valor ?? null} pronto={pronto} salvar={v => rodar(() => salvarOrcamento(ano, o, v), 'Orçamento guardado')} />)}
             <p className="pr-suave">Conta o que você deu e já comprou, pela data do presente.</p>
           </section>
-
-          <section className="pr-box"><div className="pr-rot">Recebidos<button className="pv-chip" disabled={!pronto} onClick={() => setRecebi(true)}><Plus size={13} />Ganhei</button></div>
-            {!recebidos.length && <p className="pr-suave">O que você ganha fica aqui, para lembrar de agradecer e não dar o mesmo de volta.</p>}
-            {recebidos.slice(0, 12).map(x => <div key={x.id} className="pr-rec">
-              <button className="pr-rec-t" onClick={() => editar(x)}><b>{x.nome}</b><small>de {curto(pessoa(x.pessoa_id))}{x.dado_em ?? x.para_data ? ` · ${dm((x.dado_em ?? x.para_data)!)}` : ''}</small></button>
-              <button className={`pv-chip${x.agradeci ? ' pr-ok' : ''}`} disabled={ocupado} onClick={() => { rodar(() => salvarPresente({ id: x.id, pessoa_id: x.pessoa_id, nome: x.nome, dado_em: x.dado_em, status: x.status, agradeci: !x.agradeci })) }}>{x.agradeci ? <><Check size={13} />agradeci</> : 'agradecer'}</button>
-            </div>)}
-          </section>
-
-          <section className="pr-box"><div className="pr-rot">Amigo secreto<button className="pv-chip" disabled={!pronto} onClick={() => setNovoAmigo(true)}><Plus size={13} />Novo</button></div>
+          <section className="pr-box"><header><h3 className="mn-h3">Amigo secreto</h3><button className="mn-bt s" disabled={!pronto} onClick={() => setNovoAmigo(true)}><Plus />Novo</button></header>
             {!amigos.length && <p className="pr-suave">Sorteio com um link para cada pessoa. Cada um vê só quem tirou; nem esta tela mostra o resultado.</p>}
             {amigos.map(a => <Amigo key={a.id} a={a} />)}
+          </section>
+          <section className="pr-box"><header><h3 className="mn-h3">Recebidos</h3><button className="mn-bt s" disabled={!pronto || !pessoas.length} onClick={() => setEditando({ ...vazio(pessoas[0].id), direcao: 'recebi', status: 'entregue', dado_em: hoje, para_data: null })}><Plus />Ganhei</button></header>
+            {!recebidos.length && <p className="pr-suave">O que você ganha fica aqui, para lembrar de agradecer e não dar o mesmo de volta.</p>}
+            {recebidos.map(x => <div key={x.id} className="pr-rec">
+              <button className="pr-rec-t" onClick={() => editar(x.id)}><b>{x.nome}</b><small>de {curto(pessoa(x.pessoa_id))}{x.dado_em ?? x.para_data ? ` · ${dm((x.dado_em ?? x.para_data)!)}` : ''}</small></button>
+              <button className="mn-ch" aria-pressed={x.agradeci} disabled={ocupado} onClick={() => { rodar(() => salvarPresente({ id: x.id, pessoa_id: x.pessoa_id, nome: x.nome, desejo_id: presentes.find(y => y.id === x.id)?.desejo_id, dado_em: x.dado_em, status: x.status, agradeci: !x.agradeci })) }}>{x.agradeci ? <><Check />Agradeci</> : 'Agradecer'}</button>
+            </div>)}
           </section>
         </div>
       </div>
 
-      {editando && <EditarPresente d={editando} pessoas={pessoas} desejos={desejos} historico={ls.filter(x => x.pessoa_id === editando.pessoa_id && x.id !== editando.id)} hoje={hoje} pronto={pronto} fechar={() => setEditando(null)} abrirPessoa={abrir} />}
-      {recebi && <EditarPresente d={{ ...vazio(pessoas[0]?.id ?? ''), direcao: 'recebi', status: 'entregue', dado_em: hoje, para_data: null }} pessoas={pessoas} desejos={desejos} historico={[]} hoje={hoje} pronto={pronto} fechar={() => setRecebi(false)} abrirPessoa={abrir} />}
+      {editando && <EditarPresente key={editando.id ?? `${editando.pessoa_id}${editando.direcao}`} d={editando} pessoas={pessoas} desejos={desejos} historico={ls.filter(x => x.pessoa_id === editando.pessoa_id && x.id !== editando.id)} hoje={hoje} pronto={pronto} fechar={() => setEditando(null)} abrirPessoa={abrir} />}
       {novoAmigo && <NovoAmigo pessoas={pessoas} hoje={hoje} fechar={() => setNovoAmigo(false)} />}
     </div>
   )
-}
-
-function Caixa({ x, p, onClick }: { x: PresenteL; p?: Pessoa; onClick: () => void }) {
-  return <button className={`pr-caixa pr-${x.status}`} style={{ '--papel': corPapel(x.id) } as React.CSSProperties} onClick={onClick} title={`${x.nome} · ${NOME_STATUS[x.status]}`}>
-    <span className="pr-tampa" aria-hidden /><span className="pr-corpo" aria-hidden />
-    <span className="pr-etq"><b>{curto(p)}</b><small>{x.nome}</small>{x.preco != null && <small>{brl(x.preco)}</small>}</span>
-  </button>
 }
 
 function Orc({ ocasiao, gasto, limite, pronto, salvar }: { ocasiao: string; gasto: number; limite: number | null; pronto: boolean; salvar: (v: number | null) => void }) {

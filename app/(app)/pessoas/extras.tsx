@@ -1,93 +1,15 @@
 'use client'
-// Pessoas, ideias escolhidas: agenda de abas (E44), galhos por grupo (E43), mapa por cidade (F66), encontros de grupo (F65) e os grupos em si.
-import { useMemo, useState } from 'react'
-import dynamic from 'next/dynamic'
-import { coordenadaDaCidade } from '@/lib/cidades'
+// Pessoas: encontros de grupo (F65) e os grupos em si.
+import { useState } from 'react'
 import { dma, useRodar } from '../mundo-comum'
-import { CORES_GRUPO, nomesDe, type Grupo } from '@/lib/familia'
+import { CORES_GRUPO, type Grupo } from '@/lib/familia'
 import { apagarDe, apagarGrupo, responderEncontro, salvarEncontroGrupo, salvarGrupo } from './acoes'
+import { chamar } from '@/lib/letreiro'
 import type { Pessoa } from './tela'
 
-const Mapa = dynamic(() => import('../lugares/mapa'), { ssr: false, loading: () => <div className="mapa" /> })
-const CORES_ABA = ['#ffb4a2', '#9bd1ff', '#c9e88a', '#ffd66b', '#d8b4fe', '#7fe0cf', '#ffc2dd', '#b8c4ff']
-const curto = (p: Pessoa) => p.apelido || p.nome.split(' ')[0]
-const inicial = (p: Pessoa) => (p.nome.normalize('NFD').replace(/\p{M}/gu, '')[0] ?? '#').toUpperCase().replace(/[^A-Z]/, '#')
+const curto: (p: Pessoa) => string = chamar
 
 export type EncontroGrupo = { id: string; grupo_id: string; nome: string; data: string; local: string | null; confirmados: Record<string, 'sim' | 'nao'> }
-
-/** E44: agenda telefônica. As abas são as letras; a folha mostra o nome e a história de cada um (Como conheci). */
-export function AgendaAbas({ pessoas, grupos, abrir }: { pessoas: Pessoa[]; grupos: Grupo[]; abrir: (id: string) => void }) {
-  const letras = useMemo(() => [...new Set(pessoas.map(inicial))].sort(), [pessoas])
-  const [letra, setLetra] = useState(letras[0] ?? 'A')
-  const ativa = letras.includes(letra) ? letra : letras[0]
-  const lista = pessoas.filter(p => inicial(p) === ativa)
-  if (!pessoas.length) return <p className="livre">Ninguém ainda.</p>
-  return (
-    <div className="agenda-abas">
-      <div className="abas-letras" role="tablist" aria-label="Letras">
-        {letras.map((l, i) => <button key={l} role="tab" aria-selected={l === ativa} style={{ '--a': CORES_ABA[i % CORES_ABA.length] } as React.CSSProperties} onClick={() => setLetra(l)}>{l}</button>)}
-      </div>
-      <div className="folha-agenda">
-        {lista.map(p => <button key={p.id} className="folha-item" onClick={() => abrir(p.id)}>
-          <b>{p.nome}</b>
-          <small>{[...nomesDe(p, grupos), p.cidade].filter(Boolean).join(' · ') || ' '}</small>
-          <span>{p.como_conheci ? `“${p.como_conheci}”` : <i>Como conheci: ainda sem história</i>}</span>
-        </button>)}
-      </div>
-    </div>
-  )
-}
-
-/** E43: um galho por grupo; cada folha é uma pessoa. */
-export function GalhosPorGrupo({ pessoas, grupos: todos, abrir }: { pessoas: Pessoa[]; grupos: Grupo[]; abrir: (id: string) => void }) {
-  const grupos = useMemo(() => {
-    const l: [string, Pessoa[], string][] = todos.filter(g => !g.discreto).map(g => [g.nome, pessoas.filter(p => p.grupos.includes(g.id)), g.cor])
-    l.push(['Sem grupo', pessoas.filter(p => !p.grupos.length), CORES_ABA[7]])
-    return l.filter(([, ps]) => ps.length).sort((a, b) => b[1].length - a[1].length)
-  }, [pessoas, todos])
-  if (!pessoas.length) return null
-  return (
-    <div className="mu-bloco galhos">
-      <div className="mu-rot">Galhos<small>um por grupo</small></div>
-      <div className="galhos-copa">
-        {grupos.map(([g, ps, cor]) => <div key={g} className="galho" style={{ '--a': cor } as React.CSSProperties}>
-          <b>{g}</b>
-          <div className="folhas">{ps.map(p => <button key={p.id} className="folha" onClick={() => abrir(p.id)} title={p.nome}>{curto(p)}</button>)}</div>
-        </div>)}
-      </div>
-      <div className="tronco" aria-hidden="true" />
-    </div>
-  )
-}
-
-/** F66: as pessoas num mapa, uma marca por cidade com o total. */
-export function MapaPessoas({ pessoas, grupos, abrir }: { pessoas: Pessoa[]; grupos: Grupo[]; abrir: (id: string) => void }) {
-  const [cidade, setCidade] = useState<string | null>(null)
-  const { pinos, semLugar, porCidade } = useMemo(() => {
-    const por = new Map<string, Pessoa[]>(), sem: Pessoa[] = []
-    for (const p of pessoas) {
-      const c = p.cidade?.trim()
-      if (!c || !coordenadaDaCidade(c)) { sem.push(p); continue }
-      const chave = c.split(/[,/–-]/)[0].trim()
-      por.set(chave, [...(por.get(chave) ?? []), p])
-    }
-    const pinos = [...por].map(([nome, ps], i) => { const [lat, lng] = coordenadaDaCidade(nome)!; return { id: nome, lat, lng, letra: String(ps.length), cor: CORES_ABA[i % CORES_ABA.length], quero: false, nome } })
-    return { pinos, semLugar: sem, porCidade: por }
-  }, [pessoas])
-  const lista = cidade ? porCidade.get(cidade) ?? [] : []
-  return (
-    <div className="mu-duas">
-      <div className="mu-pilha">{pinos.length ? <Mapa pinos={pinos} aoAbrir={setCidade} /> : <p className="livre">Preencha a cidade nas fichas (ex.: “Curitiba, PR”) para ver o mapa.</p>}</div>
-      <div className="mu-pilha">
-        <div className="mu-bloco"><div className="mu-rot">{cidade ?? 'Toque numa cidade'}{cidade && <small>{lista.length}</small>}</div>
-          {lista.map(p => <button key={p.id} className="mu-linha" onClick={() => abrir(p.id)}><span className="meio"><b>{p.nome}</b><small>{nomesDe(p, grupos).join(' · ') || ' '}</small></span></button>)}
-          {!cidade && <p className="mu-suave">{[...porCidade].sort((a, b) => b[1].length - a[1].length).slice(0, 5).map(([c, ps]) => `${c} (${ps.length})`).join(' · ') || 'Nenhuma cidade ainda.'}</p>}</div>
-        {semLugar.length > 0 && <div className="mu-bloco"><div className="mu-rot">Sem cidade no mapa<small>{semLugar.length}</small></div>
-          <p className="mu-suave">{semLugar.map(curto).join(', ')}. Falta a cidade, ou ela ainda não está na lista do mapa.</p></div>}
-      </div>
-    </div>
-  )
-}
 
 /** F65: encontros marcados com um grupo (o churrasco do mês), com quem vem. Embaixo, os grupos: criar, renomear, cor, lembrete e discreto. */
 export function Grupos({ pessoas, encontros, grupos, hoje }: { pessoas: Pessoa[]; encontros: EncontroGrupo[]; grupos: Grupo[]; hoje: string }) {

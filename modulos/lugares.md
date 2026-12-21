@@ -11,3 +11,6 @@ Mapa ilustrado que enche de selos; passaporte como histórico.
 Mapa, lugar, sorteio, passaporte.
 ## Dados
 Lugar, visita.
+
+## Tela atual (21/12/2026)
+"Aonde vamos?" no alto (quero ir, guia e sorteio juntos); lugares como letreiros em fileiras; mapa em aba própria; endereços recolhidos no fim. Ranking e gastos, categorias e importar ficam em "Mais". Troca os selos e o passaporte.
