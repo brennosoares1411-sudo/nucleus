@@ -92,20 +92,6 @@ export async function ajustarFita(id: string, d: AjusteFita) {
   })
 }
 
-/** Rascunho da letra cantada (Gemini) vai para o fim do rascunho da música. */
-export async function levarAoRascunho(musica: string, txt: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const mid = uuidOuNull(musica), novo = typeof txt === 'string' ? txt.trim().slice(0, 20000) : ''
-    if (!mid || !novo) throw new Error('Nada para levar.')
-    const r = await supabase.from('estudio_rascunho').select('texto').eq('musica_id', mid).maybeSingle()
-    if (r.error) throw new Error('Falta rodar a migração 0039_estudio_letra.sql no Supabase.')
-    const antes = (r.data?.texto as string | undefined)?.trim() ?? ''
-    const texto2 = (antes ? `${antes}\n\n` : '') + `— letra cantada (rascunho do Gemini) —\n${novo}`
-    certo(await supabase.from('estudio_rascunho').upsert({ musica_id: mid, texto: texto2.slice(0, 50000), mexido_em: new Date().toISOString() }))
-  })
-}
-
 /** O aparelho terminou de enviar: acha o arquivo no Drive e guarda o id. Se ainda não está lá, a fila tenta de novo. */
 export async function confirmarFita(id: string) {
   return tentar(async () => {
@@ -117,17 +103,6 @@ export async function confirmarFita(id: string) {
     const achada = await acharFita(await acessoGoogle(userId), fid)
     if (!achada) throw new Error('O Drive ainda não mostra o arquivo.')
     certo(await supabase.from('estudio_fitas').update({ drive_id: achada.id, tamanho: achada.tamanho || undefined, envio: null }).eq('id', fid))
-  })
-}
-
-/** Ideia escrita: vira uma fita de texto. */
-export async function escreverIdeia(d: { titulo: string; texto: string; musica_id?: string | null }) {
-  return tentar<{ id: string }>(async () => {
-    const { supabase } = await usuario()
-    const corpo = typeof d.texto === 'string' ? d.texto.trim().slice(0, 20000) : ''
-    if (!corpo) throw new Error('Escreva a ideia.')
-    const titulo = texto(d.titulo, 120) ?? (corpo.split('\n')[0].slice(0, 60) || 'Ideia escrita')
-    return { id: certo<{ id: string }>(await supabase.from('estudio_fitas').insert({ tipo: 'texto', titulo, texto: corpo, musica_id: uuidOuNull(d.musica_id) }).select('id').single()).id }
   })
 }
 

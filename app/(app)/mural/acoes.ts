@@ -1,8 +1,8 @@
 'use server'
-// M82 Mural: paredes e itens. Imagens já reduzidas (WebP, 1600 px) no aparelho; vão para o bucket "mundo". Sem IA.
+// Mural: itens e a que cada um se liga. Imagens já reduzidas (WebP, 1600 px) no aparelho; vão para o bucket "mundo". Sem IA.
 import { subirFoto, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { lerPagina } from '@/lib/mundo'
-import { dentro, posicaoNova } from '@/lib/mural'
+import { posicaoNova } from '@/lib/mural'
 
 const FALTA = 'Falta rodar a migração 0045_mural.sql no Supabase.'
 const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => {
@@ -22,13 +22,24 @@ async function previa(url: string) {
   } catch { return null }
 }
 
-export async function novaParede(nome: string) {
+/** Um item se liga a uma música ("m:id"), a um projeto ("j:id") ou a um grupo com nome ("p:id"). Por baixo, a ligação mora na
+ *  parede: a da música ou do projeto é achada aqui, ou criada na primeira vez. */
+async function paredeDe(supabase: Awaited<ReturnType<typeof usuario>>['supabase'], ligar: unknown): Promise<string | null> {
+  const [t, bruto] = [String(ligar ?? '')[0], String(ligar ?? '').slice(2)], id = uuidOuNull(bruto)
+  if (!id) return null
+  if (t === 'p') return id
+  const campo = t === 'm' ? 'musica_id' : t === 'j' ? 'projeto_id' : null
+  if (!campo) return null
+  const tem = certo<{ id: string }[]>(await supabase.from('mural_paredes').select('id').eq(campo, id).order('ordem').limit(1))
+  if (tem[0]) return tem[0].id
+  const dono = await supabase.from(t === 'm' ? 'estudio_musicas' : 'estudio_projetos').select(t === 'm' ? 'nome:titulo' : 'nome').eq('id', id).single()
+  if (dono.error) throw new Error('Não achei essa música ou projeto.')
+  return certo<{ id: string }>(await supabase.from('mural_paredes').insert({ nome: texto((dono.data as unknown as { nome: string }).nome, 60) ?? 'Sem nome', [campo]: id, ordem: Date.now() % 1e9 }).select('id').single()).id
+}
+export async function ligarItemMural(id: string, ligar: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const n = texto(nome, 60)
-    if (!n) throw new Error('Dê um nome à parede.')
-    const r = certo<{ id: string }>(await supabase.from('mural_paredes').insert({ nome: n, ordem: Date.now() % 1e9 }).select('id').single())
-    return { id: r.id }
+    certo(await supabase.from('mural_itens').update({ parede_id: await paredeDe(supabase, ligar) }).eq('id', uuidOuNull(id) ?? ''))
   })
 }
 export async function editarParede(id: string, d: { nome?: string; musica_id?: string | null; projeto_id?: string | null }) {
@@ -41,7 +52,7 @@ export async function editarParede(id: string, d: { nome?: string; musica_id?: s
     certo(await supabase.from('mural_paredes').update(m).eq('id', uuidOuNull(id) ?? ''))
   })
 }
-/** Apaga a parede; os itens dela vão para "Sem parede". */
+/** Apaga a parede; os itens dela ficam sem ligação. */
 export async function apagarParede(id: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
@@ -49,7 +60,7 @@ export async function apagarParede(id: string) {
   })
 }
 
-export type NovoItemMural = { parede_id?: string | null; tipo: 'imagem' | 'frase' | 'cor' | 'link'; texto?: string | null; autor?: string | null; cor?: string | null
+export type NovoItemMural = { ligar?: string; tipo: 'imagem' | 'frase' | 'cor' | 'link'; texto?: string | null; autor?: string | null; cor?: string | null
   url?: string | null; imagem?: string | null; paleta?: string[]; origem?: 'livros' | 'filmes' | null; origem_id?: string | null }
 
 export async function novoItemMural(d: NovoItemMural) {
@@ -57,7 +68,7 @@ export async function novoItemMural(d: NovoItemMural) {
     const { supabase, userId } = await usuario()
     const tipo = ['imagem', 'frase', 'cor', 'link'].includes(d.tipo) ? d.tipo : null
     if (!tipo) throw new Error('Tipo de item desconhecido.')
-    const linha: Record<string, unknown> = { tipo, parede_id: uuidOuNull(d.parede_id), autor: texto(d.autor, 120), origem: d.origem === 'livros' || d.origem === 'filmes' ? d.origem : null, origem_id: uuidOuNull(d.origem_id) }
+    const linha: Record<string, unknown> = { tipo, parede_id: await paredeDe(supabase, d.ligar), autor: texto(d.autor, 120), origem: d.origem === 'livros' || d.origem === 'filmes' ? d.origem : null, origem_id: uuidOuNull(d.origem_id) }
     if (tipo === 'frase') { linha.texto = texto(d.texto, 2000); if (!linha.texto) throw new Error('Escreva a frase.') }
     if (tipo === 'cor') { linha.cor = corCerta(d.cor); if (!linha.cor) throw new Error('Cor como #a1b2c3.') }
     if (tipo === 'link') { linha.url = urlCerta(d.url); if (!linha.url) throw new Error('Link inválido.'); linha.titulo = await previa(linha.url as string); linha.texto = texto(d.texto, 2000) }
@@ -73,18 +84,10 @@ export async function novoItemMural(d: NovoItemMural) {
   })
 }
 
-/** Cortiça: posição, giro, tamanho e quem fica por cima. */
-export async function moverItem(id: string, d: { x: number; y: number; largura: number; giro: number; z?: number }) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    certo(await supabase.from('mural_itens').update({ ...dentro(d), ...(d.z != null && { z: Math.round(d.z) }) }).eq('id', uuidOuNull(id) ?? ''))
-  })
-}
-export async function editarItemMural(id: string, d: { parede_id?: string | null; texto?: string | null; autor?: string | null }) {
+export async function editarItemMural(id: string, d: { texto?: string | null; autor?: string | null }) {
   return tentar(async () => {
     const { supabase } = await usuario()
     const m: Record<string, unknown> = {}
-    if ('parede_id' in d) m.parede_id = uuidOuNull(d.parede_id)
     if ('texto' in d) m.texto = texto(d.texto, 2000)
     if ('autor' in d) m.autor = texto(d.autor, 120)
     certo(await supabase.from('mural_itens').update(m).eq('id', uuidOuNull(id) ?? ''))

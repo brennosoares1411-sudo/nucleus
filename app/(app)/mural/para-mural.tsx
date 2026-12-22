@@ -1,5 +1,5 @@
 'use client'
-// "Mural" nas citações de Livros e "frase para o mural" em Filmes: a frase cai em "Sem parede".
+// "Mural" nas citações de Livros e "frase para o mural" em Filmes: a frase entra sem ligação.
 import { LayoutGrid } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { novoItemMural } from './acoes'
@@ -9,7 +9,7 @@ export function ParaMural({ texto, autor, origem, origemId, rotulo = 'Mural' }: 
   const mandar = () => {
     const t = texto?.trim() || window.prompt('Frase para o mural:')?.trim()
     if (!t) return
-    rodar(() => novoItemMural({ tipo: 'frase', texto: t, autor, origem, origem_id: origemId }), 'No mural, em "Sem parede".')
+    rodar(() => novoItemMural({ tipo: 'frase', texto: t, autor, origem, origem_id: origemId }), 'Guardada no Mural.')
   }
   return <button type="button" className="botao secundario" disabled={ocupado} onClick={mandar}><LayoutGrid size={14} /> {rotulo}</button>
 }

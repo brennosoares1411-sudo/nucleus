@@ -5,7 +5,7 @@ import { lerPagina } from '@/lib/mundo'
 import { lerColado, posicaoNova } from '@/lib/mural'
 
 // M82 Mural pelo Compartilhar do iPhone (Atalho "Salvar no mural", com a chave de Ajustes).
-//   Formulário com Arquivo (imagem JPEG/PNG/WebP até 4 MB) ou Texto (link, cor #a1b2c3 ou frase). Cai em "Sem parede". Sem IA.
+//   Formulário com Arquivo (imagem JPEG/PNG/WebP até 4 MB) ou Texto (link, cor #a1b2c3 ou frase). Entra sem ligação. Sem IA.
 const TIPOS: Record<string, string> = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 
 export async function POST(req: Request) {
@@ -45,5 +45,5 @@ export async function POST(req: Request) {
   }
   const { error } = await db.from('mural_itens').insert(linha)
   if (error) return texto(/mural_|does not exist|schema cache/.test(error.message) ? 'Falta rodar a migração 0045 no Supabase.' : `Não salvou: ${error.message}`, 500)
-  return texto('No mural, em "Sem parede".')
+  return texto('Guardado no Mural.')
 }

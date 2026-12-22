@@ -1,6 +1,6 @@
 import {
   Book, BookOpen, CalendarDays, ChefHat, Clapperboard, Dumbbell, Gamepad2, Gift, GraduationCap,
-  Home, LayoutGrid, MapPin, Music, Newspaper, Piano, ShoppingCart, Shirt, SlidersVertical, Ticket, Users, Wallet, type LucideIcon,
+  Home, LayoutGrid, MapPin, Music, Newspaper, Piano, ShoppingCart, Shirt, MicVocal, Ticket, Users, Wallet, type LucideIcon,
 } from 'lucide-react'
 
 export type Modulo = { nome: string; href: string; icone: LucideIcon; pronto?: boolean }
@@ -41,7 +41,7 @@ export const AREAS: Area[] = [
     { nome: 'Estudos', href: '/estudos', icone: GraduationCap, pronto: true },
   ] },
   { id: 'estudio', nome: 'Estúdio', modulos: [
-    { nome: 'Estúdio', href: '/estudio', icone: SlidersVertical, pronto: true },
+    { nome: 'Estúdio', href: '/estudio', icone: MicVocal, pronto: true },
     { nome: 'Teclado', href: '/teclado', icone: Piano, pronto: true },
     { nome: 'Mural', href: '/mural', icone: LayoutGrid, pronto: true },
   ] },

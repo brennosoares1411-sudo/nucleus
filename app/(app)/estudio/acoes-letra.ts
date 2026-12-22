@@ -1,6 +1,6 @@
 'use server'
 // Estúdio (M2), fase S2: estrutura (blocos), letra, elisões desfeitas, rascunho e versões.
-import { bpmValido, ehTipoBloco, ESTRUTURA_PADRAO, fotoDaLetra, mesmaFoto, nomeNovo, sessaoAcabou, TIPOS_BLOCO, tomValido, versoesParaApagar, type FotoLetra, type TipoBloco } from '@/lib/estudio'
+import { bpmValido, ehTipoBloco, fotoDaLetra, mesmaFoto, sessaoAcabou, tomValido, versoesParaApagar, type FotoLetra, type TipoBloco } from '@/lib/estudio'
 import { hojeSP } from '@/lib/linguagem'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { lerTexto, reconciliar } from '@/lib/letra-texto'
@@ -74,66 +74,6 @@ async function fimDaEstrutura(supabase: Banco, musica: string) {
   return r.length ? r[0].ordem + 1 : 0
 }
 
-/** Bloco novo rápido do tipo (nome sugerido). Refrão novo repete o primeiro refrão, se houver. */
-export async function novoBloco(musica: string, tipo: string) {
-  return tentar<{ id: string }>(async () => {
-    const { supabase } = await usuario()
-    const mid = idCerto(musica)
-    if (!ehTipoBloco(tipo)) throw new Error('Tipo de bloco inválido.')
-    const existentes = certo<{ id: string; tipo: string; repete_de: string | null; compassos: number; ordem: number }[]>(await supabase.from('estudio_blocos').select('id, tipo, repete_de, compassos, ordem').eq('musica_id', mid).order('ordem'))
-    const original = tipo === 'refrao' || tipo === 'hook' ? existentes.find(b => b.tipo === tipo && !b.repete_de) : undefined
-    const r = certo<{ id: string }>(await supabase.from('estudio_blocos').insert({
-      musica_id: mid, tipo, nome: original ? TIPOS_BLOCO[tipo][0] : nomeNovo(tipo, existentes),
-      compassos: original?.compassos ?? (tipo === 'intro' || tipo === 'outro' || tipo === 'pre' ? 4 : 8),
-      energia: tipo === 'refrao' || tipo === 'drop' ? 4 : tipo === 'intro' || tipo === 'outro' ? 1 : 2,
-      repete_de: original?.id ?? null, ordem: existentes.length ? existentes[existentes.length - 1].ordem + 1 : 0,
-    }).select('id').single())
-    await mexerMusica(supabase, mid)
-    return { id: r.id }
-  })
-}
-
-export async function estruturaPadrao(musica: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const mid = idCerto(musica)
-    const ja = certo<{ id: string }[]>(await supabase.from('estudio_blocos').select('id').eq('musica_id', mid).limit(1))
-    if (ja.length) throw new Error('A música já tem estrutura.')
-    const ids: string[] = []
-    for (const [ordem, b] of ESTRUTURA_PADRAO.entries()) {
-      const r = certo<{ id: string }>(await supabase.from('estudio_blocos').insert({ musica_id: mid, ordem, tipo: b.tipo, nome: b.nome, compassos: b.compassos, energia: b.energia, repete_de: b.repete != null ? ids[b.repete] : null }).select('id').single())
-      ids.push(r.id)
-    }
-    await mexerMusica(supabase, mid)
-  })
-}
-
-/** Nova ordem da estrutura (lista de ids). */
-export async function ordenarBlocos(musica: string, ids: string[]) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const mid = idCerto(musica)
-    const validos = new Set(certo<{ id: string }[]>(await supabase.from('estudio_blocos').select('id').eq('musica_id', mid)).map(b => b.id))
-    const lista = ids.filter(id => validos.has(id))
-    await Promise.all(lista.map(async (id, ordem) => certo(await supabase.from('estudio_blocos').update({ ordem }).eq('id', id))))
-    await mexerMusica(supabase, mid)
-  })
-}
-
-export async function apagarBloco(id: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const bid = idCerto(id)
-    const b = certo<{ musica_id: string; letra: string }>(await supabase.from('estudio_blocos').select('musica_id, letra').eq('id', bid).single())
-    // quem repetia este bloco fica com uma cópia da letra
-    const copias = certo<{ id: string }[]>(await supabase.from('estudio_blocos').select('id').eq('repete_de', bid))
-    if (copias.length) certo(await supabase.from('estudio_blocos').update({ letra: b.letra, repete_de: null }).in('id', copias.map(c => c.id)))
-    if (b.letra.trim()) await guardarFoto(supabase, b.musica_id, null)
-    certo(await supabase.from('estudio_blocos').delete().eq('id', bid))
-    await mexerMusica(supabase, b.musica_id)
-  })
-}
-
 // ---------- letra ----------
 /**
  * Salva a letra inteira escrita como um texto só ("# Refrão" começa um bloco).
@@ -185,37 +125,6 @@ export async function gravarTransposicao(musica: string, n: number) {
   })
 }
 
-/** Salva a letra de um bloco. Se a última edição foi há mais de 10 min, a sessão anterior vira versão antes. */
-export async function salvarLetra(bloco: string, letra: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const bid = idCerto(bloco)
-    if (letra.length > 20000) throw new Error('Letra longa demais para um bloco.')
-    const b = certo<{ musica_id: string; letra: string; repete_de: string | null }>(await supabase.from('estudio_blocos').select('musica_id, letra, repete_de').eq('id', bid).single())
-    if (b.repete_de) throw new Error('Este bloco repete outro; edite o original.')
-    if (b.letra === letra) return
-    const m = certo<{ letra_em: string | null }>(await supabase.from('estudio_musicas').select('letra_em').eq('id', b.musica_id).single())
-    if (sessaoAcabou(m.letra_em)) await guardarFoto(supabase, b.musica_id, null)
-    certo(await supabase.from('estudio_blocos').update({ letra: letra.replace(/\r/g, '') }).eq('id', bid))
-    certo(await mexerMusica(supabase, b.musica_id, { letra_em: agora() }))
-  })
-}
-
-/** Liga/desliga a elisão entre a palavra `i` e a seguinte numa linha (guardado pelo texto da linha). */
-export async function alternarElisao(bloco: string, linha: string, i: number) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const bid = idCerto(bloco), k = linha.slice(0, 500), n = inteiro(i, 0, 999, 0)
-    const b = certo<{ elisoes: Record<string, number[]>; letra: string }>(await supabase.from('estudio_blocos').select('elisoes, letra').eq('id', bid).single())
-    const linhas = new Set(b.letra.split('\n').map(l => l.slice(0, 500)))
-    const atual = Object.fromEntries(Object.entries(b.elisoes ?? {}).filter(([l]) => linhas.has(l))) // limpa linhas que não existem mais
-    const lista = atual[k] ?? []
-    atual[k] = lista.includes(n) ? lista.filter(x => x !== n) : [...lista, n].sort((a, c) => a - c)
-    if (!atual[k].length) delete atual[k]
-    certo(await supabase.from('estudio_blocos').update({ elisoes: atual }).eq('id', bid))
-  })
-}
-
 // ---------- rascunho ----------
 export async function salvarRascunho(musica: string, txt: string) {
   return tentar(async () => {
@@ -223,6 +132,17 @@ export async function salvarRascunho(musica: string, txt: string) {
     const mid = idCerto(musica)
     if (txt.length > 50000) throw new Error('Rascunho longo demais.')
     certo(await supabase.from('estudio_rascunho').upsert({ musica_id: mid, texto: txt, mexido_em: agora() }))
+  })
+}
+
+/** Uma frase do Mural entra no fim do rascunho da música. */
+export async function levarFraseAoRascunho(musica: string, frase: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const mid = idCerto(musica), nova = String(frase ?? '').trim().slice(0, 2000)
+    if (!nova) throw new Error('Nada para levar.')
+    const antes = certo<{ texto: string } | null>(await supabase.from('estudio_rascunho').select('texto').eq('musica_id', mid).maybeSingle())?.texto?.trim() ?? ''
+    certo(await supabase.from('estudio_rascunho').upsert({ musica_id: mid, texto: [antes, nova].filter(Boolean).join('\n\n').slice(0, 50000), mexido_em: agora() }))
   })
 }
 
@@ -241,13 +161,6 @@ export async function marcarVersao(musica: string, nome: string) {
     const n = texto(nome, 80)
     if (!n) throw new Error('Dê um nome à versão.')
     await guardarFoto(supabase, idCerto(musica), n)
-  })
-}
-
-export async function renomearVersao(id: string, nome: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    certo(await supabase.from('estudio_versoes').update({ nome: texto(nome, 80) }).eq('id', idCerto(id)))
   })
 }
 

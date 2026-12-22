@@ -1,8 +1,9 @@
 'use server'
 // Sala de teclado (M18), fase T1: criar (colando a cifra), editar, mudar o nível e apagar músicas.
+import { corValida } from '@/lib/cor-musica'
 import { converterCifra } from '@/lib/cifra-site'
 import { tomValido } from '@/lib/estudio'
-import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido, type Nota } from '@/lib/teclado'
+import { comVolta, duracoesValidas, lerCifra, melodiaValida, progressoValido } from '@/lib/teclado'
 import { hojeSP } from '@/lib/linguagem'
 import { somarNoDia } from '@/lib/teclado-pratica'
 import { EXEMPLO } from '@/lib/teclado-exemplo'
@@ -10,7 +11,7 @@ import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { lerLinkRef } from '@/lib/estudio-refs'
 import { podeIrAoGemini } from '@/lib/estudio-ia'
 import { geminiBusca, geminiJSON } from '@/lib/gemini'
-import { idsYoutube, lerMelodiaIA, pedidoMelodiaVideo, pedidoTutoriais } from '@/lib/teclado-video'
+import { idsYoutube, pedidoTutoriais } from '@/lib/teclado-video'
 import { lerAcordesIA, lerMeta, pedidoAcordes, pedidoMeta } from '@/lib/teclado-ia'
 import { juntarAcordes, lerBuscaLrclib, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlBuscaLrclib, urlLrclib, type Achado } from '@/lib/letra-busca'
 
@@ -79,6 +80,16 @@ export async function mudarEstado(id: string, estado: number) {
   })
 }
 
+export async function mudarCor(id: string, cor: string) {
+  return tentar(async () => {
+    const c = corValida(cor)
+    if (!c) throw new Error('Cor inválida.')
+    const { supabase } = await usuario()
+    const r = await supabase.from('teclado_musicas').update({ cor: c }).eq('id', idCerto(id))
+    if (r.error) throw new Error(/cor|schema cache/.test(r.error.message) ? 'Falta rodar a migração 0055_cor_da_musica.sql no Supabase.' : r.error.message)
+  })
+}
+
 /** Marca que a música foi aberta para tocar (sobe na lista do caderno). */
 export async function tocou(id: string) {
   return tentar(async () => {
@@ -136,38 +147,6 @@ export async function somarPratica(musica: string | null, segundos: number) {
     const novo = somarNoDia(d, uuidOuNull(musica), segundos)
     certo(await supabase.from('teclado_dias').upsert({ dia: d.dia, ...novo }, { onConflict: 'user_id,dia' }))
     return { hoje: novo.segundos }
-  })
-}
-
-/** "Corrigir os minutos" de hoje, à mão. */
-export async function corrigirHoje(minutos: number) {
-  return tentar(async () => {
-    if (!Number.isFinite(minutos) || minutos < 0 || minutos > 1440) throw new Error('Minutos de 0 a 1440.')
-    const { supabase } = await usuario()
-    const d = await diaDeHoje(supabase)
-    certo(await supabase.from('teclado_dias').upsert({ dia: d.dia, segundos: Math.round(minutos * 60), musicas: d.musicas }, { onConflict: 'user_id,dia' }))
-  })
-}
-
-// ---------- T5: gravação do mês ----------
-/** Liga a fita (que já está na fila do aparelho) à música e ao mês de hoje. */
-export async function criarGravacao(d: { musica: string; fita: string; duracao: number }) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const duracao = Number(d.duracao)
-    const r = await supabase.from('teclado_gravacoes').insert({
-      musica_id: idCerto(d.musica), fita_id: idCerto(d.fita), mes: hojeSP().data.slice(0, 7) + '-01',
-      duracao: Number.isFinite(duracao) ? Math.min(3600, Math.max(0, Math.round(duracao * 10) / 10)) : null,
-    })
-    if (r.error) throw new Error(/teclado_gravacoes|does not exist|schema cache/.test(r.error.message) ? 'Falta rodar a migração 0050_teclado_gravacoes.sql no Supabase.' : r.error.message)
-  })
-}
-
-/** Tira a gravação da música (o áudio sai do Drive pela ação das fitas). */
-export async function apagarGravacao(id: string) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    certo(await supabase.from('teclado_gravacoes').delete().eq('id', idCerto(id)))
   })
 }
 
@@ -271,7 +250,7 @@ export async function criarPelaIA(d: DadosCriar) {
     if (!linha) {
       const c = compassoDado ?? 4
       const a = lerAcordesIA(await geminiJSON([{ text: pedidoAcordes(titulo, artista, tomDado) }], 25000, 0.2), c)
-      if (!a) throw new Error('A IA não trouxe os acordes desta música. Crie com "+ música" e cole a cifra de um site.')
+      if (!a) throw new Error('A IA não trouxe os acordes desta música. Cole a cifra de um site.')
       linha = { letra: letraReal ? `${a.letra}\n\n# Letra\n${letraReal}` : a.letra, tom: tomDado ?? a.tom, bpm: bpmDado ?? a.bpm ?? 90, compasso: c, duracoes: a.duracoes }
     }
     const spotify = typeof d.spotify === 'string' && /^[A-Za-z0-9]{22}$/.test(d.spotify) ? d.spotify : null
@@ -280,7 +259,7 @@ export async function criarPelaIA(d: DadosCriar) {
   })
 }
 
-// ---------- YouTube: tutoriais e melodia tirada de um vídeo ----------
+// ---------- YouTube: tutoriais ----------
 export type Video = { id: string; titulo: string; canal: string | null }
 /** Confere no oEmbed público do YouTube que o vídeo existe (a IA às vezes inventa endereços). */
 async function videoReal(id: string): Promise<Video | null> {
@@ -314,24 +293,5 @@ export async function salvarTutorial(id: string, link: string) {
     if (bruto && l?.fonte !== 'youtube') throw new Error('Cole um link de vídeo do YouTube.')
     const r = await supabase.from('teclado_musicas').update({ tutorial: l?.externo ?? null }).eq('id', idCerto(id))
     if (r.error) throw new Error(/tutorial|schema cache/.test(r.error.message) ? FALTA_52 : r.error.message)
-  })
-}
-
-/** O Gemini assiste ao vídeo (tutorial ou a música original) e devolve um rascunho da melodia, em batidas. Não salva. */
-export async function melodiaDoVideo(id: string, link: string) {
-  return tentar<{ melodia: Nota[] }>(async () => {
-    if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
-    const l = lerLinkRef(String(link ?? ''))
-    if (l?.fonte !== 'youtube') throw new Error('Escolha ou cole um vídeo do YouTube.')
-    const { supabase } = await usuario()
-    const m = certo<{ titulo: string; artista: string | null; bpm: number; compasso: number; letra: string }>(
-      await supabase.from('teclado_musicas').select('titulo, artista, bpm, compasso, letra').eq('id', idCerto(id)).single())
-    const r = await geminiJSON([
-      { file_data: { file_uri: `https://www.youtube.com/watch?v=${l.externo}` } },
-      { text: pedidoMelodiaVideo(m.titulo, m.artista, Number(m.bpm) || 90, m.compasso, lerCifra(m.letra).acordes) },
-    ], 55000, 0.1, process.env.GEMINI_MODELO_VIDEO ?? 'gemini-flash-latest')
-    const melodia = lerMelodiaIA(r, Number(m.bpm) || 90)
-    if (!melodia.length) throw new Error('A IA não conseguiu tirar a melodia deste vídeo. Tente um tutorial de piano (mão direita clara) ou cante para gravar.')
-    return { melodia }
   })
 }

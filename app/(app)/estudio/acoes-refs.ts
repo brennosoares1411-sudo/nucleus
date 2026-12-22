@@ -40,18 +40,6 @@ export async function novaReferencia(musica: string, d: NovaRef) {
   })
 }
 
-export async function editarReferencia(id: string, d: { tempo?: number; etiqueta?: string | null; nota?: string | null; bloco_id?: string | null }) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const m: Record<string, unknown> = {}
-    if ('tempo' in d) m.tempo = tempoCerto(d.tempo)
-    if ('etiqueta' in d) m.etiqueta = etiquetaCerta(d.etiqueta)
-    if ('nota' in d) m.nota = texto(d.nota, 1000)
-    if ('bloco_id' in d) m.bloco_id = uuidOuNull(d.bloco_id)
-    certo(await supabase.from('estudio_referencias').update(m).eq('id', uuidOuNull(id) ?? ''))
-  })
-}
-
 export async function apagarReferencia(id: string) {
   return tentar(async () => {
     const { supabase } = await usuario()

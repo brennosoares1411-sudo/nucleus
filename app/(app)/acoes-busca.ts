@@ -61,7 +61,7 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(grifosE ?? []).map(g => ({ tipo: 'estudo' as const, nome: trecho(`${g.texto ?? ''} ${g.comentario ?? ''}`, t, 30) ?? 'Grifo', detalhe: `Grifo · p. ${g.pagina}`, href: `/estudos/aula/${g.aula_id}?pdf=${g.fonte_id}&p=${g.pagina}` })),
     ...(palavrasE ?? []).filter(p => p.aula_id).map(p => ({ tipo: 'estudo' as const, nome: p.palavra as string, detalhe: `Palavra${p.significado ? ` · ${p.significado}` : ''}`, href: `/estudos/aula/${p.aula_id}` })),
   ]
-  // Estúdio e Mural: músicas, fitas, trechos da letra e itens do mural.
+  // Estúdio e Mural: músicas, gravações, trechos da letra e itens do mural.
   const [{ data: musE }, { data: fitE }, { data: bloE }, { data: murE }] = await Promise.all([
     supabase.from('estudio_musicas').select('id, titulo').ilike('titulo', `%${t}%`).order('titulo').limit(5),
     supabase.from('estudio_fitas').select('id, titulo, texto').or(`titulo.ilike.%${t}%,texto.ilike.%${t}%`).order('criada_em', { ascending: false }).limit(5),
@@ -70,9 +70,9 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
   ])
   const estudio = [
     ...(musE ?? []).map(m => ({ tipo: 'estudio' as const, nome: m.titulo as string, detalhe: 'Música', href: `/estudio/musica/${m.id}` })),
-    ...(fitE ?? []).map(f => ({ tipo: 'estudio' as const, nome: f.titulo as string, detalhe: 'Fita', href: `/estudio/fitas?fita=${f.id}` })),
+    ...(fitE ?? []).map(f => ({ tipo: 'estudio' as const, nome: f.titulo as string, detalhe: 'Gravação', href: `/estudio/fitas?fita=${f.id}` })),
     ...(bloE ?? []).map(b => ({ tipo: 'estudio' as const, nome: trecho((b.letra as string).replace(/\[[^\]]*\]/g, ''), t, 30) ?? (b.nome as string), detalhe: `Letra · ${b.nome}`, href: `/estudio/musica/${b.musica_id}` })),
-    ...(murE ?? []).map(i => ({ tipo: 'estudio' as const, nome: trecho(String(i.texto ?? i.titulo ?? ''), t, 30) ?? String(i.titulo ?? i.texto ?? ''), detalhe: 'Mural', href: `/mural?p=${i.parede_id ?? 'sem'}` })),
+    ...(murE ?? []).map(i => ({ tipo: 'estudio' as const, nome: trecho(String(i.texto ?? i.titulo ?? ''), t, 30) ?? String(i.titulo ?? i.texto ?? ''), detalhe: 'Mural', href: i.parede_id ? `/mural?p=${i.parede_id}` : '/mural' })),
   ]
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [

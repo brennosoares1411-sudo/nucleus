@@ -224,7 +224,7 @@ async function treinosPlanejados(supabase: SupabaseClient, de: string, ate: stri
 }
 
 
-/** Camada "Estúdio" (só leitura): o que você fez no dia. "Estúdio: 2 fitas, 1 versão da letra". */
+/** Camada "Estúdio" (só leitura): o que você fez no dia. "Estúdio: 2 gravações, 1 versão da letra". */
 async function estudioDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
   try {
     const ini = `${de}T00:00:00${OFFSET}`, fim = `${somarDias(ate, 1)}T00:00:00${OFFSET}`
@@ -237,8 +237,8 @@ async function estudioDoPeriodo(supabase: SupabaseClient, de: string, ate: strin
     const somar = (l: { criada_em?: unknown; criado_em?: unknown }[] | null, k: number) => { for (const x of l ?? []) { const d = hojeSP(new Date((x.criada_em ?? x.criado_em) as string)).data; const v = dias.get(d) ?? [0, 0, 0]; v[k]++; dias.set(d, v) } }
     somar(fitas, 0); somar(versoes, 1); somar(mural, 2)
     const plural = (n: number, um: string, varios: string) => n ? `${n} ${n === 1 ? um : varios}` : null
-    return [...dias].map(([d, [f, v, m]]): Item => ({ chave: `st:${d}`, tipo: 'estudio', data: d, ini: null, fim: null, cor: CORES_CAMADA.estudio, href: f ? '/estudio/fitas' : m && !v ? '/mural' : '/estudio',
-      titulo: `Estúdio: ${[plural(f, 'fita', 'fitas'), plural(v, 'versão da letra', 'versões da letra'), plural(m, 'item no mural', 'itens no mural')].filter(Boolean).join(', ')}` }))
+    return [...dias].map(([d, [f, v, m]]): Item => ({ chave: `st:${d}`, tipo: 'estudio', data: d, ini: null, fim: null, cor: CORES_CAMADA.estudio, href: m && !v && !f ? '/mural' : '/estudio',
+      titulo: `Estúdio: ${[plural(f, 'gravação', 'gravações'), plural(v, 'versão da letra', 'versões da letra'), plural(m, 'item no mural', 'itens no mural')].filter(Boolean).join(', ')}` }))
   } catch { return [] }
 }
 

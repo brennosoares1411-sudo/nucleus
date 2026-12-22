@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
-import { Book, BookOpen, GraduationCap, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, SlidersVertical, Ticket, Wallet, Wrench, X } from 'lucide-react'
+import { Book, BookOpen, GraduationCap, Clapperboard, Dumbbell, Music, CalendarDays, ChefHat, Gift, LayoutGrid, MapPin, Users, ListChecks, PanelLeftClose, Plus, Search, Settings, ShoppingCart, Shirt, MicVocal, Ticket, Wallet, Wrench, X } from 'lucide-react'
 import { AREAS, type Modulo } from '@/lib/areas'
 import { itemDeTarefa, type Agenda, type Lista } from '@/lib/agenda'
 import { buscarRegistros, type Achado } from './acoes-busca'
@@ -256,7 +256,7 @@ function Busca({ dialogo, emBreve }: { dialogo: React.RefObject<HTMLDialogElemen
       ? { chave: `c${n}`, nome: r.nome, rotulo: 'Exercício · Treino', icone: Dumbbell, area: 'eu', href: `/treino?ex=${encodeURIComponent(r.id.slice(3))}` }
       : { chave: `c${n}`, nome: r.nome, rotulo: [{ filmes: 'Filmes e séries', musica: 'Álbum', livros: 'Livro' }[r.modulo], r.detalhe].filter(Boolean).join(' · '),
         icone: { filmes: Clapperboard, musica: Music, livros: Book }[r.modulo], area: 'cultura', href: `/${r.modulo}?${{ filmes: 't', musica: 'a', livros: 'l' }[r.modulo]}=${r.id}` })
-    : r.tipo === 'estudio' ? { chave: `u${n}`, nome: r.nome, rotulo: r.detalhe, icone: SlidersVertical, area: 'estudio', href: r.href }
+    : r.tipo === 'estudio' ? { chave: `u${n}`, nome: r.nome, rotulo: r.detalhe, icone: MicVocal, area: 'estudio', href: r.href }
     : r.tipo === 'estudo' ? { chave: `s${n}`, nome: r.nome, rotulo: r.detalhe, icone: GraduationCap, area: 'estudos', href: r.href }
     : r.tipo === 'diario' ? { chave: `d${n}`, nome: r.trecho, rotulo: `Diário · ${dmCurto(r.data)}`, icone: BookOpen, area: 'eu', href: `/diario?d=${r.data}` }
     : { chave: `x${n}`, nome: r.descricao, rotulo: `${new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(r.valor)} · ${dmCurto(r.data)}`, icone: Wallet, area: 'dinheiro', href: `/financas?m=${r.mes}` })]

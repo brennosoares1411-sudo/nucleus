@@ -1,6 +1,6 @@
 // Estúdio · som do tocador da Harmonia. O Tone.js só é baixado no primeiro toque (fica fora do resto da página).
 // Piano: amostras do Salamander em public/estudio/piano (CC BY 3.0). Pad, baixo, batida e metrônomo são sintetizados.
-import { notaTone, type Voicing } from '@/lib/teoria'
+import { type Voicing } from '@/lib/teoria'
 
 type Tone = typeof import('tone')
 type Kit = {
@@ -42,54 +42,6 @@ export function preparar(): Promise<Kit> {
     return { T, piano, pad, baixo, bumbo, caixa, clique }
   })().catch(e => { kit = null; throw e })
   return kit
-}
-
-/** Toca um acorde uma vez (tocar no campo ou na progressão). */
-export async function tocarAcorde(v: Voicing) {
-  const k = await preparar()
-  const agora = k.T.now()
-  k.piano.triggerAttackRelease(v.mao.map(notaTone), 1.6, agora, 0.7)
-  k.piano.triggerAttackRelease(notaTone(v.baixo), 1.6, agora, 0.6)
-}
-
-/** Laço da progressão no BPM. `opcoes` é lido a cada tempo, então dá para ligar e desligar tocando. */
-export async function tocarLaco(passos: Passo[], bpm: number, porCompasso: number, opcoes: { current: Opcoes }, aoMudar: (i: number, tempo: number) => void) {
-  const k = await preparar()
-  const { T } = k
-  const tr = T.getTransport()
-  tr.stop(); tr.cancel(0)
-  tr.bpm.value = bpm
-  const total = passos.reduce((s, p) => s + p.batidas, 0)
-  if (!total) return
-  let batida = 0
-  tr.scheduleRepeat(tempo => {
-    const b = batida % total
-    let i = 0, ini = 0
-    while (i < passos.length - 1 && b >= ini + passos[i].batidas) { ini += passos[i].batidas; i++ }
-    const p = passos[i], o = opcoes.current, noCompasso = batida % porCompasso
-    const dur = T.Time('4n').toSeconds()
-    if (p.v) {
-      if (b === ini) {
-        if (o.piano === 'bloco') k.piano.triggerAttackRelease(p.v.mao.map(notaTone), dur * p.batidas * 0.95, tempo, 0.6)
-        if (o.pad) k.pad.triggerAttackRelease(p.v.mao.map(n => notaTone(n - 12)), dur * p.batidas, tempo)
-      }
-      if (o.piano === 'arpejo') {
-        const ns = [...p.v.mao, p.v.mao[1] ?? p.v.mao[0]]
-        const j = (b - ini) * 2
-        k.piano.triggerAttackRelease(notaTone(ns[j % ns.length]), dur, tempo, 0.55)
-        k.piano.triggerAttackRelease(notaTone(ns[(j + 1) % ns.length]), dur / 2, tempo + dur / 2, 0.45)
-      }
-      if (o.baixo && (b === ini || noCompasso === Math.floor(porCompasso / 2))) k.baixo.triggerAttackRelease(notaTone(p.v.baixo), dur * 0.9, tempo)
-    }
-    if (o.batida) {
-      if (noCompasso === 0 || (porCompasso === 4 && noCompasso === 2)) k.bumbo.triggerAttackRelease('C1', '8n', tempo)
-      if (porCompasso >= 4 ? noCompasso % 2 === 1 : noCompasso === porCompasso - 1) k.caixa.triggerAttackRelease('16n', tempo)
-    }
-    if (o.metronomo) k.clique.triggerAttackRelease(noCompasso === 0 ? 'C6' : 'C5', '32n', tempo)
-    T.getDraw().schedule(() => aoMudar(i, b), tempo)
-    batida++
-  }, '4n')
-  tr.start('+0.1')
 }
 
 export async function parar() {

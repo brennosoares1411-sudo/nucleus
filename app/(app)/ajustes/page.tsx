@@ -155,23 +155,23 @@ export default async function Ajustes({ searchParams }: { searchParams: Promise<
             <p>O registro aparece no Diário na próxima vez que você abrir (o app busca o que chegou do servidor).</p>
           </details>
           <details className="guia">
-            <summary>Atalho &quot;Ideia musical&quot;: áudio do WhatsApp vira fita no Estúdio</summary>
-            <p>No WhatsApp, segure a mensagem de voz › <b>Encaminhar</b> › botão Compartilhar › <b>Ideia musical</b>. O áudio vai para o seu Drive (pasta &quot;Nucleus Estúdio&quot;) e aparece como fita solta em Estúdio › Fitas. Precisa do Google Drive conectado aqui em Ajustes. Nada passa pela IA.</p>
+            <summary>Atalho &quot;Ideia musical&quot;: áudio do WhatsApp vai para o Estúdio</summary>
+            <p>No WhatsApp, segure a mensagem de voz › <b>Encaminhar</b> › botão Compartilhar › <b>Ideia musical</b>. O áudio vai para o seu Drive (pasta &quot;Nucleus Estúdio&quot;) e aparece como música no Estúdio. Precisa do Google Drive conectado aqui em Ajustes. Nada passa pela IA.</p>
             <ol>
               <li>No app <b>Atalhos</b>, toque no <b>+</b> e chame o atalho de <b>Ideia musical</b>.</li>
               <li>Toque no <b>ⓘ</b> (embaixo) e ligue <b>Mostrar na Planilha de Compartilhamento</b>. Em <b>Tipos</b>, deixe só <b>Arquivos</b> e <b>Mídia</b> (o áudio do WhatsApp chega como arquivo).</li>
               <li>Adicione <b>Obter Conteúdo de URL</b> com a URL <code>https://nucleus-sv1r.vercel.app/api/atalho/ideia</code></li>
               <li>Na setinha <b>&gt;</b>: Método <b>POST</b>; cabeçalho <code>Authorization</code> com <code>Bearer </code> (com espaço) + a chave gerada acima.</li>
-              <li>Ainda em <b>Cabeçalhos</b>, outro: chave <code>X-Nome</code>, e no valor escolha a variável <b>Entrada do Atalho</b>, toque nela e mude para <b>Nome</b>. (Opcional: dá o título da fita.)</li>
+              <li>Ainda em <b>Cabeçalhos</b>, outro: chave <code>X-Nome</code>, e no valor escolha a variável <b>Entrada do Atalho</b>, toque nela e mude para <b>Nome</b>. (Opcional: dá o título.)</li>
               <li><b>Corpo da Solicitação</b>: <b>Formulário</b>. Adicionar novo campo › <b>Arquivo</b>. Chave: <code>Arquivo</code>. Valor: a variável <b>Entrada do Atalho</b>.</li>
-              <li>Adicione <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>: aparece &quot;Fita guardada: …&quot; (ou o erro).</li>
+              <li>Adicione <b>Mostrar Notificação</b> com <b>Conteúdo do URL</b>: aparece &quot;Guardada no Estúdio: …&quot; (ou o erro).</li>
               <li>Toque em <b>OK</b>. Teste encaminhando um áudio curto para o atalho.</li>
             </ol>
-            <p>Limite do atalho: uns <b>4 MB</b> (cerca de 15 minutos de áudio do WhatsApp). Maior que isso: salve o áudio em Arquivos e use <b>Importar</b> em Estúdio › Fitas. O tom e o BPM você pede na própria fita (&quot;Detectar tom e BPM&quot;).</p>
+            <p>Limite do atalho: uns <b>4 MB</b> (cerca de 15 minutos de áudio do WhatsApp). Maior que isso: salve o áudio em Arquivos e use <b>Enviar áudio</b> dentro de uma música do Estúdio.</p>
           </details>
           <details className="guia">
             <summary>Atalho &quot;Salvar no mural&quot;: imagem, link ou frase para o Mural</summary>
-            <p>Em qualquer app: Compartilhar › <b>Salvar no mural</b>. Cai no Mural, em &quot;Sem parede&quot;. Nada passa pela IA.</p>
+            <p>Em qualquer app: Compartilhar › <b>Salvar no mural</b>. Aparece no Mural, sem ligação com nenhuma música. Nada passa pela IA.</p>
             <ol>
               <li>No app <b>Atalhos</b>, toque no <b>+</b> e chame o atalho de <b>Salvar no mural</b>. No <b>ⓘ</b>, ligue <b>Mostrar na Planilha de Compartilhamento</b> (tipos: <b>Imagens</b>, <b>URLs</b>, <b>Texto</b>).</li>
               <li>Adicione <b>Se</b>: Entrada do Atalho <b>tem qualquer valor</b> do tipo Imagem (ou use <b>Obter Imagens da Entrada</b>). Dentro do <b>Se</b>:

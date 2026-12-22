@@ -132,7 +132,7 @@ function DetalheTitulo({ t, pessoas, recentes, hoje, tmdb, fechar }: { t: Titulo
   const ep = t.episodio ?? 0, tp = t.temporada ?? 1, eps = d?.temporadas.find(x => x.numero === tp)?.episodios ?? 0
   const marcas = { pessoas, recentes, com: t.com_quem ?? [], indicou: t.indicou_id, para: t.indicado_para, mudar: (v: { com?: string[]; indicou: string | null; para: string[] }) => muda({ com_quem: v.com ?? [], indicou_id: v.indicou, indicado_para: v.para }) }
   const onde = (d?.provedores.length ?? 0) > 0 && <><p>Dá para ver agora em</p><div className="pn-bar">{d!.provedores.map(p => <button key={p} className={`ct-bt${t.streaming === p ? '' : ' v'}`} aria-pressed={t.streaming === p} onClick={() => muda({ streaming: t.streaming === p ? '' : p })}>{p}</button>)}</div></>
-  const frase = () => { const x = prompt('Frase para o mural:')?.trim(); if (x) rodar(() => novoItemMural({ tipo: 'frase', texto: x, autor: t.titulo, origem: 'filmes', origem_id: t.id }), 'No mural, em "Sem parede".') }
+  const frase = () => { const x = prompt('Frase para o mural:')?.trim(); if (x) rodar(() => novoItemMural({ tipo: 'frase', texto: x, autor: t.titulo, origem: 'filmes', origem_id: t.id }), 'Guardada no Mural.') }
   return (
     <Painel titulo={t.titulo} arte={arteDe(t)} larga={larga(t)} capa={<Capa img={capaDe(t)} titulo={t.titulo} />} fechar={fechar}
       sub={[t.tipo === 'serie' ? 'Série' : 'Filme', t.ano, t.streaming].filter(Boolean).join(' · ')}

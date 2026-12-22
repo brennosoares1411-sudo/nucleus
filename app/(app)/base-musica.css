@@ -92,3 +92,4 @@ main:has(.nm-cheia) ~ .nm-envio, .nm-grav ~ .nm-envio { display: none; }
   .nm-grav .n { font-size: 90px; } .nm-grav .par { width: 76px; height: 76px; }
 }
 @media (prefers-reduced-motion: reduce) { .nm-p { animation: none; } .nm-bt:active, .nm-play:active, .nm-rec:active, .nm-flu:active { transform: none; } }
+.nm-play[aria-busy=true] { opacity: .55; }

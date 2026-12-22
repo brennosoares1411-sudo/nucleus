@@ -1,5 +1,5 @@
 'use client'
-// Sala de teclado · T6: desenha um ABC com o abcjs (MIT), carregado só quando a partitura aparece.
+// Teclado · desenha um ABC com o abcjs (MIT), carregado só quando a partitura aparece.
 import { useEffect, useRef } from 'react'
 
 export function Partitura({ abc, classe, escala = 1 }: { abc: string; classe?: string; escala?: number }) {
@@ -13,5 +13,5 @@ export function Partitura({ abc, classe, escala = 1 }: { abc: string; classe?: s
     })
     return () => { vivo = false }
   }, [abc, escala])
-  return <div ref={ref} className={'tk-partitura' + (classe ? ' ' + classe : '')} />
+  return <div ref={ref} className={'tq-partitura' + (classe ? ' ' + classe : '')} />
 }
