@@ -2,6 +2,8 @@
 Decisões fechadas no grilling de 18/12/2026 (4 rodadas). Para **aprender piano** com músicas reais: acordes para cantar junto, depois melodia e duas mãos.
 Entra na área **Estúdio** (magenta `#ff4fb0`) como item **Teclado** (`/teclado`, atalho `g z`, a última letra livre).
 
+**Reforma de 22/12/2026** (`prompts/estudio-teclado-reforma.md`): telas feitas do zero. "Escopo" e "Telas" abaixo descrevem o que existe hoje; onde "Decisões" falar de Sala, meta, gravações mensais ou importar MIDI, vale o que está aqui.
+
 ## Quem usa
 - Teclado de **61 teclas com alto-falante**, **sem cabo** no computador (nada de MIDI).
 - Começando: do zero a acordes simples, avançando aos poucos para melodia e duas mãos. Não lê partitura e quer aprender.
@@ -11,58 +13,16 @@ Entra na área **Estúdio** (magenta `#ff4fb0`) como item **Teclado** (`/teclado
 - Músicas de teste: Caju (Liniker), Voltei pra Mim (Marina Sena), Cecília (Anavitória).
 
 ## Escopo
-- **Repertório:** músicas para aprender (título, artista, faixa do Spotify como referência, tom original e tom de estudo, BPM, compasso). Estado de domínio da música: aprendendo → acordes ok → com melodia → de cor. Os trechos têm nota de 1 a 5, e a música mostra a média. As músicas do **Estúdio** aparecem na Sala **lidas de lá**, sem cópia.
-- **Acordes:**
-  - **colar** a cifra de site (acordes na linha de cima; o conversor do Estúdio) ou **digitar** (`[Am]`);
-  - a **IA pelo título** gera um rascunho marcado "não conferido";
-  - **tempo dos acordes:** cada acorde começa com 1 compasso; depois você **bate na tela a cada troca** ouvindo a música e ajusta arrastando no rolo;
-  - **versão fácil automática** (tira extensões e baixos: F#m7(11) vira F#m), ajustável à mão, com a troca "original ↔ fácil" num toque.
-- **Melodia:** **cantar no microfone** (a nota é detectada, encaixada no tempo e corrigida no rolo) ou **tocar nota a nota no teclado da tela**. Nunca vem da IA.
-- **Mãos:**
-  - acordes em três níveis: 1, acorde na direita; 2, baixo na esquerda e acorde na direita; 3, acorde em ritmo. Arpejo como opção;
-  - melodia: só a melodia, ou melodia na direita e acordes na esquerda;
-  - volume de cada mão e "mudo da mão que estou tocando".
-- **Reprodução** (Tone.js, piano Salamander do Estúdio):
-  - modo **só acordes** (para cantar) e modo **acordes + melodia**;
-  - andamento de 40% a 100%, contagem de 1 compasso;
-  - loop por trecho ou A–B livre, e "**subir aos poucos**" (+5% a cada volta marcada como limpa);
-  - transpor ± e **tom fácil pela sua extensão vocal**, medida uma vez no microfone (menos teclas pretas desempata);
-  - metrônomo; baixo, pad e batida do Estúdio como opções, desligados.
-- **Karaokê de cifra com o Spotify:** a cifra sincronizada rola com a posição da faixa (PC no player do Nucleus; iPhone pelo app, com ~1 s de imprecisão avisado). O áudio do Spotify nunca é processado.
-- **Visualização:**
-  - a visão segue o modo: **cifra com letra** e teclado em "só acordes", **rolo de notas** em "acordes + melodia", **partitura** na terceira aba;
-  - iPhone **em pé na cifra, deitado no rolo e no teclado**;
-  - teclado na tela numa **janela de 2 a 3 oitavas que acompanha o trecho**, com botão para as 61;
-  - rolo em duas direções para escolher no protótipo: notas caindo, ou pista da direita para a esquerda;
-  - nomes **Dó Ré Mi** nas notas e cifra americana nos acordes;
-  - **números dos dedos** automáticos nos acordes (1-3-5 / 5-3-1) e à mão na melodia;
-  - mão esquerda azul, direita magenta (como no Estúdio).
-- **Partitura:** primeiro **só a melodia na clave de sol com a cifra em cima**; depois duas pautas. Nome da nota dentro da cabeça, desligável.
-- **Modo aula:**
-  - (1) seguir o andamento;
-  - (2) **esperar e confirmar**: cada acorde ou cada nota, conforme o modo, avança com um toque em qualquer lugar da tela;
-  - (3) **microfone**: melodia nota a nota e acordes como "experimental"; o app fica mudo enquanto ouve. Começa por uma calibragem de afinação e latência.
-- **Prática:**
-  - cronômetro **automático** (conta enquanto toca ou no modo aula, pausa depois de 2 min parado), com correção dos minutos;
-  - registro com música, trecho, minutos, andamento alcançado, modo e acertos;
-  - **meta mínima de 10 min por dia** mantém a sequência; "**dia bom**" com 25 min;
-  - **sugestão do dia** no topo: o trecho mais fraco, uma música parada há dias, um exercício curto.
-- **Gravações mensais:** uma por música por mês, no **Google Drive** (pasta "Nucleus Teclado", mesma fila e envio das fitas do Estúdio). Cartão "falta a gravação de dezembro" na Sala. Comparação A/B (a primeira contra a mais recente, no mesmo ponto).
-- **Exercícios** gerados por lógica pura em qualquer tom:
-  - leitura de notas (cartões na pauta);
-  - acordes do campo harmônico (I–IV–V–vi);
-  - inversões;
-  - escalas maiores e menores com dedilhado.
-
-  Usam o modo aula e entram na prática. Cada exercício tem uma explicação curta de teoria ao lado.
-- **Sala:** 2D completa no início. **Sala 3D no PC como fundo**, na última fase, com cinco objetos:
-  - **teclado**: abre a música do dia;
-  - **estante de partituras**: o repertório, uma pasta por música na cor do estado;
-  - **metrônomo**;
-  - **parede com calendário**: sequência e minutos;
-  - **gravador**: gravações mensais.
-
-  No iPhone, a mesma sala em 2D. A tela de prática nunca é 3D.
+- **Início (`/teclado`):** "Continuar" na música e na parte de agora, uma linha de minutos dos últimos 7 dias e a lista das músicas. Duas batidas para começar a tocar.
+- **Tocar (`/teclado/[id]`):** uma parte por vez, em três passos que o app escolhe: **Ouça** (ele toca), **Sem pressa** (ele espera o acorde certo), **No ritmo** (toca junto; ao terminar, a parte fica pronta e a velocidade sobe). Um botão só, "Continuar", leva à próxima parte. "Tocar livre" repete a parte ou a música inteira.
+- **O que aparece:** acorde gigante com os próximos chegando (padrão), letra com cifra, notas caindo ou partitura. Teclas embaixo, com dedos e nomes. Em pé e deitado.
+- **Sem pressa** avança com as teclas da tela, com um toque no palco, com espaço, ou pelo **microfone** (o som não sai do aparelho).
+- **Velocidade:** 50% a 100%, contagem e metrônomo. **Ver:** mãos (só a direita, as duas), acordes como na cifra ou mais fáceis, com ou sem melodia, tom e o tom bom para a sua voz.
+- **Música nova:** busca pelo nome (letra oficial; os acordes a IA sugere, "a conferir"), ou colar a cifra.
+- **Montar:** cifra, tom, BPM, bater no ritmo para marcar as trocas, tocar a melodia nas teclas da tela, faixa do Spotify e o segundo do primeiro acorde.
+- **Ligações:** tocar com a original (Spotify no PC; no iPhone abre o app), tutorial do YouTube, minutos na Agenda.
+- **Exercícios:** notas, campo harmônico, inversões, escalas, afinador, extensão da voz.
+- **Saiu da tela, com os dados guardados:** meta, sequência, gráfico, correção de minutos, gravação mensal, montar a melodia cantando, por prévia, vídeo ou MIDI, arpejo, três níveis de mão, calar uma das mãos, partitura da voz, estrelas e carimbos.
 
 ## Decisões
 - **Reaproveitar o Estúdio, sem duplicar:**
@@ -77,7 +37,6 @@ Entra na área **Estúdio** (magenta `#ff4fb0`) como item **Teclado** (`/teclado
 - **Uma cifra e uma melodia por música**, mais a versão fácil gerada. O tom de estudo é guardado na música.
 - **Partitura com abcjs** (MIT), gerada da linha do tempo em texto ABC (lógica pura com teste) e carregada só ao abrir a aba.
 - **Detecção de nota com `pitchy`** (MIT, 33 KB). A verificação do acorde usa o croma, como o detector de tom do Estúdio. Ambos rodam no aparelho.
-- **Importar MIDI e MusicXML** numa fase opcional no fim (`@tonejs/midi`, MIT), convertendo para a linha do tempo.
 - **Lógica pura com teste** (`lib/*.check.ts`): versão fácil, encaixe das notas no tempo (quantização), sincronia das batidas, dedilhado dos acordes, tom pela extensão vocal, exercícios, geração do ABC, sequência e meta, sugestão do dia.
 - **Regra da IA** (Gemini, a pedido, sempre rascunho):
   - vai: título e artista (rascunho dos acordes, "não conferido"); a cifra da música aberta ("explicar esta progressão");
@@ -95,7 +54,8 @@ Entra na área **Estúdio** (magenta `#ff4fb0`) como item **Teclado** (`/teclado
 - **Visual:** identidade do Nucleus (Archivo, títulos itálicos 900, skewX, `--mola`, claro e escuro, iPhone até 700px, `prefers-reduced-motion`), com faixa magenta no alto de cada tela.
 
 ## Telas
-Sala (repertório, sugestão do dia, sequência), Música aberta (cifra, rolo, partitura; controles de reprodução e modo aula), Montar (colar ou digitar, sincronizar batendo, cantar a melodia, editar no rolo), Prática (histórico, metas), Gravações, Exercícios, Calibrar microfone, Sala 3D (PC).
+Início, Tocar (painéis Partes, Ver, Velocidade, Mais, Tutorial), Montar e Exercícios. Links que valem: `/teclado?nova=1`, `/teclado/[id]?trecho=`, `?semletra=1`; `?gravar=` abre a música.
+Código: base comum em `base-musica.tsx/.css` (prefixo `nm-`), Teclado `tq-`; a lógica continua em `lib/teclado*`.
 
 ## Dados (proposta)
 Música (título, artista, Spotify, tom original e de estudo, BPM, compasso, estado, música do Estúdio opcional), evento de acorde (batida, duração, acorde, acorde fácil), nota da melodia (batida, duração, nota MIDI, mão, dedo), linha de letra (batida, texto), trecho (tipo, nome, início, fim, nota 1–5, andamento alcançado), prática (data, minutos, música, trecho, modo, andamento, acertos), gravação (música, mês, arquivo no Drive, picos), exercício feito (tipo, tom, acertos), preferências (extensão vocal, calibragem do microfone, meta).
@@ -118,8 +78,6 @@ Música (título, artista, Spotify, tom original e de estudo, BPM, compasso, est
 - **Detecção de acorde** pelo croma é aproximada (ruído, harmônicos do alto-falante do teclado): marcada como experimental.
 - **Cantar a melodia:** vibrato, deslizes e notas curtas erram. Por isso sempre há a correção no rolo.
 - **Cifras de site:** são da comunidade, com qualidade variável. Os termos de uso não foram confirmados: só colar à mão, para uso pessoal, nunca importar sozinho do site.
-- **MIDI e MusicXML de músicas com direitos** costumam ser pagos (MuseScore Pro): a importação serve a arquivos que você já tem e a domínio público.
 - **Karaokê no iPhone:** a posição do Spotify chega com atraso (~1 s), e os endpoints do plano Personal podem fechar. Nesse caso fica o tocador do Nucleus.
 - **Teclado na tela** pequeno no iPhone: por isso a janela de oitavas.
-- **Sala 3D:** desempenho no PC; cai para a imagem 2D.
 - **Drive:** a rota que repassa o áudio passa pela Vercel (cota do Hobby).

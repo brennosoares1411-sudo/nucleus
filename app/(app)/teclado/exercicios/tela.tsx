@@ -56,7 +56,7 @@ function Leitura() {
   return (
     <><div className="tq-ex">
       <Escolha rotulo="Clave" valor={clave} mudar={c => { setClave(c); nova(c) }} opcoes={[['sol', 'Clave de sol'], ['fa', 'Clave de fá']]} />
-      <Partitura abc={abcNota(alvo, clave)} escala={1.6} />
+      <Partitura abc={abcNota(alvo, clave)} largura={130} />
       <p className="vv">Que nota é esta? Toque nela.</p>
       <Placar p={p} msg={msg} />
       </div>

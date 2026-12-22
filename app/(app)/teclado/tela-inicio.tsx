@@ -14,8 +14,8 @@ const estado = (m: ItemLista) => m.semCifra ? 'Falta a cifra' : m.sei || m.feita
 const minutosTexto = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`
 
 export function TelaInicio({ pronto, musicas, minutos, nova }: { pronto: boolean; musicas: ItemLista[]; minutos: number; nova: boolean }) {
-  const [busca, setBusca] = useState(''), [abrir, setAbrir] = useState(nova && pronto)
-  useEffect(() => { if (nova) window.history.replaceState(null, '', '/teclado') }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  const [busca, setBusca] = useState(''), [abrir, setAbrir] = useState(false)
+  useEffect(() => { if (nova) { setAbrir(pronto); window.history.replaceState(null, '', '/teclado') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
   const b = norm(busca.trim()), vistas = musicas.filter(m => !b || norm(`${m.titulo} ${m.artista ?? ''}`).includes(b))
   const u = musicas[0]
   const teclas = useMemo(() => {

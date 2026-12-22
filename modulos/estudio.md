@@ -2,6 +2,8 @@
 Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: nada de lançamento nem distribuição.
 Área nova **Estúdio**, magenta `#ff4fb0`, com dois itens no menu: **Estúdio** (`/estudio`, atalho `g q`) e **Mural** (`/mural`, atalho `g y`).
 
+**Reforma de 22/12/2026** (`prompts/estudio-teclado-reforma.md`): telas feitas do zero. "Escopo" e "Telas" abaixo descrevem o que existe hoje; onde "Decisões" falar de mesa, fitas, etapas ou cortiça, vale o que está aqui.
+
 ## Quem usa
 - Toca teclado e canta; o principal é produzir com beats e samples, no **FL Studio** (às vezes Ableton). Compõe sozinho, de jeitos variados.
 - Hoje guarda as ideias como áudios no WhatsApp para si mesmo.
@@ -10,38 +12,16 @@ Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: na
 - Não toca para ninguém (ainda): modo palco sem setlists.
 
 ## Escopo
-- **Mesa de som (tela inicial, 2D, sem 3D):** um fader por música; a altura do fader é a etapa mais avançada. Tocar no fader abre a música. Projetos aparecem como grupos de canais.
-- **Projetos:** criados à mão (EP, álbum, "coisas soltas"); você escolhe as músicas. Uma música pode existir sem projeto. Nada automático.
-- **Fitas (caixa de ideias):** uma fita é um **áudio** ou uma **ideia escrita** (verso, título, conceito). Nasce solta, na parede de fitas; depois **vira música** ou **entra numa música** que já existe. Uma música junta várias fitas.
-- **Gravar com um toque** (botão gigante no iPhone e no "+"): AAC mono 128 kbps (`audio/mp4`), até 15 min, tela acesa (Wake Lock) com o aviso "não bloqueie a tela"; o que foi gravado antes de um corte do iOS fica salvo. Tocar um beat enquanto grava a voz (com fones), cada um num arquivo; a mixagem é no FL.
-- **Na fita:** aparar começo e fim sem estragar o original, **marcadores** ("refrão aqui"), **tom e BPM detectados no aparelho** com a segunda opção ao lado, toque no ritmo (tap tempo) e "sem tempo fixo". O detectado aparece diferente do confirmado. Botão "**baixar em WAV**" (conversão no aparelho) para o FL.
-- **Entrada:** Atalho do iOS "**Ideia musical**" (Compartilhar de um áudio do WhatsApp → fita) e **importar vários arquivos** de uma vez.
-- **Versões de áudio por música:** beat, voz guia, bounce, mix, master. **Comparação A/B** que troca no mesmo ponto. Os blocos da estrutura são marcados no áudio (tocar o bloco toca dali; o A/B pula para o mesmo bloco).
-- **Letra:**
-  - dividida nos blocos da estrutura; o refrão é escrito uma vez e se repete;
-  - **sílabas poéticas** (até a última tônica, com elisões que dá para desfazer) em destaque e gramaticais ao lado;
-  - **rimas** perfeitas (cor forte) e toantes (cor clara), esquema (AABB, ABAB) na margem;
-  - **sugestão de rimas** por três fontes: dicionário fonético embutido (FalaBrasil `dicts-br`, MIT, carregado só quando pedido), o Gemini ("rimas com sentido") e uma lista pessoal de palavras;
-  - **versões** automáticas por sessão (10 min parado ou ao sair) e nomeadas quando você marca; comparação palavra por palavra lado a lado; "voltar a esta versão"; automáticas antigas viram uma por dia depois de 30 dias;
-  - **rascunho** ao lado: frases soltas e fitas de texto da música, arrastáveis para a letra.
-- **Cifra sobre a letra:** padrão americano (C, Am7, G/B) sobre a sílaba exata; tocar na sílaba abre a paleta com os acordes do tom primeiro; no PC dá para digitar `[Am]`; graus romanos num botão; colar cifra de site (acordes na linha de cima) converte sozinho; **transpor** ±.
-- **Diagramas só de teclado:** teclas marcadas, inversão mais próxima do acorde anterior, baixo na mão esquerda. O mesmo desenho servirá à Sala de teclado (M18).
-- **Campo harmônico como guia:** acordes do tom coloridos por função (casa, passagem, tensão), "o que costuma vir depois", acorde fora do tom marcado sem dar erro.
-- **Tocar a progressão (Tone.js):** piano (Salamander, CC-BY, ~15 notas em `public/`), pad sintetizado, metrônomo e batida sintetizada (bumbo e caixa); bloco ou arpejo; laço no BPM.
-- **Estrutura:** blocos (intro, verso, pré-refrão, refrão, ponte, hook, drop, instrumental, outro, nome livre) com compassos, fórmula de compasso, **energia 1–5** e cor por tipo; duração pelo BPM; gráfico de energia sobre a linha do tempo; tom e BPM da música, com troca opcional por bloco.
-- **Referências:** faixa do Spotify ou vídeo do YouTube com **tempo marcado**, nota curta, etiqueta (baixo, bateria, voz, mix, vibe, estrutura) e bloco opcional. Toca do ponto (PC: player do Nucleus; iPhone: app do Spotify pela Web API; YouTube abre no tempo). Botão "**virar referência**" no mini-player.
-- **Etapas:** Ideia → Composição → Beat/Arranjo → Gravação → Mix → Master → Pronta. Dá para **pular ou tirar** etapas de uma música e editar a lista. Checklist-modelo por etapa (editado uma vez) + itens extras por música ("capa" é item do checklist do Master). Anexos por link (projeto `.flp`, stems, pasta) ou envio pequeno para o Drive; as versões de áudio aparecem sozinhas na etapa delas.
-- **Modo palco:** letra e cifra grandes (pinça ajusta), **rolagem pela estrutura** (cada bloco dura seus compassos no BPM), contagem de 4, metrônomo visual, tocar pausa, arrastar volta, só letra / só acordes, transpor na hora, tela sempre acesa. Sem setlists.
-- **Mural de inspirações (M82):**
-  - paredes livres (nome e cor) + caixa "Sem parede"; cada item numa parede, movível;
-  - itens: imagem ou print, frase, cor (hex), link com prévia (título e imagem);
-  - chegam pelo Atalho "**Salvar no mural**" (Compartilhar: imagem, texto, link), colar (Ctrl V) ou arrastar no PC;
-  - **PC:** parede de cortiça, arrastar livre, girar um pouco, tamanho, trazer para frente, alfinete ou fita; posições salvas por parede;
-  - **iPhone:** mosaico, do mais novo ao mais antigo;
-  - **paleta** de 5 cores por imagem calculada no aparelho; faixa da parede no alto; tocar copia o hex; "fixar como item de cor";
-  - frases de **Livros** (citação) e **Filmes** (ficha) por um botão "Mural", com capa pequena que abre a ficha;
-  - uma parede pode se ligar a uma música ou projeto do Estúdio e aparece lá como "Inspiração".
-- **Busca Ctrl K:** músicas, letras, fitas, referências e itens do Mural. **"+":** gravar ideia, ideia escrita, salvar no mural.
+- **Tudo é música.** Gravou, já é uma música; não existe caixa de fitas. Gravações soltas antigas (e as do Atalho "Ideia musical") aparecem na lista como músicas.
+- **Início (`/estudio`):** à esquerda a última música, inundada com a cor dela, com "Continuar" e o áudio mais novo; à direita todas as músicas, com busca por título ou letra e filtro por projeto. **Gravar** a um toque.
+- **Cor por música:** calculada pelo id, ou escolhida em "Mais" (coluna `cor`, migração 0055; sem ela, só não dá para escolher).
+- **Gravar (tela cheia sobre qualquer lugar):** AAC mono, até 15 min, tela acesa. Fila de envio ao Drive no aparelho, com o estado à vista.
+- **A música (`/estudio/musica/[id]`):** a letra é o centro, editada num texto só (linha com # abre uma parte). O player fica embaixo, sempre no mesmo lugar, com o microfone ao lado. Rimas da palavra e rascunho solto à vista.
+- **Só a pedido:** cifra sobre a letra, sílabas poéticas, estrutura (blocos, compassos, energia), versões da letra, IA (rascunho ao lado).
+- **Áudios:** uma lista só, com um player; tipo (beat, voz, bounce, mix, master), marcadores, aparar, tom e BPM no aparelho, comparar no mesmo ponto, voz por cima.
+- **Referências** do Spotify e do YouTube com tempo marcado; **projetos** criados à mão.
+- **Mural (`/mural`):** imagens, frases, cores e links num mosaico automático, do mais novo ao mais antigo. Cada item se liga a uma música, a um projeto, a um grupo com nome (as paredes antigas) ou a nada. Ctrl V cola; paleta de 5 cores tirada no aparelho; uma frase vai para o rascunho da música. `?p=<parede>` e `?musica=<id>` abrem filtrado.
+- **Saiu da tela, com os dados guardados:** etapas e checklist, campo harmônico e tocar a progressão, modo palco, posição, giro e tamanho dos itens do Mural.
 
 ## Decisões
 - **Áudio no Google Drive** (pasta "Nucleus Estúdio", escopo `drive.file`). O aparelho envia direto ao Drive numa sessão de envio aberta pelo servidor (a Vercel só aceita 4,5 MB por pedido). Para ouvir, uma rota nossa repassa o arquivo com Range. O Supabase guarda só os dados e os picos da onda. Sem internet, a gravação fica numa fila no aparelho e sobe depois.
@@ -58,7 +38,8 @@ Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: na
 - Visual: identidade do Nucleus (Archivo, títulos itálicos 900, skewX, `--mola`, claro e escuro, iPhone até 700px), com faixa magenta no alto de cada tela. Sem 3D.
 
 ## Telas
-Mesa (início), Fitas (parede), Gravar (iPhone: botão gigante), Música (letra, cifra, estrutura, áudios, referências, etapas), Modo palco, Projeto, Mural (paredes; cortiça no PC, mosaico no iPhone).
+Início, Gravar, Música (letra e player; painéis Cifra, Estrutura, Áudios, Referências, Versões, Mais) e Mural. Links antigos seguem valendo: `/estudio/fitas?fita=` e `?musica=`, `/estudio/gravar?escrever=`, `/estudio?novo=1`.
+Código: base comum em `base-musica.tsx/.css` (prefixo `nm-`), Estúdio `el-`, Mural `mr-`.
 
 ## Dados (proposta)
 Projeto, música (tom, BPM, compasso, etapa, etapas puladas, projeto), fita (áudio ou texto, tom e BPM detectados e confirmados, aparar, marcadores, música), áudio (versão: beat, voz, bounce, mix, master; arquivo no Drive; picos; marcas de bloco), bloco (tipo, nome, compassos, energia, tom/BPM opcional, ordem), linha de letra (bloco, texto com acordes em ChordPro), versão da letra (automática ou nomeada), rascunho, referência (Spotify/YouTube, tempo, nota, etiqueta, bloco), etapa (lista-modelo), item de checklist (modelo ou extra, feito), anexo, palavra da lista de rimas, parede, item do mural (tipo, posição x/y, giro, tamanho, ordem, paleta, fonte Livro/Filme).

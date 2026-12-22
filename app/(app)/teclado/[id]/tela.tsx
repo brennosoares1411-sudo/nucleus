@@ -195,14 +195,14 @@ function Tocar({ m, trecho, semLetra, montar }: { m: MusicaTeclado; trecho?: str
   const abrir = (n: NonNullable<typeof painel>) => { parar(); setPainel(n) }
   const espaco = useRef(acao); espaco.current = acao
   useEffect(() => {
-    const f = (e: KeyboardEvent) => { if ((e.code === 'Space' || e.code === 'ArrowRight') && !e.repeat && !(e.target as HTMLElement).closest('input, textarea, select, button, a, [role=dialog]')) { if (e.code === 'ArrowRight' && !esperando) return; e.preventDefault(); if (!fim) espaco.current() } }
+    const f = (e: KeyboardEvent) => { if ((e.code === 'Space' || e.code === 'ArrowRight') && !e.repeat && !(e.target as HTMLElement).closest('input, textarea, select, [role=dialog], :is(button, a):focus-visible')) { if (e.code === 'ArrowRight' && !esperando) return; e.preventDefault(); if (!fim) espaco.current() } }
     addEventListener('keydown', f); return () => removeEventListener('keydown', f)
   }, [esperando, fim])
 
   // ---------- tela ----------
   const letras = useMemo(() => { const l: string[] = []; for (const x of cifra.linhas) if (x.tipo === 'linha') for (const s of x.segs) { if (s.k != null) l[s.k] = s.texto; else if (l.length) l[l.length - 1] += ' ' + s.texto } return l.map(x => x.replace(/\s+/g, ' ').trim()) }, [cifra])
   const { k } = quadro, atual = nomes[k], prox = nomes.slice(k + 1).filter(x => x.e.b < tr.fim).slice(0, 4)
-  const abc = useMemo(() => p.vista === 'partitura' ? abcDe({ toques: lista, acordes: nomes.map(x => ({ b: x.e.b, nome: x.nome })), ini: tr.ini, fim: tr.fim, porCompasso: m.compasso, bpm, tom: m.tom, transp: p.transp }) : '', [p.vista, lista, nomes, tr, m.compasso, bpm, m.tom, p.transp])
+  const abc = useMemo(() => p.vista === 'partitura' ? abcDe({ toques: lista, acordes: nomes.map(x => ({ b: x.e.b, nome: x.nome })), ini: tr.ini, fim: tr.fim, porCompasso: m.compasso, bpm, tom: m.tom, transp: p.transp, porLinha: innerWidth < 700 ? 2 : 4 }) : '', [p.vista, lista, nomes, tr, m.compasso, bpm, m.tom, p.transp])
   const facilVoz = useMemo(() => voz && temMelodia ? tomFacil(m.melodia.map(n => n.n), voz) : null, [voz, temMelodia, m.melodia])
   const nomeTom = (t: number) => m.tom ? transporTom(m.tom, t) : t ? `${t > 0 ? '+' : ''}${t}` : 'Original'
 
