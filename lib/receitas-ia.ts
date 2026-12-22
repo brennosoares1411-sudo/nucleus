@@ -1,6 +1,7 @@
 // Importar receita (site, YouTube, Instagram, foto, texto) e "montar minha semana". Só no servidor.
 // Sempre devolve um rascunho para o usuário revisar; nada é salvo aqui.
 import { geminiJSON, type Parte } from '@/lib/gemini'
+import { codigoDoPost, videoDoEmbed } from '@/lib/instagram'
 import { lerIngrediente, timerDoTexto, type Ing, type Passo } from '@/lib/receitas'
 
 export type Origem = 'site' | 'youtube' | 'instagram' | 'foto' | 'texto' | 'manual'
@@ -8,7 +9,7 @@ export type Rascunho = {
   nome: string; tempo: number | null; porcoes: number | null; dificuldade: 'Fácil' | 'Média' | 'Difícil' | null
   ingredientes: Ing[]; passos: Passo[]; duvidas: string[]; fonte_url: string | null; origem: Origem; foto: string | null
 }
-export type Leitura = { rascunho: Rascunho } | { planoB: true; fonte_url: string; capa: string | null } | { erro: string }
+export type Leitura = { rascunho: Rascunho } | { planoB: true; fonte_url: string; capa: string | null; leuLegenda: boolean } | { erro: string }
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; Nucleus/1.0)', 'Accept-Language': 'pt-BR,pt;q=0.9' }
 const entidades = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x27;/g, "'").replace(/&nbsp;/g, ' ')
@@ -54,11 +55,20 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
 
     if (/(^|\.)instagram\.com$/.test(u.hostname)) {
       const limpo = `https://www.instagram.com${u.pathname}`
-      const { legenda, capa: link } = await lerInstagram(limpo)
+      const inicio = Date.now(), resta = () => 55000 - (Date.now() - inicio) // a função da Vercel vai até 60 s
+      const [{ legenda, capa: link }, video] = await Promise.all([lerInstagram(limpo), videoInstagram(u.pathname)])
       // A capa do post vira a foto da receita. O link do Instagram expira: a imagem é baixada e guardada.
       const capa = link ? await baixarImagem(link) : null
-      if (!legenda) return { planoB: true, fonte_url: limpo, capa }
-      return montar(await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 30000), limpo, 'instagram', capa)
+      // Primeiro a legenda, que é rápida. Muito reel só ensina no vídeo: sem ingredientes ou sem passos nela, o Gemini assiste.
+      let r: Resposta | null = null
+      if (legenda && legenda.length > 120) r = await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 20000).catch(e => { if (!video) throw e; return null })
+      if (!completa(r) && video) {
+        const v = await geminiJSON<Resposta>([{ inline_data: { mime_type: 'video/mp4', data: video } }, { text: `${PEDIDO}\nA receita pode estar na fala, no texto que aparece na tela ou só no que é feito no vídeo.\n\nLegenda do post:\n${legenda ?? '(sem legenda)'}` }], Math.max(5000, resta()))
+          .catch(e => { if (/limite/.test((e as Error).message)) throw e; return null })
+        if (v && v.receita !== false && (v.ingredientes?.length || v.passos?.length)) r = v
+      }
+      if (!r || r.receita === false || !(r.ingredientes?.length || r.passos?.length)) return { planoB: true, fonte_url: limpo, capa, leuLegenda: legenda != null }
+      return montar(r, limpo, 'instagram', capa)
     }
 
     const html = await (await fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) })).text()
@@ -90,6 +100,22 @@ async function lerInstagram(url: string): Promise<{ legenda: string | null; capa
     capa ??= img ? entidades(img) : null
   } catch {}
   return { legenda, capa }
+}
+
+const completa = (r: Resposta | null) => Boolean(r && r.receita !== false && r.ingredientes?.length && r.passos?.length)
+
+/** O vídeo de um reel público, em base64, até 40 MB (o Gemini aceita pedidos de até 100 MB). Não é guardado. Pode não vir: aí vale só a legenda. */
+async function videoInstagram(caminho: string): Promise<string | null> {
+  const codigo = codigoDoPost(caminho)
+  if (!codigo) return null
+  try {
+    const url = videoDoEmbed(await (await fetch(`https://www.instagram.com/p/${codigo}/embed/captioned/`, { headers: UA, signal: AbortSignal.timeout(8000) })).text())
+    if (!url) return null
+    const r = await fetch(url, { headers: UA, signal: AbortSignal.timeout(12000) })
+    if (!r.ok || Number(r.headers.get('content-length')) > 40_000_000) return null
+    const b = Buffer.from(await r.arrayBuffer())
+    return b.length && b.length <= 40_000_000 ? b.toString('base64') : null
+  } catch { return null }
 }
 
 /** Baixa uma imagem (até 3 MB) e devolve como data URL, para guardar junto da receita. */

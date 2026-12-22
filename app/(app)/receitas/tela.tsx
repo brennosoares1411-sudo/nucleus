@@ -331,7 +331,7 @@ function DialogoImportar(p: Ctx) {
   const [modo, setModo] = useState<'link' | 'foto' | 'texto'>('link')
   const [url, setUrl] = useState(''), [texto, setTexto] = useState('')
   const [fotos, setFotos] = useState<string[]>([])
-  const [planoB, setPlanoB] = useState<string | null>(null)
+  const [planoB, setPlanoB] = useState<string | null>(null), [leuLegenda, setLeuLegenda] = useState(false)
   const [capa, setCapa] = useState<string | null>(null)
   const [rascunho, setRascunho] = useState<Rascunho | null>(null)
   const [ocupado, iniciar] = useTransition()
@@ -339,7 +339,7 @@ function DialogoImportar(p: Ctx) {
   const ler = () => iniciar(async () => {
     const r = await importarReceita(modo === 'link' && !planoB ? { url } : { url: planoB ?? undefined, texto: modo === 'texto' || planoB ? texto : undefined, imagens: fotos.map(paraGemini) })
     if ('erro' in r) return p.avisar(r.erro)
-    if ('planoB' in r) { setPlanoB(r.fonte_url); setCapa(r.capa); setModo('texto'); return }
+    if ('planoB' in r) { setPlanoB(r.fonte_url); setLeuLegenda(r.leuLegenda); setCapa(r.capa); setModo('texto'); return }
     setRascunho(r.rascunho.foto || !capa ? r.rascunho : { ...r.rascunho, foto: capa })
   })
   const escolher = async (lista: FileList | null) => setFotos([...fotos, ...await Promise.all([...lista ?? []].slice(0, 6 - fotos.length).map(f => comprimir(f, 1600, .8)))])
@@ -352,7 +352,7 @@ function DialogoImportar(p: Ctx) {
           <button type="button" key={m} aria-pressed={modo === m} onClick={() => setModo(m)}><I size={20} /><b>{n}</b><small>{d}</small></button>)}
         <button type="button" onClick={() => p.abrirDlg(<EditorReceita {...p} />)}><Pencil size={20} /><b>Escrever</b><small>do zero, sem IA</small></button>
       </div>}
-      {planoB && <p className="aviso-b">O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.{capa ? ' A capa do post já veio e vira a foto.' : ' Na revisão, "Colar print" põe a foto do prato.'}</p>}
+      {planoB && <p className="aviso-b">{leuLegenda ? 'A legenda não traz a receita, e não consegui tirá-la do vídeo. Tire prints do vídeo, ou escreva o que ele ensina, e coloque aqui.' : 'O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.'}{capa ? ' A capa do post já veio e vira a foto.' : ' Na revisão, "Colar print" põe a foto do prato.'}</p>}
       {modo === 'link' && !planoB && <input className="nl-grande" autoFocus inputMode="url" placeholder="Cole o link" value={url} onChange={e => setUrl(e.target.value)} aria-label="Link da receita" />}
       {(modo === 'texto' || planoB) && <textarea className="area-texto" rows={8} autoFocus value={texto} onChange={e => setTexto(e.target.value)} placeholder={planoB ? 'Cole a legenda do post' : 'Cole a receita'} />}
       {(modo === 'foto' || planoB) && <div className="fotos-imp">
@@ -361,7 +361,7 @@ function DialogoImportar(p: Ctx) {
           <input type="file" accept="image/*" multiple hidden onChange={e => escolher(e.target.files)} /></label>}
       </div>}
       <p className="dica">Site com receita marcada é lido sem IA. O resto passa pelo Gemini, que só vê a receita. Você revisa antes de salvar.</p>
-      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !pode}>{ocupado ? (modo === 'link' && /youtu/.test(url) ? 'Assistindo o vídeo…' : 'Lendo…') : 'Ler receita'}</button></div>
+      <div className="dlg-rodape"><button className="botao" disabled={ocupado || !pode}>{ocupado ? (modo === 'link' && /youtu|instagram\.com\/(.*\/)?reel/.test(url) ? 'Assistindo o vídeo…' : 'Lendo…') : 'Ler receita'}</button></div>
     </form>
   )
 }

@@ -1,6 +1,6 @@
 # Cardápio e Receitas
 ## Funcionalidades
-- Importar: site, YouTube (Gemini lê o link; grátis até 8 h/dia, vídeo público), Instagram (link; plano B colar legenda ou prints), foto de livro/caderno, manual. Sempre revisar; guardar link.
+- Importar: site, YouTube (Gemini lê o link; grátis até 8 h/dia, vídeo público), Instagram (link: lê a legenda e, se a receita não estiver nela, o Gemini assiste ao reel público de até 40 MB; plano B colar legenda ou prints), foto de livro/caderno, manual. Sempre revisar; guardar link.
 - Receita: foto, tempo, porções recalculáveis, ingredientes, passos, dificuldade, nota, observações. Sem custo e calorias.
 - Coleções, etiquetas, favoritas, quero testar, histórico.
 - Modo cozinha: tela cheia, passo a passo, tela acesa, timers.
