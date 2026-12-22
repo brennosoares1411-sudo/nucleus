@@ -59,14 +59,16 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
       const [{ legenda, capa: link }, video] = await Promise.all([lerInstagram(limpo), videoInstagram(u.pathname)])
       // A capa do post vira a foto da receita. O link do Instagram expira: a imagem é baixada e guardada.
       const capa = link ? await baixarImagem(link) : null
-      // Primeiro a legenda, que é rápida. Muito reel só ensina no vídeo: sem ingredientes ou sem passos nela, o Gemini assiste.
+      // O Gemini sempre assiste ao vídeo, com a legenda junto. A legenda sozinha só vale se o vídeo não veio ou não deu certo: guarda 12 s para ela.
       let r: ReceitaLida[] = []
-      if (legenda && legenda.length > 120) r = await perguntar([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 20000).catch(e => { if (!video) throw e; return [] })
-      if (!completa(r) && video) {
-        const v = await perguntar([{ inline_data: { mime_type: 'video/mp4', data: video } }, { text: `${PEDIDO}\nA receita pode estar na fala, no texto que aparece na tela ou só no que é feito no vídeo.\n\nLegenda do post:\n${legenda ?? '(sem legenda)'}` }], Math.max(5000, resta()))
-          .catch(e => { if (/limite/.test((e as Error).message)) throw e; return [] })
-        if (v.some(util) && v.length >= r.filter(util).length) r = v
-      }
+      const temTexto = legenda != null && legenda.length > 60
+      if (video) r = await perguntar([{ inline_data: { mime_type: 'video/mp4', data: video } }, { text: `${PEDIDO}
+Junte o vídeo e a legenda do post. A receita pode estar na fala, no texto que aparece na tela, só no que é feito no vídeo ou na legenda. Use as quantidades escritas na legenda ou na tela e complete com o vídeo o que faltar: ingredientes, passos, tempos, ponto e dicas. Se o vídeo e a legenda discordarem, fique com a legenda e cite a diferença em "duvidas".
+
+Legenda do post:
+${legenda ?? '(sem legenda)'}` }], Math.max(5000, resta() - (temTexto ? 12000 : 0)))
+        .catch(e => { if (/limite/.test((e as Error).message)) throw e; return [] })
+      if (!r.some(util) && temTexto) r = await perguntar([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], Math.max(5000, resta()))
       r = r.filter(util)
       if (!r.length) return { planoB: true, fonte_url: limpo, capa, leuLegenda: legenda != null }
       return montar(r, limpo, 'instagram', capa)
@@ -104,7 +106,6 @@ async function lerInstagram(url: string): Promise<{ legenda: string | null; capa
 }
 
 const util = (r: ReceitaLida) => r.ingredientes.length > 0 || r.passos.length > 0
-const completa = (rs: ReceitaLida[]) => rs.length > 0 && rs.every(r => r.ingredientes.length && r.passos.length)
 
 /** O vídeo de um reel público, em base64, até 40 MB (o Gemini aceita pedidos de até 100 MB). Não é guardado. Pode não vir: aí vale só a legenda. */
 async function videoInstagram(caminho: string): Promise<string | null> {
