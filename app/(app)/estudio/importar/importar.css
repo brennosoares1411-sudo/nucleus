@@ -1,0 +1,17 @@
+/* Estúdio · importar do WhatsApp (prefixo ei-) */
+.nm .ei-volta { align-self: center; } .el-alto > .titulo.ei-tit { display: block; white-space: nowrap; }
+.ei-dica { padding: 4px 24px 12px; max-width: 70ch; }
+.ei-lista { list-style: none; margin: 0; padding: 0; } .ei-lista > li { display: flex; align-items: flex-start; gap: 12px; padding: 10px 24px; content-visibility: auto; contain-intrinsic-size: auto 64px; }
+.ei-lista > li > label { display: flex; gap: 14px; flex: 1; min-width: 0; cursor: pointer; min-height: 44px; } .ei-lista > li > span:first-of-type:not(.ei-acts), .ei-lista label > span { flex: 1; min-width: 0; }
+.ei-lista small { display: block; color: var(--mudo); font-size: 14px; } .ei-lista .fora { opacity: .5; }
+.ei-txt { display: block; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.45; max-height: 14em; overflow: auto; }
+.nm input[type=checkbox] { width: 22px; height: 22px; flex: none; padding: 0; accent-color: var(--tinta); }
+.ei-grupos { border: 0; margin: 0; padding: 18px 24px 40px; display: grid; gap: 14px; min-width: 0; } .ei-grupos > * { max-width: 900px; } .ei-grupos .ei-lista > li { padding: 8px 0; border-top: 1px solid var(--linha); }
+.nm .ei-grupos .l input.x { background: var(--fundo); font-weight: 700; } .ei-grupos .ei-fora { opacity: .55; } .ei-grupos summary { cursor: pointer; min-height: 44px; font-weight: 650; }
+.ei-acts { display: flex; gap: 6px; flex: none; } .nm .ei-acts select { width: auto; padding: 0 12px; min-height: 44px; background: var(--fundo); } .ei-grupos .nm-cartao .nm-bt { background: var(--fundo); }
+.ei-pe { flex: none; display: flex; align-items: center; gap: 14px; padding: 12px 24px; border-top: 1px solid var(--linha); background: var(--fundo); } .ei-pe > span { flex: 1; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+@media (max-width: 700px) {
+  .el-alto:has(.ei-tit) { height: auto; flex-wrap: wrap; } .el-alto > .titulo.ei-tit { font-size: 22px; } .ei-lista > li { padding: 10px 16px; } .ei-dica { padding: 4px 16px 12px; } .ei-grupos { padding: 12px 16px 24px; }
+  .ei-grupos .ei-lista > li { flex-wrap: wrap; } .ei-acts { width: 100%; }
+  .ei-pe { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom) + var(--som)); padding: 10px 16px; z-index: 4; }
+}

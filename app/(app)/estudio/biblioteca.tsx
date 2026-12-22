@@ -1,8 +1,9 @@
 'use client'
 // Estúdio · Biblioteca: todas as músicas em capas ou lista, com busca, status, projeto e ordem.
 import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { LayoutGrid, List, Pause, Play } from 'lucide-react'
+import { FileUp, LayoutGrid, List, Pause, Play } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { cor } from '../base-musica'
 import { corDe } from '@/lib/cor-musica'
@@ -44,7 +45,7 @@ export function Biblioteca({ linhas: doBanco, projetos, hoje, fita }: { linhas: 
   const feito = useRef(false)
   useEffect(() => { if (!fita || feito.current) return; feito.current = true; window.history.replaceState(null, '', '/estudio'); const l = doBanco.find(x => x.solta && x.id === fita); if (l) abrir(l) }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!linhas.length) return <div className="nm-vazio"><h2 className="titulo">Nenhuma música ainda</h2><p>Grave uma ideia no celular ou comece por um verso. Qualquer uma das duas já vira uma música.</p></div>
+  if (!linhas.length) return <div className="nm-vazio"><h2 className="titulo">Nenhuma música ainda</h2><p>Grave uma ideia no celular ou comece por um verso. Qualquer uma das duas já vira uma música.</p><Link href="/estudio/importar" className="nm-bt">Importar conversa do WhatsApp</Link></div>
   const nomeProj = new Map(projetos.map(p => [p.id, p.nome]))
   const sub = (l: Linha) => [ficha(l), l.projeto_id && nomeProj.get(l.projeto_id)].filter(Boolean).join(', ') || (local(l) ? 'No aparelho' : quando(l.em, hoje))
   const botao = (l: Linha) => l.audio && <button className="el-ouve" onClick={() => som.ouvir(l.audio)} aria-label={`${som.tocando(l.audio) ? 'Pausar' : 'Ouvir'} ${l.titulo}`}>{som.tocando(l.audio) ? <Pause size={18} /> : <Play size={18} />}</button>
@@ -55,6 +56,7 @@ export function Biblioteca({ linhas: doBanco, projetos, hoje, fita }: { linhas: 
       {(Object.keys(STATUS) as StatusMusica[]).map(k => <button key={k} className="nm-bt" aria-pressed={f.status === k} onClick={() => muda({ status: f.status === k ? '' : k })}>{STATUS[k][0]}</button>)}
       {projetos.length > 0 && <select value={f.projeto} onChange={e => muda({ projeto: e.target.value })} aria-label="Projeto"><option value="">Todos os projetos</option>{projetos.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select>}
       <select value={f.ordem} onChange={e => muda({ ordem: e.target.value as Pref['ordem'] })} aria-label="Ordem">{Object.entries(ORDENS).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</select>
+      <Link href="/estudio/importar" className="nm-ic" aria-label="Importar conversa do WhatsApp" title="Importar conversa do WhatsApp"><FileUp size={20} /></Link>
       <button className="nm-ic" onClick={() => muda({ lista: !f.lista })} aria-label={f.lista ? 'Ver em capas' : 'Ver em lista'}>{f.lista ? <LayoutGrid size={20} /> : <List size={20} />}</button>
     </div>
     <div className="nm-rola el-cresce">

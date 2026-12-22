@@ -1,10 +1,10 @@
 // Estúdio: o que pode ir ao Gemini e como pedir. Puro (sem rede), para testar com node.
-// Pode: letra, acordes, título e o áudio de uma fita (para transcrever), sempre a pedido.
+// Pode: letra, acordes, título, o áudio de uma fita (para transcrever) e as mensagens do WhatsApp que a pessoa deixou marcadas ao importar, sempre a pedido.
 // Nunca: pessoas, Diário, Finanças, áudio de mix/master nem nada do Mural. O que volta é rascunho.
 import { rimamPerfeito, rimamToante, terminacao } from './rimas.ts'
 
-export type OrigemEstudio = 'letra' | 'acordes' | 'titulo' | 'palavra' | 'fita' | 'mix' | 'master' | 'pessoa' | 'diario' | 'financas' | 'mural' | 'anotacao' | 'documento'
-const PODE: ReadonlySet<string> = new Set(['letra', 'acordes', 'titulo', 'palavra', 'fita'])
+export type OrigemEstudio = 'letra' | 'acordes' | 'titulo' | 'palavra' | 'fita' | 'mix' | 'master' | 'pessoa' | 'diario' | 'financas' | 'mural' | 'anotacao' | 'documento' | 'whats'
+const PODE: ReadonlySet<string> = new Set(['letra', 'acordes', 'titulo', 'palavra', 'fita', 'whats'])
 export const podeIrAoGemini = (o: string) => PODE.has(o)
 
 export type Trecho = { origem: string; texto: string }
