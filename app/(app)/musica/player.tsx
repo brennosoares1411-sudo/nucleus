@@ -4,7 +4,9 @@
 // letra que acompanha, fila, volume e aparelho. O fundo é a cor da capa.
 import { useEffect, useRef, useState } from 'react'
 import { ChevronDown, Disc3, ListMusic, MicVocal, Pause, Play, SkipBack, SkipForward, Volume2 } from 'lucide-react'
-import { musicasParaReferencia, novaReferencia } from '../estudio/acoes-refs'
+import { linkNoPonto } from '@/lib/estudio-refs'
+import { musicasParaReferencia } from '../estudio/acoes-refs'
+import { novoItemMural } from '../mural/acoes'
 import { versoEm, type Letra } from '@/lib/letra-sinc'
 import { useCorDe } from '../cor-capa'
 import { letraDaMusica } from './letra'
@@ -172,7 +174,7 @@ function VirarReferencia({ uri, faixa, artista }: { uri: string; faixa: string; 
     <select className="tp-ref" defaultValue="" aria-label="Referência de qual música?" onChange={e => {
       const id = e.target.value
       if (!id) return
-      void novaReferencia(id, { link: uri, tempo: ponto / 1000, titulo: faixa, artista }).then(r => setMsg(r.erro ?? `Referência em ${mmss(ponto)} guardada.`))
+      void novoItemMural({ ligar: `m:${id}`, tipo: 'link', url: linkNoPonto({ fonte: 'spotify', externo: uri.slice(14), tempo: 0 }), titulo: `${faixa}, ${artista}`, texto: `Ouvir a partir de ${mmss(ponto)}` }).then(r => setMsg(r.erro ?? 'Está no mural da música.'))
     }}>
       <option value="">Referência de qual música?</option>
       {musicas.map(m => <option key={m.id} value={m.id}>{m.titulo}</option>)}

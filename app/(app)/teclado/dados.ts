@@ -3,13 +3,17 @@ import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { corDe } from '@/lib/cor-musica'
 import { ultimosDias } from '@/lib/teclado-pratica'
+import { aulaValida, type Aula } from '@/lib/aula'
 import { duracoesValidas, lerCifra, melodiaValida, progressoValido, type Nota, type Progresso } from '@/lib/teclado'
 
-/** `partes`: nomes das partes sem repetir (refrão que volta é uma parte só). `agora`: a primeira que ainda falta. */
-export type ItemLista = { id: string; titulo: string; artista: string | null; cor: string; partes: number; feitas: number; agora: string | null; sei: boolean; semCifra: boolean; conferido: boolean; primeiro: string | null }
+/** `partes`: 0 a fazer, 1 começada, 2 pronta (refrão que volta é uma parte só). `agora`: a primeira que ainda falta. */
+export type ItemLista = { id: string; titulo: string; artista: string | null; cor: string; partes: (0 | 1 | 2)[]; agora: string | null; sei: boolean; semCifra: boolean }
 export type MusicaTeclado = { id: string; titulo: string; artista: string | null; cor: string; tom: string | null; bpm: number; compasso: number; letra: string; duracoes: number[]; melodia: Nota[]; sei: boolean; progresso: Progresso; hojeSeg: number | null
+  aula: Aula | null; esquerda: Nota[]
   original: string | null; originalIni: number; conferido: boolean; tutorial: string | null }
 
+/** No progresso, um passo feito fica em "Parte · 0" (acordes) ou "Parte · 1" (melodia); a parte pronta, em "Parte". */
+const PASSO = ' · '
 const FALTA = /teclado_|does not exist|schema cache/
 
 export async function lerLista() {
@@ -23,9 +27,10 @@ export async function lerLista() {
     pronto: true, minutos,
     musicas: (r.data ?? []).map((m): ItemLista => {
       const c = lerCifra(m.letra), p = progressoValido(m.progresso)
-      const nomes = c.secoes.length ? [...new Set(c.secoes.map(x => x.nome))] : ['Inteira'], falta = nomes.filter(n => !p[n])
-      const alvo = c.secoes.find(x => x.nome === falta[0])?.k0 ?? 0
-      return { id: m.id, titulo: m.titulo, artista: m.artista, cor: corDe(m), partes: nomes.length, feitas: nomes.length - falta.length, agora: c.secoes.length ? falta[0] ?? null : null, sei: m.estado === 3, semCifra: !c.acordes.length, conferido: m.conferido !== false, primeiro: c.acordes[alvo] ?? null }
+      const daAula = aulaValida(m.aula)?.partes.map(x => x.nome) ?? [], nomes = [...new Set([...daAula, ...c.secoes.map(x => x.nome)])]
+      if (!nomes.length) nomes.push('Inteira')
+      const partes = nomes.map(n => p[n] || m.estado === 3 ? 2 : p[n + PASSO + 0] || p[n + PASSO + 1] ? 1 : 0)
+      return { id: m.id, titulo: m.titulo, artista: m.artista, cor: corDe(m), partes, agora: nomes.length > 1 ? nomes[partes.findIndex(x => x < 2)] ?? null : null, sei: m.estado === 3, semCifra: !c.acordes.length }
     }),
   }
 }
@@ -41,6 +46,7 @@ export async function lerMusicaTeclado(id: string): Promise<MusicaTeclado | null
   return { id: m.id, titulo: m.titulo, artista: m.artista, cor: corDe(m), tom: m.tom, compasso: m.compasso, letra: m.letra ?? '', sei: m.estado === 3,
     bpm: Number(m.bpm) || 90, duracoes: duracoesValidas(m.duracoes, n, m.compasso), melodia: melodiaValida(m.melodia), progresso: progressoValido(m.progresso),
     hojeSeg: hoje.error ? null : Number(hoje.data?.segundos) || 0,
+    aula: aulaValida(m.aula), esquerda: melodiaValida(m.esquerda),
     original: typeof m.original === 'string' ? m.original : null, originalIni: Number(m.original_ini) || 0, conferido: m.conferido !== false, tutorial: typeof m.tutorial === 'string' ? m.tutorial : null }
 }
 

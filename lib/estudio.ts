@@ -201,3 +201,14 @@ export function versoesParaApagar(vs: { id: string; nome: string | null; criada_
   const ficam = new Set([...ultimaDoDia.values()].map(v => v.id))
   return velhas.filter(v => !ficam.has(v.id)).map(v => v.id)
 }
+
+// ---------- status, tipos de parte e projeto (0056) ----------
+export const STATUS = { ideia: ['Ideia', '#ffd23f'], andamento: ['Em andamento', '#5b9dff'], concluida: ['Concluída', '#34d27f'], arquivada: ['Arquivada', '#a5a5ad'] } as const
+export type StatusMusica = keyof typeof STATUS
+/** Sem a migração 0056 não há status: vem da etapa antiga. */
+export const statusDe = (m: { status?: unknown; etapa?: unknown }): StatusMusica => typeof m.status === 'string' && Object.hasOwn(STATUS, m.status) ? m.status as StatusMusica : !Number(m.etapa) ? 'ideia' : Number(m.etapa) >= ULTIMA ? 'concluida' : 'andamento'
+export const estrelasCertas = (v: unknown) => Math.max(0, Math.min(5, Math.round(Number(v)) || 0))
+export const COR_PARTE: Record<TipoBloco, string> = { intro: '#b9c2cf', verso: '#7cc4ff', pre: '#c9a6ff', refrao: '#ff9ac9', ponte: '#ffd166', hook: '#ffb38a', drop: '#ff8f8f', instr: '#8fe0d8', outro: '#9fe0b8', livre: '#d8d2c4' }
+export const TIPOS_PROJETO = ['EP', 'Álbum', 'Single', 'Pasta'] as const
+/** Caminho de um projeto do FL Studio ou do Ableton no computador. */
+export const caminhoDaw = (v: unknown): string | null => { const c = String(v ?? '').trim().replace(/^"|"$/g, ''); return /\.(flp|als)$/i.test(c) && c.length <= 2000 && !/^https?:/i.test(c) ? c : null }

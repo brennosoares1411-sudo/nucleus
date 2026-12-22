@@ -12,6 +12,7 @@ import { lerLinkRef } from '@/lib/estudio-refs'
 import { podeIrAoGemini } from '@/lib/estudio-ia'
 import { geminiBusca, geminiJSON } from '@/lib/gemini'
 import { idsYoutube, pedidoTutoriais } from '@/lib/teclado-video'
+import { videoReal, type Video } from '@/lib/youtube-video'
 import { lerAcordesIA, lerMeta, pedidoAcordes, pedidoMeta } from '@/lib/teclado-ia'
 import { juntarAcordes, lerBuscaLrclib, lerLrclib, linhasDaLetra, pedidoAcordesNaLetra, urlBuscaLrclib, urlLrclib, type Achado } from '@/lib/letra-busca'
 
@@ -260,27 +261,15 @@ export async function criarPelaIA(d: DadosCriar) {
 }
 
 // ---------- YouTube: tutoriais ----------
-export type Video = { id: string; titulo: string; canal: string | null }
-/** Confere no oEmbed público do YouTube que o vídeo existe (a IA às vezes inventa endereços). */
-async function videoReal(id: string): Promise<Video | null> {
-  try {
-    const r = await fetch(`https://www.youtube.com/oembed?format=json&url=${encodeURIComponent('https://www.youtube.com/watch?v=' + id)}`, { signal: AbortSignal.timeout(5000) })
-    if (!r.ok) return null
-    const j = await r.json() as { title?: string; author_name?: string }
-    return { id, titulo: texto(j.title, 200) ?? 'Vídeo', canal: texto(j.author_name, 120) }
-  } catch { return null }
-}
-
-/** O Gemini procura tutoriais no YouTube (busca do Google); só ficam os vídeos que existem de verdade. */
-export async function procurarTutoriais(id: string) {
+/** O Gemini procura vídeos no YouTube (busca do Google); só ficam os que existem de verdade. */
+export async function procurarTutoriais(titulo: string, artista: string | null) {
   return tentar<{ videos: Video[] }>(async () => {
     if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
-    const { supabase } = await usuario()
-    const m = certo<{ titulo: string; artista: string | null }>(await supabase.from('teclado_musicas').select('titulo, artista').eq('id', idCerto(id)).single())
-    const r = await geminiBusca(pedidoTutoriais(m.titulo, m.artista))
-    const ids = idsYoutube([r.texto, ...r.fontes].join('\n'))
-    const videos = (await Promise.all(ids.map(videoReal))).filter((v): v is Video => v != null)
-    return { videos }
+    await usuario()
+    const t = texto(titulo, 120)
+    if (!t) throw new Error('Diga o nome da música.')
+    const r = await geminiBusca(pedidoTutoriais(t, texto(artista, 120)))
+    return { videos: (await Promise.all(idsYoutube([r.texto, ...r.fontes].join('\n')).map(videoReal))).filter((v): v is Video => v != null) }
   })
 }
 

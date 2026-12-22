@@ -72,7 +72,7 @@ export async function buscarRegistros(termo: string): Promise<Achado[]> {
     ...(musE ?? []).map(m => ({ tipo: 'estudio' as const, nome: m.titulo as string, detalhe: 'Música', href: `/estudio/musica/${m.id}` })),
     ...(fitE ?? []).map(f => ({ tipo: 'estudio' as const, nome: f.titulo as string, detalhe: 'Gravação', href: `/estudio/fitas?fita=${f.id}` })),
     ...(bloE ?? []).map(b => ({ tipo: 'estudio' as const, nome: trecho((b.letra as string).replace(/\[[^\]]*\]/g, ''), t, 30) ?? (b.nome as string), detalhe: `Letra · ${b.nome}`, href: `/estudio/musica/${b.musica_id}` })),
-    ...(murE ?? []).map(i => ({ tipo: 'estudio' as const, nome: trecho(String(i.texto ?? i.titulo ?? ''), t, 30) ?? String(i.titulo ?? i.texto ?? ''), detalhe: 'Mural', href: i.parede_id ? `/mural?p=${i.parede_id}` : '/mural' })),
+    ...(murE ?? []).map(i => ({ tipo: 'estudio' as const, nome: trecho(String(i.texto ?? i.titulo ?? ''), t, 30) ?? String(i.titulo ?? i.texto ?? ''), detalhe: 'Mural', href: i.parede_id ? `/estudio?aba=mural&m=p:${i.parede_id}` : '/estudio?aba=mural' })),
   ]
   const salarios = (pref?.salarios ?? {}) as Record<string, string>
   return [

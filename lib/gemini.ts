@@ -3,7 +3,7 @@
 // conteúdo de receita (link, foto, texto) e o pedido de treino (preferências + histórico do Hevy). Também nomes de itens de nota fiscal (sem preço) e fotos de nota ou de prateleira. Nunca diário, anotações, documentos ou pessoas.
 // ponytail: o modelo vem do alias "latest" do Google; troque em GEMINI_MODELO se ele mudar de nome ou de limite.
 
-export type Parte = { text: string } | { inline_data: { mime_type: string; data: string } } | { file_data: { file_uri: string; mime_type?: string } }
+export type Parte = { text: string } | { inline_data: { mime_type: string; data: string } } | { file_data: { file_uri: string; mime_type?: string }; video_metadata?: { start_offset?: string; end_offset?: string; fps?: number } }
 
 /** Pergunta ao Gemini e devolve a resposta já como JSON. */
 export async function geminiJSON<T>(partes: Parte[], timeoutMs = 15000, temperature = 0, modeloFixo?: string): Promise<T> {

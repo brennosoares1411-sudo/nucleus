@@ -1,11 +1,12 @@
 'use server'
 // Estúdio: músicas, projetos e links. As etapas e o checklist saíram da tela; as tabelas continuam no banco.
-import { bpmValido, CORES_PROJETO, tomValido } from '@/lib/estudio'
+import { bpmValido, caminhoDaw, CORES_PROJETO, estrelasCertas, STATUS, TIPOS_PROJETO, tomValido } from '@/lib/estudio'
 import { corValida } from '@/lib/cor-musica'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 
 const FALTA = 'Falta rodar a migração 0038_estudio.sql no Supabase.'
-const traduzir = (m: string) => /'cor'|\.cor /.test(m) ? 'Para escolher a cor, rode a migração 0055_cor_da_musica.sql no Supabase.' : /estudio_|does not exist|schema cache/.test(m) ? FALTA : m
+const FALTA_56 = 'Falta rodar a migração 0056_estudio_lyra_aula.sql no Supabase.'
+const traduzir = (m: string) => /status|estrelas|conceito|'tipo'|anexos_url_check/.test(m) ? FALTA_56 : /'cor'|\.cor /.test(m) ? 'Para escolher a cor, rode a migração 0055_cor_da_musica.sql no Supabase.' : /estudio_|does not exist|schema cache/.test(m) ? FALTA : m
 const certo = <T = unknown>(r: { error: { message: string } | null; data?: unknown }) => { if (r.error) throw new Error(traduzir(r.error.message)); return r.data as T }
 const idCerto = (v: unknown) => { const id = uuidOuNull(v); if (!id) throw new Error('Item não encontrado.'); return id }
 const agora = () => new Date().toISOString()
@@ -22,7 +23,7 @@ export async function novaMusica(d: { titulo?: string; projeto_id?: string | nul
   })
 }
 
-export type MudancaMusica = { titulo?: string; cor?: string; projeto_id?: string | null; tom?: string; bpm?: string; sem_tempo?: boolean }
+export type MudancaMusica = { titulo?: string; cor?: string; projeto_id?: string | null; tom?: string; bpm?: string; sem_tempo?: boolean; status?: string; estrelas?: number }
 /** Muda só o que veio. */
 export async function mudarMusica(id: string, d: MudancaMusica) {
   return tentar(async () => {
@@ -33,6 +34,8 @@ export async function mudarMusica(id: string, d: MudancaMusica) {
     if (d.tom != null) { m.tom = tomValido(d.tom); if (d.tom.trim() && !m.tom) throw new Error('Tom não reconhecido. Use como na cifra: C, Am, F#m, Bb…') }
     if ('sem_tempo' in d) m.sem_tempo = Boolean(d.sem_tempo)
     if (d.bpm != null) { m.bpm = d.sem_tempo ? null : bpmValido(d.bpm); if (d.bpm.trim() && !d.sem_tempo && !m.bpm) throw new Error('BPM entre 20 e 300.') }
+    if (d.status != null) { if (!Object.hasOwn(STATUS, d.status)) throw new Error('Status desconhecido.'); m.status = d.status }
+    if (d.estrelas != null) m.estrelas = estrelasCertas(d.estrelas)
     if ('projeto_id' in d) { m.projeto_id = uuidOuNull(d.projeto_id); m.ordem = m.projeto_id ? await fimDoProjeto(supabase, m.projeto_id as string) : 0 }
     certo(await supabase.from('estudio_musicas').update({ ...m, mexida_em: agora() }).eq('id', mid))
   })
@@ -71,17 +74,18 @@ export async function apagarMusica(id: string) {
 }
 
 // ---------- projetos ----------
-export async function salvarProjeto(d: { id?: string; nome: string; cor?: string; musicas?: string[] }) {
+export async function salvarProjeto(d: { id?: string; nome: string; cor?: string; tipo?: string; musicas?: string[] }) {
   return tentar<{ id: string }>(async () => {
     const { supabase } = await usuario()
     const nome = texto(d.nome, 80)
     if (!nome) throw new Error('Dê um nome ao projeto.')
     const cor = CORES_PROJETO.find(c => c === d.cor)
+    const tipo = TIPOS_PROJETO.find(t => t === d.tipo)
     let id = uuidOuNull(d.id)
-    if (id) certo(await supabase.from('estudio_projetos').update({ nome, ...(cor && { cor }) }).eq('id', id))
+    if (id) certo(await supabase.from('estudio_projetos').update({ nome, ...(cor && { cor }), ...(tipo && { tipo }) }).eq('id', id))
     else {
       const ult = certo<{ ordem: number }[]>(await supabase.from('estudio_projetos').select('ordem').order('ordem', { ascending: false }).limit(1))
-      id = certo<{ id: string }>(await supabase.from('estudio_projetos').insert({ nome, cor: cor ?? CORES_PROJETO[0], ordem: ult.length ? ult[0].ordem + 1 : 0 }).select('id').single()).id
+      id = certo<{ id: string }>(await supabase.from('estudio_projetos').insert({ nome, cor: cor ?? CORES_PROJETO[0], ...(tipo && { tipo }), ordem: ult.length ? ult[0].ordem + 1 : 0 }).select('id').single()).id
     }
     if (!d.musicas) return { id }
     // As músicas escolhidas, na ordem da lista, viram as faixas; as que saíram ficam "Sem projeto".
@@ -91,6 +95,13 @@ export async function salvarProjeto(d: { id?: string; nome: string; cor?: string
     if (sairam.length) certo(await supabase.from('estudio_musicas').update({ projeto_id: null, ordem: 0 }).in('id', sairam))
     await Promise.all(escolhidas.map(async (m, ordem) => certo(await supabase.from('estudio_musicas').update({ projeto_id: id, ordem }).eq('id', m))))
     return { id }
+  })
+}
+
+export async function salvarConceito(id: string, conceito: string) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    certo(await supabase.from('estudio_projetos').update({ conceito: String(conceito ?? '').slice(0, 50000) }).eq('id', idCerto(id)))
   })
 }
 
@@ -105,9 +116,9 @@ export async function apagarProjeto(id: string) {
 export async function novoAnexo(musica: string, nome: string, url: string) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    const mid = idCerto(musica), u = url.trim()
-    if (!/^https?:\/\/\S+$/i.test(u) || u.length > 2000) throw new Error('Cole um link que comece com http:// ou https://.')
-    const n = texto(nome, 120) ?? (() => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'Link' } })()
+    const mid = idCerto(musica), daw = caminhoDaw(url), u = daw ?? url.trim()
+    if (!daw && (!/^https?:\/\/\S+$/i.test(u) || u.length > 2000)) throw new Error('Cole o caminho de um .flp ou .als, ou um link que comece com http.')
+    const n = texto(nome, 120) ?? daw?.split(/[\\/]/).pop()?.slice(0, 120) ?? (() => { try { return new URL(u).hostname.replace(/^www\./, '') } catch { return 'Link' } })()
     certo(await supabase.from('estudio_anexos').insert({ musica_id: mid, nome: n, url: u }))
     certo(await supabase.from('estudio_musicas').update({ mexida_em: agora() }).eq('id', mid))
   })

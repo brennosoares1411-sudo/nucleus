@@ -27,7 +27,8 @@ export function geometria(lo: number, hi: number) {
   return { largura: brancas.length, brancas, x }
 }
 
-export type Acesa = { mao: 'd' | 'e'; dedo?: number }
+/** `prox`: é a que vem depois, mais fraca. */
+export type Acesa = { mao: 'd' | 'e'; dedo?: number; prox?: boolean }
 
 export function Teclas({ lo, hi, acesas, nomes = false, aoTocar, aoSoltar }: { lo: number; hi: number; acesas: Map<number, Acesa>; nomes?: boolean; aoTocar?: (n: number) => void; aoSoltar?: (n: number) => void }) {
   const g = geometria(lo, hi), pretas: number[] = []
@@ -35,9 +36,9 @@ export function Teclas({ lo, hi, acesas, nomes = false, aoTocar, aoSoltar }: { l
   const tecla = (n: number, preta: boolean) => {
     const a = acesas.get(n), [x, w] = g.x(n)
     return (
-      <button key={n} type="button" tabIndex={-1} aria-label={NOTA_PT[n % 12]} className={(preta ? 'pt ' : '') + (a ? `on ${a.mao}` : '')} style={preta ? { left: `${x / g.largura * 100}%`, width: `${w / g.largura * 100}%` } : undefined}
+      <button key={n} type="button" tabIndex={-1} aria-label={NOTA_PT[n % 12]} className={(preta ? 'pt ' : '') + (a ? `${a.prox ? 'px' : 'on'} ${a.mao}` : '')} style={preta ? { left: `${x / g.largura * 100}%`, width: `${w / g.largura * 100}%` } : undefined}
         onPointerDown={aoTocar && (e => { e.preventDefault(); aoTocar(n) })} onPointerUp={() => aoSoltar?.(n)} onPointerCancel={() => aoSoltar?.(n)} onPointerLeave={e => { if (e.buttons) aoSoltar?.(n) }}>
-        {a?.dedo && <small>{a.dedo}</small>}{(a || (nomes && !preta)) && <span>{NOTA_PT[n % 12]}</span>}
+        {a?.dedo && <small>{a.dedo}</small>}{(a && !a.prox || (nomes && !preta)) && <span>{NOTA_PT[n % 12]}</span>}
       </button>)
   }
   return <div className="tq-teclas" role="group" aria-label="Teclado">{g.brancas.map(n => tecla(n, false))}{pretas.map(n => tecla(n, true))}</div>
@@ -55,7 +56,7 @@ export function Caindo(props: PropsCair) {
     let raf = 0
     const desenhar = () => {
       const { lo, hi, toques, eventos, pos, ini, fim, porCompasso } = pr.current
-      const cs = getComputedStyle(cv), tinta = cs.color, fundo = cs.getPropertyValue('--fundo').trim() || '#fff'
+      const cs = getComputedStyle(cv), tinta = cs.color, dir = cs.getPropertyValue('--dir').trim() || '#ff9f2e', esq = cs.getPropertyValue('--esq').trim() || '#4fa3ff'
       const g = geometria(lo, hi), dpr = devicePixelRatio || 1, W = cv.clientWidth, H = cv.clientHeight
       if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr) }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H)
@@ -66,10 +67,9 @@ export function Caindo(props: PropsCair) {
       for (const t of toques) {
         if (t.b + t.d < p || t.b > p + VIS || t.b < ini || t.b >= fim) continue
         const [x, w] = g.x(t.n), y1 = y(Math.min(t.b + t.d, fim)), h = Math.max(6, y(t.b) - y1 - 3)
-        // a esquerda vazada, a direita cheia: dá para separar as mãos sem depender de cor
         ctx.globalAlpha = 1; ctx.beginPath(); ctx.roundRect(x * u + 2, y1, w * u - 4, h, 7)
-        if (t.mao === 'd') { ctx.fillStyle = tinta; ctx.fill() } else { ctx.globalAlpha = .3; ctx.fillStyle = tinta; ctx.fill(); ctx.globalAlpha = 1; ctx.lineWidth = 2; ctx.stroke() }
-        if (h > 24) { ctx.fillStyle = t.mao === 'd' ? fundo : tinta; ctx.fillText(NOTA_PT[t.n % 12], (x + w / 2) * u, y1 + h - 8, w * u - 4) }
+        ctx.fillStyle = t.mao === 'd' ? dir : esq; ctx.fill()
+        if (h > 24) { ctx.fillStyle = '#000'; ctx.fillText(NOTA_PT[t.n % 12], (x + w / 2) * u, y1 + h - 8, w * u - 4) }
       }
       ctx.textAlign = 'left'; ctx.font = '800 20px Archivo, system-ui, sans-serif'; ctx.fillStyle = tinta; ctx.globalAlpha = 1
       for (const { e, nome } of eventos) if (e.b >= p - .2 && e.b < p + VIS && e.b >= ini && e.b < fim) ctx.fillText(nome, 8, Math.max(20, y(e.b) - 6))

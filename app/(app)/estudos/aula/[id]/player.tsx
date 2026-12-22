@@ -5,13 +5,13 @@ import { useEffect, useRef, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { chegouAoFim, relogio } from '@/lib/estudos'
 
-type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(s: number, a: boolean): void; getPlayerState(): number; pauseVideo(): void; playVideo(): void
+export type YTPlayer = { getCurrentTime(): number; getDuration(): number; seekTo(s: number, a: boolean): void; getPlayerState(): number; pauseVideo(): void; playVideo(): void
   getPlaybackRate(): number; setPlaybackRate(r: number): void; destroy(): void; isMuted(): boolean; mute(): void; unMute(): void; getIframe(): HTMLIFrameElement }
 type YTNs = { Player: new (el: HTMLElement, o: object) => YTPlayer }
 declare global { interface Window { YT?: YTNs; onYouTubeIframeAPIReady?: () => void } }
 
 let carregando: Promise<YTNs> | null = null
-function api(): Promise<YTNs> {
+export function api(): Promise<YTNs> {
   if (window.YT?.Player) return Promise.resolve(window.YT)
   carregando ??= new Promise(res => {
     const antes = window.onYouTubeIframeAPIReady

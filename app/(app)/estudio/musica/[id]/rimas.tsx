@@ -52,8 +52,8 @@ export function FaixaRimas({ musica, palavra, minhas, usar }: { musica: string; 
   const [ia, setIa] = useState<{ palavra: string; rimas: RimaIA[] } | null>(null)
   const [todas, setTodas] = useState(false)
   const daIA = ia?.palavra === palavra ? ia.rimas : []
-  const lista = [...new Set([...daIA.map(x => x.palavra), ...r.suas, ...r.perfeitas, ...(r.perfeitas.length < 4 ? r.toantes : [])])].slice(0, 9)
-  if (!palavra) return <div className="el-rimas"><span className="nm-sv nm-pq">As rimas da palavra aparecem aqui</span></div>
+  const lista = [...new Set([...daIA.map(x => x.palavra), ...r.suas, ...r.perfeitas, ...(r.perfeitas.length < 4 ? r.toantes : [])])].slice(0, 12)
+  if (!palavra) return <div className="el-rimas"><span className="nm-sv nm-pq">Toque numa palavra da letra para ver as rimas</span></div>
   const estrela = (x: string) => { const ja = minhas.find(m => m.palavra === x); rodar(() => ja ? tirarRima(ja.id) : guardarRima(x), ja ? 'Saiu da sua lista.' : 'Guardada na sua lista.') }
   const pedir = () => rodar(async () => { const res = await rimasComSentido(musica, palavra); if (res.rimas) { setIa({ palavra, rimas: res.rimas }); if (!res.rimas.length) avisar('A IA não sugeriu nada útil. Tente de novo.') } return res })
   const chip = (x: string) => <span key={x} className="el-rima"><button onClick={() => { usar(x); setTodas(false) }}>{x}</button><button onClick={() => estrela(x)} disabled={ocupado} aria-label={minhas.some(m => m.palavra === x) ? `Tirar ${x} da sua lista` : `Guardar ${x} na sua lista`}><Star size={16} fill={minhas.some(m => m.palavra === x) ? 'currentColor' : 'none'} /></button></span>

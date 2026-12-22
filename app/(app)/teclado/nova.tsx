@@ -40,11 +40,11 @@ export function Nova({ fechar }: { fechar: () => void }) {
   const criar = () => {
     if (!sel || !previa) return
     setMsg('Encaixando os acordes. Leva uns 20 segundos')
-    rodar(async () => { const r = await criarPelaIA({ titulo: sel.titulo, artista: sel.artista.split(',')[0], spotify: sel.spotify, tom: previa.tom || null, bpm: Number(previa.bpm.replace(',', '.')) || null, compasso: previa.compasso }); setMsg(''); if (r.id) router.push(`/teclado/${r.id}${r.comLetra ? '' : '?semletra=1'}`); return r })
+    rodar(async () => { const r = await criarPelaIA({ titulo: sel.titulo, artista: sel.artista.split(',')[0], spotify: sel.spotify, tom: previa.tom || null, bpm: Number(previa.bpm.replace(',', '.')) || null, compasso: previa.compasso }); setMsg(''); if (r.id) router.push(`/teclado/${r.id}`); return r })
   }
   const Voltar = ({ de }: { de: () => void }) => <button className="nm-bt" style={{ alignSelf: 'flex-start' }} onClick={de} disabled={ocupado}><ChevronLeft size={18} />Voltar à busca</button>
 
-  return <Painel titulo="Música nova" fechar={fechar}>
+  return <Painel titulo="Pela cifra" fechar={fechar}>
     {colar ? <><Voltar de={() => setColar(null)} />
       <form className="tq-form" onSubmit={e => { e.preventDefault(); rodar(async () => { const r = await criarMusica({ ...colar, tom: '', bpm: '', compasso: '' }); if (r.id) router.push(`/teclado/${r.id}`); return r }) }}>
         <label>Título<input value={colar.titulo} onChange={e => setColar({ ...colar, titulo: e.target.value })} maxLength={120} required autoFocus /></label>

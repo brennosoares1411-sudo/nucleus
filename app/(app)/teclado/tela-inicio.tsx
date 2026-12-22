@@ -1,51 +1,101 @@
 'use client'
-// Teclado · o início: continuar a música de agora, aprender outra e os exercícios.
-import { useEffect, useMemo, useState } from 'react'
+// Teclado · o início: peça uma música (link do YouTube ou nome), continue a de agora ou escolha outra aula.
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
-import { Pencil, Play, Plus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Check, LoaderCircle, Play } from 'lucide-react'
+import { useRodar } from '../mundo-comum'
 import { cor } from '../base-musica'
-import { acordeFinal, linhaDoTempo, toques } from '@/lib/teclado'
+import { Capa } from '../estudio/comuns'
+import { lerLinkRef } from '@/lib/estudio-refs'
+import type { Video } from '@/lib/youtube-video'
+import { apagarMusica, criarExemplo, procurarTutoriais } from './acoes'
+import { criarAula, lerParte } from './acoes-aula'
 import type { ItemLista } from './dados'
-import { faixaDeTeclas, Teclas, type Acesa } from './[id]/teclas'
 import { Nova } from './nova'
 
 const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-const estado = (m: ItemLista) => m.semCifra ? 'Falta a cifra' : m.sei || m.feitas === m.partes ? 'Sei tocar' : m.feitas ? `${m.feitas} de ${m.partes} partes` : m.conferido ? 'Começar' : 'Acordes a conferir'
 const minutosTexto = (m: number) => m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`
+const pct = (m: ItemLista) => Math.round(m.partes.reduce((s: number, x) => s + x, 0) / (m.partes.length * 2) * 100)
+const Barras = ({ m }: { m: ItemLista }) => <span className="tq-prog" role="img" aria-label={`${pct(m)}% pronta`}>{m.partes.map((x, i) => <i key={i} className={['', 'm', 'f'][x]} />)}</span>
 
-export function TelaInicio({ pronto, musicas, minutos, nova }: { pronto: boolean; musicas: ItemLista[]; minutos: number; nova: boolean }) {
-  const [busca, setBusca] = useState(''), [abrir, setAbrir] = useState(false)
-  useEffect(() => { if (nova) { setAbrir(pronto); window.history.replaceState(null, '', '/teclado') } }, []) // eslint-disable-line react-hooks/exhaustive-deps
-  const b = norm(busca.trim()), vistas = musicas.filter(m => !b || norm(`${m.titulo} ${m.artista ?? ''}`).includes(b))
-  const u = musicas[0]
-  const teclas = useMemo(() => {
-    const ns = u?.primeiro ? toques(linhaDoTempo([acordeFinal(u.primeiro, 0, false)], [4]), [], { modo: 'acordes', nivel: 1, arpejo: false, comAcordes: true, transp: 0, facil: false, porCompasso: 4 }) : []
-    return { ns, faixa: faixaDeTeclas(ns.map(t => t.n), 17), acesas: new Map<number, Acesa>(ns.map(t => [t.n, { mao: 'd', dedo: t.dedo }])) }
-  }, [u?.primeiro])
-  const painel = abrir && <Nova fechar={() => setAbrir(false)} />
-  if (!u) return (
-    <main className="nm" data-faixa="teclado"><div className="nm-pg"><div className="nm-vazio"><h1 className="titulo">Teclado</h1>
-      {pronto ? <><p>Escolha uma música. Eu divido em partes, mostro as teclas e espero você.</p>
-        <div className="nm-acts"><button className="nm-bt cheio" onClick={() => setAbrir(true)}>Escolher a primeira música</button><Link className="nm-bt" href="/teclado/exercicios">Exercícios</Link></div></>
-        : <p>Falta rodar a migração 0047_teclado.sql no Supabase.</p>}</div></div>{painel}</main>)
+type Montagem = { escolher?: Video[]; id?: string; titulo?: string; partes?: string[]; feitas: string[]; falhas: string[]; erro?: string; link?: string; procurando?: boolean }
+
+export function TelaInicio({ pronto, musicas, minutos, nova, link }: { pronto: boolean; musicas: ItemLista[]; minutos: number; nova: boolean; link: string | null }) {
+  const router = useRouter(), { rodar, ocupado } = useRodar()
+  const [q, setQ] = useState(''), [busca, setBusca] = useState(''), [abrir, setAbrir] = useState(nova && pronto), [monta, setMonta] = useState<Montagem | null>(null)
+  const vez = useRef(0), criada = useRef<string | null>(null), campo = useRef<HTMLInputElement>(null)
+
+  const montar = async (l: string) => {
+    const minha = ++vez.current, vale = () => minha === vez.current
+    criada.current = null; setMonta({ feitas: [], falhas: [], link: l })
+    const r = await criarAula(l)
+    if (!vale()) { if (r.id) void apagarMusica(r.id); return }
+    if (r.erro || !r.id || !r.partes) return setMonta({ feitas: [], falhas: [], link: l, erro: r.erro ?? 'Não deu certo. Tente de novo.' })
+    const { id, titulo, partes } = r, feitas: string[] = [], falhas: string[] = []
+    criada.current = id
+    setMonta({ id, titulo, partes, feitas, falhas })
+    let erro = ''
+    for (const p of partes) {
+      const x = await lerParte(id, p)
+      if (!vale()) return
+      if (x.erro) { falhas.push(p); erro = x.erro; if (/limite|0056/.test(x.erro)) break } else feitas.push(p)
+      setMonta({ id, titulo, partes, feitas: [...feitas], falhas: [...falhas] })
+    }
+    if (feitas.length) router.push(`/teclado/${id}`)
+    else setMonta({ id, titulo, partes, feitas, falhas, erro: erro || 'Não consegui ler as notas deste vídeo.', link: l })
+  }
+  const cancelar = () => {
+    vez.current++; const id = criada.current; criada.current = null; setMonta(null)
+    if (id) void apagarMusica(id)
+  }
+  const comecar = (id: string) => { vez.current++; router.push(`/teclado/${id}`) }
+  const pedir = async (t: string) => {
+    if (lerLinkRef(t)?.fonte === 'youtube') return montar(t)
+    if (/^https?:/i.test(t)) return setMonta({ feitas: [], falhas: [], erro: 'Este link não é de um vídeo do YouTube.' })
+    const minha = ++vez.current
+    setMonta({ feitas: [], falhas: [], procurando: true })
+    const r = await procurarTutoriais(t, null)
+    if (minha !== vez.current) return
+    setMonta(r.erro ? { feitas: [], falhas: [], erro: r.erro } : { feitas: [], falhas: [], escolher: r.videos ?? [] })
+  }
+  const comLink = useRef(link)
+  useEffect(() => {
+    if (nova || link) window.history.replaceState(null, '', '/teclado')
+    const l = comLink.current; comLink.current = null
+    if (l && pronto) void pedir(/^[\w-]{11}$/.test(l) ? `https://youtu.be/${l}` : l)
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  if (monta) return <main className="nm" data-faixa="teclado"><div className="nm-pg"><div className="tq-monta">
+    {monta.erro ? <><h1 className="titulo">Não deu certo</h1><p role="alert">{monta.erro}</p>
+      <div className="nm-ops">{monta.link && <button className="nm-bt cheio" onClick={() => { const l = monta.link!; cancelar(); void montar(l) }}>Tentar de novo</button>}{monta.id && <Link className="nm-bt" href={`/teclado/${monta.id}`}>Abrir assim mesmo</Link>}<button className="nm-bt" onClick={cancelar}>Voltar</button></div></>
+      : monta.escolher ? <><h1 className="titulo">Qual vídeo?</h1>
+        {monta.escolher.map(v => <button key={v.id} className="tq-video-op" onClick={() => void montar(`https://youtu.be/${v.id}`)}><img src={`https://i.ytimg.com/vi/${v.id}/mqdefault.jpg`} alt="" loading="lazy" /><span><b>{v.titulo}</b><span className="nm-sv nm-pq">{v.canal}</span></span></button>)}
+        {!monta.escolher.length && <p>Não achei vídeos com esse nome. Procure no YouTube e cole o link aqui.</p>}
+        <div className="nm-ops"><button className="nm-bt" onClick={cancelar}>Voltar</button><a className="nm-bt" href={`https://www.youtube.com/results?search_query=${encodeURIComponent(`${q} piano tutorial`)}`} target="_blank" rel="noreferrer">Procurar no YouTube</a></div></>
+      : <><h1 className="titulo">{monta.procurando ? 'Procurando vídeos' : monta.titulo ?? 'Montando sua aula'}</h1>
+        {!monta.procurando && <ul role="status">{!monta.partes ? <li><LoaderCircle size={20} className="gira" />Assistindo ao vídeo e achando as partes</li>
+          : <><li className="ok"><Check size={20} />{monta.partes.length} {monta.partes.length === 1 ? 'parte achada' : 'partes achadas'}</li>{monta.partes.map((p, i) => { const ja = monta.feitas.includes(p), ruim = monta.falhas.includes(p), agora = i === monta.feitas.length + monta.falhas.length
+            return <li key={p} className={ja ? 'ok' : undefined}>{ja ? <Check size={20} /> : agora ? <LoaderCircle size={20} className="gira" /> : <i />}{ruim ? `${p}: não consegui, dá para tentar depois` : `${p}: acordes, melodia e explicação`}</li> })}</>}</ul>}
+        <p className="nm-sv nm-pq">{monta.procurando ? 'À IA vai só o nome que você escreveu.' : 'Pode levar alguns minutos. À IA vai só o link público do vídeo.'}</p>
+        <div className="nm-ops">{monta.id && monta.feitas.length > 0 && <button className="nm-bt cheio" onClick={() => comecar(monta.id!)}>Começar já</button>}<button className="nm-bt" onClick={cancelar}>Cancelar</button></div></>}
+  </div></div></main>
+
+  const b = norm(busca.trim()), vistas = musicas.filter(m => !b || norm(`${m.titulo} ${m.artista ?? ''}`).includes(b)), u = musicas[0]
   return (
     <main className="nm" data-faixa="teclado">
-      <div className="nm-pg"><div className="nm-ini">
-        <section className="nm-hero"><div className="nm-agora nm-cor tq-agora" style={cor(u.cor)}>
-          <div><p className="nm-sv" style={{ fontWeight: 650 }}>{u.semCifra ? 'Falta a cifra' : u.agora ? `Agora: ${u.agora}` : 'Tocar de novo'}</p><h2 className="titulo">{u.titulo}</h2></div>
-          <div className="nm-acts"><Link className="nm-bt cheio" href={`/teclado/${u.id}`}><Play size={19} fill="currentColor" />Continuar</Link>
-            <span className="nm-pq">{!u.semCifra && u.partes > 1 && <>{u.feitas} de {u.partes} partes prontas<br /></>}{minutos > 0 && <span className="nm-sv">{minutosTexto(minutos)} nos últimos 7 dias</span>}</span></div>
-          <Teclas lo={teclas.faixa[0]} hi={teclas.faixa[1]} acesas={teclas.acesas} />
-        </div></section>
-        <section className="nm-todas">
-          <div className="top"><h1 className="titulo">Aprender</h1><button className="nm-bt cheio" onClick={() => setAbrir(true)}><Plus size={18} />Música</button></div>
-          {musicas.length > 5 && <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Música ou artista" aria-label="Buscar música" />}
-          <div className="nm-chs"><Link className="nm-bt" href="/teclado/exercicios">Exercícios</Link></div>
-          <ul className="nm-lista nm-rola">{vistas.map(m => <li key={m.id}><Link className="nm-lin" href={`/teclado/${m.id}`} style={cor(m.cor)}>
-            <span className={'nm-bola' + (m.semCifra ? '' : ' p')}>{m.semCifra ? <Pencil size={18} /> : <Play size={18} />}</span><span className="x"><b>{m.titulo}</b><span>{m.artista ?? 'Sem artista'}</span></span><em>{estado(m)}</em></Link></li>)}
-            {!vistas.length && <li className="nm-sv" style={{ padding: '20px 0' }}>Nenhuma música com isso.</li>}</ul>
-        </section>
-      </div></div>{painel}
+      <div className="nm-pg nm-rola">
+        <div className="tq-pede"><h1 className="titulo">Que música você quer aprender?</h1>
+          <form onSubmit={e => { e.preventDefault(); const t = q.trim(); if (t) void pedir(t); else campo.current?.focus() }}><input ref={campo} value={q} onChange={e => setQ(e.target.value)} placeholder="Link do YouTube ou nome da música" aria-label="Link do YouTube ou nome da música" autoComplete="off" maxLength={300} /><button className="nm-bt" disabled={!pronto}>Montar aula</button></form>
+          <p>{pronto ? <><button onClick={() => setAbrir(true)}>Aprender pela cifra</button><Link href="/teclado/exercicios">Exercícios</Link>{!u && <button disabled={ocupado} onClick={() => rodar(async () => { const r = await criarExemplo(); if (r.id) router.push(`/teclado/${r.id}`); return r })}>Ver um exemplo</button>}</> : 'Falta rodar a migração 0047_teclado.sql no Supabase.'}</p></div>
+        {u ? <div className="tq-dois">
+          <section className="tq-cont nm-cor" style={cor(u.cor)}><div><p style={{ fontWeight: 650 }}>Continuar</p><h2 className="titulo">{u.titulo}</h2><p>{u.semCifra ? 'Faltam as notas' : u.agora ?? (u.sei ? 'Você já sabe tocar' : 'A música inteira')}</p></div><Barras m={u} />
+            <div className="nm-ops"><Link className="nm-bt cheio" href={`/teclado/${u.id}`}><Play size={19} fill="currentColor" />Tocar agora</Link>{minutos > 0 && <span className="nm-pq nm-sv">{minutosTexto(minutos)} nos últimos 7 dias</span>}</div></section>
+          <section><h2>Suas aulas</h2>{musicas.length > 6 && <input type="search" value={busca} onChange={e => setBusca(e.target.value)} placeholder="Música ou artista" aria-label="Buscar aula" />}
+            <ul>{vistas.map(m => <li key={m.id}><Link className="tq-lin" href={`/teclado/${m.id}`} style={cor(m.cor)}><span className="tq-capinha"><Capa id={m.id} /></span><span className="x"><b>{m.titulo}</b><span className="nm-sv nm-pq">{m.semCifra ? 'Faltam as notas' : m.artista ?? 'Sem artista'}</span><Barras m={m} /></span><b className="nm-num nm-pq">{pct(m)}%</b></Link></li>)}{!vistas.length && <li className="nm-sv">Nenhuma aula com isso.</li>}</ul></section>
+        </div> : <div className="nm-vazio" style={{ justifyContent: 'flex-start' }}><p>Cole um link acima. A aula aparece aqui, dividida em partes, com acordes, melodia e explicação.</p></div>}
+      </div>
+      {abrir && <Nova fechar={() => setAbrir(false)} />}
     </main>
   )
 }

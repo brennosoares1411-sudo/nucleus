@@ -1,8 +1,8 @@
 # Estúdio (M2) com o Mural de inspirações (M82)
 Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: nada de lançamento nem distribuição.
-Área nova **Estúdio**, magenta `#ff4fb0`, com dois itens no menu: **Estúdio** (`/estudio`, atalho `g q`) e **Mural** (`/mural`, atalho `g y`).
+Área nova **Estúdio**, magenta `#ff4fb0`, com um item no menu, **Estúdio** (`/estudio`, atalho `g q`); o Mural é uma aba dele (atalho `g y`).
 
-**Reforma de 22/12/2026** (`prompts/estudio-teclado-reforma.md`): telas feitas do zero. "Escopo" e "Telas" abaixo descrevem o que existe hoje; onde "Decisões" falar de mesa, fitas, etapas ou cortiça, vale o que está aqui.
+**Estrutura do Lyra, 22/12/2026** (protótipo em `prototipos/estudio-lyra`): "Escopo" e "Telas" descrevem o que existe hoje; onde "Decisões" falar de mesa, fitas, etapas, métrica ou cortiça, vale o que está aqui.
 
 ## Quem usa
 - Toca teclado e canta; o principal é produzir com beats e samples, no **FL Studio** (às vezes Ableton). Compõe sozinho, de jeitos variados.
@@ -12,16 +12,14 @@ Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: na
 - Não toca para ninguém (ainda): modo palco sem setlists.
 
 ## Escopo
-- **Tudo é música.** Gravou, já é uma música; não existe caixa de fitas. Gravações soltas antigas (e as do Atalho "Ideia musical") aparecem na lista como músicas.
-- **Início (`/estudio`):** à esquerda a última música, inundada com a cor dela, com "Continuar" e o áudio mais novo; à direita todas as músicas, com busca por título ou letra e filtro por projeto. **Gravar** a um toque.
-- **Cor por música:** calculada pelo id, ou escolhida em "Mais" (coluna `cor`, migração 0055; sem ela, só não dá para escolher).
-- **Gravar (tela cheia sobre qualquer lugar):** AAC mono, até 15 min, tela acesa. Fila de envio ao Drive no aparelho, com o estado à vista.
-- **A música (`/estudio/musica/[id]`):** a letra é o centro, editada num texto só (linha com # abre uma parte). O player fica embaixo, sempre no mesmo lugar, com o microfone ao lado. Rimas da palavra e rascunho solto à vista.
-- **Só a pedido:** cifra sobre a letra, sílabas poéticas, estrutura (blocos, compassos, energia), versões da letra, IA (rascunho ao lado).
-- **Áudios:** uma lista só, com um player; tipo (beat, voz, bounce, mix, master), marcadores, aparar, tom e BPM no aparelho, comparar no mesmo ponto, voz por cima.
-- **Referências** do Spotify e do YouTube com tempo marcado; **projetos** criados à mão.
-- **Mural (`/mural`):** imagens, frases, cores e links num mosaico automático, do mais novo ao mais antigo. Cada item se liga a uma música, a um projeto, a um grupo com nome (as paredes antigas) ou a nada. Ctrl V cola; paleta de 5 cores tirada no aparelho; uma frase vai para o rascunho da música. `?p=<parede>` e `?musica=<id>` abrem filtrado.
-- **Saiu da tela, com os dados guardados:** etapas e checklist, campo harmônico e tocar a progressão, modo palco, posição, giro e tamanho dos itens do Mural.
+- **Menu no alto:** Biblioteca, Projetos e Mural. Gravar e Nova música sempre à mão.
+- **Biblioteca:** grade ou lista, busca por título ou letra, filtro por status e projeto, ordem. Gravações soltas aparecem como músicas.
+- **Status:** Ideia, Em andamento, Concluída, Arquivada, mais estrelas. Cor por música.
+- **Música (`/estudio/musica/[id]`):** abas Letra, Áudios, Mural, Notas e Histórico, com o player sempre embaixo.
+- **Letra:** blocos que arrastam, com rimas e estrutura ao lado, modo foco e cifra a pedido. Sem métrica nem sílabas, a pedido do usuário.
+- **Áudios:** versões, aparar, marcadores, comparar no mesmo ponto, voz por cima, caminho do projeto do FL ou Ableton.
+- **Projetos (`/estudio/projeto/[id]`):** faixas que arrastam, tocar tudo, mural e conceito.
+- **Mural:** um canvas livre, o geral e um por música e por projeto. Peças: nota, texto, lista, imagem, link, áudio, cores, seção, música, emoji; setas entre elas. Mandar uma peça para uma música move, não copia.
 
 ## Decisões
 - **Áudio no Google Drive** (pasta "Nucleus Estúdio", escopo `drive.file`). O aparelho envia direto ao Drive numa sessão de envio aberta pelo servidor (a Vercel só aceita 4,5 MB por pedido). Para ouvir, uma rota nossa repassa o arquivo com Range. O Supabase guarda só os dados e os picos da onda. Sem internet, a gravação fica numa fila no aparelho e sobe depois.
@@ -38,8 +36,8 @@ Decisões fechadas no grilling de 18/12/2026 (5 rodadas). Só **produção**: na
 - Visual: identidade do Nucleus (Archivo, títulos itálicos 900, skewX, `--mola`, claro e escuro, iPhone até 700px), com faixa magenta no alto de cada tela. Sem 3D.
 
 ## Telas
-Início, Gravar, Música (letra e player; painéis Cifra, Estrutura, Áudios, Referências, Versões, Mais) e Mural. Links antigos seguem valendo: `/estudio/fitas?fita=` e `?musica=`, `/estudio/gravar?escrever=`, `/estudio?novo=1`.
-Código: base comum em `base-musica.tsx/.css` (prefixo `nm-`), Estúdio `el-`, Mural `mr-`.
+Estúdio (Biblioteca, Projetos, Mural), Projeto, Música, Gravar. Links antigos seguem valendo: `/mural?p=` e `?musica=`, `/estudio/fitas?fita=` e `?musica=`, `/estudio/gravar?escrever=`, `/estudio?novo=1`.
+Código: base comum em `base-musica.tsx/.css` (prefixo `nm-`), Estúdio `el-`, Mural `mr-` (`mural/canvas.tsx`, lógica em `lib/mural.ts`). Migração 0056.
 
 ## Dados (proposta)
 Projeto, música (tom, BPM, compasso, etapa, etapas puladas, projeto), fita (áudio ou texto, tom e BPM detectados e confirmados, aparar, marcadores, música), áudio (versão: beat, voz, bounce, mix, master; arquivo no Drive; picos; marcas de bloco), bloco (tipo, nome, compassos, energia, tom/BPM opcional, ordem), linha de letra (bloco, texto com acordes em ChordPro), versão da letra (automática ou nomeada), rascunho, referência (Spotify/YouTube, tempo, nota, etiqueta, bloco), etapa (lista-modelo), item de checklist (modelo ou extra, feito), anexo, palavra da lista de rimas, parede, item do mural (tipo, posição x/y, giro, tamanho, ordem, paleta, fonte Livro/Filme).

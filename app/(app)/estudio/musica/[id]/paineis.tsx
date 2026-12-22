@@ -1,9 +1,8 @@
 'use client'
 // Estúdio · os painéis da música: cada assunto no seu, aberto de onde ele importa.
 import { useRef, useState } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { ArrowDown, ArrowUp, Ellipsis, ExternalLink, Mic, Pause, Play, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, ExternalLink, Pause, Play, Trash2 } from 'lucide-react'
 import { useRodar } from '../../../mundo-comum'
 import { cor, Cores, Escolha, Onda, Painel, tempo } from '../../../base-musica'
 import { useSom } from '../../../musica/som'
@@ -13,53 +12,50 @@ import { diffPalavras, resumoDiff } from '@/lib/diff-palavras'
 import { duracaoBloco, nomeTom, relogio, textoDaFoto, TONS } from '@/lib/estudio'
 import { nomePapel, PAPEIS } from '@/lib/estudio-ab'
 import { ETIQUETAS, formatarTempo, lerTempo, linkNoPonto } from '@/lib/estudio-refs'
-import { lerTexto } from '@/lib/letra-texto'
+import { lerTexto, tipoPeloNome } from '@/lib/letra-texto'
 import type { Bloco, DadosMusica, Fita, Referencia } from '../../dados'
-import { apagarAnexo, apagarMusica, juntarMusicas, mudarMusica, novoAnexo } from '../../acoes'
+import { apagarMusica, juntarMusicas, mudarMusica } from '../../acoes'
 import { ajustarAudio, ajustarFita, apagarFita, editarFita, juntarFita, salvarAnalise, type AjusteFita } from '../../acoes-fitas'
 import { apagarVersao, marcarVersao, restaurarVersao, salvarBloco } from '../../acoes-letra'
 import { apagarReferencia, novaReferencia } from '../../acoes-refs'
 import { analisar, audioDaFita, baixarWav, decodificar } from '../../analise'
 import { mudarNaFila, tirarDaFila } from '../../fila'
+import { Estrelas } from '../../comuns'
 import { noBanco } from '../../fonte'
 import { repeteDe, type Parte } from './letra'
 import type { PlayerMusica } from './player'
 
-export type NomePainel = 'mais' | 'nome' | 'rascunho' | 'estrutura' | 'versoes' | 'colar' | 'refs' | 'links' | 'juntar' | 'escritas' | 'audios' | 'audio' | 'mandar' | 'comparar'
-type Props = {
-  nome: NomePainel; ir: (n: NomePainel | null) => void; d: DadosMusica; audios: Fita[]; p: PlayerMusica
+export type NomePainel = 'mais' | 'nome' | 'estrutura' | 'colar' | 'refs' | 'juntar' | 'escritas' | 'audio' | 'mandar' | 'comparar'
+export type PropsPainel = {
+  ir: (n: NomePainel | null) => void; d: DadosMusica; audios: Fita[]; p: PlayerMusica
   partes: Parte[]; alinhados: Bloco[] | null; parteSel: number | null; setParteSel: (i: number | null) => void; porPartes: (ps: Parte[]) => void; gravarLetra: () => Promise<boolean>
-  rasc: string; mudarRasc: (t: string) => void; gravarRasc: () => Promise<void>; enviar: () => void; gravar: (beat: Fita | null) => void; silabas: boolean; setSilabas: (v: boolean) => void
+  rasc: string; mudarRasc: (t: string) => void; enviar: () => void; gravar: (beat: Fita | null) => void
 }
 const QUANDO = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const DIA = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', day: 'numeric', month: 'short' })
 const bpmTexto = (b: number) => String(Math.round(b * 10) / 10).replace('.', ',')
-const TITULO: Record<NomePainel, string> = { mais: 'Música', nome: 'Nome, tom e BPM', rascunho: 'Rascunho', estrutura: 'Estrutura', versoes: 'Versões', colar: 'Colar', refs: 'Referências', links: 'Links', juntar: 'Juntar', escritas: 'Ideias escritas', audios: 'Áudios', audio: 'Áudio', mandar: 'Mandar para', comparar: 'Comparar com' }
+const TITULO: Record<NomePainel, string> = { mais: 'Música', nome: 'Nome, tom e BPM', estrutura: 'Estrutura', colar: 'Colar', refs: 'Referências', juntar: 'Juntar', escritas: 'Ideias escritas', audio: 'Áudio', mandar: 'Mandar para', comparar: 'Comparar com' }
 
-export function Paineis(x: Props) {
-  const C = { mais: Mais, nome: Nome, rascunho: Rasc, estrutura: Estrutura, versoes: Versoes, colar: Colar, refs: Refs, links: Links, juntar: Juntar, escritas: Escritas, audios: Audios, audio: UmAudio, mandar: Mandar, comparar: Comparar }[x.nome]
-  const sair = () => { if (x.nome === 'rascunho') void x.gravarRasc(); x.ir(null) }
-  return <Painel key={x.nome} titulo={x.nome === 'mais' ? x.d.musica.titulo : TITULO[x.nome]} fechar={sair}><C {...x} /></Painel>
+type Props = PropsPainel
+export function Paineis(x: Props & { nome: NomePainel }) {
+  const C = { mais: Mais, nome: Nome, estrutura: Estrutura, colar: Colar, refs: Refs, juntar: Juntar, escritas: Escritas, audio: UmAudio, mandar: Mandar, comparar: Comparar }[x.nome]
+  return <Painel key={x.nome} titulo={x.nome === 'mais' ? x.d.musica.titulo : TITULO[x.nome]} fechar={() => x.ir(null)}><C {...x} /></Painel>
 }
-const Op = ({ nome, detalhe, perigo, ...r }: { nome: string; detalhe?: string | number; perigo?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={'nm-op' + (perigo ? ' nm-perigo' : '')} {...r}>{nome}{detalhe !== undefined && detalhe !== '' && <small>{detalhe}</small>}</button>
+export const Op = ({ nome, detalhe, perigo, ...r }: { nome: string; detalhe?: string | number; perigo?: boolean } & React.ButtonHTMLAttributes<HTMLButtonElement>) => <button className={'nm-op' + (perigo ? ' nm-perigo' : '')} {...r}>{nome}{detalhe !== undefined && detalhe !== '' && <small>{detalhe}</small>}</button>
 
 // ---------- a música ----------
-function Mais({ d, ir, rasc, silabas, setSilabas, p }: Props) {
+function Mais({ d, ir }: Props) {
   const { rodar, ocupado } = useRodar(), router = useRouter(), m = d.musica
   return <>
+    <div className="el-so-cel"><Estrelas n={m.estrelas} mudar={n => rodar(() => mudarMusica(m.id, { estrelas: n }))} /></div>
     <h3>Cor da música</h3><Cores atual={m.cor ?? ''} escolher={c => rodar(() => mudarMusica(m.id, { cor: c }))} />
     {d.projetos.length > 0 && <><h3>Projeto</h3><Escolha rotulo="Projeto" valor={m.projeto_id} mudar={v => rodar(() => mudarMusica(m.id, { projeto_id: v }))} opcoes={[[null, 'Nenhum'], ...d.projetos.map(x => [x.id, x.nome] as const)]} /></>}
     <h3>Letra</h3>
-    <Op nome="Rascunho" detalhe={rasc.trim() ? 'tem anotações' : ''} onClick={() => ir('rascunho')} />
-    <Op nome="Estrutura" onClick={() => ir('estrutura')} />
-    <Op nome="Versões" detalhe={d.versoes.length || ''} onClick={() => ir('versoes')} />
-    <Op nome="Contar sílabas" detalhe={silabas ? 'ligado' : 'desligado'} aria-pressed={silabas} onClick={() => { setSilabas(!silabas); ir(null) }} />
+    <Op nome="Estrutura" detalhe="compassos e energia" onClick={() => ir('estrutura')} />
     <Op nome="Colar texto ou cifra" onClick={() => ir('colar')} />
     {d.escritas.length > 0 && <Op nome="Ideias escritas" detalhe={d.escritas.length} onClick={() => ir('escritas')} />}
     <h3>Em volta</h3>
-    <Op nome="Referências" detalhe={d.referencias.length || ''} onClick={() => ir('refs')} />
-    <Link className="nm-op" href={`/mural?musica=${m.id}`} onClick={p.parar}>No Mural<small>{d.noMural || ''}</small></Link>
-    <Op nome="Links" detalhe={d.anexos.length || 'projeto do FL, stems'} onClick={() => ir('links')} />
+    {d.referencias.length > 0 && <Op nome="Referências antigas" detalhe={d.referencias.length} onClick={() => ir('refs')} />}
     <Op nome="Nome, tom e BPM" detalhe={[m.tom, m.sem_tempo ? 'tempo livre' : m.bpm && `${bpmTexto(m.bpm)} BPM`].filter(Boolean).join(', ')} onClick={() => ir('nome')} />
     {d.outras.length > 0 && <Op nome="Juntar com outra música" onClick={() => ir('juntar')} />}
     <Op nome="Apagar música" perigo disabled={ocupado} onClick={() => confirm(`Apagar “${m.titulo}”? A letra e as versões somem. Os áudios continuam no Estúdio, sem música.`) && rodar(() => apagarMusica(m.id), 'Música apagada.', () => router.push('/estudio'))} />
@@ -97,12 +93,10 @@ function Juntar({ d }: Props) {
 }
 
 // ---------- letra ----------
-function Rasc({ rasc, mudarRasc }: Props) { return <textarea rows={12} value={rasc} onChange={e => mudarRasc(e.target.value)} aria-label="Rascunho" placeholder="Palavras e frases ainda sem lugar" maxLength={50000} /> }
-
 function Escritas({ d, mudarRasc, rasc }: Props) {
   const { rodar, ocupado } = useRodar()
   return <><p className="nm-sv nm-pq">O que você escreveu antes, como ideia solta desta música.</p>{d.escritas.map(f => <div key={f.id} className="nm-cartao"><b>{f.titulo}</b><p style={{ whiteSpace: 'pre-wrap' }}>{f.texto}</p>
-    <div className="nm-ops"><button className="nm-bt" onClick={() => mudarRasc([rasc.trim(), f.texto].filter(Boolean).join('\n\n'))} disabled={rasc.includes(f.texto ?? '')}>{rasc.includes(f.texto ?? '') ? 'Está no rascunho' : 'Copiar para o rascunho'}</button>
+    <div className="nm-ops"><button className="nm-bt" onClick={() => mudarRasc([rasc.trim(), f.texto].filter(Boolean).join('\n\n'))} disabled={rasc.includes(f.texto ?? '')}>{rasc.includes(f.texto ?? '') ? 'Está nas notas' : 'Copiar para as notas'}</button>
       <button className="nm-bt" disabled={ocupado} onClick={() => confirm('Apagar esta ideia?') && rodar(() => apagarFita(f.id), 'Ideia apagada.')}>Apagar</button></div></div>)}</>
 }
 
@@ -115,10 +109,10 @@ function Colar({ partes, porPartes, ir, d, gravarLetra }: Props) {
     <textarea rows={10} value={txt} onChange={e => setTxt(e.target.value)} aria-label="Texto" autoFocus />
     {secs.length > 0 && <p className="nm-sv nm-pq">{secs.length === 1 ? '1 parte' : `${secs.length} partes`}: {secs.map(s => s.nome).join(', ')}</p>}
     <button className="nm-bt cheio" disabled={!secs.length || ocupado} onClick={() => { porPartes([...partes.filter(p => temLetra || p.letra.trim()), ...secs]); ir(null) }}>{temLetra ? 'Pôr no fim da letra' : 'Usar este texto'}</button>
-    {temLetra && <button className="nm-bt" disabled={!secs.length || ocupado} onClick={() => rodar(async () => { if (!await gravarLetra()) return { erro: 'A letra de agora ainda não foi salva.' }; return marcarVersao(d.musica.id, 'Antes de colar') }, 'A letra antiga está em Versões.', () => { porPartes(secs); ir(null) })}>Trocar a letra toda</button>}</>
+    {temLetra && <button className="nm-bt" disabled={!secs.length || ocupado} onClick={() => rodar(async () => { if (!await gravarLetra()) return { erro: 'A letra de agora ainda não foi salva.' }; return marcarVersao(d.musica.id, 'Antes de colar') }, 'A letra antiga está no Histórico.', () => { porPartes(secs); ir(null) })}>Trocar a letra toda</button>}</>
 }
 
-function Versoes({ d, gravarLetra, ir }: Props) {
+export function Versoes({ d, gravarLetra, ir }: Props) {
   const { rodar, ocupado } = useRodar()
   const [sel, setSel] = useState<string | null>(null), [nome, setNome] = useState('')
   const v = d.versoes.find(x => x.id === sel)
@@ -152,13 +146,14 @@ function Estrutura({ d, partes, alinhados, parteSel, setParteSel, porPartes, gra
       return <div key={s.k}>
         <button className="lin" aria-expanded={on} onClick={() => setParteSel(on ? null : i)}><span>{s.nome}</span><i style={{ width: `${x ? 22 + 78 * x.compassos / max : 40}%`, opacity: x ? .4 + x.energia * .12 : .6 }}>{x?.compassos ?? ''}</i></button>
         {on && <div className="nm-cartao">
-          <label>Nome<input defaultValue={s.nome} maxLength={60} onBlur={e => { const n = e.target.value.trim().replace(/^#+\s*/, ''); if (n && n !== s.nome) porPartes(partes.map((q, j) => j === i ? { ...q, nome: n } : q)) }} /></label>
+          <label>Nome<input key={s.nome} defaultValue={s.nome} maxLength={60} onBlur={e => { const n = e.target.value.trim().replace(/^#+\s*/, ''); if (n && n !== s.nome) porPartes(partes.map((q, j) => j === i ? { ...q, nome: n } : q)) }} /></label>
+          <div className="nm-ops" role="group" aria-label="Tipo da parte">{['Verso', 'Pré-refrão', 'Refrão', 'Ponte', 'Final'].map(t => <button key={t} className="nm-bt" aria-pressed={tipoPeloNome(s.nome) === tipoPeloNome(t)} onClick={() => { const n = partes.filter((q, j) => j < i && tipoPeloNome(q.nome) === tipoPeloNome(t)).length; porPartes(partes.map((q, j) => j === i ? { ...q, nome: t === 'Verso' ? `Verso ${n + 1}` : t } : q)) }}>{t}</button>)}</div>
           {rep >= 0 && <span className="nm-pq nm-sv">Repete a letra de {partes[rep].nome}.</span>}
           {x && <><div className="l"><span className="x">Compassos</span><button className="nm-bt" disabled={ocupado || x.compassos < 2} onClick={() => ajustar(x, { compassos: x.compassos - 1 })} aria-label="Menos um compasso">−</button><b className="nm-num">{x.compassos}</b><button className="nm-bt" disabled={ocupado} onClick={() => ajustar(x, { compassos: x.compassos + 1 })} aria-label="Mais um compasso">+</button></div>
             <div><span>Energia</span><div style={{ marginTop: 6 }}><Escolha rotulo="Energia" valor={x.energia} mudar={v => ajustar(x, { energia: v })} opcoes={[1, 2, 3, 4, 5].map(n => [n, String(n)] as const)} /></div></div></>}
           <div className="nm-ops"><button className="nm-bt" disabled={!i} onClick={() => mover(i, -1)}><ArrowUp size={17} />Subir</button><button className="nm-bt" disabled={i === partes.length - 1} onClick={() => mover(i, 1)}><ArrowDown size={17} />Descer</button>
             <button className="nm-bt" onClick={() => porPartes([...partes.slice(0, i + 1), { k: `r${Date.now()}`, nome: s.nome, letra: '' }, ...partes.slice(i + 1)])}>Repetir</button>
-            <button className="nm-bt" onClick={() => { if (!s.letra.trim() || confirm(`Apagar ${s.nome}? A letra desta parte sai; as Versões guardam o que já estava salvo.`)) { porPartes(partes.filter((_, j) => j !== i)); setParteSel(null) } }}><Trash2 size={16} />Apagar</button></div>
+            <button className="nm-bt" onClick={() => { if (!s.letra.trim() || confirm(`Apagar ${s.nome}? A letra desta parte sai; o Histórico guarda o que já estava salvo.`)) { porPartes(partes.filter((_, j) => j !== i)); setParteSel(null) } }}><Trash2 size={16} />Apagar</button></div>
         </div>}
       </div> })}</div>
   </>
@@ -200,27 +195,8 @@ function Refs({ d, partes, alinhados }: Props) {
   </>
 }
 
-function Links({ d }: Props) {
-  const { rodar, ocupado } = useRodar()
-  const [n, setN] = useState({ nome: '', url: '' })
-  return <>{d.anexos.map(a => <div key={a.id} className="nm-cartao"><div className="l"><a className="x" href={a.url} target="_blank" rel="noreferrer"><b>{a.nome}</b></a><button className="nm-ic" disabled={ocupado} aria-label={`Apagar ${a.nome}`} onClick={() => confirm('Apagar este link?') && rodar(() => apagarAnexo(a.id))}><Trash2 size={18} /></button></div></div>)}
-    <form className="el-form" onSubmit={e => { e.preventDefault(); rodar(() => novoAnexo(d.musica.id, n.nome, n.url), 'Link guardado.', () => setN({ nome: '', url: '' })) }}>
-      <input value={n.url} onChange={e => setN({ ...n, url: e.target.value })} placeholder="Link da pasta, stems ou projeto" inputMode="url" aria-label="Link" required /><input value={n.nome} onChange={e => setN({ ...n, nome: e.target.value })} placeholder="Nome, se quiser" maxLength={120} aria-label="Nome do link" />
-      <button className="nm-bt cheio" disabled={ocupado || !n.url.trim()}>Guardar link</button></form></>
-}
-
 // ---------- áudios ----------
-const detalhe = (a: Fita) => [tempo(a.duracao), DIA.format(new Date(a.criada_em)), a.papel && nomePapel(a.papel), a.tom && a.tom, a.bpm && !a.sem_tempo && `${bpmTexto(a.bpm)} BPM`, !a.drive_id && 'só neste aparelho'].filter(Boolean).join(', ')
-
-function Audios({ audios, p, ir, enviar, gravar }: Props) {
-  return <>{!audios.length && <p>Grave a melodia, ou mande o beat, a voz guia ou o mix. Tudo fica no seu Drive.</p>}
-    {audios.map(a => { const on = p.tocando && p.atual?.id === a.id; return <div key={a.id} className="nm-cartao"><div className="l">
-      <button className="nm-play peq" onClick={() => p.escolher(a.id, true)} aria-label={`${on ? 'Pausar' : 'Tocar'} ${a.titulo}`}>{on ? <Pause size={18} /> : <Play size={18} />}</button>
-      <span className="x"><b>{a.titulo}</b><br /><span className="nm-sv nm-pq nm-num">{detalhe(a)}</span></span>
-      <button className="nm-ic" onClick={() => { p.escolher(a.id, false); ir('audio') }} aria-label={`Mais de ${a.titulo}`}><Ellipsis size={20} /></button></div></div> })}
-    <div className="nm-ops"><button className="nm-bt" onClick={enviar}>Enviar áudio</button>{p.atual && <button className="nm-bt" onClick={() => gravar(p.atual)}><Mic size={17} />Voz por cima deste</button>}</div>
-    {p.atual && <p className="nm-sv nm-pq">“Voz por cima” toca {p.atual.titulo} e grava você num áudio separado. Use fones.</p>}</>
-}
+export const detalhe = (a: Fita) => [tempo(a.duracao), DIA.format(new Date(a.criada_em)), a.papel && nomePapel(a.papel), a.tom && a.tom, a.bpm && !a.sem_tempo && `${bpmTexto(a.bpm)} BPM`, !a.drive_id && 'só neste aparelho'].filter(Boolean).join(', ')
 
 function UmAudio(x: Props) {
   const { p, d, ir, rasc, mudarRasc, porPartes, partes, gravar, audios } = x
@@ -270,7 +246,7 @@ function UmAudio(x: Props) {
     {((a.tom && a.tom_ok && a.tom !== d.musica.tom) || (a.bpm && a.bpm_ok && a.bpm !== d.musica.bpm)) && <button className="nm-bt" disabled={ocupado} onClick={() => rodar(() => mudarMusica(d.musica.id, { ...(a.tom && a.tom_ok && { tom: a.tom }), ...(a.bpm && a.bpm_ok && { bpm: String(a.bpm), sem_tempo: false }) }), 'A música ficou com este tom e BPM.')}>Usar na música</button>}
     {letra !== null && <div className="nm-cartao"><b>Rascunho da IA. Confira ouvindo.</b><textarea value={letra} onChange={e => setLetra(e.target.value)} rows={Math.min(12, letra.split('\n').length + 1)} maxLength={4000} aria-label="Letra tirada do áudio" />
       <div className="nm-ops">{!partes.some(q => q.letra.trim()) ? <button className="nm-bt cheio" onClick={() => { porPartes(lerTexto(letra).map((s, i) => ({ k: `t${Date.now()}${i}`, nome: s.nome === 'Letra' ? 'Verso 1' : s.nome, letra: s.letra }))); ir(null) }}>Usar como letra</button>
-        : <button className="nm-bt cheio" onClick={() => { mudarRasc([rasc.trim(), letra].filter(Boolean).join('\n\n')); setLetra(null); avisar('Foi para o rascunho.') }}>Pôr no rascunho</button>}<button className="nm-bt" onClick={() => setLetra(null)}>Descartar</button></div></div>}
+        : <button className="nm-bt cheio" onClick={() => { mudarRasc([rasc.trim(), letra].filter(Boolean).join('\n\n')); setLetra(null); avisar('Foi para as Notas.') }}>Pôr nas notas</button>}<button className="nm-bt" onClick={() => setLetra(null)}>Descartar</button></div></div>}
     <h3>O que é</h3><Escolha rotulo="O que é este áudio" valor={a.papel} mudar={v => void noBanco(a.id).then(ok => ok ? rodar(() => ajustarAudio(a.id, { papel: v })) : avisar('Tente quando o áudio terminar de subir.'))} opcoes={[[null, 'Ideia'], ...PAPEIS]} />
     <div>
       {audios.length > 1 && <Op nome="Comparar com outro" detalhe="troca no mesmo ponto" onClick={() => ir('comparar')} />}
@@ -280,7 +256,7 @@ function UmAudio(x: Props) {
       <Op nome={fazendo === 'wav' ? 'Montando o WAV' : 'Baixar em WAV'} detalhe={cortado ? 'só o trecho' : 'para o FL'} disabled={!!fazendo} onClick={() => fazer('wav', async () => baixarWav(await buffer(), a.titulo, a.aparar_ini ?? 0, a.aparar_fim ?? Infinity))} />
       {d.outras.length > 0 && <Op nome="Mandar para outra música" onClick={() => ir('mandar')} />}
       <Op nome="Apagar áudio" perigo disabled={ocupado} onClick={() => { if (!confirm(`Apagar “${a.titulo}”? O arquivo vai para a lixeira do seu Drive.`)) return; p.parar()
-        rodar(async () => { const r = await apagarFita(a.id); if (!r.erro) await tirarDaFila(a.id); return r }, 'Áudio apagado.', () => ir('audios')) }} />
+        rodar(async () => { const r = await apagarFita(a.id); if (!r.erro) await tirarDaFila(a.id); return r }, 'Áudio apagado.', () => ir(null)) }} />
     </div>
   </>
 }
@@ -288,5 +264,5 @@ function Comparar({ audios, p, ir }: Props) { return <><p>Embaixo, toque num ou 
 function Mandar({ d, p, ir }: Props) {
   const { rodar, ocupado, avisar } = useRodar(), a = p.atual
   if (!a) return null
-  return <><p>Só este áudio muda de música.</p>{d.outras.map(o => <Op key={o.id} nome={o.titulo} disabled={ocupado} onClick={() => void noBanco(a.id).then(ok => { if (!ok) return avisar('Tente quando o áudio terminar de subir.'); p.parar(); rodar(() => juntarFita(a.id, o.id), `Foi para ${o.titulo}.`, () => ir('audios')) })} />)}</>
+  return <><p>Só este áudio muda de música.</p>{d.outras.map(o => <Op key={o.id} nome={o.titulo} disabled={ocupado} onClick={() => void noBanco(a.id).then(ok => { if (!ok) return avisar('Tente quando o áudio terminar de subir.'); p.parar(); rodar(() => juntarFita(a.id, o.id), `Foi para ${o.titulo}.`, () => ir(null)) })} />)}</>
 }

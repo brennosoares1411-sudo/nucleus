@@ -90,3 +90,11 @@ console.log('estudio: ok')
   assert.deepEqual(versoesParaApagar(vs, '2026-12-18').sort(), ['a1', 'a2'], 'recentes e nomeadas ficam; das velhas, a última de cada dia')
 }
 console.log('estudio S2: ok')
+{
+  const { caminhoDaw, estrelasCertas, statusDe } = await import('./estudio.ts')
+  assert.deepEqual([{ etapa: 0 }, { etapa: 3 }, { etapa: 6 }, { etapa: 2, status: 'arquivada' }, { status: 'x' }].map(statusDe), ['ideia', 'andamento', 'concluida', 'arquivada', 'ideia'])
+  assert.deepEqual([estrelasCertas(9), estrelasCertas('3'), estrelasCertas(null)], [5, 3, 0])
+  assert.equal(caminhoDaw('"C:\\Beats\\noite.flp"'), 'C:\\Beats\\noite.flp')
+  assert.equal(caminhoDaw('https://x.com/a.flp'), null)
+  assert.equal(caminhoDaw('C:\\a.exe'), null)
+}

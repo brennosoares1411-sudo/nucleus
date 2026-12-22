@@ -237,7 +237,7 @@ async function estudioDoPeriodo(supabase: SupabaseClient, de: string, ate: strin
     const somar = (l: { criada_em?: unknown; criado_em?: unknown }[] | null, k: number) => { for (const x of l ?? []) { const d = hojeSP(new Date((x.criada_em ?? x.criado_em) as string)).data; const v = dias.get(d) ?? [0, 0, 0]; v[k]++; dias.set(d, v) } }
     somar(fitas, 0); somar(versoes, 1); somar(mural, 2)
     const plural = (n: number, um: string, varios: string) => n ? `${n} ${n === 1 ? um : varios}` : null
-    return [...dias].map(([d, [f, v, m]]): Item => ({ chave: `st:${d}`, tipo: 'estudio', data: d, ini: null, fim: null, cor: CORES_CAMADA.estudio, href: m && !v && !f ? '/mural' : '/estudio',
+    return [...dias].map(([d, [f, v, m]]): Item => ({ chave: `st:${d}`, tipo: 'estudio', data: d, ini: null, fim: null, cor: CORES_CAMADA.estudio, href: m && !v && !f ? '/estudio?aba=mural' : '/estudio',
       titulo: `Estúdio: ${[plural(f, 'gravação', 'gravações'), plural(v, 'versão da letra', 'versões da letra'), plural(m, 'item no mural', 'itens no mural')].filter(Boolean).join(', ')}` }))
   } catch { return [] }
 }

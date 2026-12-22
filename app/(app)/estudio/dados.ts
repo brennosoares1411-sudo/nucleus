@@ -1,11 +1,12 @@
 // Estúdio: leitura do banco para o início e para uma música.
 import { supabaseServidor } from '@/lib/supabase/server'
-import type { BlocoBase, FotoLetra } from '@/lib/estudio'
+import { estrelasCertas, statusDe, type BlocoBase, type FotoLetra, type StatusMusica } from '@/lib/estudio'
 import { corDe } from '@/lib/cor-musica'
 import { semAcordes } from '@/lib/letra-acordes'
 
 export type Musica = { id: string; titulo: string; projeto_id: string | null; ordem: number; tom: string | null; bpm: number | null; sem_tempo: boolean
-  cor: string | null; mexida_em: string; criada_em: string }
+  cor: string | null; mexida_em: string; criada_em: string; status: StatusMusica; estrelas: number }
+export type Projeto = { id: string; nome: string; cor: string; tipo: string | null; conceito: string }
 export type Bloco = BlocoBase & { tom: string | null; elisoes: Record<string, number[]> }
 export type Versao = { id: string; nome: string | null; foto: FotoLetra; criada_em: string }
 export type MinhaRima = { id: string; palavra: string; perfeita: string; toante: string }
@@ -15,7 +16,7 @@ const FALTA = /estudio_|does not exist|schema cache/
 const num = (v: unknown) => v == null ? null : Number(v)
 
 /** Uma linha do início: música, ou gravação/ideia solta (que vira música ao abrir). */
-export type Linha = { id: string; solta: boolean; titulo: string; cor: string; projeto_id: string | null; versos: string[]; letra: string; em: string
+export type Linha = { id: string; solta: boolean; titulo: string; cor: string; projeto_id: string | null; ordem: number; letra: string; em: string; status: StatusMusica; estrelas: number; tom: string | null; bpm: number | null
   audio: { id: string; titulo: string; duracao: number | null; drive_id: string | null } | null }
 
 const fitasCurtas = async (supabase: Awaited<ReturnType<typeof supabaseServidor>>) => {
@@ -28,25 +29,24 @@ const fitasCurtas = async (supabase: Awaited<ReturnType<typeof supabaseServidor>
 export async function lerInicio() {
   const supabase = await supabaseServidor()
   const [p, m, b, f] = await Promise.all([
-    supabase.from('estudio_projetos').select('id, nome, cor, ordem, criado_em').order('ordem'),
+    supabase.from('estudio_projetos').select('*').order('ordem'),
     supabase.from('estudio_musicas').select('*').order('mexida_em', { ascending: false }).limit(1000),
     supabase.from('estudio_blocos').select('musica_id, letra').neq('letra', '').order('ordem').limit(5000),
     fitasCurtas(supabase),
   ])
   const erro = p.error ?? m.error
-  const vazio = { projetos: [] as { id: string; nome: string }[], linhas: [] as Linha[] }
+  const vazio = { projetos: [] as Projeto[], linhas: [] as Linha[] }
   if (erro) return { pronto: !FALTA.test(erro.message), ...vazio }
   const letras = new Map<string, string[]>()
   for (const x of b.data ?? []) letras.set(x.musica_id, [...letras.get(x.musica_id) ?? [], semAcordes(x.letra as string)])
   const fitas = ((f.data ?? []) as unknown as Fita[]).filter(x => (x.papel as string | null) !== 'teclado') // as do Teclado (gravação do mês) não são ideias
   const doAudio = (x: Fita | undefined) => x ? { id: x.id, titulo: x.titulo, duracao: num(x.duracao), drive_id: x.drive_id } : null
-  const versosDe = (t: string) => t.split('\n').map(l => l.trim()).filter(Boolean).slice(0, 3)
   const linhas: Linha[] = [
     ...((m.data ?? []) as Musica[]).map(x => { const letra = (letras.get(x.id) ?? []).join('\n')
-      return { id: x.id, solta: false, titulo: x.titulo, cor: corDe(x), projeto_id: x.projeto_id, versos: versosDe(letra), letra, em: x.mexida_em, audio: doAudio(fitas.find(y => y.musica_id === x.id && y.tipo === 'audio')) } }),
-    ...fitas.filter(x => !x.musica_id).map(x => ({ id: x.id, solta: true, titulo: x.titulo, cor: corDe(x), projeto_id: null, versos: versosDe(x.texto ?? ''), letra: x.texto ?? '', em: x.criada_em, audio: x.tipo === 'audio' ? doAudio(x) : null })),
+      return { id: x.id, solta: false, titulo: x.titulo, cor: corDe(x), projeto_id: x.projeto_id, ordem: x.ordem, letra, em: x.mexida_em, status: statusDe(x), estrelas: estrelasCertas(x.estrelas), tom: x.tom, bpm: x.sem_tempo ? null : num(x.bpm), audio: doAudio(fitas.find(y => y.musica_id === x.id && y.tipo === 'audio')) } }),
+    ...fitas.filter(x => !x.musica_id).map(x => ({ id: x.id, solta: true, titulo: x.titulo, cor: corDe(x), projeto_id: null, ordem: 0, letra: x.texto ?? '', em: x.criada_em, status: 'ideia' as const, estrelas: 0, tom: null, bpm: null, audio: x.tipo === 'audio' ? doAudio(x) : null })),
   ].sort((x, y) => y.em.localeCompare(x.em))
-  return { pronto: true, projetos: (p.data ?? []).map(x => ({ id: x.id as string, nome: x.nome as string })), linhas }
+  return { pronto: true, projetos: (p.data ?? []).map((x): Projeto => ({ id: x.id, nome: x.nome, cor: x.cor, tipo: x.tipo ?? null, conceito: x.conceito ?? '' })), linhas }
 }
 
 /** Para onde vão os endereços antigos de uma fita: a música dela, ou o início com a fita aberta. */
@@ -74,7 +74,7 @@ export async function lerMusica(id: string) {
   const fitas = ((fi.data ?? []) as Fita[]).map(x => ({ ...SEM_EXTRA, ...x, papel: x.papel ?? null, grade: Number(x.grade) || 0, picos: x.picos ?? [], duracao: num(x.duracao), tamanho: num(x.tamanho), bpm: num(x.bpm), bpm_alt: num(x.bpm_alt),
     aparar_ini: num(x.aparar_ini), aparar_fim: num(x.aparar_fim), marcadores: Array.isArray(x.marcadores) ? x.marcadores : [] }))
   return {
-    musica: { ...(m.data as Musica), bpm: num(m.data.bpm), cor: corDe(m.data as Musica) },
+    musica: { ...(m.data as Musica), bpm: num(m.data.bpm), cor: corDe(m.data as Musica), status: statusDe(m.data), estrelas: estrelasCertas(m.data.estrelas) },
     anexos: (a.data ?? []) as Anexo[],
     projetos: (p.data ?? []) as { id: string; nome: string }[],
     blocos: ((bl.data ?? []) as Bloco[]).map(b => ({ ...b, bpm: num(b.bpm) })),

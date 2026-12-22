@@ -556,3 +556,18 @@ Antes de testar: rodar `supabase/migrations/0024_pessoas_grupos.sql` no Supabase
 12. [ ] **Revisar:** o cartão tem Grupos (vários) e Ele/Ela; salvar e seguir grava os dois.
 13. [ ] **Revisar com tudo:** "Todos os campos" tem apelido, aniversário, telefone, e-mail, Instagram, cidade, lembrete, como conheci, gostos e outras datas, e salvar e seguir grava tudo. "Família" liga parentes na hora; ligar uma mãe e depois salvar o cartão não desfaz o Família nem o Ele/Ela.
 14. [ ] **+ grupo na hora:** no cartão do Revisar e no "+ Pessoa"/Editar, "+ grupo" abre um campo; escrever "Vôlei" e Enter cria o grupo e já deixa marcado. Escrever o nome de um grupo que já existe só marca esse.
+
+## Fase 35: Estúdio com a estrutura do Lyra e aula de teclado
+Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supabase.
+1. [ ] **Estúdio:** o menu lateral tem Estúdio e Teclado; dentro do Estúdio, o menu do alto troca entre Biblioteca, Projetos e Mural.
+2. [ ] **Biblioteca:** buscar por título ou letra, filtrar por status e projeto, trocar grade por lista e tocar uma música pela capa.
+3. [ ] **Letra:** arrastar, duplicar e apagar blocos; as rimas aparecem ao lado; não há métrica nem sílabas. No iPhone, escrever e gravar em um toque.
+4. [ ] **Mural antigo:** as imagens, frases e cores que já existiam continuam lá.
+5. [ ] **Mural:** criar nota, lista, imagem, link e seção, ligar duas peças com seta e mover uma peça para uma música; ela sai do geral e aparece na aba Mural da música.
+6. [ ] **Projeto:** arrastar as faixas, tocar tudo, escrever o conceito.
+7. [ ] **Aula por link:** em Teclado, colar `https://www.youtube.com/watch?v=622dGp2a76k` e Montar aula; as partes aparecem uma a uma e "Começar já" abre a primeira.
+8. [ ] **Notas certas:** comparar os acordes e a melodia da primeira parte com o vídeo; as teclas acendem no tempo dele. Corrigir uma nota tocando na tecla certa.
+9. [ ] **Ouvir com precisão (PC, Chrome ou Edge):** compartilhar esta aba com o áudio; no fim a parte mostra "Notas conferidas pelo som".
+10. [ ] **Aula por nome:** escrever o nome de uma música, escolher o vídeo e montar.
+11. [ ] **Perguntar:** escrever uma dúvida sobre o trecho; "Mostrar nas teclas" acende a resposta.
+12. [ ] **Músicas antigas:** abrir uma música que já existia no Teclado; cifra, melodia e progresso continuam.
