@@ -38,16 +38,22 @@ export function aulaValida(v: unknown): Aula | null {
   const fonte = (['tutorial', 'acompanhamento', 'original', 'cifra'] as const).find(f => f === o.fonte) ?? 'cifra'
   return { versao: 1, fonte, video: typeof o.video === 'string' && /^[\w-]{6,20}$/.test(o.video) ? o.video : null, partes }
 }
+/** "1:30" → 90, "1:02:03.5" → 3723.5; número solto já são segundos. */
+export function segundos(v: unknown): number {
+  const m = typeof v === 'string' ? v.trim().replace(',', '.').match(/^(?:(\d+):)?(\d{1,3}):(\d{1,2}(?:\.\d+)?)$/) : null
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : num(v)
+}
+const relogio = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`
 export const textoDe = (p: ParteAula | undefined, passo: Passo) => p?.textos[CHAVES[passo]] ?? null
 
 // ---------- pedidos ----------
-export function pedidoEstrutura(titulo: string) {
-  return `Assista a este vídeo do YouTube ("${titulo.slice(0, 160)}"). Ele vai virar uma aula de teclado para iniciante.
+export function pedidoEstrutura(titulo: string, duracao: number | null) {
+  return `Assista a este vídeo do YouTube ("${titulo.slice(0, 160)}"${duracao ? `, duração ${relogio(duracao)}` : ''}). Ele vai virar uma aula de teclado para iniciante.
 1. Diga a música e o artista original dela (não o canal).
 2. "tipo": "tutorial" se alguém ensina a tocar no piano ou teclado; "acompanhamento" se só mostra piano, cifra ou partitura; "original" se é a gravação da música.
 3. Tom (cifra americana), BPM e tempos por compasso.
-4. Divida em até 8 partes na ordem da música, sem repetir a que volta igual. Para cada uma, o segundo do vídeo em que ela COMEÇA e TERMINA de ser tocada sem parar (num tutorial, escolha a vez em que a pessoa toca a parte inteira, não a hora em que só fala). Cada parte tem de 5 a 80 segundos.
-Responda só JSON: {"titulo":"","artista":"","tipo":"tutorial","tom":"C","bpm":90,"compasso":4,"partes":[{"nome":"Verso","inicio":12.0,"fim":40.5}]}`
+4. Divida em até 8 partes na ordem da música, sem repetir a que volta igual. Para cada uma, o momento do vídeo, em minutos e segundos ("1:05"), em que ela COMEÇA e TERMINA de ser tocada sem parar (num tutorial, escolha a vez em que a pessoa toca a parte inteira, não a hora em que só fala). Cada parte tem de 5 a 80 segundos e fica dentro da duração do vídeo.
+Responda só JSON: {"titulo":"","artista":"","tipo":"tutorial","tom":"C","bpm":90,"compasso":4,"duracao":"3:45","partes":[{"nome":"Verso","inicio":"0:12","fim":"0:40"}]}`
 }
 export type Estrutura = { titulo: string; artista: string; fonte: Fonte; tom: string | null; bpm: number; compasso: number; partes: ParteAula[] }
 /** Nomes sem repetir: Verso, Refrão, Refrão 2. */
@@ -55,11 +61,12 @@ export function nomesUnicos(ns: string[]): string[] {
   const usados = new Set<string>()
   return ns.map(n => { let x = n, k = 2; while (usados.has(x.toLowerCase())) x = `${n} ${k++}`; usados.add(x.toLowerCase()); return x })
 }
-export function lerEstrutura(r: unknown, tituloVideo: string): Estrutura | null {
+export function lerEstrutura(r: unknown, tituloVideo: string, duracao: number | null = null): Estrutura | null {
   const o = r as Record<string, unknown> | null
   if (!o || !Array.isArray(o.partes)) return null
+  const dita = segundos(o.duracao), fimVideo = duracao ?? (dita > 0 ? dita : Infinity) // um trecho que começa depois do fim faz o Gemini recusar o pedido
   const ps = (o.partes as Record<string, unknown>[]).slice(0, 8).flatMap(p => {
-    const t0 = num(p?.inicio), t1 = num(p?.fim)
+    const t0 = segundos(p?.inicio), t1 = Math.min(segundos(p?.fim), fimVideo)
     return t0 >= 0 && t1 - t0 >= 3 && t1 < 4 * 3600 ? [{ nome: nomeLimpo(p.nome) || 'Parte', t0: Math.round(t0 * 10) / 10, t1: Math.round(Math.min(t1, t0 + 90) * 10) / 10 }] : []
   })
   if (!ps.length) return null
@@ -72,9 +79,9 @@ export function lerEstrutura(r: unknown, tituloVideo: string): Estrutura | null 
 }
 
 const TEXTOS = `"textos": três explicações para quem está começando, em português do Brasil, simples e concretas, falando DESTA parte: "acordes" (mão esquerda), "melodia" (mão direita) e "juntas". Em cada uma: "titulo" (uma frase curta do que fazer), "ritmo" (quando tocar, contado em 1 2 3 4), "dedos" (onde pôr a mão e que dedo em que tecla, com nomes Dó Ré Mi) e "trava" (o erro mais comum aqui e o truque para passar). Até 3 frases em cada campo. Não explique teoria. Não escreva a letra da música.`
-export function pedidoParte(m: { titulo: string; artista: string | null; tom: string | null; bpm: number; compasso: number; fonte: Fonte }, p: { nome: string; t0: number; t1: number }) {
-  return `Este é um trecho (${p.nome}) de um vídeo da música "${m.titulo.slice(0, 120)}"${m.artista ? ` de ${m.artista.slice(0, 120)}` : ''}. O trecho tem ${Math.round((p.t1 - p.t0) * 10) / 10} segundos. Tom ${m.tom ?? 'desconhecido'}, cerca de ${Math.round(m.bpm)} BPM, ${m.compasso} tempos por compasso.
-Olhe as mãos, as teclas ou a tela e ouça o som para transcrever. Todos os tempos "t" são em segundos contados do COMEÇO DESTE TRECHO (o começo é 0).
+export function pedidoParte(m: { titulo: string; artista: string | null; tom: string | null; bpm: number; compasso: number; fonte: Fonte }, p: { nome: string; t0: number; t1: number }, inteiro = false) {
+  return `${inteiro ? `Deste vídeo, olhe SÓ o trecho de ${relogio(p.t0)} a ${relogio(p.t1)} (${p.nome}); ignore o resto. A` : `Este é um trecho (${p.nome}) de um vídeo da`} música "${m.titulo.slice(0, 120)}"${m.artista ? ` de ${m.artista.slice(0, 120)}` : ''}. O trecho tem ${Math.round((p.t1 - p.t0) * 10) / 10} segundos. Tom ${m.tom ?? 'desconhecido'}, cerca de ${Math.round(m.bpm)} BPM, ${m.compasso} tempos por compasso.
+Olhe as mãos, as teclas ou a tela e ouça o som para transcrever. Todos os tempos "t" são em segundos contados do COMEÇO DESTE TRECHO (${inteiro ? `${relogio(p.t0)} do vídeo` : 'o começo'} é 0).
 "bpm": o andamento em que ele é tocado aqui.
 "acordes": cada troca de acorde, na ordem, em cifra americana simples (C, Am, F7M, G/B).
 "melodia": ${m.fonte === 'original' ? 'a linha da voz, para tocar com a mão direita' : 'as notas da melodia (mão direita)'}, uma de cada vez: "t" início, "d" duração em segundos, "n" número MIDI (60 = Dó central).

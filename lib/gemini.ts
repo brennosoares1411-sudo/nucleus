@@ -16,7 +16,11 @@ export async function geminiJSON<T>(partes: Parte[], timeoutMs = 15000, temperat
     body: JSON.stringify({ contents: [{ parts: partes }], generationConfig: { responseMimeType: 'application/json', temperature } }),
   })
   if (r.status === 429) throw new Error('O Gemini grátis atingiu o limite agora. Tente daqui a pouco.')
-  if (!r.ok) throw new Error(`Gemini ${r.status}`)
+  if (!r.ok) {
+    const motivo = String((await r.json().catch(() => null))?.error?.message ?? '').slice(0, 300)
+    console.error('Gemini', r.status, modelo, motivo)
+    throw new Error(`Gemini ${r.status}`, { cause: motivo })
+  }
   const texto = (await r.json())?.candidates?.[0]?.content?.parts?.[0]?.text ?? '{}'
   return JSON.parse(texto) as T
 }

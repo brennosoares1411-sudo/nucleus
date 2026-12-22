@@ -8,29 +8,30 @@ import { geminiJSON, type Parte } from '@/lib/gemini'
 import { tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { duracoesValidas, lerCifra, linhaDoTempo, melodiaValida, totalDe, trechosDe } from '@/lib/teclado'
 import { escreverAcorde, lerAcorde } from '@/lib/teoria'
-import { videoReal } from '@/lib/youtube-video'
+import { duracaoReal, videoReal } from '@/lib/youtube-video'
 
 const erroBanco = (m: string) => /aula|esquerda|schema cache/.test(m) ? 'Falta rodar a migração 0056_estudio_lyra_aula.sql no Supabase.' : m
 const agora = () => new Date().toISOString()
 
 /** Tenta o modelo melhor e, se ele recusar na hora (limite ou fora do ar), o leve. */
-async function perguntar(partes: Parte[], ms: number, calor = 0): Promise<unknown> {
+async function perguntar(partes: Parte[], ms: number, calor = 0, leve = false): Promise<unknown> {
   if (!podeIrAoGemini('titulo')) throw new Error('Isto não pode ir à IA.')
   const t0 = Date.now()
   try {
+    if (leve) return await geminiJSON(partes, ms, calor)
     try { return await geminiJSON(partes, ms, calor, 'gemini-flash-latest') } catch (e) {
       if (Date.now() - t0 > ms / 3 || /sem chave/.test((e as Error).message)) throw e
       return await geminiJSON(partes, ms - (Date.now() - t0), calor)
     }
   } catch (e) {
-    const m = (e as Error).message
+    const m = (e as Error).message, motivo = (e as Error).cause
     if (/abort|timeout/i.test(m)) throw new Error('A IA demorou demais. Tente de novo.')
-    if (/Gemini (400|403|404)/.test(m)) throw new Error('A IA não conseguiu abrir este vídeo. Ele precisa ser público e sem restrição.')
+    if (/Gemini (400|403|404)/.test(m)) throw new Error(`O Gemini recusou o pedido.${typeof motivo === 'string' && motivo ? ` Ele disse: "${motivo}"` : ` Código ${m.slice(7, 10)}.`}`)
     if (/JSON|Unexpected/.test(m)) throw new Error('A resposta da IA veio pela metade. Tente de novo.')
     throw e
   }
 }
-const video = (id: string, corte?: { t0: number; t1: number }): Parte => ({ file_data: { file_uri: `https://www.youtube.com/watch?v=${id}` }, video_metadata: corte ? { start_offset: `${Math.round(corte.t0 * 10) / 10}s`, end_offset: `${Math.round(corte.t1 * 10) / 10}s`, fps: 2 } : { fps: .5 } })
+const video = (id: string, corte?: { t0: number; t1: number }): Parte => ({ file_data: { file_uri: `https://www.youtube.com/watch?v=${id}` }, video_metadata: corte ? { start_offset: `${Math.round(corte.t0 * 10) / 10}s`, end_offset: `${Math.round(corte.t1 * 10) / 10}s`, fps: 2 } : undefined })
 
 async function abrir(id: string) {
   const { supabase } = await usuario(), certo = uuidOuNull(id)
@@ -56,9 +57,9 @@ export async function criarAula(link: string) {
     const { supabase } = await usuario()
     const l = lerLinkRef(String(link ?? ''))
     if (l?.fonte !== 'youtube') throw new Error('Cole um link de vídeo do YouTube.')
-    const v = await videoReal(l.externo)
+    const [v, duracao] = await Promise.all([videoReal(l.externo), duracaoReal(l.externo)])
     if (!v) throw new Error('Não achei este vídeo. Ele precisa ser público.')
-    const e = lerEstrutura(await perguntar([video(v.id), { text: pedidoEstrutura(v.titulo) }], 54000), v.titulo)
+    const e = lerEstrutura(await perguntar([video(v.id), { text: pedidoEstrutura(v.titulo, duracao) }], 53000), v.titulo, duracao)
     if (!e) throw new Error('A IA não achou partes tocadas neste vídeo. Tente outro.')
     const aula: Aula = { versao: 1, fonte: e.fonte, video: v.id, partes: e.partes }
     const r = await supabase.from('teclado_musicas').insert({ titulo: e.titulo, artista: e.artista || null, tom: e.tom, bpm: e.bpm, compasso: e.compasso, letra: '', conferido: false, tutorial: v.id, aula }).select('id').single()
@@ -67,12 +68,13 @@ export async function criarAula(link: string) {
   })
 }
 
-/** Lê uma parte do vídeo: acordes, melodia, mão esquerda e as explicações. */
-export async function lerParte(id: string, nome: string) {
+/** Lê uma parte do vídeo: acordes, melodia, mão esquerda e as explicações. `outroJeito`: a 2ª tentativa, com o vídeo
+ *  inteiro e o modelo leve, para quando o corte do trecho é recusado ou demora. */
+export async function lerParte(id: string, nome: string, outroJeito = false) {
   return tentar(async () => {
     const x = await abrir(id), i = x.aula.partes.findIndex(p => p.nome === nome), p = x.aula.partes[i]
     if (!p || !x.aula.video) throw new Error('Esta parte não vem de um vídeo.')
-    const l = lerParteIA(await perguntar([video(x.aula.video, p), { text: pedidoParte({ ...x.m, fonte: x.aula.fonte }, p) }], 55000), p, x.m.bpm, x.m.compasso)
+    const l = lerParteIA(await perguntar([video(x.aula.video, outroJeito ? undefined : p), { text: pedidoParte({ ...x.m, fonte: x.aula.fonte }, p, outroJeito) }], 55000, 0, outroJeito), p, x.m.bpm, x.m.compasso)
     if (!l) throw new Error(`Não consegui ler ${nome}. Tente de novo ou monte à mão.`)
     // relê a música: outra parte pode ter entrado enquanto a IA pensava
     const y = await abrir(id), n = encaixarParte(y.banco, y.aula.partes.map(q => q.nome), i, l)

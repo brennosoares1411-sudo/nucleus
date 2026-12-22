@@ -6,6 +6,10 @@ import { lerCifra, linhaDoTempo, totalDe, trechosDe } from './teclado.ts'
 const e = A.lerEstrutura({ titulo: 'Cecília', artista: 'X', tipo: 'tutorial', tom: 'C', bpm: 60, compasso: 4, partes: [{ nome: 'Verso', inicio: 10, fim: 26 }, { nome: 'Refrão', inicio: '30,5', fim: 200 }, { nome: 'Refrão', inicio: 90, fim: 100 }, { nome: 'x', inicio: 5, fim: 6 }] }, 'v')!
 assert.deepEqual(e.partes.map(p => [p.nome, p.t0, p.t1]), [['Verso', 10, 26], ['Refrão', 30.5, 120.5], ['Refrão 2', 90, 100]])
 assert.equal(A.lerEstrutura({ partes: [] }, 'v'), null)
+assert.deepEqual(['1:30', '0:05,5', '1:02:03', 12.5, '12', 'x'].map(A.segundos), [90, 5.5, 3723, 12.5, 12, NaN])
+const fora = { duracao: '2:00', partes: [{ nome: 'A', inicio: '1:30', fim: '2:20' }, { nome: 'B', inicio: '2:10', fim: '2:40' }] }
+assert.deepEqual(A.lerEstrutura(fora, 'v')!.partes.map(p => [p.t0, p.t1]), [[90, 120]], 'nada passa do fim do vídeo')
+assert.deepEqual(A.lerEstrutura(fora, 'v', 150)!.partes.map(p => [p.t0, p.t1]), [[90, 140], [130, 150]], 'a duração real manda')
 
 // tempos do trecho, 60 bpm: um segundo é uma batida
 const txt = { titulo: 'T', ritmo: 'r', dedos: 'd', trava: 't' }

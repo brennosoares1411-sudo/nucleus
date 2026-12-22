@@ -15,8 +15,9 @@ import { abcDe } from '@/lib/teclado-abc'
 import { faixaValida, tomFacil, type Faixa } from '@/lib/teclado-mic'
 import { campo, NOTA_PT, transpor, transporTom } from '@/lib/teoria'
 import { apagarMusica, marcarConferido, mudarCor, mudarEstado, rascunhoIA, registrarVolta, tocou } from '../acoes'
-import { corrigirNotas, explicarParte, lerParte, perguntarAula, salvarOuvido, trocarAcorde } from '../acoes-aula'
+import { corrigirNotas, explicarParte, perguntarAula, salvarOuvido, trocarAcorde } from '../acoes-aula'
 import type { MusicaTeclado } from '../dados'
+import { lerParteDuasVezes } from '../ler-parte'
 import { lerVoz } from '../mic'
 import { Partitura } from '../partitura'
 import { usePratica } from '../pratica'
@@ -286,7 +287,7 @@ function Aula({ m: daPagina, trecho, montar }: { m: MusicaTeclado; trecho?: stri
         <div className="tq-exp">
           <div className="tq-partes">{partes.map((x, n) => <button key={x.chave} className="nm-bt" aria-pressed={n === sec} onClick={() => irPara(n)}>{progresso[x.nome] && x.chave !== 'tudo' ? <Check size={16} /> : null}{x.nome}</button>)}</div>
           {tr && melodiaAqui && <div className="tq-abas" role="group" aria-label="O que praticar">{A.PASSOS.map((n, q) => <button key={n} aria-pressed={passo === q} onClick={() => setPasso(q as A.Passo)}>{n}</button>)}</div>}
-          {!tr || !texto ? <div className="tq-txt nm-rola"><h2>Esta parte ainda não foi lida</h2><p>A IA assiste a este trecho do vídeo e escreve os acordes, a melodia e a explicação. Leva perto de um minuto.</p><button className="nm-bt cheio" disabled={Boolean(pensando)} onClick={() => void pensar('ler', () => lerParte(m.id, item.nome))}>{pensando === 'ler' ? 'Lendo o vídeo' : `Ler ${item.nome}`}</button></div>
+          {!tr || !texto ? <div className="tq-txt nm-rola"><h2>Esta parte ainda não foi lida</h2><p>A IA assiste a este trecho do vídeo e escreve os acordes, a melodia e a explicação. Leva perto de um minuto.</p><button className="nm-bt cheio" disabled={Boolean(pensando)} onClick={() => void pensar('ler', () => lerParteDuasVezes(m.id, item.nome))}>{pensando === 'ler' ? 'Lendo o vídeo' : `Ler ${item.nome}`}</button></div>
             : <><div className="tq-txt nm-rola">
               {!m.conferido && !pa?.exato && <p className="tq-aviso">A IA leu estas notas e pode ter errado. <button onClick={() => { setM({ ...m, conferido: true }); void marcarConferido(m.id) }}>Já conferi</button></p>}
               <h2>{texto.titulo}</h2><p>{passo === 1 ? 'Começa em' : 'A sequência é'} <b>{sequencia}</b>.</p>
@@ -321,7 +322,7 @@ function Aula({ m: daPagina, trecho, montar }: { m: MusicaTeclado; trecho?: stri
           <button className="nm-op" aria-pressed={p.repetir} onClick={() => mudar({ repetir: !p.repetir })}>Repetir a parte<small>{p.repetir ? 'ligado' : 'desligado'}</small></button>
           <button className="nm-op" aria-pressed={p.contagem} onClick={() => mudar({ contagem: !p.contagem })}>Contagem antes de começar<small>{p.contagem ? 'ligada' : 'desligada'}</small></button>
           <button className="nm-op" aria-pressed={p.metronomo} onClick={() => mudar({ metronomo: !p.metronomo })}>Metrônomo<small>{p.metronomo ? 'ligado' : 'desligado'}</small></button>
-          {pa && m.aula?.video && tr && <button className="nm-op" disabled={Boolean(pensando)} onClick={() => { if (confirm(`Ler ${item.nome} de novo? As correções desta parte se perdem.`)) { setPainel(null); avisar('Lendo o vídeo de novo.'); void pensar('ler', () => lerParte(m.id, item.nome)) } }}>Ler esta parte de novo<small>{item.nome}</small></button>}
+          {pa && m.aula?.video && tr && <button className="nm-op" disabled={Boolean(pensando)} onClick={() => { if (confirm(`Ler ${item.nome} de novo? As correções desta parte se perdem.`)) { setPainel(null); avisar('Lendo o vídeo de novo.'); void pensar('ler', () => lerParteDuasVezes(m.id, item.nome)) } }}>Ler esta parte de novo<small>{item.nome}</small></button>}
           <button className="nm-op" onClick={montar}>Montar<small>cifra, tempo e melodia</small></button>
           {m.original && <button className="nm-op" onClick={() => void tocarOriginal()}>Tocar com a original<small>Spotify, no PC</small></button>}
           <button className="nm-op" onClick={() => setPainel('tutorial')}>{m.tutorial ? 'O vídeo' : 'Procurar vídeo'}<small>YouTube</small></button>

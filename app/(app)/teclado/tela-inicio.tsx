@@ -10,7 +10,8 @@ import { Capa } from '../estudio/comuns'
 import { lerLinkRef } from '@/lib/estudio-refs'
 import type { Video } from '@/lib/youtube-video'
 import { apagarMusica, criarExemplo, procurarTutoriais } from './acoes'
-import { criarAula, lerParte } from './acoes-aula'
+import { criarAula } from './acoes-aula'
+import { lerParteDuasVezes } from './ler-parte'
 import type { ItemLista } from './dados'
 import { Nova } from './nova'
 
@@ -37,7 +38,7 @@ export function TelaInicio({ pronto, musicas, minutos, nova, link }: { pronto: b
     setMonta({ id, titulo, partes, feitas, falhas })
     let erro = ''
     for (const p of partes) {
-      const x = await lerParte(id, p)
+      const x = await lerParteDuasVezes(id, p)
       if (!vale()) return
       if (x.erro) { falhas.push(p); erro = x.erro; if (/limite|0056/.test(x.erro)) break } else feitas.push(p)
       setMonta({ id, titulo, partes, feitas: [...feitas], falhas: [...falhas] })
