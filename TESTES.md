@@ -571,3 +571,9 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 10. [ ] **Aula por nome:** escrever o nome de uma música, escolher o vídeo e montar.
 11. [ ] **Perguntar:** escrever uma dúvida sobre o trecho; "Mostrar nas teclas" acende a resposta.
 12. [ ] **Músicas antigas:** abrir uma música que já existia no Teclado; cifra, melodia e progresso continuam.
+
+## Fase 36: Receitas dos salvos do Instagram
+1. [ ] **Importar:** em Receitas, + > Salvos do Instagram, enviar o .zip, escolher a coleção Receitas e importar.
+2. [ ] **Continuar:** ir para outra página e voltar; a barra continua andando. Fechar o Nucleus e abrir de novo; "Continuar" segue de onde parou.
+3. [ ] **Revisar:** "Revisar" abre a primeira; ao salvar, vem a próxima. "Deixar para depois" pula sem apagar.
+4. [ ] **Sem receita lida:** os posts que não deram aparecem numa lista com o link.

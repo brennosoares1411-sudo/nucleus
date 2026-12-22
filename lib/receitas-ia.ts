@@ -35,8 +35,8 @@ const perguntar = async (partes: Parte[], ms: number) => receitasLidas(await gem
 
 const youtubeId = (u: URL) => /(^|\.)youtu\.be$/.test(u.hostname) ? u.pathname.slice(1) : u.searchParams.get('v') ?? u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{6,})/)?.[1] ?? null
 
-/** Lê uma receita de um link, de um texto ou de uma imagem (base64). */
-export async function lerReceita(f: { url?: string; texto?: string; imagens?: { mime: string; base64: string }[] }): Promise<Leitura> {
+/** Lê uma receita de um link, de um texto ou de uma imagem (base64). `legendaPronta`: a que veio no arquivo de salvos do Instagram. */
+export async function lerReceita(f: { url?: string; texto?: string; imagens?: { mime: string; base64: string }[] }, legendaPronta = ''): Promise<Leitura> {
   try {
     // Foto/prints e texto colado: o link (se veio, ex.: plano B do Instagram) fica só como fonte.
     const fonte = f.url && /^https?:\/\//i.test(f.url) ? f.url.trim() : null, insta = fonte != null && /instagram\.com/i.test(fonte)
@@ -56,7 +56,8 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
     if (/(^|\.)instagram\.com$/.test(u.hostname)) {
       const limpo = `https://www.instagram.com${u.pathname}`
       const inicio = Date.now(), resta = () => 55000 - (Date.now() - inicio) // a função da Vercel vai até 60 s
-      const [{ legenda, capa: link }, video] = await Promise.all([lerInstagram(limpo), videoInstagram(u.pathname)])
+      const [post, video] = await Promise.all([lerInstagram(limpo), videoInstagram(u.pathname)])
+      const legenda = legendaPronta || post.legenda, link = post.capa
       // A capa do post vira a foto da receita. O link do Instagram expira: a imagem é baixada e guardada.
       const capa = link ? await baixarImagem(link) : null
       // O Gemini sempre assiste ao vídeo, com a legenda junto. A legenda sozinha só vale se o vídeo não veio ou não deu certo: guarda 12 s para ela.

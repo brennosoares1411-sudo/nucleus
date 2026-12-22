@@ -2,7 +2,7 @@
 // Receitas (direção B · Bloco): caderno em livro aberto, receita com banda colorida, modo cozinha âmbar; Semana em lousa (./semana).
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
-  ArrowLeft, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
+  ArrowLeft, Bookmark, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
   Hand, Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
 } from 'lucide-react'
 import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
@@ -17,6 +17,7 @@ import './receitas.css'
 import { FerramentasCozinha } from './ideias'
 import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
+import { BarraSalvos, DialogoSalvos } from './salvos'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
@@ -85,10 +86,6 @@ function Caderno(p: Ctx) {
       {x.usa.length > 0 && <span className="usa">usa {x.usa.map(e => e.nome.toLowerCase()).join(', ')}</span>}
       <small>{x.falta.length ? `falta ${x.falta.slice(0, 3).map(i => i.nome.toLowerCase()).join(', ')}${x.falta.length > 3 ? '…' : ''}` : 'tem tudo'}</small></button>))}</div></section>
 
-  if (!receitas.length) return <div className="planta-vazia"><BookOpen size={36} /><b>O caderno está vazio</b>
-    <span className="dica">Cole um link (site, YouTube, Instagram), tire foto de um livro, ou escreva.</span>
-    <button className="botao" onClick={() => p.abrirDlg(<DialogoImportar {...p} />)}>Primeira receita</button></div>
-
   const fichas = [...receitas.filter(r => r.favorita && !r.rascunho), ...receitas.filter(r => !r.favorita && !r.rascunho && ultima.has(r.id)).sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))].slice(0, 7)
   const colecoes = [...new Set(receitas.map(r => r.colecao).filter(Boolean))] as string[]
   const [colecao, setColecao] = useState<string | null>(null)
@@ -97,8 +94,14 @@ function Caderno(p: Ctx) {
   const [, iniciar] = useTransition()
   const coracao = (r: Receita) => iniciar(async () => { const x = await marcarReceita(r.id, { favorita: !r.favorita }); if (x.erro) p.avisar(x.erro) })
 
+  const rever = () => { setColecao(null); setBusca(''); setFiltro('rascunhos'); const r = receitas.find(x => x.rascunho); if (r) tocar(r) }
+  if (!receitas.length) return <><BarraSalvos rever={rever} /><div className="planta-vazia"><BookOpen size={36} /><b>O caderno está vazio</b>
+    <span className="dica">Cole um link (site, YouTube, Instagram), tire foto de um livro, ou escreva.</span>
+    <button className="botao" onClick={() => p.abrirDlg(<DialogoImportar {...p} />)}>Primeira receita</button></div></>
+
   return (
     <>
+      <BarraSalvos rever={rever} />
       {fichas.length > 0 && <div className="fichario" aria-label="Favoritas e feitas por último">
         <div className="fc-fichas">{fichas.map((r, k) => (
           <button key={r.id} className="fc-ficha" style={{ '--rc': corDa(r), '--k': k, '--n': fichas.length } as React.CSSProperties} onClick={() => p.verReceita(r.id)}>
@@ -352,6 +355,7 @@ function DialogoImportar(p: Ctx) {
         {([['link', Link2, 'Link', 'site, YouTube, Instagram'], ['foto', Camera, 'Foto', 'livro, caderno, prints'], ['texto', FileText, 'Texto', 'colar de qualquer lugar']] as const).map(([m, I, n, d]) =>
           <button type="button" key={m} aria-pressed={modo === m} onClick={() => setModo(m)}><I size={20} /><b>{n}</b><small>{d}</small></button>)}
         <button type="button" onClick={() => p.abrirDlg(<EditorReceita {...p} />)}><Pencil size={20} /><b>Escrever</b><small>do zero, sem IA</small></button>
+        <button type="button" className="larga" onClick={() => p.abrirDlg(<DialogoSalvos {...p} />)}><Bookmark size={20} /><b>Salvos do Instagram</b><small>uma coleção inteira, pelo arquivo que o Instagram exporta</small></button>
       </div>}
       {planoB && <p className="aviso-b">{leuLegenda ? 'A legenda não traz a receita, e não consegui tirá-la do vídeo. Tire prints do vídeo, ou escreva o que ele ensina, e coloque aqui.' : 'O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.'}{capa ? ' A capa do post já veio e vira a foto.' : ' Na revisão, "Colar print" põe a foto do prato.'}</p>}
       {modo === 'link' && !planoB && <input className="nl-grande" autoFocus inputMode="url" placeholder="Cole o link" value={url} onChange={e => setUrl(e.target.value)} aria-label="Link da receita" />}
@@ -369,12 +373,17 @@ function DialogoImportar(p: Ctx) {
 
 // ---------- Revisar / editar ----------
 export type Copia = { de: Receita; ingredientes: Ing[]; passos: Passo[]; porcoes: number; nota?: string }
-export function EditorReceita({ inicial, rascunho, copia, serie, receitas, avisar, fechar, verReceita }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia; serie?: { vez: number; nomes: string[]; proxima: () => void } }) {
+export function EditorReceita({ inicial, rascunho, copia, serie, ...p }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia; serie?: { vez: number; nomes: string[]; proxima: () => void } }) {
+  const { receitas, avisar, fechar, verReceita } = p
+  // com vários para revisar, um puxa o outro
+  const pos = inicial?.rascunho ? receitas.findIndex(r => r.id === inicial.id) : -1, outros = pos < 0 ? [] : [...receitas.slice(pos + 1), ...receitas.slice(0, pos)].filter(r => r.rascunho)
+  const proximo = () => { document.querySelector('.receitas > dialog')?.scrollTo(0, 0); p.abrirDlg(<EditorReceita key={outros[0].id} {...p} receitas={receitas.filter(r => r.id !== inicial!.id || !salvo.current)} inicial={outros[0]} />) }, salvo = useRef(false)
+  const conferir = inicial?.rascunho && inicial.observacoes?.startsWith('Conferir: ') ? inicial.observacoes : null // dúvidas da IA: valem só até a revisão
   const base = inicial ?? rascunho ?? (copia && { ...copia.de, nome: `${copia.de.nome} (minha versão)`, ingredientes: copia.ingredientes, passos: copia.passos, porcoes: copia.porcoes })
   const [f, setF] = useState<DadosReceita>({
     id: inicial?.id, nome: base?.nome ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? copia?.de.colecao ?? null,
     ingredientes: (base?.ingredientes ?? []).map(linhaIng).join('\n'), passos: (base?.passos ?? []).map(s => s.t).join('\n'),
-    fonte_url: base?.fonte_url ?? null, origem: base?.origem ?? 'manual', observacoes: inicial?.observacoes ?? copia?.nota ?? null, foto: rascunho?.foto ?? undefined, original_id: copia?.de.id ?? null,
+    fonte_url: base?.fonte_url ?? null, origem: base?.origem ?? 'manual', observacoes: conferir ? null : inicial?.observacoes ?? copia?.nota ?? null, foto: rascunho?.foto ?? undefined, original_id: copia?.de.id ?? null,
   })
   const [ocupado, iniciar] = useTransition()
   const set = <K extends keyof DadosReceita>(k: K, v: DadosReceita[K]) => setF(x => ({ ...x, [k]: v }))
@@ -383,9 +392,9 @@ export function EditorReceita({ inicial, rascunho, copia, serie, receitas, avisa
   const salvar = () => iniciar(async () => {
     const r = await salvarReceita(f)
     if (r.erro) return avisar(r.erro)
-    avisar(inicial && !inicial.rascunho ? 'Receita salva' : `${f.nome} no caderno`); if (serie) return serie.proxima(); fechar(); if (r.id) verReceita(r.id)
+    avisar(inicial && !inicial.rascunho ? 'Receita salva' : `${f.nome} no caderno`); if (serie) return serie.proxima(); if (outros.length) { salvo.current = true; return proximo() } fechar(); if (r.id) verReceita(r.id)
   })
-  const apagar = () => iniciar(async () => { const r = await apagarReceita(inicial!.id); if (r.erro) return avisar(r.erro); avisar('Receita apagada'); fechar(); verReceita(null) })
+  const apagar = () => iniciar(async () => { const r = await apagarReceita(inicial!.id); if (r.erro) return avisar(r.erro); avisar('Receita apagada'); if (outros.length) { salvo.current = true; return proximo() } fechar(); verReceita(null) })
   const campo = (rot: string, filho: React.ReactNode) => <label className="ed-campo">{rot}{filho}</label>
   return (
     <form className="item-form editor-r" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); salvar() }}>
@@ -393,7 +402,8 @@ export function EditorReceita({ inicial, rascunho, copia, serie, receitas, avisa
       {serie && <div className="aviso-b"><b>Achei {serie.nomes.length} receitas.</b> Salve ou pule uma por vez.<ol className="rc-serie">{serie.nomes.map((n, k) => <li key={k} aria-current={k === serie.vez ? 'step' : undefined}>{n}</li>)}</ol></div>}
       {rascunho?.duvidas.length ? <div className="aviso-b"><b>Confira:</b><ul>{rascunho.duvidas.map((d, k) => <li key={k}>{d}</li>)}</ul></div> : null}
       {copia && <p className="aviso-b">Salva como receita nova, ligada a &quot;{copia.de.nome}&quot;. A original continua igual.</p>}
-      {inicial?.rascunho && <p className="aviso-b">Veio pelo Atalho. {inicial.ingredientes.length ? 'Confira e salve.' : 'O link não trouxe a receita: cole a legenda ou escreva abaixo.'}</p>}
+      {inicial?.rascunho && <p className="aviso-b">{outros.length > 0 && `Faltam ${outros.length + 1} para revisar. `}{inicial.ingredientes.length ? 'Confira e salve.' : 'O link não trouxe a receita: cole a legenda ou escreva abaixo.'}</p>}
+      {conferir && <p className="aviso-b">{conferir}</p>}
       <input className="nl-grande" placeholder="Nome da receita" value={f.nome} onChange={e => set('nome', e.target.value)} aria-label="Nome" autoFocus={!base} />
       <div className="rev-linha">
         {campo('Minutos', <input type="number" min={1} value={f.tempo ?? ''} onChange={e => set('tempo', e.target.value ? Number(e.target.value) : null)} />)}
@@ -412,8 +422,9 @@ export function EditorReceita({ inicial, rascunho, copia, serie, receitas, avisa
       {campo('Fonte', <input inputMode="url" value={f.fonte_url ?? ''} onChange={e => set('fonte_url', e.target.value)} placeholder="Link (opcional)" />)}
       <div className="dlg-rodape">
         {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={apagar}><Trash2 size={17} />Apagar</button>}
+        {outros.length > 0 && <button type="button" className="botao secundario" disabled={ocupado} onClick={proximo}>Deixar para depois</button>}
         {serie && <button type="button" className="botao secundario" disabled={ocupado} onClick={serie.proxima}>Pular esta</button>}
-        <button className="botao" disabled={ocupado}>{ocupado ? 'Salvando…' : serie && serie.vez + 1 < serie.nomes.length ? 'Salvar e ver a próxima' : 'Salvar no caderno'}</button></div>
+        <button className="botao" disabled={ocupado}>{ocupado ? 'Salvando…' : serie && serie.vez + 1 < serie.nomes.length || outros.length ? 'Salvar e ver a próxima' : 'Salvar no caderno'}</button></div>
     </form>
   )
 }
