@@ -147,6 +147,9 @@ createServer(async (req, res) => {
     if (res.headersSent) return res.end();
     return json(res, 500, { erro: String(e.message ?? e) });
   }
+}).on('error', (e) => {
+  console.log(e.code === 'EADDRINUSE' ? 'A ponte já está ligada neste PC (talvez sem janela, pelo ligar-automatico.bat). Pode fechar esta janela.' : `A ponte não ligou: ${e.message}`);
+  process.exit(1);
 }).listen(porta, '127.0.0.1', () => {
   console.log(`Ponte do Nucleus ligada (porta ${porta}).`);
   console.log(config.pastaMateriais ? `Pasta de materiais: ${config.pastaMateriais}` : 'Sem pasta de materiais (rode configurar.bat para escolher).');

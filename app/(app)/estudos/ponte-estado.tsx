@@ -13,11 +13,11 @@ export function useEstadoPonte(p: Ponte | null) {
     const g = guardado.get(chave)
     return !p ? { estado: 'sem', saude: null } : g && Date.now() - g.quando < 60e3 ? g : { estado: 'testando', saude: null }
   })
-  const testar = useCallback(async (forcar = false) => {
+  const testar = useCallback(async (forcar = false, quieto = false) => {
     if (!p) return setR({ estado: 'sem', saude: null })
     const g = guardado.get(chave)
     if (!forcar && g && Date.now() - g.quando < 60e3) return setR(g)
-    setR(x => ({ ...x, estado: 'testando' }))
+    if (!quieto) setR(x => ({ ...x, estado: 'testando' }))
     let novo: { estado: EstadoPonte; saude: Saude | null }
     try {
       const j = await fetch(urlSaude(p), { cache: 'no-store', signal: AbortSignal.timeout(6000) }).then(x => x.json()) as Saude & { ponte?: string; chave?: boolean }
@@ -27,6 +27,13 @@ export function useEstadoPonte(p: Ponte | null) {
     setR(novo)
   }, [chave]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { testar() }, [testar])
+  // desligada: procura de novo sozinha a cada 30 s e ao voltar para o app
+  useEffect(() => {
+    if (r.estado !== 'desligada') return
+    const f = () => { if (document.visibilityState === 'visible') void testar(true, true) }
+    const t = setInterval(f, 30e3); document.addEventListener('visibilitychange', f)
+    return () => { clearInterval(t); document.removeEventListener('visibilitychange', f) }
+  }, [r.estado, testar])
   return { ...r, testar }
 }
 

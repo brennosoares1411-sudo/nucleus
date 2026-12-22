@@ -51,7 +51,7 @@ export function TelaPonte({ pronto, ponte, canais, sequencia, cursos }: { pronto
               {ponte && <button type="button" className="btn-t cont peq" onClick={() => setTrocar(false)}>Cancelar</button>}
             </form>
           )}
-          {estado === 'desligada' && <p className="muted">Não achei a ponte agora. No PC: a janela “Ponte do Nucleus” está aberta? O Tailscale está ligado neste aparelho também? No Chrome, se ele perguntar sobre “dispositivos da rede local”, permita.</p>}
+          {estado === 'desligada' && <p className="muted">Não achei a ponte agora. O PC está ligado e acordado? Para a ponte ligar sozinha com o Windows, rode uma vez o <b>ligar-automatico.bat</b> na pasta da ponte; sem ele, abra o iniciar.bat. O Tailscale está ligado neste aparelho também? No Chrome, se ele perguntar sobre “dispositivos da rede local”, permita.</p>}
           {estado === 'chave' && <p className="muted">A ponte respondeu, mas a chave não bate (rodou o configurar.bat de novo?). Copie o código que aparece agora na janela da ponte e troque aqui.</p>}
         </section>
 
@@ -192,22 +192,23 @@ function ComoFunciona() {
   return (
     <section className="es-ponte-como" id="como-funciona">
       <h2>Como funciona</h2>
-      <p>A ponte roda no seu PC com Windows. Quando o Nucleus pede um vídeo, ela busca no Telegram só o pedaço que vai tocar e entrega pelo Tailscale, uma rede privada e grátis entre os seus aparelhos. Nada passa pela Vercel e a sua conta do Telegram nunca sai do PC. Só funciona com o PC ligado e a janela da ponte aberta; com o PC desligado, o botão “Abrir no Telegram” continua lá.</p>
+      <p>A ponte roda no seu PC com Windows. Quando o Nucleus pede um vídeo, ela busca no Telegram só o pedaço que vai tocar e entrega pelo Tailscale, uma rede privada e grátis entre os seus aparelhos. Nada passa pela Vercel e a sua conta do Telegram nunca sai do PC. Só funciona com o PC ligado e acordado; com o PC desligado, o botão “Abrir no Telegram” continua lá.</p>
       <ol>
         <li><b>Node.js no PC.</b> Você já tem (o Trilhas usa). Se não, instale a versão LTS em nodejs.org.</li>
         <li><b>Pegue a pasta da ponte.</b> No GitHub, no repositório do Nucleus: botão verde “Code” → “Download ZIP”. Descompacte e copie a pasta <code>ponte</code> para um lugar fixo, por exemplo <code>Documentos\ponte</code>.</li>
         <li><b>Tailscale no PC.</b> Instale em tailscale.com/download e entre com a sua conta Google. Depois, no site do Tailscale (Admin console → DNS), ligue <b>MagicDNS</b> e <b>HTTPS Certificates</b>. É o que dá o endereço https do seu PC.</li>
         <li><b>Tailscale no iPhone.</b> Instale o app Tailscale, entre com a mesma conta e deixe a VPN ligada quando for estudar pelo iPhone.</li>
         <li><b>configurar.bat</b> (dois cliques, na pasta da ponte). Ele pergunta a pasta do Trilhas (para aproveitar o login do Telegram e não entrar de novo) e a pasta dos PDFs e áudios dos cursos. Se pedir, entre no Telegram com o seu número e o código que chega no app.</li>
-        <li><b>iniciar.bat</b>. Liga a ponte e mostra o <b>código de ligação</b> (uma linha que começa com https://). Copie e cole acima, uma vez só. Deixe a janela aberta enquanto estuda.</li>
+        <li><b>iniciar.bat</b>. Liga a ponte e mostra o <b>código de ligação</b> (uma linha que começa com https://). Copie e cole acima, uma vez só. Depois pode fechar a janela.</li>
+        <li><b>ligar-automatico.bat</b>, uma vez. A ponte passa a ligar sozinha com o Windows, sem janela, e volta se cair. Para desfazer, <b>desligar-automatico.bat</b>.</li>
         <li><b>Monte os cursos dos canais novos</b> aqui, em “Canais do Telegram”. Os cursos que vieram do Trilhas já tocam pela ponte.</li>
         <li><b>subir-pasta.bat</b> (opcional). Sobe a pasta de PDFs e áudios para um canal privado seu no Telegram (crie antes, por exemplo “Nucleus depósito”). Depois, se um arquivo não estiver no PC, a ponte busca no canal. Vai devagar de propósito e pode parar e continuar depois.</li>
       </ol>
       <h3>Se algo não funcionar</h3>
       <ul>
-        <li><b>“Ponte desligada”</b>: a janela da ponte está aberta? O Tailscale está ligado no PC e neste aparelho?</li>
+        <li><b>“Ponte desligada”</b>: o PC está ligado e acordado? O Tailscale está ligado no PC e neste aparelho? Rode o ligar-automatico.bat de novo: ele religa a ponte e diz o motivo se ela não responder.</li>
         <li><b>Chrome no PC</b>: se ele perguntar se o site pode “procurar dispositivos na rede local”, permita.</li>
-        <li><b>“Chave errada”</b>: copie de novo o código da janela da ponte e use “Trocar”.</li>
+        <li><b>“Chave errada”</b>: rode o desligar-automatico.bat, abra o iniciar.bat, copie de novo o código e use “Trocar”.</li>
         <li><b>Vídeo que não toca</b>: alguns canais postam em formatos que o navegador não toca (só mp4 toca). Use “Abrir no Telegram”.</li>
         <li><b>Limites do Telegram</b>: o Telegram pode frear contas que baixam ou enviam muito rápido. A ponte baixa só o que você assiste; o envio de pastas espera quando o Telegram pede.</li>
       </ul>
