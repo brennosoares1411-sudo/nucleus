@@ -333,14 +333,15 @@ function DialogoImportar(p: Ctx) {
   const [fotos, setFotos] = useState<string[]>([])
   const [planoB, setPlanoB] = useState<string | null>(null), [leuLegenda, setLeuLegenda] = useState(false)
   const [capa, setCapa] = useState<string | null>(null)
-  const [rascunho, setRascunho] = useState<Rascunho | null>(null)
+  const [achadas, setAchadas] = useState<Rascunho[]>([]), [vez, setVez] = useState(0) // um vídeo pode ter várias receitas: revisa uma por vez
   const [ocupado, iniciar] = useTransition()
-  if (rascunho) return <EditorReceita {...p} rascunho={rascunho} />
+  if (achadas.length) return <EditorReceita key={vez} {...p} rascunho={achadas[vez]}
+    serie={achadas.length > 1 ? { vez, nomes: achadas.map(r => r.nome), proxima: () => vez + 1 < achadas.length ? setVez(vez + 1) : p.fechar() } : undefined} />
   const ler = () => iniciar(async () => {
     const r = await importarReceita(modo === 'link' && !planoB ? { url } : { url: planoB ?? undefined, texto: modo === 'texto' || planoB ? texto : undefined, imagens: fotos.map(paraGemini) })
     if ('erro' in r) return p.avisar(r.erro)
     if ('planoB' in r) { setPlanoB(r.fonte_url); setLeuLegenda(r.leuLegenda); setCapa(r.capa); setModo('texto'); return }
-    setRascunho(r.rascunho.foto || !capa ? r.rascunho : { ...r.rascunho, foto: capa })
+    setAchadas(r.rascunhos.map(x => x.foto || !capa ? x : { ...x, foto: capa }))
   })
   const escolher = async (lista: FileList | null) => setFotos([...fotos, ...await Promise.all([...lista ?? []].slice(0, 6 - fotos.length).map(f => comprimir(f, 1600, .8)))])
   const pode = planoB ? texto.trim() || fotos.length : modo === 'link' ? /^https?:\/\//.test(url.trim()) : modo === 'foto' ? fotos.length : texto.trim()
@@ -368,7 +369,7 @@ function DialogoImportar(p: Ctx) {
 
 // ---------- Revisar / editar ----------
 export type Copia = { de: Receita; ingredientes: Ing[]; passos: Passo[]; porcoes: number; nota?: string }
-export function EditorReceita({ inicial, rascunho, copia, receitas, avisar, fechar, verReceita }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia }) {
+export function EditorReceita({ inicial, rascunho, copia, serie, receitas, avisar, fechar, verReceita }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia; serie?: { vez: number; nomes: string[]; proxima: () => void } }) {
   const base = inicial ?? rascunho ?? (copia && { ...copia.de, nome: `${copia.de.nome} (minha versão)`, ingredientes: copia.ingredientes, passos: copia.passos, porcoes: copia.porcoes })
   const [f, setF] = useState<DadosReceita>({
     id: inicial?.id, nome: base?.nome ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? copia?.de.colecao ?? null,
@@ -382,13 +383,14 @@ export function EditorReceita({ inicial, rascunho, copia, receitas, avisar, fech
   const salvar = () => iniciar(async () => {
     const r = await salvarReceita(f)
     if (r.erro) return avisar(r.erro)
-    avisar(inicial && !inicial.rascunho ? 'Receita salva' : `${f.nome} no caderno`); fechar(); if (r.id) verReceita(r.id)
+    avisar(inicial && !inicial.rascunho ? 'Receita salva' : `${f.nome} no caderno`); if (serie) return serie.proxima(); fechar(); if (r.id) verReceita(r.id)
   })
   const apagar = () => iniciar(async () => { const r = await apagarReceita(inicial!.id); if (r.erro) return avisar(r.erro); avisar('Receita apagada'); fechar(); verReceita(null) })
   const campo = (rot: string, filho: React.ReactNode) => <label className="ed-campo">{rot}{filho}</label>
   return (
     <form className="item-form editor-r" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); salvar() }}>
-      <div className="dlg-topo"><span className="tipo-rotulo">{copia ? 'Minha versão' : inicial && !inicial.rascunho ? 'Editar receita' : 'Revisar antes de salvar'}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
+      <div className="dlg-topo"><span className="tipo-rotulo">{copia ? 'Minha versão' : inicial && !inicial.rascunho ? 'Editar receita' : serie ? `Receita ${serie.vez + 1} de ${serie.nomes.length}` : 'Revisar antes de salvar'}</span><button type="button" className="btn-icone" onClick={() => { const faltam = serie ? serie.nomes.length - serie.vez : 0; if (!serie || confirm(`Sair sem salvar ${faltam > 1 ? `as ${faltam} receitas que faltam` : 'esta receita'}?`)) fechar() }} aria-label="Fechar"><X size={20} /></button></div>
+      {serie && <div className="aviso-b"><b>Achei {serie.nomes.length} receitas.</b> Salve ou pule uma por vez.<ol className="rc-serie">{serie.nomes.map((n, k) => <li key={k} aria-current={k === serie.vez ? 'step' : undefined}>{n}</li>)}</ol></div>}
       {rascunho?.duvidas.length ? <div className="aviso-b"><b>Confira:</b><ul>{rascunho.duvidas.map((d, k) => <li key={k}>{d}</li>)}</ul></div> : null}
       {copia && <p className="aviso-b">Salva como receita nova, ligada a &quot;{copia.de.nome}&quot;. A original continua igual.</p>}
       {inicial?.rascunho && <p className="aviso-b">Veio pelo Atalho. {inicial.ingredientes.length ? 'Confira e salve.' : 'O link não trouxe a receita: cole a legenda ou escreva abaixo.'}</p>}
@@ -410,7 +412,8 @@ export function EditorReceita({ inicial, rascunho, copia, receitas, avisar, fech
       {campo('Fonte', <input inputMode="url" value={f.fonte_url ?? ''} onChange={e => set('fonte_url', e.target.value)} placeholder="Link (opcional)" />)}
       <div className="dlg-rodape">
         {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={apagar}><Trash2 size={17} />Apagar</button>}
-        <button className="botao" disabled={ocupado}>{ocupado ? 'Salvando…' : 'Salvar no caderno'}</button></div>
+        {serie && <button type="button" className="botao secundario" disabled={ocupado} onClick={serie.proxima}>Pular esta</button>}
+        <button className="botao" disabled={ocupado}>{ocupado ? 'Salvando…' : serie && serie.vez + 1 < serie.nomes.length ? 'Salvar e ver a próxima' : 'Salvar no caderno'}</button></div>
     </form>
   )
 }

@@ -32,16 +32,16 @@ export async function POST(req: Request) {
   if (corpo.destino === 'receita') {
     // Entra como rascunho: só vira receita depois que ele revisa no caderno ("Para revisar").
     const r = await lerReceita({ url })
-    const rasc = 'rascunho' in r ? r.rascunho : null
-    const { error } = await admin.from('receitas').insert({
+    const rascs = 'rascunhos' in r ? r.rascunhos : [], titulo = rascs.length ? null : corpo.titulo?.trim() || await tituloDaPagina(url)
+    const { error } = await admin.from('receitas').insert((rascs.length ? rascs : [null]).map(rasc => ({
       user_id: integ.user_id, rascunho: true, fonte_url: rasc?.fonte_url ?? ('planoB' in r ? r.fonte_url : url),
-      nome: rasc?.nome ?? corpo.titulo?.trim()?.slice(0, 120) ?? (await tituloDaPagina(url))?.slice(0, 120) ?? 'Receita para revisar',
+      nome: rasc?.nome ?? (titulo?.slice(0, 120) || 'Receita para revisar'),
       origem: rasc?.origem ?? (/instagram\.com/.test(url) ? 'instagram' : /youtu/.test(url) ? 'youtube' : 'site'),
       tempo: rasc?.tempo ?? null, porcoes: rasc?.porcoes ?? 2, dificuldade: rasc?.dificuldade ?? null, foto: rasc?.foto ?? null,
       ingredientes: rasc?.ingredientes ?? [], passos: rasc?.passos ?? [],
-    })
+    })))
     if (error) return texto(`Não salvou: ${error.message}`, 500)
-    return texto(rasc ? `Receita para revisar: ${rasc.nome}` : 'Guardei o link. Abra Receitas no Nucleus para colar a legenda ou prints.')
+    return texto(rascs.length > 1 ? `${rascs.length} receitas para revisar: ${rascs.map(x => x.nome).join(', ')}` : rascs.length ? `Receita para revisar: ${rascs[0].nome}` : 'Guardei o link. Abra Receitas no Nucleus para colar a legenda ou prints.')
   }
   const nl = interpretar(corpo.quando ?? '')
   const titulo = (corpo.titulo?.trim() || await tituloDaPagina(url) || new URL(url).hostname).slice(0, 200)

@@ -179,3 +179,6 @@
 .rc-grade { grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
 .rc-foto { aspect-ratio: 5 / 4; }
 .rc-txt b { font-size: 17px; }
+.rc-serie { margin: 6px 0 0 20px; font-weight: 500; } .rc-serie [aria-current] { font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
+.rev-linha > .ed-campo, .rev-linha :is(input, select) { min-width: 0; } .rev-linha :is(input, select) { width: 100%; }
+@media (max-width: 700px) { .editor-r .rev-linha { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } }

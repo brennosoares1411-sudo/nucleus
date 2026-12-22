@@ -142,3 +142,21 @@ export function tresCartas<R extends { id: string; nome: string; tempo: number |
   }).filter(c => c.pontos > .3).sort((a, b) => b.pontos - a.pontos)
   return cartas.slice(0, 3)
 }
+
+// ---------- Resposta da IA ----------
+export type ReceitaLida = { nome: string; tempo?: number | null; porcoes?: number | null; dificuldade?: string | null; ingredientes: string[]; passos: string[]; duvidas: string[] }
+/** As receitas que o Gemini achou: uma ou várias do mesmo vídeo. Aceita {"receitas": [...]}, a lista solta ou uma receita só; tira vazias e repetidas. */
+export function receitasLidas(x: unknown): ReceitaLida[] {
+  const o = x as { receitas?: unknown; receita?: unknown } | null
+  const lista = Array.isArray(x) ? x : Array.isArray(o?.receitas) ? o.receitas : o && o.receita !== false ? [o] : []
+  const textos = (v: unknown) => (Array.isArray(v) ? v : []).filter(Boolean).map(t => String(t).trim()).filter(Boolean)
+  const vistas = new Set<string>(), saida: ReceitaLida[] = []
+  for (const r of lista as Record<string, unknown>[]) {
+    const nome = typeof r?.nome === 'string' ? r.nome.trim() : ''
+    const l = { ...r, nome, ingredientes: textos(r?.ingredientes), passos: textos(r?.passos), duvidas: textos(r?.duvidas) } as ReceitaLida
+    const chave = JSON.stringify([nome.toLowerCase(), l.ingredientes])
+    if (!nome || vistas.has(chave)) continue
+    vistas.add(chave); saida.push(l)
+  }
+  return saida.slice(0, 12)
+}

@@ -2,36 +2,36 @@
 // Sempre devolve um rascunho para o usuário revisar; nada é salvo aqui.
 import { geminiJSON, type Parte } from '@/lib/gemini'
 import { codigoDoPost, videoDoEmbed } from '@/lib/instagram'
-import { lerIngrediente, timerDoTexto, type Ing, type Passo } from '@/lib/receitas'
+import { lerIngrediente, receitasLidas, timerDoTexto, type Ing, type Passo, type ReceitaLida } from '@/lib/receitas'
 
 export type Origem = 'site' | 'youtube' | 'instagram' | 'foto' | 'texto' | 'manual'
 export type Rascunho = {
   nome: string; tempo: number | null; porcoes: number | null; dificuldade: 'Fácil' | 'Média' | 'Difícil' | null
   ingredientes: Ing[]; passos: Passo[]; duvidas: string[]; fonte_url: string | null; origem: Origem; foto: string | null
 }
-export type Leitura = { rascunho: Rascunho } | { planoB: true; fonte_url: string; capa: string | null; leuLegenda: boolean } | { erro: string }
+export type Leitura = { rascunhos: Rascunho[] } | { planoB: true; fonte_url: string; capa: string | null; leuLegenda: boolean } | { erro: string }
 
 const UA = { 'User-Agent': 'Mozilla/5.0 (compatible; Nucleus/1.0)', 'Accept-Language': 'pt-BR,pt;q=0.9' }
 const entidades = (s: string) => s.replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#x27;/g, "'").replace(/&nbsp;/g, ' ')
 
-const PEDIDO = `Extraia a receita deste conteúdo, em português do Brasil. Responda só JSON:
-{"receita": true ou false, "nome": "...", "tempo": minutos ou null, "porcoes": número ou null, "dificuldade": "Fácil" | "Média" | "Difícil" | null,
+const PEDIDO = `Extraia as receitas deste conteúdo, em português do Brasil. Responda só JSON:
+{"receitas": [{"nome": "...", "tempo": minutos ou null, "porcoes": número ou null, "dificuldade": "Fácil" | "Média" | "Difícil" | null,
  "ingredientes": ["uma linha por ingrediente, com quantidade e unidade, ex.: 2 xícaras de farinha de trigo"],
- "passos": ["um passo por item, curto, na ordem"], "duvidas": ["o que não ficou claro e o usuário deve conferir"]}
-Não invente quantidades nem passos: se faltar, deixe sem e cite em "duvidas". Se não for uma receita, responda {"receita": false}.`
+ "passos": ["um passo por item, curto, na ordem"], "duvidas": ["o que não ficou claro e o usuário deve conferir"]}]}
+Se houver mais de um prato (ex.: "3 cafés da manhã", "marmitas da semana"), faça um item para cada um, na ordem em que aparecem, com os ingredientes e os passos só dele e um nome que o distinga. Veja o conteúdo até o fim antes de contar.
+Não separe o que é parte do mesmo prato: massa, recheio, molho, cobertura ou acompanhamento servido junto ficam numa receita só. Uma variação citada de passagem vira "duvidas", não outra receita.
+Não invente quantidades nem passos: se faltar, deixe sem e cite em "duvidas". Se não houver receita, responda {"receitas": []}.`
 
-type Resposta = { receita?: boolean; nome?: string; tempo?: number | null; porcoes?: number | null; dificuldade?: string | null; ingredientes?: string[]; passos?: string[]; duvidas?: string[] }
-
-function montar(r: Resposta, fonte_url: string | null, origem: Origem, foto: string | null = null): Leitura {
-  if (r.receita === false || !r.nome) return { erro: 'Não encontrei uma receita aí.' }
-  const dif = ['Fácil', 'Média', 'Difícil'].includes(r.dificuldade ?? '') ? r.dificuldade as Rascunho['dificuldade'] : null
-  return { rascunho: {
-    nome: r.nome.trim().slice(0, 120), tempo: Number(r.tempo) > 0 ? Math.round(Number(r.tempo)) : null, porcoes: Number(r.porcoes) > 0 ? Math.round(Number(r.porcoes)) : null, dificuldade: dif,
-    ingredientes: (r.ingredientes ?? []).filter(Boolean).slice(0, 60).map(l => lerIngrediente(String(l))),
-    passos: (r.passos ?? []).filter(Boolean).slice(0, 40).map(t => ({ t: String(t).trim(), timer: timerDoTexto(String(t)) })),
-    duvidas: (r.duvidas ?? []).filter(Boolean).slice(0, 10).map(String), fonte_url, origem, foto,
-  } }
+function montar(rs: ReceitaLida[], fonte_url: string | null, origem: Origem, foto: string | null = null): Leitura {
+  if (!rs.length) return { erro: 'Não encontrei uma receita aí.' }
+  return { rascunhos: rs.map(r => ({
+    nome: r.nome.slice(0, 120), tempo: Number(r.tempo) > 0 ? Math.round(Number(r.tempo)) : null, porcoes: Number(r.porcoes) > 0 ? Math.round(Number(r.porcoes)) : null,
+    dificuldade: ['Fácil', 'Média', 'Difícil'].includes(r.dificuldade ?? '') ? r.dificuldade as Rascunho['dificuldade'] : null,
+    ingredientes: r.ingredientes.slice(0, 60).map(l => lerIngrediente(l)), passos: r.passos.slice(0, 40).map(t => ({ t, timer: timerDoTexto(t) })),
+    duvidas: r.duvidas.slice(0, 10), fonte_url, origem, foto,
+  })) }
 }
+const perguntar = async (partes: Parte[], ms: number) => receitasLidas(await geminiJSON<unknown>(partes, ms))
 
 const youtubeId = (u: URL) => /(^|\.)youtu\.be$/.test(u.hostname) ? u.pathname.slice(1) : u.searchParams.get('v') ?? u.pathname.match(/\/(?:shorts|live|embed)\/([\w-]{6,})/)?.[1] ?? null
 
@@ -42,7 +42,7 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
     const fonte = f.url && /^https?:\/\//i.test(f.url) ? f.url.trim() : null, insta = fonte != null && /instagram\.com/i.test(fonte)
     const partes: Parte[] = (f.imagens ?? []).slice(0, 6).map(i => ({ inline_data: { mime_type: i.mime, data: i.base64 } }))
     if (f.texto?.trim()) partes.push({ text: `Conteúdo:\n${f.texto.slice(0, 30000)}` })
-    if (partes.length) return montar(await geminiJSON<Resposta>([{ text: PEDIDO }, ...partes], 50000), fonte, insta ? 'instagram' : f.imagens?.length ? 'foto' : 'texto')
+    if (partes.length) return montar(await perguntar([{ text: PEDIDO }, ...partes], 50000), fonte, insta ? 'instagram' : f.imagens?.length ? 'foto' : 'texto')
     if (!f.url || !/^https?:\/\//i.test(f.url)) return { erro: 'Cole um link, uma foto ou o texto da receita.' }
     const u = new URL(f.url.trim())
 
@@ -50,7 +50,7 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
       const id = youtubeId(u)
       if (!id) return { erro: 'Não reconheci o vídeo do YouTube.' }
       const video = `https://www.youtube.com/watch?v=${id}`
-      return montar(await geminiJSON<Resposta>([{ file_data: { file_uri: video } }, { text: PEDIDO }], 58000), video, 'youtube')
+      return montar(await perguntar([{ file_data: { file_uri: video } }, { text: PEDIDO }], 58000), video, 'youtube')
     }
 
     if (/(^|\.)instagram\.com$/.test(u.hostname)) {
@@ -60,22 +60,23 @@ export async function lerReceita(f: { url?: string; texto?: string; imagens?: { 
       // A capa do post vira a foto da receita. O link do Instagram expira: a imagem é baixada e guardada.
       const capa = link ? await baixarImagem(link) : null
       // Primeiro a legenda, que é rápida. Muito reel só ensina no vídeo: sem ingredientes ou sem passos nela, o Gemini assiste.
-      let r: Resposta | null = null
-      if (legenda && legenda.length > 120) r = await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 20000).catch(e => { if (!video) throw e; return null })
+      let r: ReceitaLida[] = []
+      if (legenda && legenda.length > 120) r = await perguntar([{ text: `${PEDIDO}\n\nLegenda do post:\n${legenda}` }], 20000).catch(e => { if (!video) throw e; return [] })
       if (!completa(r) && video) {
-        const v = await geminiJSON<Resposta>([{ inline_data: { mime_type: 'video/mp4', data: video } }, { text: `${PEDIDO}\nA receita pode estar na fala, no texto que aparece na tela ou só no que é feito no vídeo.\n\nLegenda do post:\n${legenda ?? '(sem legenda)'}` }], Math.max(5000, resta()))
-          .catch(e => { if (/limite/.test((e as Error).message)) throw e; return null })
-        if (v && v.receita !== false && (v.ingredientes?.length || v.passos?.length)) r = v
+        const v = await perguntar([{ inline_data: { mime_type: 'video/mp4', data: video } }, { text: `${PEDIDO}\nA receita pode estar na fala, no texto que aparece na tela ou só no que é feito no vídeo.\n\nLegenda do post:\n${legenda ?? '(sem legenda)'}` }], Math.max(5000, resta()))
+          .catch(e => { if (/limite/.test((e as Error).message)) throw e; return [] })
+        if (v.some(util) && v.length >= r.filter(util).length) r = v
       }
-      if (!r || r.receita === false || !(r.ingredientes?.length || r.passos?.length)) return { planoB: true, fonte_url: limpo, capa, leuLegenda: legenda != null }
+      r = r.filter(util)
+      if (!r.length) return { planoB: true, fonte_url: limpo, capa, leuLegenda: legenda != null }
       return montar(r, limpo, 'instagram', capa)
     }
 
     const html = await (await fetch(u, { headers: UA, signal: AbortSignal.timeout(10000) })).text()
     const estruturada = receitaDaPagina(html, u.href)
-    if (estruturada) return { rascunho: estruturada }
+    if (estruturada) return { rascunhos: [estruturada] }
     const texto = entidades(html.replace(/<(script|style|nav|footer|header)[\s\S]*?<\/\1>/gi, ' ').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').slice(0, 30000)
-    return montar(await geminiJSON<Resposta>([{ text: `${PEDIDO}\n\nPágina:\n${texto}` }], 30000), u.href, 'site', imagemDaPagina(html))
+    return montar(await perguntar([{ text: `${PEDIDO}\n\nPágina:\n${texto}` }], 30000), u.href, 'site', imagemDaPagina(html))
   } catch (e) {
     const m = (e as Error).message
     return { erro: /timeout|aborted/i.test(m) ? 'Demorou demais para ler. Tente de novo, ou cole o texto.' : m }
@@ -102,7 +103,8 @@ async function lerInstagram(url: string): Promise<{ legenda: string | null; capa
   return { legenda, capa }
 }
 
-const completa = (r: Resposta | null) => Boolean(r && r.receita !== false && r.ingredientes?.length && r.passos?.length)
+const util = (r: ReceitaLida) => r.ingredientes.length > 0 || r.passos.length > 0
+const completa = (rs: ReceitaLida[]) => rs.length > 0 && rs.every(r => r.ingredientes.length && r.passos.length)
 
 /** O vídeo de um reel público, em base64, até 40 MB (o Gemini aceita pedidos de até 100 MB). Não é guardado. Pode não vir: aí vale só a legenda. */
 async function videoInstagram(caminho: string): Promise<string | null> {
