@@ -1,0 +1,37 @@
+/* Jogos › LoL. Prefixo lol-. Vitória e derrota têm cor e palavra. */
+.ct { --lol-v: light-dark(#1f5fd0, #7fb0ff); --lol-d: light-dark(#c02a3a, #ff8490); }
+.lol-perfil { position: relative; margin-top: 22px; border-radius: 18px; overflow: hidden; background: #0b1420; color: #fff; min-height: 260px; display: flex; align-items: flex-end; }
+.lol-arte { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
+.lol-perfil::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #0b1420f2 10%, #0b142080 50%, #0b142010); }
+.lol-perfil > div { position: relative; z-index: 1; display: grid; grid-template-columns: 76px auto; column-gap: 16px; align-items: center; padding: clamp(18px, 2.8vw, 34px); }
+.lol-icone { grid-row: 1 / 3; width: 76px; height: 76px; border-radius: 14px; }
+.lol-perfil p { margin: 0; font-weight: 600; opacity: .85; align-self: end; } .lol-perfil h2 { font-size: clamp(32px, 4.4vw, 60px); line-height: .92; overflow-wrap: anywhere; align-self: start; } .lol-perfil h2.titulo { display: block; } .lol-perfil h2.titulo small { display: inline-block; font-size: .45em; color: inherit; opacity: .8; margin-left: 8px; white-space: nowrap; }
+.lol-perfil .ct-bt { grid-column: 1 / -1; justify-self: start; margin-top: 16px; background: #fff; color: #0b1420; } .lol-perfil span { grid-column: 1 / -1; margin-top: 8px; font-size: 13px; opacity: .85; }
+.lol-gira { animation: lol-gira 1s linear infinite; } @keyframes lol-gira { to { transform: rotate(360deg); } }
+.lol-aviso { margin: 14px 0 0; padding: 12px 14px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linha); font-size: 14px; }
+.lol-ligar { max-width: 560px; margin: 34px auto; display: grid; gap: 14px; } .lol-ligar h2 { font-size: 44px; line-height: .9; } .lol-ligar p { margin: 0; color: var(--suave); }
+.lol-ligar > div { display: flex; gap: 8px; flex-wrap: wrap; } .lol-ligar input { flex: 1; min-width: 180px; height: 44px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--linha); background: var(--superficie); color: var(--tinta); font: inherit; font-size: 16px; }
+.lol-elos { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 14px; }
+.lol-elos section { --e: var(--suave); padding: 16px 18px; border-radius: 16px; background: var(--superficie); border: 1px solid var(--linha); }
+.lol-elos span { color: var(--suave); font-weight: 600; font-size: 14px; } .lol-elos b { display: block; font-size: 38px; line-height: 1; margin: 6px 0 8px; color: var(--e); }
+.lol-elos p { margin: 0; font-weight: 700; } .lol-elos small { display: block; font-weight: 500; color: var(--suave); font-size: 14px; } .lol-elos em { font-style: normal; margin-left: 10px; } .lol-elos em.v { color: var(--lol-v); } .lol-elos em.d { color: var(--lol-d); }
+.lol-elos [data-tier="IRON"] { --e: light-dark(#5d5552, #aaa09c); } .lol-elos [data-tier="BRONZE"] { --e: light-dark(#8a4b2c, #d8926c); } .lol-elos [data-tier="SILVER"] { --e: light-dark(#54646e, #b4c4ce); } .lol-elos [data-tier="GOLD"] { --e: light-dark(#8a6200, #f0c050); } .lol-elos [data-tier="PLATINUM"] { --e: light-dark(#12706f, #5fd0c8); }
+.lol-elos [data-tier="EMERALD"] { --e: light-dark(#0f7540, #4fd48a); } .lol-elos [data-tier="DIAMOND"] { --e: light-dark(#3f58b8, #92a8ff); } .lol-elos [data-tier="MASTER"] { --e: light-dark(#86359f, #dc8ff2); } .lol-elos [data-tier="GRANDMASTER"] { --e: light-dark(#b32a2a, #ff8080); } .lol-elos [data-tier="CHALLENGER"] { --e: light-dark(#1b6c9a, #74d0ff); }
+.lol-filtro { margin-left: auto; display: flex; gap: 4px; } .lol-filtro button { min-height: 40px; padding: 0 12px; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--suave); } .lol-filtro [aria-pressed="true"] { background: var(--tinta); color: var(--fundo); }
+.lol-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 14px 20px; margin: 8px 0 0; } .lol-nums dt { color: var(--suave); font-size: 13px; font-weight: 600; } .lol-nums dd { margin: 4px 0 2px; font-size: 40px; line-height: 1; } .lol-nums small { color: var(--suave); font-size: 13px; }
+.lol-sub { font-size: 15px; margin: 24px 0 6px; }
+.lol-rosto { width: 44px; height: 44px; border-radius: 10px; background: var(--linha); display: block; flex: none; }
+.lol-camps, .lol-parts, .lol-maes { list-style: none; margin: 0; padding: 0; }
+.lol-camps { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; } .lol-camps li { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; font-size: 13px; color: var(--suave); } .lol-camps .lol-rosto { grid-row: 1 / 5; } .lol-camps b { color: var(--tinta); font-size: 15px; }
+.lol-parts { margin-top: 24px; display: grid; gap: 6px; }
+.lol-parts li { --r: var(--suave); display: grid; grid-template-columns: 44px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 92px; gap: 14px; align-items: center; padding: 8px 14px 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--r) 9%, var(--superficie)); }
+.lol-parts .v { --r: var(--lol-v); } .lol-parts .d { --r: var(--lol-d); } .lol-parts b, .lol-parts small { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .lol-parts small, .lol-parts time { color: var(--suave); font-size: 13px; } .lol-parts .res b { color: var(--r); } .lol-parts .kda b { font-variant-numeric: tabular-nums; } .lol-parts time { text-align: right; }
+.lol-mais { margin-top: 12px; }
+.lol-maes { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 14px; } .lol-maes li { display: grid; grid-template-columns: 44px 1fr; column-gap: 12px; } .lol-maes .lol-rosto { grid-row: 1 / 3; } .lol-maes small { color: var(--suave); }
+.lol-fim { display: flex; gap: 14px; flex-wrap: wrap; align-items: center; margin-top: 34px; padding-top: 10px; border-top: 1px solid var(--linha); } .lol-fim .ct-vt { display: inline-flex; gap: 6px; align-items: center; } .lol-fim small { flex: 1 1 280px; color: var(--suave); font-size: 12px; }
+@media (max-width: 700px) {
+  .ct-fil > header:has(.lol-filtro) { flex-wrap: wrap; } .lol-filtro { margin-left: -12px; }
+  .lol-parts li { grid-template-columns: 44px minmax(0, 1fr) auto; gap: 2px 12px; } .lol-parts .res { text-align: right; } .lol-parts .kda { grid-column: 2; display: flex; gap: 8px; align-items: baseline; } .lol-parts time { grid-column: 3; }
+  .lol-parts .lol-rosto { grid-row: 1 / 3; }
+}
+@media (prefers-reduced-motion: reduce) { .lol-gira { animation: none; } }

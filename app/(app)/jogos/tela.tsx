@@ -1,6 +1,6 @@
 'use client'
 // Jogos: destaque do que você está jogando (com as horas ali mesmo) e fileiras (Quero jogar, Zerei), horas por plataforma; Abandonei recolhido no fim.
-// Aba Descobrir com as sugestões. "/" ou o campo do alto abre a busca, que mostra primeiro o que já está na lista.
+// Aba LoL com os números da Riot (lol.tsx). Aba Descobrir com as sugestões. "/" ou o campo do alto abre a busca, que mostra primeiro o que já está na lista.
 import { useEffect, useState } from 'react'
 import { Gamepad2, Play, Plus, Trash2, Trophy } from 'lucide-react'
 import { Sugestoes } from '../sugestoes'
@@ -11,6 +11,7 @@ import { Dialogo, useRodar } from '../mundo-comum'
 import { Capa, Estados, type PessoaMin } from '../cultura-comum'
 import { Bloco, BotaoEstado, Comentario, Fim, Linha, Painel, Parte, Pessoas, recentesDe } from '../painel'
 import { horasDoJogo } from '../sugestoes-acoes'
+import { AbaLol } from './lol'
 import { adicionarJogo, alterarJogo, apagarJogo, buscarNoIgdb } from './acoes'
 
 export type Jogo = {
@@ -22,8 +23,8 @@ const h = (n: number) => String(Math.round(n * 10) / 10).replace('.', ',')
 const larga = (j: Jogo) => j.fundo ? imgIgdb(j.fundo, '1080p') : null
 const arteDe = (j: Jogo) => ({ titulo: j.titulo, capa: imgIgdb(j.capa), foto: null })
 
-export function TelaJogos({ abrir, novo, tudoInicial, jogos, pessoas, igdb }: { abrir: string | null; novo: boolean; tudoInicial: EstadoJogo | null; jogos: Jogo[]; pessoas: PessoaMin[]; igdb: boolean }) {
-  const [aba, setAba] = useState<'lista' | 'descobrir'>('lista')
+export function TelaJogos({ abrir, novo, lol, tudoInicial, jogos, pessoas, igdb }: { abrir: string | null; novo: boolean; lol: boolean; tudoInicial: EstadoJogo | null; jogos: Jogo[]; pessoas: PessoaMin[]; igdb: boolean }) {
+  const [aba, setAba] = useState<'lista' | 'lol' | 'descobrir'>(lol ? 'lol' : 'lista')
   const [tudo, setTudo] = useState<EstadoJogo | null>(tudoInicial)
   const [aberto, setAberto] = useState(abrir)
   const [buscando, setBuscando] = useState(novo), [manual, setManual] = useState(false)
@@ -59,8 +60,8 @@ export function TelaJogos({ abrir, novo, tudoInicial, jogos, pessoas, igdb }: { 
     <PaginaCultura titulo="Jogos" busca="Buscar ou adicionar" aoBuscar={() => setBuscando(true)} aba={aba} mudar={a => { setAba(a); setTudo(null) }}
       numeros={zeradosAno > 0 && <><b>{zeradosAno}</b> {zeradosAno === 1 ? 'zerado' : 'zerados'} em {ano}</>}
       menu={[{ nome: 'Cadastrar à mão', icone: Gamepad2, onClick: () => setManual(true) }]}
-      abas={[{ id: 'lista', nome: 'Minha lista' }, { id: 'descobrir', nome: 'Descobrir' }]}>
-      {aba === 'descobrir' ? <Sugestoes tipo="jogo" />
+      abas={[{ id: 'lista', nome: 'Minha lista' }, { id: 'lol', nome: 'LoL' }, { id: 'descobrir', nome: 'Descobrir' }]}>
+      {aba === 'descobrir' ? <Sugestoes tipo="jogo" /> : aba === 'lol' ? <AbaLol />
         : tudo ? <VerTudo itens={ordenado(tudo)} estados={ESTADOS_JOGO.map(([id, n]) => [id, n])} estado={tudo} mudarEstado={e => setTudo(e as EstadoJogo)} voltar={() => setTudo(null)} cartao={cartao}
             filtros={{ rotulo: 'Todas as plataformas', opcoes: ONDE.filter(o => jogos.some(j => j.onde === o)).map(o => [o, o]), serve: (j, f) => j.onde === f }} />
         : <>
