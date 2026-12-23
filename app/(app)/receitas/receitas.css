@@ -55,7 +55,7 @@
 .rc-tem.tudo { background: color-mix(in srgb, var(--dinheiro) 25%, transparent); color: var(--tinta); }
 
 /* Cardápio da semana: um dia por linha; hoje é o bloco amarelo */
-.cd-topo { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; margin: 20px 0 16px; } .cd-topo > div { flex: 1 1 260px; } .cd-topo h2 { font-size: clamp(38px, 5vw, 60px); line-height: .9; } .cd-topo p { margin-top: 8px; color: var(--suave); font-weight: 600; } .cd-topo nav { display: flex; gap: 6px; } .cd-topo .btn-mes:not(.texto) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--superficie); }
+.cd-topo { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 18px; margin: 20px 0 16px; } .cd-topo > div { flex: 1 1 200px; } .cd-topo h2 { font-size: clamp(38px, 5vw, 60px); line-height: .9; } .cd-topo p { margin-top: 8px; color: var(--suave); font-weight: 600; } .cd-topo nav { display: flex; gap: 6px; } .cd-topo .btn-mes:not(.texto) { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px; background: var(--superficie); }
 .cd-seletor { display: none; }
 .cd-semana { display: grid; gap: 8px; }
 .cd-cab, .cd-dia { display: grid; grid-template-columns: 104px repeat(4, minmax(0, 1fr)); gap: 8px 14px; padding: 12px 16px; }
