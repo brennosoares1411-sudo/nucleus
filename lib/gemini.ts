@@ -1,6 +1,6 @@
 // Gemini (camada grátis). Só no servidor: a chave fica em GEMINI_API_KEY, nunca vai ao navegador.
 // Recebe só o que pode sair: descrição de estabelecimento (sem valor, saldo ou nome de pessoa: quem chama filtra com podeIrAoGemini)
-// conteúdo de receita (link, foto, texto) e o pedido de treino (preferências + histórico do Hevy). Também nomes de itens de nota fiscal (sem preço) e fotos de nota ou de prateleira. Nunca diário, anotações, documentos ou pessoas.
+// conteúdo de receita (link, foto, texto) e o pedido de treino (preferências + histórico do Hevy). Também nomes de itens de nota fiscal (sem preço) e fotos de nota ou de prateleira. Para o Currículo: a vaga e o conteúdo profissional, sem nome nem contato (semContato), e só os dados dos certificados. Nunca diário, anotações, arquivos de documentos ou pessoas.
 // ponytail: o modelo vem do alias "latest" do Google; troque em GEMINI_MODELO se ele mudar de nome ou de limite.
 
 export type Parte = { text: string } | { inline_data: { mime_type: string; data: string } } | { file_data: { file_uri: string; mime_type?: string }; video_metadata?: { start_offset?: string; end_offset?: string; fps?: number } }

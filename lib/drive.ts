@@ -68,14 +68,14 @@ export async function enviarFotos(refreshToken: string, pastaBackup: string, sub
 
 // ---------- Estúdio: áudio das fitas na pasta "Nucleus Estúdio" ----------
 const ARQ = 'https://www.googleapis.com/drive/v3/files'
-const acessos = new Map<string, { token: string; ate: number }>()
+const acessos = new Map<string, { token: string; ate: number; de: string }>()
 
 /** Token de acesso do usuário (guardado ~50 min na memória da função: o player pede vários trechos seguidos). */
 export async function acessoDoUsuario(userId: string, refreshToken: string) {
   const c = acessos.get(userId)
-  if (c && c.ate > Date.now()) return c.token
+  if (c && c.ate > Date.now() && c.de === refreshToken) return c.token // reconectou (escopo novo): pede outro
   const token = await tokenDeAcesso(refreshToken)
-  acessos.set(userId, { token, ate: Date.now() + 50 * 60_000 })
+  acessos.set(userId, { token, ate: Date.now() + 50 * 60_000, de: refreshToken })
   return token
 }
 
@@ -168,3 +168,42 @@ export async function renomearNoDrive(acesso: string, id: string, nome: string) 
     method: 'PATCH', headers: { Authorization: `Bearer ${acesso}`, 'Content-Type': 'application/json' }, body: JSON.stringify({ name: nome }),
   }).catch(() => null)
 }
+
+// ---------- Currículo: a pasta de certificados (escopo drive.readonly) ----------
+export type ArquivoDrive = { id: string; nome: string; mime: string; pasta: string; modificado: string | null }
+const PASTA = 'application/vnd.google-apps.folder'
+
+/** Todos os arquivos da pasta e das subpastas. Só consulta essa pasta, embora a permissão alcance o Drive inteiro. */
+export async function listarPasta(acesso: string, raiz: string, limite = 1000): Promise<ArquivoDrive[]> {
+  const h = { Authorization: `Bearer ${acesso}` }
+  const p = await fetch(`${ARQ}/${encodeURIComponent(raiz)}?fields=mimeType,trashed&supportsAllDrives=true`, { headers: h, cache: 'no-store' })
+  if (p.status === 404) throw new Error('O Google não achou essa pasta. Confira o link e se ela é da conta conectada.')
+  if (!p.ok) throw new Error(`Drive: não abriu a pasta (${p.status})`)
+  const raizInfo = await p.json() as { mimeType: string; trashed?: boolean }
+  if (raizInfo.mimeType !== PASTA || raizInfo.trashed) throw new Error('Esse link não é de uma pasta do Drive.')
+  const arquivos: ArquivoDrive[] = [], vistas = new Set([raiz])
+  let nivel = new Map([[raiz, '']])
+  for (let fundo = 0; nivel.size && fundo < 8; fundo++) {
+    const proximo = new Map<string, string>(), ids = [...nivel.keys()]
+    for (let k = 0; k < ids.length; k += 20) {
+      const q = `(${ids.slice(k, k + 20).map(i => `'${i}' in parents`).join(' or ')}) and trashed=false`
+      let pagina = ''
+      do {
+        const busca = new URLSearchParams({ q, fields: 'nextPageToken,files(id,name,mimeType,modifiedTime,parents)', pageSize: '1000', supportsAllDrives: 'true', includeItemsFromAllDrives: 'true', ...(pagina && { pageToken: pagina }) })
+        const r = await fetch(`${ARQ}?${busca}`, { headers: h, cache: 'no-store' })
+        if (!r.ok) throw new Error(`Drive: não listou a pasta (${r.status})`)
+        const j = await r.json() as { nextPageToken?: string; files?: { id: string; name: string; mimeType: string; modifiedTime?: string; parents?: string[] }[] }
+        for (const f of j.files ?? []) {
+          const pasta = nivel.get(f.parents?.find(x => nivel.has(x)) ?? '') ?? ''
+          if (f.mimeType === PASTA) { if (!vistas.has(f.id)) { vistas.add(f.id); proximo.set(f.id, pasta ? `${pasta} / ${f.name}` : f.name) } }
+          else if (arquivos.length < limite) arquivos.push({ id: f.id, nome: f.name, mime: f.mimeType, pasta, modificado: f.modifiedTime ?? null })
+          else throw new Error(`A pasta tem mais de ${limite} arquivos. Escolha uma pasta só de certificados.`)
+        }
+        pagina = j.nextPageToken ?? ''
+      } while (pagina)
+    }
+    nivel = proximo
+  }
+  return arquivos
+}
+export const baixarDoDrive = (acesso: string, id: string) => fetch(`${ARQ}/${encodeURIComponent(id)}?alt=media&supportsAllDrives=true`, { headers: { Authorization: `Bearer ${acesso}` }, cache: 'no-store' })

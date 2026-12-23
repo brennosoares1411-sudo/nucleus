@@ -48,7 +48,7 @@ Nenhum registro é duplicado entre módulos.
 
 ## Regras gerais
 - IA só em ações disparadas pelo usuário, com revisão antes de salvar. Apenas Gemini grátis.
-- O Gemini grátis pode usar o conteúdo enviado. Pode receber: links/fotos de receita, fotos de roupa, indicações de mídia, descrição de gasto (sem valor, saldo ou nome). Nunca: diário, anotações, documentos, pessoas.
+- O Gemini grátis pode usar o conteúdo enviado. Pode receber: links/fotos de receita, fotos de roupa, indicações de mídia, descrição de gasto (sem valor, saldo ou nome). No Currículo (23/12/2026): a vaga e o conteúdo profissional, sem nome nem contato, e só os dados dos certificados. Nunca: diário, anotações, arquivos de documentos, pessoas.
 - iPhone: Atalho do iOS no menu Compartilhar manda o link ao Nucleus, que pergunta o destino.
 - Notificações (cada tipo desligável): compromissos e tarefas com hora, contas e documentos, aniversários, resumo matinal e alertas de Finanças.
 - Offline: lista de mercado, treino (consulta), Diário, Anotações, consulta e captura rápida.

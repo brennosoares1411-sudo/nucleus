@@ -11,12 +11,12 @@ const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pes
   'titulos', 'albuns', 'faixas', 'livros', 'citacoes', 'hevy_exercicios', 'treinos', 'series_treino', 'testes_progresso',
   'estudos_cursos', 'estudos_fases', 'estudos_modulos', 'estudos_aulas', 'estudos_fontes', 'estudos_notas', 'estudos_palavras', 'estudos_grifos', 'estudos_canais', 'estudos_para_estudar', 'estudos_blocos', 'estudos_questoes', 'estudos_simulados', 'estudos_respostas',
   'estudio_projetos', 'estudio_musicas', 'estudio_checklist', 'estudio_anexos', 'estudio_blocos', 'estudio_versoes', 'estudio_rascunho', 'estudio_minhas_rimas', 'estudio_fitas', 'teclado_musicas', 'teclado_dias', 'teclado_gravacoes',
-  'estudio_referencias', 'mural_paredes', 'mural_itens', 'mural_setas'] as const
+  'estudio_referencias', 'mural_paredes', 'mural_itens', 'mural_setas', 'curriculo_base', 'curriculo_certificados', 'curriculo_vagas'] as const
 // Fotos do Guarda-roupa: o arquivo JSON leva só o caminho (pecas.foto). As imagens vão, aos poucos, para a pasta
 // "Nucleus backups/guarda-roupa" no Drive (fotosNoDrive, na tarefa diária), com o nome <id da peça>.<extensão>.
 // As do Diário e das Notas (anexos.caminho) vão para "Nucleus backups/diario", com o mesmo nome do arquivo.
 
-const ORDEM: Record<string, string> = { preferencias: 'user_id', teclado_dias: 'dia', agendas: 'google_id', eventos: 'google_id' }
+const ORDEM: Record<string, string> = { preferencias: 'user_id', curriculo_base: 'user_id', teclado_dias: 'dia', agendas: 'google_id', eventos: 'google_id' }
 
 export async function montarBackup(supabase: SupabaseClient, userId: string) {
   const tabelas: Record<string, unknown[]> = {}
@@ -25,6 +25,7 @@ export async function montarBackup(supabase: SupabaseClient, userId: string) {
     // A API devolve no máximo 1000 linhas por vez: transações passam disso.
     for (let de = 0; ; de += 1000) {
       const { data, error } = await supabase.from(t).select('*').eq('user_id', userId).order(ORDEM[t] ?? 'id').range(de, de + 999)
+      if (error?.code === 'PGRST205' && t.startsWith('curriculo_')) break // a migração 0058 ainda não rodou: o resto do backup segue
       if (error) throw new Error(`Backup: falhou ao ler ${t}: ${error.message}`)
       tabelas[t].push(...data)
       if (data.length < 1000) break

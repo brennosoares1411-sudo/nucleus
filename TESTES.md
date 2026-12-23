@@ -578,6 +578,17 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 3. [ ] **Revisar:** "Revisar" abre a primeira; ao salvar, vem a próxima. "Deixar para depois" pula sem apagar.
 4. [ ] **Sem receita lida:** os posts que não deram aparecem numa lista com o link.
 
+## Fase 37: Currículo
+1. [ ] **Migração:** rodar `supabase/migrations/0058_curriculo.sql` no SQL Editor do Supabase e abrir Currículo (menu Eu, ou `g` e `x`).
+2. [ ] **Base:** Mais > Importar currículo, escolher o arquivo .json (ou um PDF ou Word), conferir e salvar. Mudar uma frase, sair e voltar: ficou salva.
+3. [ ] **Pasta:** em Certificados, Autorizar no Google (Avançado > continuar), colar o link da pasta e Ler a pasta. As subpastas entram.
+4. [ ] **Conferir:** comparar cinco certificados com o arquivo original; corrigir, aceitar e tirar um. Pôr um arquivo novo no Drive e tocar em Procurar novos.
+5. [ ] **Vaga:** colar uma vaga real. Os requisitos aparecem como comprovados, em parte ou faltando, com a prova ao abrir.
+6. [ ] **Montar:** Montar currículo; abrir "De onde veio" em três frases; o que está em amarelo pede conferência.
+7. [ ] **Inglês e carta:** montar uma vaga em inglês e escrever a carta.
+8. [ ] **Arquivo:** baixar PDF e Word no PC e no iPhone, com acentos certos e até duas páginas.
+9. [ ] **Andamento:** marcar como Enviada; a data aparece na lista.
+
 ## Estúdio: importar conversa do WhatsApp
 
 - [ ] Biblioteca › ícone de importar › escolher o .zip no PC (Chrome): a lista de mensagens aparece em segundos, mesmo com mais de 1 GB.
