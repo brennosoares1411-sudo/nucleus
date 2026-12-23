@@ -206,7 +206,7 @@ function ComoFunciona() {
       </ol>
       <h3>Se algo não funcionar</h3>
       <ul>
-        <li><b>“Ponte desligada”</b>: o PC está ligado e acordado? O Tailscale está ligado no PC e neste aparelho? Rode o ligar-automatico.bat de novo: ele religa a ponte e diz o motivo se ela não responder.</li>
+        <li><b>“Ponte desligada”</b>: o PC está ligado e acordado? O Tailscale está ligado no PC e neste aparelho? Rode o verificar.bat: ele mostra o que falta. O ligar-automatico.bat religa a ponte.</li>
         <li><b>Chrome no PC</b>: se ele perguntar se o site pode “procurar dispositivos na rede local”, permita.</li>
         <li><b>“Chave errada”</b>: rode o desligar-automatico.bat, abra o iniciar.bat, copie de novo o código e use “Trocar”.</li>
         <li><b>Vídeo que não toca</b>: alguns canais postam em formatos que o navegador não toca (só mp4 toca). Use “Abrir no Telegram”.</li>
