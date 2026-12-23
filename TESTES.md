@@ -119,22 +119,22 @@ Leva (a): armário e peças
 3. [ ] Atalho: escolher várias fotos nas Fotos › o fundo sai › cada uma chega ("Recebida. N para revisar").
 4. [ ] No app: "N para revisar" › o Gemini sugere tipo, nome, cor, estação e ocasião; corrigir uma; apagar uma; "Salvar". Peça sem tipo não salva (fica âmbar).
 5. [ ] "+ Peças": escolher fotos, tirar foto e **colar recorte** (nas Fotos, segurar a roupa › Copiar › colar no quadro tracejado; no PC, Ctrl V). Também pelo "+" (tipo Peça).
-6. [ ] Armário: parece o seu (6 portas em cima; porta dupla, 4 gavetas e porta dupla embaixo). Tocar nas portas abre e mostra as peças nos cabides/prateleiras; gaveta puxa e mostra a bandeja; "Abrir tudo".
-7. [ ] Cada peça cai no compartimento certo sozinha; trocar o compartimento na peça e ver que ela muda de lugar.
+6. [ ] Rodas: arrastar cada roda troca a peça; "Girar" (ou barra de espaço) sorteia só entre as limpas; o cadeado segura a peça; a roda do lado troca entre Jaqueta, Acessório e Perfume e pode ficar vazia.
+7. [ ] Suja (gota): sai do sorteio e da sugestão; "Roupa lavada" limpa todas. Precisa da migração 0057. Recorte: foto com fundo aparece sem fundo na revisão; ajustar quanto tirar; desligar "Sem fundo".
 8. [ ] Peça: editar campos, favoritar, trocar foto, apagar. Busca (Ctrl K) acha a peça pelo nome ou pela cor.
 
 Leva (b): looks
 9. [ ] Montar look: tocar nas peças para pôr, arrastar, aumentar/diminuir e girar; nome, ocasião, favorito; salvar; editar de novo; apagar.
-10. [ ] "Usei" (no look e no "Vou com esse"): dia, lugar em texto e ocasião; registrar de novo no mesmo dia troca o anterior.
+10. [ ] "Usei" (no look): dia, lugar em texto e ocasião; registrar de novo no mesmo dia troca o anterior.
 11. [ ] Calendário: o dia mostra as peças usadas; tocar abre para editar; dia passado vazio deixa escolher um look; trocar de mês.
 
-Leva (c): sugestão e números
-12. [ ] Armário › "Look de hoje" no boneco: clima de São Paulo certo; ocasião pela agenda (ex.: evento "Plantão" → Trabalho; "Jantar" → Sair); chuva põe a jaqueta.
-13. [ ] Travar uma peça e "Outra": a travada fica, o resto muda; "trocar só esta" numa vaga.
-14. [ ] Depois de registrar o de hoje, o boneco mostra o que você usou ("Desfazer" volta à sugestão).
+Leva (c): sugestão e uso
+12. [ ] Rodas abrem na sugestão de hoje, com o motivo em uma linha: clima de São Paulo certo; ocasião pela agenda (ex.: evento "Plantão" → Trabalho; "Jantar" → Sair); chuva põe a jaqueta.
+13. [ ] Mapa de cores: bolinha = já usado, contorno vermelho = hoje; tocar num quadro leva o par às rodas. No iPhone, Diário, Mapa e Peças sobem como folha.
+14. [ ] "Usar hoje": registra e abre o 3D; arrastar gira a figura; trocar ocasião e lugar ali; "Tirar de hoje" desfaz.
 15. [ ] Início: cartão "Look e clima" (ou "Look de hoje" depois de registrar).
 16. [ ] Aviso das 7h com clima e look; desligar em Agenda › camadas › notificações ("Guarda-roupa").
-17. [ ] Números: mais usadas, usa pouco, por categoria. Doar/vender: Doar/Vender separa; "Já saiu" tira do armário; "Saíram" › Voltar; "Manter" some da lista.
+17. [ ] Ficha da peça (tocar na peça do meio): nome, tipo, cor, vezes usada e última vez.
 18. [ ] Backup: o arquivo baixado tem `pecas`, `looks` e `looks_usados`; no Drive, a pasta "Nucleus backups/guarda-roupa" recebe as fotos (até 40 por dia, depois do primeiro backup).
 
 ## Fase 5: Diário e Anotações

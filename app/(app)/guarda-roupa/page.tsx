@@ -1,9 +1,14 @@
+import { Big_Shoulders, IBM_Plex_Mono } from 'next/font/google'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { sugestaoDoDia } from '@/lib/guarda-roupa-dados'
 import { TelaGuardaRoupa, type Dados } from './tela'
 
-// Guarda-roupa: armário (com o look do dia), looks, calendário e números. As abas trocam no navegador.
+// Letras só desta página: a de máquina nos rótulos e a estreita nos números grandes.
+const mono = IBM_Plex_Mono({ subsets: ['latin'], weight: ['400', '500', '600'], variable: '--gw-mono' })
+const placa = Big_Shoulders({ subsets: ['latin'], variable: '--gw-placa' })
+
+// Guarda-roupa: rodas, looks e calendário. As abas trocam no navegador.
 export default async function GuardaRoupa({ searchParams }: { searchParams: Promise<{ aba?: string; revisar?: string; peca?: string }> }) {
   const q = await searchParams
   const supabase = await supabaseServidor()
@@ -12,8 +17,8 @@ export default async function GuardaRoupa({ searchParams }: { searchParams: Prom
   const d = await sugestaoDoDia(supabase, data!.claims.sub, hoje)
   const dados: Dados = {
     hoje, pecas: d.pecas, looks: d.looks, usados: d.usados, clima: d.clima, ocasiao: d.ocasiao, motivo: d.motivo,
-    abaInicial: (['looks', 'calendario', 'numeros'].includes(q.aba ?? '') ? q.aba : 'armario') as Dados['abaInicial'],
+    abaInicial: (['looks', 'calendario'].includes(q.aba ?? '') ? q.aba : 'rodas') as Dados['abaInicial'],
     revisar: Boolean(q.revisar), peca: q.peca ?? null,
   }
-  return <TelaGuardaRoupa key={`${q.revisar ?? ''}${q.peca ?? ''}`} {...dados} />
+  return <TelaGuardaRoupa key={`${q.revisar ?? ''}${q.peca ?? ''}`} fonte={`${mono.variable} ${placa.variable}`} {...dados} />
 }

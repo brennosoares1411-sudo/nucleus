@@ -1,17 +1,17 @@
 'use client'
 // Diálogos do Guarda-roupa: enviar fotos (também no "+"), revisar com o Gemini, ver/editar peça, registrar o look do dia.
 import { useEffect, useRef, useState, useTransition } from 'react'
-import { Etiqueta } from './extras'
+import { Recortar, type Recorte } from './recorte'
+import { tirarFundo } from './motor'
 import { useRouter } from 'next/navigation'
-import { Camera, ClipboardPaste, ImagePlus, Inbox, Sparkles, Star, Trash2, X } from 'lucide-react'
-import { CATEGORIAS, COMPARTIMENTOS, ESTACOES, OCASIOES, TIPOS, categoriaDoTipo, compartimentoDoTipo, usosPorPeca, type Tipo } from '@/lib/guarda-roupa'
-import { fotoUrl, type Look, type PecaLinha, type Usado } from '@/lib/guarda-roupa-dados'
+import { Camera, ClipboardPaste, Droplets, ImagePlus, Inbox, Sparkles, Star, Trash2, X } from 'lucide-react'
+import { CATEGORIAS, ESTACOES, OCASIOES, TIPOS, categoriaDoTipo, usosPorPeca, type Tipo } from '@/lib/guarda-roupa'
+import { fotoUrl, type PecaLinha, type Usado } from '@/lib/guarda-roupa-dados'
 import type { Palpite } from '@/lib/guarda-roupa-ia'
 import { apagarPecas, enviarFoto, palpitar, registrarUso, salvarPecas, trocarFoto, type DadosPeca } from './acoes'
 
 type Comum = { avisar: (t: string) => void; fechar: () => void }
 const estilo = { '--cor': 'var(--casa)' } as React.CSSProperties
-const MESES = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez']
 export const Foto = ({ p, className }: { p: { id: string; foto: string; nome?: string }; className?: string }) =>
   <img className={className ?? 'gr-foto'} src={fotoUrl(p)} alt={p.nome ?? ''} loading="lazy" draggable={false} />
 
@@ -83,22 +83,21 @@ export function EnviarFotos({ avisar, fechar, segmentos, rascunhos }: Comum & { 
   )
 }
 
-type Ficha = DadosPeca & { foto: string; duvida: string | null; mexeuComp: boolean }
+type Ficha = DadosPeca & { foto: string; duvida: string | null }
 const fichaDe = (p: PecaLinha): Ficha => ({ id: p.id, foto: p.foto, nome: p.rascunho ? '' : p.nome, tipo: p.tipo, cor: p.cor, cor_nome: p.cor_nome, estacoes: p.estacoes, ocasioes: p.ocasioes,
-  tamanho: p.tamanho, material: p.material, compra: p.compra, compartimento: p.compartimento, favorita: p.favorita, duvida: null, mexeuComp: Boolean(p.compartimento) })
+  tamanho: p.tamanho, material: p.material, compra: p.compra, compartimento: p.compartimento, favorita: p.favorita, duvida: null })
 
 function Chips({ opcoes, valor, mudar }: { opcoes: readonly string[]; valor: string[]; mudar: (v: string[]) => void }) {
   return <div className="gr-chips">{opcoes.map(o => <button type="button" key={o} aria-pressed={valor.includes(o)}
     onClick={() => mudar(valor.includes(o) ? valor.filter(x => x !== o) : [...valor, o])}>{o}</button>)}</div>
 }
 
-/** Campos de uma peça (revisão e edição). */
-function CamposPeca({ f, set }: { f: Ficha; set: (m: Partial<Ficha>) => void }) {
-  const tipo = (t: Tipo) => set({ tipo: t, ...(f.mexeuComp ? {} : { compartimento: compartimentoDoTipo(t, f.ocasioes) }) })
+/** Campos de uma peça. Estação e ocasião só aparecem na revisão (a sugestão do dia usa as duas). */
+function CamposPeca({ f, set, completo }: { f: Ficha; set: (m: Partial<Ficha>) => void; completo?: boolean }) {
   return <>
     <input className="gr-nome" value={f.nome} placeholder={f.tipo ? TIPOS[f.tipo] : 'Nome'} onChange={e => set({ nome: e.target.value })} aria-label="Nome" />
     <div className="gr-linha">
-      <select value={f.tipo ?? ''} onChange={e => tipo(e.target.value as Tipo)} aria-label="Tipo" className={f.tipo ? '' : 'falta'}>
+      <select value={f.tipo ?? ''} onChange={e => set({ tipo: e.target.value as Tipo, compartimento: null })} aria-label="Tipo" className={f.tipo ? '' : 'falta'}>
         <option value="" disabled>Tipo (obrigatório)</option>
         {(Object.keys(CATEGORIAS) as (keyof typeof CATEGORIAS)[]).map(c => <optgroup key={c} label={CATEGORIAS[c]}>
           {(Object.keys(TIPOS) as Tipo[]).filter(t => categoriaDoTipo(t) === c).map(t => <option key={t} value={t}>{TIPOS[t]}</option>)}</optgroup>)}
@@ -106,16 +105,8 @@ function CamposPeca({ f, set }: { f: Ficha; set: (m: Partial<Ficha>) => void }) 
       <label className="gr-cor"><input type="color" value={f.cor ?? '#888888'} onChange={e => set({ cor: e.target.value })} aria-label="Cor" />
         <input value={f.cor_nome ?? ''} placeholder="cor" onChange={e => set({ cor_nome: e.target.value })} aria-label="Nome da cor" /></label>
     </div>
-    <Chips opcoes={ESTACOES} valor={f.estacoes} mudar={v => set({ estacoes: v })} />
-    <Chips opcoes={OCASIOES} valor={f.ocasioes} mudar={v => set({ ocasioes: v })} />
-    <label className="gr-comp"><span>No armário</span><select value={f.compartimento ?? ''} onChange={e => set({ compartimento: e.target.value, mexeuComp: true })}>
-      <option value="">Automático</option>{COMPARTIMENTOS.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label>
-    <details className="gr-mais"><summary>Tamanho, material, compra</summary>
-      <div className="gr-linha">
-        <input value={f.tamanho ?? ''} placeholder="Tamanho" onChange={e => set({ tamanho: e.target.value })} aria-label="Tamanho" />
-        <input value={f.material ?? ''} placeholder="Material" onChange={e => set({ material: e.target.value })} aria-label="Material" />
-        <input type="month" value={f.compra?.slice(0, 7) ?? ''} onChange={e => set({ compra: e.target.value ? `${e.target.value}-01` : null })} aria-label="Mês da compra" />
-      </div></details>
+    {completo && <><Chips opcoes={ESTACOES} valor={f.estacoes} mudar={v => set({ estacoes: v })} />
+      <Chips opcoes={OCASIOES} valor={f.ocasioes} mudar={v => set({ ocasioes: v })} /></>}
   </>
 }
 
@@ -124,14 +115,14 @@ export function Revisar({ rascunhos, avisar, fechar }: Comum & { rascunhos: Peca
   const router = useRouter()
   const [fichas, setFichas] = useState<Ficha[]>(() => rascunhos.map(fichaDe))
   const [lendo, setLendo] = useState(false)
+  const [cortes, setCortes] = useState<Record<string, Recorte | null>>({})
   const [ocupado, iniciar] = useTransition()
   const pedido = useRef(false)
   const aplicar = (ps: Record<string, Palpite>) => setFichas(fs => fs.map(f => {
     const p = ps[f.id]; if (!p) return f
     const tipo = f.tipo ?? p.tipo
     return { ...f, tipo, nome: f.nome || p.nome || '', cor: f.cor ?? p.cor, cor_nome: f.cor_nome ?? p.cor_nome, estacoes: f.estacoes.length ? f.estacoes : p.estacoes,
-      ocasioes: f.ocasioes.length ? f.ocasioes : p.ocasioes, material: f.material ?? p.material, duvida: p.duvida,
-      compartimento: f.mexeuComp || !tipo ? f.compartimento : compartimentoDoTipo(tipo, f.ocasioes.length ? f.ocasioes : p.ocasioes) }
+      ocasioes: f.ocasioes.length ? f.ocasioes : p.ocasioes, material: f.material ?? p.material, duvida: p.duvida }
   }))
   const lerTudo = () => { setLendo(true); palpitar(fichas.map(f => f.id)).then(r => { if (r.erro) avisar(r.erro); else if (r.palpites) aplicar(r.palpites) }).finally(() => setLendo(false)) }
   useEffect(() => { if (!pedido.current && fichas.length) { pedido.current = true; lerTudo() } }) // eslint-disable-line react-hooks/exhaustive-deps
@@ -139,7 +130,9 @@ export function Revisar({ rascunhos, avisar, fechar }: Comum & { rascunhos: Peca
   const tirar = (id: string) => iniciar(async () => { const r = await apagarPecas([id]); if (r.erro) return avisar(r.erro); setFichas(fs => fs.filter(f => f.id !== id)); router.refresh() })
   const salvar = () => {
     const falta = fichas.find(f => !f.tipo); if (falta) return avisar('Falta o tipo de uma peça (marcada em âmbar).')
-    iniciar(async () => { const r = await salvarPecas(fichas); if (r.erro) return avisar(r.erro); avisar(`${fichas.length} ${fichas.length > 1 ? 'peças' : 'peça'} no armário`); fechar(); router.refresh() })
+    iniciar(async () => {
+      for (const f of fichas) { const url = cortes[f.id]?.url; if (url) { const r = await trocarFoto(f.id, url); if (r.erro) return avisar(r.erro); setCortes(c => ({ ...c, [f.id]: null })) } }
+      const r = await salvarPecas(fichas); if (r.erro) return avisar(r.erro); avisar(`${fichas.length} ${fichas.length > 1 ? 'peças' : 'peça'} no armário`); fechar(); router.refresh() })
   }
   return (
     <div className="item-form" style={estilo}>
@@ -148,8 +141,8 @@ export function Revisar({ rascunhos, avisar, fechar }: Comum & { rascunhos: Peca
       {lendo && <p className="gr-lendo"><Sparkles size={16} />O Gemini está olhando as fotos…</p>}
       <div className="gr-lote">{fichas.map(f => (
         <div key={f.id} className={`gr-ficha${!f.tipo || f.duvida ? ' duvida' : ''}`}>
-          <div className="gr-ficha-foto"><Foto p={f} /><button type="button" onClick={() => tirar(f.id)} disabled={ocupado} aria-label="Apagar esta foto"><Trash2 size={14} /></button></div>
-          <div className="gr-ficha-campos"><CamposPeca f={f} set={m => set(f.id, m)} />{f.duvida && <small className="gr-duvida">Confira: {f.duvida}</small>}</div>
+          <div className="gr-ficha-foto"><Recortar src={fotoUrl(f)} mudou={r => setCortes(c => ({ ...c, [f.id]: r }))} /><button type="button" onClick={() => tirar(f.id)} disabled={ocupado} aria-label="Apagar esta foto"><Trash2 size={14} /></button></div>
+          <div className="gr-ficha-campos"><CamposPeca f={f} set={m => set(f.id, m)} completo />{f.duvida && <small className="gr-duvida">Confira: {f.duvida}</small>}</div>
         </div>))}
         {!fichas.length && <p className="livre">Nada para revisar.</p>}</div>
       <div className="dlg-rodape">
@@ -160,34 +153,36 @@ export function Revisar({ rascunhos, avisar, fechar }: Comum & { rascunhos: Peca
   )
 }
 
-/** Peça: ver, editar, trocar foto, apagar; quantas vezes usou e em quais looks. */
-export function DialogoPeca({ peca, usados, looks, hoje, avisar, fechar, montarCom }: Comum & { peca: PecaLinha; usados: Usado[]; looks: Look[]; hoje: string; montarCom: (id: string) => void }) {
+/** Ficha da peça: foto, nome, tipo, cor, quantas vezes usou e a última vez. */
+export function DialogoPeca({ peca, usados, hoje, suja, sujar, avisar, fechar, montarCom }: Comum & { peca: PecaLinha; usados: Usado[]; hoje: string; suja: boolean; sujar: (s: boolean) => void; montarCom: () => void }) {
   const router = useRouter()
   const [f, setF] = useState<Ficha>(() => fichaDe(peca))
+  const [estaSuja, setSuja] = useState(suja)
+  const [corte, setCorte] = useState<Recorte | null>(null)
   const [ocupado, iniciar] = useTransition()
   const u = usosPorPeca(usados).get(peca.id)
   const dias = u ? Math.round((Date.parse(hoje) - Date.parse(u.ultimo)) / 864e5) : null
-  const nosLooks = looks.filter(l => l.itens.some(i => i.p === peca.id))
-  const rodar = (acao: () => Promise<{ erro?: string }>, msg: string, sair = true) => iniciar(async () => { const r = await acao(); if (r.erro) return avisar(r.erro); avisar(msg); if (sair) fechar(); router.refresh() })
+  const rodar = (acao: () => Promise<{ erro?: string }>, msg: string) => iniciar(async () => { const r = await acao().catch(() => ({ erro: 'Sem conexão.' })); if (r.erro) return avisar(r.erro); avisar(msg); fechar(); router.refresh() })
+  const novaFoto = async (a: File) => { const cru = await prepararFoto(a), r = await tirarFundo(cru).catch(() => null); if (r?.nota) avisar(r.nota); return trocarFoto(peca.id, r?.url ?? cru) }
+  const salvar = async () => { if (corte?.url) { const r = await trocarFoto(peca.id, corte.url); if (r.erro) return r } return salvarPecas([f]) }
   return (
     <div className="item-form" style={estilo}>
-      <div className="dlg-topo"><span className="tipo-rotulo">{TIPOS[peca.tipo] ?? 'Peça'}{peca.saiu_em && <span className="etq">saiu {peca.saiu_em.split('-').reverse().slice(0, 2).join('/')}</span>}</span>
+      <div className="dlg-topo"><span className="tipo-rotulo">{TIPOS[peca.tipo] ?? 'Peça'}</span>
         <button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
       <div className="gr-peca">
-        <div className="gr-peca-foto"><Foto p={peca} />
+        <div className="gr-peca-foto"><Recortar src={fotoUrl(peca)} mudou={setCorte} />
           <button type="button" className={`gr-fav${f.favorita ? ' on' : ''}`} onClick={() => setF({ ...f, favorita: !f.favorita })} aria-label="Favorita"><Star size={18} /></button>
           <label className="botao secundario gr-trocar"><Camera size={15} />Trocar foto<input type="file" accept="image/*" hidden
-            onChange={async e => { const a = e.target.files?.[0]; if (a) rodar(async () => trocarFoto(peca.id, await prepararFoto(a)), 'Foto trocada', false) }} /></label></div>
-        <div className="gr-peca-campos"><CamposPeca f={f} set={m => setF(x => ({ ...x, ...m }))} /></div>
+            onChange={e => { const a = e.target.files?.[0]; if (a) rodar(() => novaFoto(a), 'Foto trocada') }} /></label></div>
+        <div className="gr-peca-campos"><CamposPeca f={f} set={m => setF(x => ({ ...x, ...m }))} />
+          <div className="gr-placar-p"><div><b className="titulo">{u?.n ?? 0}</b><span>{u?.n === 1 ? 'vez usada' : 'vezes usada'}</span></div>
+            <div><b className="titulo">{dias ?? '—'}</b><span>{dias == null ? 'nunca usada' : dias === 1 ? 'dia desde a última' : 'dias desde a última'}</span></div></div>
+          <button type="button" className={`botao secundario gr-suja${estaSuja ? ' on' : ''}`} aria-pressed={estaSuja} onClick={() => { sujar(!estaSuja); setSuja(!estaSuja) }}><Droplets size={16} />{estaSuja ? 'Suja: marcar como limpa' : 'Marcar como suja'}</button></div>
       </div>
-      <div className="gr-placar-p"><div><b className="titulo">{u?.n ?? 0}</b><span>vezes</span></div><div><b className="titulo">{dias ?? '—'}</b><span>dias desde a última</span></div>
-        <div><b className="titulo">{nosLooks.length}</b><span>{nosLooks.length === 1 ? 'look' : 'looks'}</span></div></div>
-      <Etiqueta peca={peca} usos={u?.n ?? 0} avisar={avisar} />
-      {peca.compra && <p className="suave gr-dica">Comprada em {MESES[Number(peca.compra.slice(5, 7)) - 1]}/{peca.compra.slice(0, 4)}</p>}
       <div className="dlg-rodape">
-        <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarPecas([peca.id]), 'Peça apagada')}><Trash2 size={16} />Apagar</button>
-        <button type="button" className="botao secundario" onClick={() => { fechar(); montarCom(peca.id) }}>Montar look</button>
-        <button type="button" className="botao" disabled={ocupado} onClick={() => rodar(() => salvarPecas([f]), 'Peça salva')}>Salvar</button>
+        <button type="button" className="botao secundario" disabled={ocupado} onClick={() => confirm('Apagar esta peça?') && rodar(() => apagarPecas([peca.id]), 'Peça apagada')}><Trash2 size={16} />Apagar</button>
+        <button type="button" className="botao secundario" onClick={() => { fechar(); montarCom() }}>Montar look</button>
+        <button type="button" className="botao" disabled={ocupado} onClick={() => rodar(salvar, 'Peça salva')}>Salvar</button>
       </div>
     </div>
   )

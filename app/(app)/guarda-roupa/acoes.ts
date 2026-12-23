@@ -2,7 +2,6 @@
 // Ações do Guarda-roupa: peças (foto no Storage), looks e look usado no dia. Tudo pelo cliente do usuário (RLS).
 import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
-import { hojeSP } from '@/lib/linguagem'
 import { COMPARTIMENTOS, ESTACOES, OCASIOES, TIPOS, categoriaDoTipo, compartimentoDoTipo, type Tipo } from '@/lib/guarda-roupa'
 import { palpitarPecas, type Palpite } from '@/lib/guarda-roupa-ia'
 import type { ItemLook } from '@/lib/guarda-roupa-dados'
@@ -96,19 +95,13 @@ export async function apagarPecas(ids: string[]) {
     if (fotos.length) await supabase.storage.from(BUCKET).remove(fotos.map(f => f.foto))
   })
 }
-export async function favoritarPeca(id: string, favorita: boolean) {
-  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('pecas').update({ favorita }).eq('id', id)) })
-}
-/** Doar, vender ou manter (null desfaz). */
-export async function destinoPeca(id: string, destino: 'doar' | 'vender' | 'manter' | null) {
+/** Suja sai do sorteio e da sugestão; lavada volta. */
+export async function marcarSujas(ids: string[], suja: boolean) {
   return tentar(async () => {
     const { supabase } = await usuario()
-    ok(await supabase.from('pecas').update({ destino, destino_em: destino ? hojeSP().data : null }).eq('id', id))
+    const { error } = await supabase.from('pecas').update({ suja }).in('id', ids.slice(0, 500))
+    if (error) throw new Error(/suja/.test(error.message) ? 'Falta rodar a migração 0057 no Supabase.' : error.message)
   })
-}
-/** Doada ou vendida: sai do armário (null volta). Fica no histórico dos looks. */
-export async function saiuPeca(id: string, saiu: boolean) {
-  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('pecas').update({ saiu_em: saiu ? hojeSP().data : null }).eq('id', id)) })
 }
 
 // ---------- Looks ----------
