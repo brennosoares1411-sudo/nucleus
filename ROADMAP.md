@@ -286,4 +286,5 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 
 ## Currículo (23/12; decisões em `modulos/curriculo.md`)
 - [x] /curriculo, em Eu (atalho "g x"): Base com os fatos, Certificados lidos da pasta do Drive e Vagas, cada uma com requisitos comprovados, currículo e carta em português ou inglês, em PDF e Word. Verificado: typecheck, `node lib/curriculo.check.ts`, `npx next build`, o leitor com 10 certificados reais, um PDF e um Word gerados e o fluxo inteiro no navegador com banco, Google e Gemini simulados. Não testado com o Google nem com o Gemini de verdade.
+- [x] Tela da vaga em quatro etapas coloridas, com perguntas da IA antes de montar e nas frases fracas (protótipo em `prototipos/curriculo-vaga`). Mesmos testes, com Gemini simulado.
 - [ ] Rodar a migração 0059, autorizar a leitura do Drive e conferir os certificados (TESTES.md, fase 37).

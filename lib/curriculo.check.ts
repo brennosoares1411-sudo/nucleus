@@ -1,6 +1,6 @@
 // node lib/curriculo.check.ts
 import assert from 'node:assert/strict'
-import { aConferir, conferir, dataDoCertificado, fontes, horasDoCertificado, lerAnalise, lerBase, lerCertificado, lerVersao, material, ordenar, pastaDoLink, periodo, repetidos, semContato, type Certificado } from './curriculo.ts'
+import { aConferir, conferir, juntarRespostas, lerFrase, porNaBase, responder, dataDoCertificado, fontes, horasDoCertificado, lerAnalise, lerBase, lerCertificado, lerVersao, material, ordenar, pastaDoLink, periodo, repetidos, semContato, type Certificado } from './curriculo.ts'
 
 const H = '2026-12-23', ler = (a: string, t: string) => lerCertificado(a, t, H)
 // Textos no formato que o pdf.js devolve, com um nome fictício.
@@ -50,4 +50,27 @@ assert.match(conferir(p50, f, 'e_a')!, /50/); assert.match(conferir(outra, f, 'e
 assert.equal(conferir({ ...p50, ok: true }, f, 'e_a'), null); assert.equal(aConferir(v, f), 3)
 assert.equal(lerVersao(bruto, 'en', base, certs, m.refs, f).experiencias[1].cargo, 'Diretora')
 assert.equal(repetidos([{ id: '1', titulo: 'Focus on Reading', instituicao: 'X', data: null, estado: 'conferir' }, { id: '2', titulo: 'focus on reading', instituicao: 'X', data: null, estado: 'conferir' }]).get('2'), '1')
+
+// Perguntas: a resposta vira fato na base, o requisito sobe e dá para voltar atrás.
+const op = [{ rotulo: 'Sim', fato: 'Painéis em Power BI', nivel: 'comprova' }]
+const an = lerAnalise({ requisitos: [{ texto: '' }, { texto: 'Power BI', situacao: 'falta' }, { texto: 'Inglês', situacao: 'parcial', provas: ['p_b'] }], perguntas: [
+  { tipo: 'requisito', requisito: 1, pergunta: 'Usa Power BI?', onde: '[e_b]', opcoes: op, parecida: { pergunta: 'E Excel?', opcoes: op } },
+  { tipo: 'numero', requisito: 1, pergunta: 'Quantos?', onde: 'e_zz', opcoes: op }, { pergunta: 'Sem opção', opcoes: [] },
+  { tipo: 'detalhe', requisito: 2, pergunta: 'Fala inglês?', onde: 'idiomas', opcoes: op }] }, m.refs, f)
+assert.equal(an.requisitos.length, 2); assert.deepEqual(an.perguntas!.map(p => [p.req, p.onde]), [[0, 'e_b'], [null, 'habilidades'], [1, 'idiomas']]) // o requisito vazio saiu e as posições acompanham
+const r1 = responder(base, an, 'q0', { tipo: 'guardada', frase: 'Painéis em Power BI', nivel: 'comprova' }), ponto = r1.analise.perguntas![0].ponto!
+assert.equal(r1.base.experiencias[1].pontos[1].id, ponto); assert.equal(r1.analise.requisitos[0].situacao, 'comprova'); assert.deepEqual(r1.analise.requisitos[0].provas, [ponto])
+const r2 = responder(r1.base, r1.analise, 'q0', { tipo: 'guardada', frase: 'Painéis em Excel', nivel: 'parcial' })
+assert.equal(r2.base.experiencias[1].pontos.length, 2); assert.equal(r2.base.experiencias[1].pontos[1].texto, 'Painéis em Excel'); assert.equal(r2.analise.requisitos[0].situacao, 'parcial')
+const r3 = responder(r2.base, r2.analise, 'q0', { tipo: 'nao' })
+assert.deepEqual(r3.base, base); assert.equal(r3.analise.requisitos[0].situacao, 'falta'); assert.match(r3.analise.requisitos[0].comentario, /não tem/)
+const comIngles = { ...base, idiomas: [{ id: 'i_a', texto: 'Inglês: intermediário' }] }, r4 = responder(comIngles, an, 'q3', { tipo: 'guardada', frase: 'Inglês: avançado', nivel: 'comprova' })
+assert.deepEqual(r4.base.idiomas, [{ id: 'i_a', texto: 'Inglês: avançado' }])
+const r5 = responder(r4.base, r4.analise, 'q3', { tipo: 'guardada', frase: 'Inglês: fluente', nivel: 'comprova' })
+assert.deepEqual(responder(r5.base, r5.analise, 'q3', { tipo: 'pulada' }).base, comIngles) // volta ao que era, não some
+assert.throws(() => porNaBase({ ...base, experiencias: [{ ...base.experiencias[0], pontos: Array.from({ length: 25 }, (_, k) => ({ id: `p_${k}`, texto: `x${k}` })) }] }, 'e_a', 'novo'), /25/)
+assert.deepEqual(juntarRespostas(an, r1.analise).perguntas!.map(p => p.id), ['r0', 'q0', 'q1', 'q3'])
+assert.equal(lerFrase({ tem: false, frase: 'x' }), 'nao'); assert.equal(lerFrase({}), null)
+const fraca = lerVersao({ ...bruto, experiencias: [{ id: 'e_b', pontos: [{ texto: 'Relatórios', provas: ['p_b'], melhorar: { pergunta: 'Com que frequência?', opcoes: [{ rotulo: 'Todo mês', frase: 'Relatórios mensais', fato: 'Relatórios mensais' }] } }, { texto: 'X', provas: ['p_b'], melhorar: { pergunta: '', opcoes: [] } }] }] }, 'pt', base, certs, m.refs, f).experiencias[0].pontos
+assert.equal(fraca[0].melhorar?.opcoes[0].frase, 'Relatórios mensais'); assert.ok(!('melhorar' in fraca[1]))
 console.log('currículo ok')

@@ -5,7 +5,7 @@ import { listarPasta } from '@/lib/drive'
 import { hojeSP } from '@/lib/linguagem'
 import { acessoLeitura } from '@/lib/curriculo-servidor'
 import { dataOuNull, lerTudo, ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
-import { baseVazia, ESTADOS, fontes, legivel, lerAnalise, lerBase, lerCarta, lerVersao, material, pastaDoLink, pedidoAnalise, pedidoCarta, pedidoImportar, pedidoVersao, semContato, type Analise, type Base, type Certificado, type Idioma, type Versao } from '@/lib/curriculo'
+import { baseVazia, ESTADOS, fontes, juntarRespostas, legivel, lerAnalise, lerBase, lerCarta, lerFrase, lerVersao, material, pastaDoLink, pedidoAnalise, pedidoCarta, pedidoFrase, pedidoImportar, pedidoVersao, porNaBase, responder, semContato, type Analise, type Base, type Certificado, type Idioma, type Opcao, type Resposta, type Versao } from '@/lib/curriculo'
 
 type Banco = Awaited<ReturnType<typeof usuario>>['supabase']
 const trazer = (m: string) => { throw new Error(/curriculo_|schema cache/.test(m) ? 'Falta rodar a migração 0059 no Supabase.' : m) }
@@ -98,11 +98,11 @@ export async function estadoDosCertificados(ids: string[], estado: 'certo' | 'co
 // ---------- Vagas ----------
 async function tudoDaVaga(supabase: Banco, id: string) {
   const [v, b, cs] = await Promise.all([
-    supabase.from('curriculo_vagas').select('id, cargo, empresa, texto, versao').eq('id', id).single(),
+    supabase.from('curriculo_vagas').select('id, cargo, empresa, texto, analise, versao').eq('id', id).single(),
     supabase.from('curriculo_base').select('dados').maybeSingle(),
     lerTudo<Certificado>((de, ate) => supabase.from('curriculo_certificados').select('id, drive_id, arquivo, pasta, mime, titulo, instituicao, data, horas, estado, sumiu').eq('estado', 'certo').order('data', { ascending: false, nullsFirst: false }).order('id').range(de, ate)),
   ])
-  const vaga = certo<{ id: string; cargo: string; empresa: string; texto: string; versao: Versao | null }>(v), base = lerBase(certo<{ dados: unknown } | null>(b)?.dados)
+  const vaga = certo<{ id: string; cargo: string; empresa: string; texto: string; analise: Analise | null; versao: Versao | null }>(v), base = lerBase(certo<{ dados: unknown } | null>(b)?.dados)
   if (baseVazia(base)) throw new Error('Preencha a sua base antes: é dela que sai o currículo.')
   const certs = cs.slice(0, 200).map(c => ({ ...c, horas: c.horas == null ? null : Number(c.horas) }))
   return { vaga, base, certs, ...material(base, certs), validos: fontes(base, certs), vagaTexto: semContato(vaga.texto) }
@@ -119,16 +119,48 @@ export async function criarVaga(d: { texto: string; link: string }) {
 export async function analisarVaga(id: string) {
   return tentar<{ analise: Analise }>(async () => {
     const { supabase } = await usuario(), d = await tudoDaVaga(supabase, id)
-    const analise = lerAnalise(await perguntar(pedidoAnalise(d.vagaTexto, d.texto)), d.refs, d.validos)
+    const ja = (d.vaga.analise?.perguntas ?? []).filter(p => p.estado === 'guardada' || p.estado === 'nao').map(p => semContato(`${p.pergunta} ${p.estado === 'nao' ? 'Não tem.' : p.frase}`, d.base.perfil.nome))
+    const analise = juntarRespostas(lerAnalise(await perguntar(pedidoAnalise(d.vagaTexto, d.texto, ja)), d.refs, d.validos), d.vaga.analise)
     if (!analise.requisitos.length) throw new Error('O Gemini não achou requisitos nesse texto. Confira se a vaga foi colada inteira.')
     certo(await supabase.from('curriculo_vagas').update({ analise, ...(!d.vaga.cargo && { cargo: analise.cargo }), ...(!d.vaga.empresa && { empresa: analise.empresa }) }).eq('id', id))
     return { analise }
   })
 }
+const baseDoBanco = async (supabase: Banco) => lerBase(certo<{ dados: unknown } | null>(await supabase.from('curriculo_base').select('dados').maybeSingle())?.dados)
+/** Resposta a uma pergunta da IA: entra na base e atualiza o requisito da vaga. */
+export async function responderPergunta(id: string, pergunta: string, r: Resposta) {
+  return tentar<{ base: Base; analise: Analise }>(async () => {
+    const { supabase, userId } = await usuario()
+    const [base, v] = await Promise.all([baseDoBanco(supabase), supabase.from('curriculo_vagas').select('analise').eq('id', id).single()])
+    const analise = certo<{ analise: Analise | null }>(v).analise
+    if (!analise) throw new Error('Compare a vaga com a sua base antes.')
+    const n = responder(base, analise, pergunta, r)
+    if (n.base !== base) certo(await supabase.from('curriculo_base').upsert({ user_id: userId, dados: n.base, atualizado_em: new Date().toISOString() }))
+    certo(await supabase.from('curriculo_vagas').update({ analise: n.analise }).eq('id', id))
+    return n
+  })
+}
+/** Suas palavras → frase de currículo, para você conferir. Não salva nada. */
+export async function escreverFrase(d: { pergunta: string; resposta: string; onde: string; requisito?: string; original?: string; idioma: Idioma }): Promise<{ erro?: string; opcao?: Opcao | 'nao' }> {
+  try {
+    const { supabase } = await usuario(), nome = (await baseDoBanco(supabase)).perfil.nome, l = (s: unknown, max: number) => semContato(texto(s, max) ?? '', nome)
+    const opcao = lerFrase(await perguntar(pedidoFrase({ pergunta: l(d.pergunta, 300), resposta: l(d.resposta, 1000), onde: l(d.onde, 300), requisito: l(d.requisito, 300) || undefined, original: l(d.original, 700) || undefined, idioma: d.idioma === 'en' ? 'en' : 'pt' })))
+    return opcao ? { opcao } : { erro: 'O Gemini não devolveu a frase.' }
+  } catch (e) { return { erro: (e as Error).message } }
+}
+/** O fato de uma frase melhorada na folha também fica na base. */
+export async function guardarFato(onde: string, fato: string) {
+  return tentar<{ base: Base; ponto: string }>(async () => {
+    const { supabase, userId } = await usuario(), n = porNaBase(await baseDoBanco(supabase), onde, fato)
+    certo(await supabase.from('curriculo_base').upsert({ user_id: userId, dados: n.base, atualizado_em: new Date().toISOString() }))
+    return { base: n.base, ponto: n.ponto }
+  })
+}
 export async function montarCurriculo(id: string, idioma: Idioma, pedido: string) {
   return tentar<{ versao: Versao }>(async () => {
     const { supabase } = await usuario(), d = await tudoDaVaga(supabase, id), i: Idioma = idioma === 'en' ? 'en' : 'pt'
-    const versao = lerVersao(await perguntar(pedidoVersao(d.vagaTexto, d.texto, i, semContato(texto(pedido, 600) ?? '', d.base.perfil.nome))), i, d.base, d.certs, d.refs, d.validos)
+    const novos = (d.vaga.analise?.perguntas ?? []).flatMap(p => p.ponto && d.validos.has(p.ponto) ? [p.ponto] : [])
+    const versao = lerVersao(await perguntar(pedidoVersao(d.vagaTexto, d.texto, i, semContato(texto(pedido, 600) ?? '', d.base.perfil.nome), novos)), i, d.base, d.certs, d.refs, d.validos)
     if (!versao.resumo.texto && !versao.habilidades.length) throw new Error('O Gemini devolveu um currículo vazio. Tente de novo.')
     if (d.vaga.versao?.idioma === i) versao.carta = d.vaga.versao.carta ?? []
     certo(await supabase.from('curriculo_vagas').update({ versao }).eq('id', id))

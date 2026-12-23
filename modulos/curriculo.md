@@ -14,9 +14,11 @@ Vagas (colar, comparar, folha, carta, andamento), Base (salva sozinha), Certific
 `curriculo_base` (um documento por usuário), `curriculo_certificados`, `curriculo_vagas` (análise e versão em jsonb). Entram no backup.
 ## Arquivo
 Uma coluna, sem tabela, ícone ou foto. PDF por `pdf-lib` com texto de verdade; Word montado com `fflate`.
-## Tela da vaga, 2ª versão (grilling de 23/12/2026; protótipo em `prototipos/curriculo-vaga`, à espera de aprovação)
+## Tela da vaga, 2ª versão (grilling de 23/12/2026; protótipo em `prototipos/curriculo-vaga`, aprovado e aplicado no mesmo dia)
 - Quatro etapas de tela cheia, cada uma com sua cor: A vaga (coral), Perguntas (amarelo), Currículo (azul), Carta (lilás). A folha fica branca.
 - Antes de montar, até 10 perguntas, uma por vez: requisito não achado, número que falta, algo a acrescentar. Dá para pular.
 - A resposta vira frase, você confere e ela entra na base, no trabalho certo.
 - "Não tenho" gera uma única pergunta sobre algo parecido; sem isso, o requisito fica como falta e fora do currículo.
-- Depois de montar, a frase fraca pergunta ali mesmo e mostra antes e depois.
+- Depois de montar, a frase fraca pergunta ali mesmo e mostra antes e depois. O fato novo entra na base como item a mais, sem apagar o antigo.
+- As perguntas saem na mesma chamada que compara a vaga e ficam em `analise.perguntas` (sem migração). Responder de novo parte do estado de antes; idioma já existente é trocado, não duplicado.
+- Refazer a folha guarda a anterior enquanto a tela está aberta e marca o que mudou.

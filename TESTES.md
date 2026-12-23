@@ -584,10 +584,11 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 3. [ ] **Pasta:** em Certificados, Autorizar no Google (Avançado > continuar), colar o link da pasta e Ler a pasta. As subpastas entram.
 4. [ ] **Conferir:** comparar cinco certificados com o arquivo original; corrigir, aceitar e tirar um. Pôr um arquivo novo no Drive e tocar em Procurar novos.
 5. [ ] **Vaga:** colar uma vaga real. Os requisitos aparecem como comprovados, em parte ou faltando, com a prova ao abrir.
-6. [ ] **Montar:** Montar currículo; abrir "De onde veio" em três frases; o que está em amarelo pede conferência.
-7. [ ] **Inglês e carta:** montar uma vaga em inglês e escrever a carta.
-8. [ ] **Arquivo:** baixar PDF e Word no PC e no iPhone, com acentos certos e até duas páginas.
-9. [ ] **Andamento:** marcar como Enviada; a data aparece na lista.
+6. [ ] **Perguntas:** responder duas, dizer "Não tenho" em uma e escrever outra com suas palavras; conferir na aba Base que as frases entraram no trabalho certo.
+7. [ ] **Montar:** Montar currículo; tocar em três frases e abrir "De onde veio"; conferir o que está em rosa e melhorar uma frase em amarelo. Pedir uma mudança e voltar à anterior.
+8. [ ] **Inglês e carta:** montar uma vaga em inglês e escrever a carta.
+9. [ ] **Arquivo:** baixar PDF e Word no PC e no iPhone, com acentos certos e até duas páginas.
+10. [ ] **Andamento:** marcar como Enviada; a data aparece na lista.
 
 ## Estúdio: importar conversa do WhatsApp
 

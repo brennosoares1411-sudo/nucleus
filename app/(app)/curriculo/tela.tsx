@@ -57,7 +57,7 @@ export function TelaCurriculo({ pronto, hoje, base: salva, pasta, lidaEm, leitur
       {!pronto && <p className="mn-nada">Falta rodar a migração <b>0059_curriculo.sql</b> no Supabase para o Currículo funcionar.</p>}
 
       {pronto && aba === 'vagas' && aberta && !vaga && <p className="mn-nada">Abrindo a vaga…</p>}
-      {pronto && aba === 'vagas' && vaga && <TelaVaga key={vaga.id} vaga={vaga} base={base} certs={certos} hoje={hoje} comecar={montar === vaga.id} comecou={() => setMontar(null)} voltar={() => setAberta(null)} />}
+      {pronto && aba === 'vagas' && vaga && <TelaVaga key={vaga.id} vaga={vaga} base={base} setBase={setBase} certs={certos} hoje={hoje} comecar={montar === vaga.id} comecou={() => setMontar(null)} voltar={() => setAberta(null)} />}
 
       {pronto && aba === 'vagas' && !aberta && <>
         {vazia ? <section className="cv-colar"><div><h2 className="titulo">Primeiro, a sua base</h2><p>Importe o currículo que você já tem. Ele vira a lista de fatos de onde saem todas as versões.</p>
