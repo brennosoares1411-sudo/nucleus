@@ -436,8 +436,8 @@ Antes de testar: nada para rodar no Supabase.
 2. [ ] **Cartões:** embaixo, as receitas em cartões com foto (sem foto: cor da receita com o nome), tempo, estrelas e "Tem tudo em casa" ou "Faltam N ingredientes", agrupadas por coleção.
 3. [ ] **Coração:** o coração do cartão favorita e desfavorita na hora; a ficha aparece/some do fichário.
 4. [ ] **Filtros:** busca, Todas, Favoritas, Quero testar, Já fiz e Para revisar; com 2+ coleções, aparece a linha de coleções.
-5. [ ] **Cardápio no PC:** 7 colunas (uma por dia), hoje com contorno amarelo; cada refeição é um cartão com a foto da receita; sobra verde, delivery laranja, fora azul; comido fica riscado com ✓. A barra amarela mostra quantas refeições já estão planejadas.
-6. [ ] **Cardápio no iPhone:** seletor de dias no alto (pontinhos = refeições planejadas) e só o dia escolhido embaixo, abrindo em hoje.
+5. [ ] **Cardápio no PC:** um dia por linha, com as quatro refeições lado a lado; hoje é o bloco amarelo, maior; dias passados ficam apagados. Cada prato mostra a foto da receita ou um quadrado colorido (sobra verde, delivery laranja, fora azul); comido fica riscado com ✓. O alto diz quantas refeições já estão planejadas.
+6. [ ] **Cardápio no iPhone:** seletor de dias no alto (pontinhos = refeições planejadas) e o dia escolhido num bloco amarelo, abrindo em hoje.
 7. [ ] **Continua igual:** "+" num espaço vazio, extras, "Faltantes para a lista" e "Montar minha semana" funcionam como antes.
 
 8. [ ] **Vários pratos (23/12):** rodar `supabase/migrations/0060_cardapio_varios_pratos.sql`. No almoço, pôr "arroz e feijão", tocar em "Salvar e pôr mais um" e pôr outro prato; arrastar uma receita para uma refeição cheia acrescenta, sem trocar. Na Agenda, os pratos aparecem juntos numa linha só.

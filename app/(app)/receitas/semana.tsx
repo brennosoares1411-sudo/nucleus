@@ -1,5 +1,5 @@
 'use client'
-// Cardápio da semana: 7 colunas (no iPhone, um dia por vez, com deslize). As receitas do caderno ficam numa faixa acima:
+// Cardápio da semana: um dia por linha, quatro refeições por linha, hoje em amarelo (no iPhone, um dia por vez, com deslize). As receitas do caderno ficam numa faixa acima:
 // arraste uma para o dia (no PC) ou toque nela e depois no espaço (iPhone). Cada refeição aceita vários pratos. "Gerar lista de compras" manda o que falta.
 import { useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
@@ -41,27 +41,25 @@ export function Semana(p: Ctx) {
   const toque = useRef(0)
   const receitaDe = (r: Refeicao) => receitas.find(x => x.id === r.receita_id)
   const prato = (r: Refeicao) => {
-    const rc = receitaDe(r)
+    const rc = receitaDe(r), Icone = r.espaco === 'sobra' ? Recycle : r.espaco === 'delivery' ? Bike : r.espaco === 'fora' ? Utensils : ChefHat
+    const detalhe = [r.tipo === 'extra' && [r.nome_extra, r.hora_extra].filter(Boolean).join(', '), r.espaco !== 'receita' ? ESPACOS[r.espaco as keyof typeof ESPACOS] : rc?.tempo ? `${rc.tempo} min` : ''].filter(Boolean).join(' · ')
     return (
-      <button key={r.id} className={`cd-prato ${r.espaco}${r.comeu ? ' comeu' : ''}`} style={rc ? { '--rc': corDa(rc) } as React.CSSProperties : undefined} onClick={() => abrir(r.data, r.tipo, r)}>
-        {rc?.tem_foto ? <img src={fotoDa(rc)} alt="" loading="lazy" /> : <span className="cd-ic">{r.espaco === 'sobra' ? <Recycle size={16} /> : r.espaco === 'delivery' ? <Bike size={16} /> : r.espaco === 'fora' ? <Utensils size={16} /> : <ChefHat size={16} />}</span>}
-        <span className="cd-txt">{r.tipo === 'extra' && <small>{r.nome_extra}{r.hora_extra ? ` · ${r.hora_extra}` : ''}</small>}<b>{nome(r)}</b>
-          {r.espaco !== 'receita' && <small>{r.espaco === 'sobra' ? 'sobra' : r.espaco === 'delivery' ? 'delivery' : 'fora'}</small>}
-          {r.espaco === 'receita' && rc?.tempo ? <small>{rc.tempo} min</small> : null}</span>
-        {r.comeu && <Check className="cd-ok" size={16} strokeWidth={3} />}
+      <button key={r.id} className={`cd-prato ${r.espaco}${r.comeu ? ' comeu' : ''}`} style={rc && r.espaco === 'receita' ? { '--rc': corDa(rc) } as React.CSSProperties : undefined} onClick={() => abrir(r.data, r.tipo, r)}>
+        {rc?.tem_foto ? <img src={fotoDa(rc)} alt="" loading="lazy" /> : <span className="cd-ic"><Icone size={18} /></span>}
+        <span className="cd-txt"><b>{nome(r)}</b>{detalhe && <small>{detalhe}</small>}</span>
+        {r.comeu && <Check className="cd-ok" size={18} strokeWidth={3} aria-label="Já comi" />}
       </button>)
   }
-  const coluna = (d: string, k: number) => {
-    const doDia = daSemana.filter(x => x.data === d)
+  const linhaDia = (d: string, k: number) => {
+    const doDia = daSemana.filter(x => x.data === d), extras = doDia.filter(x => x.tipo === 'extra' || x.tipo === 'ceia')
     return (
-      <div key={d} className={`cd-dia${d === hoje ? ' hoje' : ''}${d < hoje ? ' passou' : ''}${d === diaSel ? ' sel' : ''}`}>
-        <div className="cd-dia-cab"><b className="titulo">{DIAS[k]}</b><span>{d.slice(8, 10)}</span>{d === hoje && <em>hoje</em>}</div>
+      <section key={d} aria-label={`${DIAS[k]}, ${dm(d)}`} className={`cd-dia${d === hoje ? ' hoje' : ''}${d < hoje ? ' passou' : ''}${d === diaSel ? ' sel' : ''}`}>
+        <header><h2 className="titulo">{DIAS[k]}</h2><p>{d === hoje ? `Hoje, ${dm(d)}` : dm(d)}</p><button className="cd-extra" onClick={() => abrir(d, 'extra')}><Plus size={15} />Extra</button></header>
         {REFEICOES.map(([tipo, n]) => { const l = doDia.filter(x => x.tipo === tipo)
-          return <div key={tipo} className={`cd-slot${sobre === `${d}|${tipo}` ? ' sobre' : ''}${pegada ? ' alvo' : ''}`} {...alvo(d, tipo)}><span className="cd-rot">{n}<small>{horarios[tipo]}</small></span>
-            {l.map(prato)}<button className={`cd-vazio${l.length ? ' mais' : ''}`} aria-label={l.length ? `Acrescentar no ${n.toLowerCase()} de ${DIAS[k]}` : undefined} onClick={() => abrir(d, tipo)}><Plus size={15} />{l.length ? 'mais um' : n}</button></div> })}
-        {doDia.filter(x => x.tipo === 'extra' || x.tipo === 'ceia').map(r => <div key={r.id} className="cd-slot"><span className="cd-rot">{r.tipo === 'ceia' ? 'Ceia' : 'Extra'}</span>{prato(r)}</div>)}
-        <button className="cd-extra" onClick={() => abrir(d, 'extra')}><Plus size={13} />lanche ou extra</button>
-      </div>)
+          return <div key={tipo} className={`cd-slot${sobre === `${d}|${tipo}` ? ' sobre' : ''}${pegada ? ' alvo' : ''}`} {...alvo(d, tipo)}><h3 className="titulo">{n}<small>{horarios[tipo]}</small></h3>
+            {l.map(prato)}<button className={`cd-vazio${l.length ? ' mais' : ''}`} aria-label={`Acrescentar em ${n.toLowerCase()} de ${DIAS[k]}`} onClick={() => abrir(d, tipo)}><Plus size={18} /></button></div> })}
+        {extras.length > 0 && <div className="cd-extras">{extras.map(prato)}</div>}
+      </section>)
   }
   const planejadas = juntarPratos(daSemana.filter(r => REFEICOES.some(([t]) => t === r.tipo))).length
 
@@ -76,18 +74,15 @@ export function Semana(p: Ctx) {
   }
   return (
     <>
-      <div className="cab-s">
-        <div className="sem-nav">
+      <div className="cd-topo">
+        <div><h2 className="titulo">{dm(dias[0])} a {dm(dias[6])}</h2><p>{planejadas ? `${planejadas} de ${7 * REFEICOES.length} refeições planejadas` : 'Nada planejado ainda'}</p></div>
+        <nav aria-label="Semanas">
           <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, -7)}`} aria-label="Semana anterior"><ChevronLeft size={20} /></Link>
-          <b>{dm(dias[0])} a {dm(dias[6])}</b>
-          <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, 7)}`} aria-label="Próxima semana"><ChevronRight size={20} /></Link>
           {!dias.includes(hoje) && <Link className="btn-mes texto" href="/receitas?aba=semana">Esta semana</Link>}
-        </div>
-        <div className="cab-acoes">
-          <button className="botao" onClick={faltantes}><ShoppingBasket size={17} />Gerar lista de compras</button>
-        </div>
+          <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, 7)}`} aria-label="Próxima semana"><ChevronRight size={20} /></Link>
+        </nav>
+        <button className="botao" onClick={faltantes}><ShoppingBasket size={17} />Gerar lista de compras</button>
       </div>
-      <div className="cd-progresso"><span style={{ width: `${Math.round(planejadas / (7 * REFEICOES.length) * 100)}%` }} /><small>{planejadas} de {7 * REFEICOES.length} refeições planejadas</small></div>
       <div className="cd-seletor" role="tablist">{dias.map((d, k) => (
         <button key={d} role="tab" aria-selected={d === diaSel} className={d === hoje ? 'hoje' : ''} onClick={() => setDiaSel(d)}>
           <small>{DIAS[k]}</small><b>{d.slice(8, 10)}</b><i>{Array.from({ length: Math.min(4, juntarPratos(daSemana.filter(x => x.data === d)).length) }, (_, n) => <span key={n} />)}</i></button>))}</div>
@@ -100,7 +95,9 @@ export function Semana(p: Ctx) {
       {pegada && <p className="cd-pegada">Toque no espaço onde vai <b>{receitas.find(x => x.id === pegada)?.nome}</b> <button onClick={() => setPegada(null)}>cancelar</button></p>}
       <div className="cd-semana" onTouchStart={e => { toque.current = e.touches[0].clientX }} onTouchEnd={e => {
         const dx = e.changedTouches[0].clientX - toque.current; const k = dias.indexOf(diaSel)
-        if (Math.abs(dx) > 60) setDiaSel(dias[Math.max(0, Math.min(6, k + (dx < 0 ? 1 : -1)))]) }}>{dias.map(coluna)}</div>
+        if (Math.abs(dx) > 60) setDiaSel(dias[Math.max(0, Math.min(6, k + (dx < 0 ? 1 : -1)))]) }}>
+        <div className="cd-cab" aria-hidden><span />{REFEICOES.map(([t, n]) => <b key={t} className="titulo">{n}<small>{horarios[t]}</small></b>)}</div>
+        {dias.map(linhaDia)}</div>
     </>
   )
 }
