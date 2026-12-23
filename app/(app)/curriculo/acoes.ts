@@ -87,9 +87,9 @@ export async function salvarCertificado(d: DadosCertificado) {
     certo(await supabase.from('curriculo_certificados').update({ ...c, estado: 'certo' }).eq('id', d.id))
   })
 }
-export async function estadoDosCertificados(ids: string[], estado: 'certo' | 'conferir' | 'fora') {
+export async function estadoDosCertificados(ids: string[], estado: 'certo' | 'conferir' | 'fora' | 'novo') {
   return tentar(async () => {
-    if (!['certo', 'conferir', 'fora'].includes(estado)) throw new Error('Estado desconhecido.')
+    if (!['certo', 'conferir', 'fora', 'novo'].includes(estado)) throw new Error('Estado desconhecido.')
     const { supabase } = await usuario(), v = ids.filter(uuidOuNull).slice(0, 1000)
     for (let k = 0; k < v.length; k += 100) certo(await supabase.from('curriculo_certificados').update({ estado }).in('id', v.slice(k, k + 100)))
   })

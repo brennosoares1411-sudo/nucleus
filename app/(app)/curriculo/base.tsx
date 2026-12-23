@@ -18,8 +18,7 @@ export function Cresce({ valor, mudar, rotulo, classe, sair, dica }: { valor: st
   return <textarea ref={ref} className={`cv-cresce ${classe ?? ''}`} rows={1} aria-label={rotulo} placeholder={dica} value={valor} onChange={e => mudar(e.target.value.replace(/\n/g, ' '))} onBlur={sair} />
 }
 
-export function EditorBase({ inicial, importar }: { inicial: Base; importar: () => void }) {
-  const [b, setB] = useState(inicial)
+export function EditorBase({ b, setB, importar }: { b: Base; setB: (b: Base) => void; importar: () => void }) {
   const [estado, setEstado] = useState<'salvo' | 'salvando' | string>('salvo')
   const sujo = useRef<Base | null>(null), fila = useRef(Promise.resolve())
   const gravar = () => {
@@ -84,7 +83,7 @@ function Pontos({ l, tipo, nome, mudar }: { l: Ponto[]; tipo: 'p' | 'h' | 'i' | 
 }
 
 /** PDF, Word ou texto → base. Um .json salvo antes entra direto; o resto o Gemini organiza, já sem nome e contato. */
-export function Importar({ tem, fechar, pronto }: { tem: boolean; fechar: () => void; pronto: () => void }) {
+export function Importar({ tem, fechar, pronto }: { tem: boolean; fechar: () => void; pronto: (b: Base) => void }) {
   const { ocupado, rodar, avisar } = useRodar()
   const [t, setT] = useState(''), [proposta, setProposta] = useState<Base | null>(null), [lendo, setLendo] = useState(false)
   const organizar = async (cv: string) => {
@@ -113,6 +112,6 @@ export function Importar({ tem, fechar, pronto }: { tem: boolean; fechar: () => 
     : <div className="cv-imp"><p>Encontrei {proposta.experiencias.length} experiências, {proposta.formacao.length} formações e {proposta.habilidades.length} habilidades.</p>
       <ul>{proposta.experiencias.map(e => <li key={e.id}><b>{e.cargo}</b>, {e.empresa} ({e.pontos.length} pontos)</li>)}{proposta.formacao.map(f => <li key={f.id}>{f.curso}, {f.instituicao}</li>)}</ul>
       {tem && <p><b>Isto substitui a base que você já tem.</b> As vagas e os certificados continuam.</p>}
-      <div className="mn-chs"><button className="mn-bt" disabled={ocupado} onClick={() => rodar(() => salvarBase(proposta), 'Base salva. Confira os detalhes.', pronto)}>{tem ? 'Substituir a base' : 'Usar esta base'}</button><button className="mn-bt s" onClick={() => setProposta(null)}>Voltar</button></div></div>}
+      <div className="mn-chs"><button className="mn-bt" disabled={ocupado} onClick={() => rodar(() => salvarBase(proposta), 'Base salva. Confira os detalhes.', () => pronto(proposta))}>{tem ? 'Substituir a base' : 'Usar esta base'}</button><button className="mn-bt s" onClick={() => setProposta(null)}>Voltar</button></div></div>}
   </Dialogo>
 }

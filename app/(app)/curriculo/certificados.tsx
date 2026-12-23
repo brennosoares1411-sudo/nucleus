@@ -23,6 +23,7 @@ export function Certificados({ certs, pasta, lidaEm, leitura, google, busca }: {
   const conferir = certs.filter(c => c.estado === 'conferir' && passa(c)), certos = certs.filter(c => c.estado === 'certo' && passa(c)), fora = certs.filter(c => c.estado === 'fora' && passa(c))
   const dup = useMemo(() => repetidos([...certs.filter(c => c.estado === 'certo'), ...certs.filter(c => c.estado === 'conferir')]), [certs])
   const completos = conferir.filter(c => c.titulo && c.instituicao && c.data && !dup.has(c.id))
+  const vazios = conferir.filter(c => !c.instituicao && !c.data && c.mime === 'application/pdf' && !c.sumiu)
   const horas = certos.reduce((s, c) => s + (c.horas ?? 0), 0)
 
   /** Baixa e lê os "novos", três por vez; guarda de seis em seis, então dá para sair e continuar depois. */
@@ -40,7 +41,7 @@ export function Certificados({ certs, pasta, lidaEm, leitura, google, busca }: {
             const r = await fetch(`/api/curriculo/arquivo/${c.id}`)
             if (!r.ok) throw new Error()
             const dados = await r.arrayBuffer()
-            t = await textoDoPdf(dados).catch(() => '') // PDF com senha ou quebrado: fica o nome do arquivo
+            t = await textoDoPdf(dados).catch(e => { if (/Password|InvalidPDF/.test(e?.name)) return ''; throw e }) // com senha ou quebrado: fica o nome do arquivo
           }
           lote.push({ id: c.id, ...lerCertificado(c.arquivo, t, hoje) })
         } catch { falhas++ }
@@ -73,6 +74,7 @@ export function Certificados({ certs, pasta, lidaEm, leitura, google, busca }: {
     {conferir.length > 0 && <section><div className="mn-volta"><h2>Para conferir<small>{conferir.length}</small></h2>
       {completos.length > 1 && <button className="mn-bt s" disabled={ocupado} onClick={() => { if (confirm(`Marcar ${completos.length} certificados completos como certos, sem olhar um por um?`)) rodar(() => estadoDosCertificados(completos.map(c => c.id), 'certo'), 'Marcados como certos.') }}><Check />Aceitar os {completos.length} completos</button>}</div>
       <p className="mn-sv">Os dados saíram do texto do arquivo. Só os conferidos entram nos currículos.</p>
+      {vazios.length > 0 && !lendo && leitura && <p className="mn-nada">{vazios.length} {vazios.length === 1 ? 'veio' : 'vieram'} sem instituição e sem data. <button className="mn-lnk" disabled={ocupado} onClick={() => rodar(() => estadoDosCertificados(vazios.map(c => c.id), 'novo'), undefined, () => void lerNovos(vazios))}>Ler de novo</button></p>}
       {conferir.map(c => <Ficha key={c.id} c={c} igual={dup.has(c.id)} />)}</section>}
     {certos.length > 0 && <section><div className="mn-volta"><h2>Conferidos<small>{certos.length}</small></h2></div>
       {certos.map(c => <Ficha key={c.id} c={c} fechada igual={dup.has(c.id)} />)}</section>}

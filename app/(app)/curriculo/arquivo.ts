@@ -3,12 +3,14 @@
 import { strFromU8, unzipSync } from 'fflate'
 import { textoDoDocx } from '@/lib/curriculo-doc'
 
-type Pdfjs = typeof import('pdfjs-dist')
-let carregando: Promise<Pdfjs> | null = null
-const pdfjs = () => carregando ??= import('pdfjs-dist').then(m => { m.GlobalWorkerOptions.workerPort = new Worker(new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url), { type: 'module' }); return m })
+type Leitor = { pdfjs: typeof import('pdfjs-dist'); worker: import('pdfjs-dist').PDFWorker }
+let carregando: Promise<Leitor> | null = null
+// Um worker só, passado a cada leitura: sem isso, fechar um PDF derruba os outros que estão sendo lidos.
+const leitor = () => carregando ??= import('pdfjs-dist').then(pdfjs => { const port = new Worker(new URL('pdfjs-dist/build/pdf.worker.min.mjs', import.meta.url), { type: 'module' }); return { pdfjs, worker: pdfjs.PDFWorker.create({ port }) } })
 
 export async function textoDoPdf(dados: ArrayBuffer, paginas = 3) {
-  const tarefa = (await pdfjs()).getDocument({ data: new Uint8Array(dados) })
+  const { pdfjs, worker } = await leitor()
+  const tarefa = pdfjs.getDocument({ data: new Uint8Array(dados), worker })
   try {
     const doc = await tarefa.promise; let t = ''
     for (let i = 1; i <= Math.min(paginas, doc.numPages); i++) t += (await (await doc.getPage(i)).getTextContent()).items.map(x => 'str' in x ? x.str + (x.hasEOL ? '\n' : '') : '').join('') + '\n'

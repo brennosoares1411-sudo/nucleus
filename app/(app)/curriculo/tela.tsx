@@ -18,11 +18,13 @@ export type Aba = 'vagas' | 'base' | 'certificados'
 export type Vaga = { id: string; cargo: string; empresa: string; link: string | null; texto: string; estado: EstadoVaga; enviada_em: string | null; analise: Analise | null; versao: Versao | null; criado_em: string }
 const COR: Record<EstadoVaga, string> = { montando: 'var(--linha)', enviada: '#5b8cff', entrevista: '#ffb51f', proposta: '#34d27f', encerrada: 'var(--linha)' }
 
-export function TelaCurriculo({ pronto, hoje, base, pasta, lidaEm, leitura, google, certs, vagas, abrir, abaInicial }: {
+export function TelaCurriculo({ pronto, hoje, base: salva, pasta, lidaEm, leitura, google, certs, vagas, abrir, abaInicial }: {
   pronto: boolean; hoje: string; base: Base; pasta: string | null; lidaEm: string | null; leitura: boolean; google: string | null; certs: Certificado[]; vagas: Vaga[]; abrir: string | null; abaInicial: Aba
 }) {
   const router = useRouter()
   const { ocupado, rodar, avisar } = useRodar()
+  // A base vive aqui: importar, editar e trocar de aba enxergam sempre a mesma, sem esperar o servidor.
+  const [base, setBase] = useState(salva), [importada, setImportada] = useState(0)
   const [aba, setAba] = useState<Aba>(abaInicial)
   const [busca, setBusca] = useState('')
   const [aberta, setAberta] = useState(abrir)
@@ -50,7 +52,7 @@ export function TelaCurriculo({ pronto, hoje, base, pasta, lidaEm, leitura, goog
         { nome: 'Pasta de certificados', icone: FolderSync, onClick: () => mudar('certificados') },
       ]}
       abas={[{ id: 'vagas', nome: 'Vagas' }, { id: 'base', nome: 'Base' }, { id: 'certificados', nome: 'Certificados' }]} aba={aba} mudar={mudar}
-      painel={importar && <Importar tem={!vazia} fechar={() => setImportar(false)} pronto={() => { setImportar(false); mudar('base') }} />}>
+      painel={importar && <Importar tem={!vazia} fechar={() => setImportar(false)} pronto={b => { setBase(b); setImportada(n => n + 1); setImportar(false); mudar('base') }} />}>
       <div className="cv" />
       {!pronto && <p className="mn-nada">Falta rodar a migração <b>0059_curriculo.sql</b> no Supabase para o Currículo funcionar.</p>}
 
@@ -74,7 +76,7 @@ export function TelaCurriculo({ pronto, hoje, base, pasta, lidaEm, leitura, goog
           {!lista.length && <p className="mn-nada">Nenhuma vaga com “{busca}”.</p>}</section>}
       </>}
 
-      {pronto && aba === 'base' && <EditorBase inicial={base} importar={() => setImportar(true)} />}
+      {pronto && aba === 'base' && <EditorBase key={importada} b={base} setB={setBase} importar={() => setImportar(true)} />}
       {pronto && aba === 'certificados' && <Certificados certs={certs} pasta={pasta} lidaEm={lidaEm} leitura={leitura} google={google} busca={q} />}
     </PaginaMundo>
   )
