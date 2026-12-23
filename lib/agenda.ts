@@ -3,7 +3,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { vencimentos } from '@/lib/financas-dados'
-import { frescor, HORARIOS, NOME_REFEICAO, type PrefCasa } from '@/lib/casa'
+import { frescor, juntarPratos, HORARIOS, NOME_REFEICAO, type PrefCasa } from '@/lib/casa'
 import { planoEfetivo, proximosTreinos, tituloPlanejado, type PrefTreinoPlano } from '@/lib/treino-plano'
 import { tituloDoDia } from '@/lib/estudos-hoje'
 
@@ -169,14 +169,14 @@ async function casaDoPeriodo(supabase: SupabaseClient, de: string, ate: string):
 async function refeicoesDoPeriodo(supabase: SupabaseClient, de: string, ate: string): Promise<Item[]> {
   try {
     const [{ data: refs }, { data: pref }] = await Promise.all([
-      supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').gte('data', de).lte('data', ate),
+      supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').gte('data', de).lte('data', ate).order('criado_em'),
       supabase.from('preferencias').select('casa').maybeSingle(),
     ])
     const horarios = { ...HORARIOS, ...((pref?.casa ?? {}) as PrefCasa).horarios }
     const nomes = NOME_REFEICAO
-    return (refs ?? []).map(r => {
-      const receita = (r.receitas as unknown as { nome: string } | null)?.nome
-      const o_que = receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra', receita: '' }[r.espaco as string] ?? ''
+    return juntarPratos(refs ?? []).map(l => {
+      const r = l[0]
+      const o_que = l.map(x => (x.receitas as unknown as { nome: string } | null)?.nome ?? x.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra' }[x.espaco as string]).filter(Boolean).join(', ')
       const ini = minutos(r.tipo === 'extra' ? r.hora_extra : horarios[r.tipo as keyof typeof HORARIOS])
       return { chave: `m:${r.id}`, tipo: 'refeicao' as const, titulo: `${r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo]}: ${o_que}`, data: r.data,
         ini, fim: ini == null ? null : ini + 30, cor: CORES_CAMADA.refeicoes, href: '/receitas?aba=semana' }

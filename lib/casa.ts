@@ -107,3 +107,10 @@ export const COMUNS: Record<Lugar | 'limpeza' | 'higiene', string[]> = {
   limpeza: ['Detergente', 'Sabão em pó', 'Amaciante', 'Água sanitária', 'Desinfetante', 'Multiuso', 'Esponja', 'Saco de lixo', 'Papel toalha', 'Limpa-vidros', 'Álcool'],
   higiene: ['Papel higiênico', 'Sabonete', 'Shampoo', 'Condicionador', 'Pasta de dente', 'Escova de dente', 'Fio dental', 'Desodorante', 'Lâmina de barbear', 'Algodão', 'Cotonete'],
 }
+
+/** Uma refeição pode ter vários pratos: junta os do mesmo dia e refeição, na ordem em que foram postos. Cada extra fica sozinho. */
+export function juntarPratos<T extends { data?: string; tipo: string }>(l: T[]): T[][] {
+  const g = new Map<string, T[]>()
+  l.forEach((r, k) => { const c = r.tipo === 'extra' ? `extra${k}` : `${r.data ?? ''}|${r.tipo}`; g.set(c, [...(g.get(c) ?? []), r]) })
+  return [...g.values()]
+}

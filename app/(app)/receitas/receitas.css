@@ -85,6 +85,9 @@
 .cd-ok { position: absolute; top: 6px; right: 6px; padding: 2px; border-radius: 50%; background: var(--tinta); color: var(--fundo); box-sizing: content-box; }
 .cd-vazio { display: flex; gap: 4px; align-items: center; justify-content: center; min-height: 44px; border-radius: 14px; border: 1.5px dashed var(--linha); color: var(--suave); font-size: 12px; font-weight: 700; }
 .cd-vazio:hover { border-color: var(--casa); color: var(--tinta); background: color-mix(in srgb, var(--casa) 10%, transparent); }
+.cd-vazio.mais { min-height: 36px; border-color: transparent; }
+.cd-postos { display: flex; gap: 6px; align-items: center; font-weight: 700; overflow-wrap: anywhere; } .cd-postos svg { flex: none; }
+@media (max-width: 860px) { .cd-vazio.mais { min-height: 44px; } .cd-slot > :not(.cd-rot) { grid-column: 2; } }
 .cd-extra { font-size: 11px; font-weight: 700; color: var(--suave); padding: 6px; border-radius: 10px; display: flex; gap: 4px; align-items: center; justify-content: center; }
 .cd-extra:hover { background: var(--fundo); color: var(--tinta); }
 @media (max-width: 1100px) { .cd-dia-cab b { font-size: 20px; } }

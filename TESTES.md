@@ -440,6 +440,8 @@ Antes de testar: nada para rodar no Supabase.
 6. [ ] **Cardápio no iPhone:** seletor de dias no alto (pontinhos = refeições planejadas) e só o dia escolhido embaixo, abrindo em hoje.
 7. [ ] **Continua igual:** "+" num espaço vazio, extras, "Faltantes para a lista" e "Montar minha semana" funcionam como antes.
 
+8. [ ] **Vários pratos (23/12):** rodar `supabase/migrations/0060_cardapio_varios_pratos.sql`. No almoço, pôr "arroz e feijão", tocar em "Salvar e pôr mais um" e pôr outro prato; arrastar uma receita para uma refeição cheia acrescenta, sem trocar. Na Agenda, os pratos aparecem juntos numa linha só.
+
 ## Fase 22: Wishlist mais clara
 Antes de testar: nada para rodar no Supabase.
 1. [ ] **Resumo:** no alto, o cartão verde com o total da lista (e quanto é "Quero muito"), a caixinha com a barra de quanto ela cobre (sem caixinha: link "Ligar uma caixinha") e, se houver, quantos itens baixaram de preço.

@@ -21,7 +21,7 @@ export default async function Receitas({ searchParams }: { searchParams: Promise
   const [receitas, estoque, refeicoes, preparos, pref] = await Promise.all([
     supabase.from('receitas').select('id, nome, tempo, porcoes, dificuldade, nota, observacoes, colecao, favorita, testar, ingredientes, passos, fonte_url, origem, rascunho, cor, atualizado_em, tem_foto, original_id').order('nome'),
     supabase.from('estoque').select('id, nome, quantidade, unidade, validade, estado').eq('tipo', 'comida').order('nome'),
-    supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, receita_id, texto, comeu, preparo_id').gte('data', de).lte('data', ate).order('hora_extra'),
+    supabase.from('refeicoes').select('id, data, tipo, nome_extra, hora_extra, espaco, receita_id, texto, comeu, preparo_id').gte('data', de).lte('data', ate).order('hora_extra').order('criado_em'),
     supabase.from('preparos').select('receita_id, data').order('data', { ascending: false }).limit(1000),
     supabase.from('preferencias').select('casa').maybeSingle(),
   ])

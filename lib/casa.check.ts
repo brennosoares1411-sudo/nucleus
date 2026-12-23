@@ -1,6 +1,6 @@
 // Rodar: node lib/casa.check.ts
 import assert from 'node:assert'
-import { corredorSugerido, frescor, interpretarItens, lugarSugerido, validadeSugerida } from './casa.ts'
+import { corredorSugerido, frescor, interpretarItens, juntarPratos, lugarSugerido, validadeSugerida } from './casa.ts'
 import { baixa, casar, converter, daPraFazer, diasDoLote, escalar, fmtQtd, lerIngrediente, timerDoTexto, type ItemEstoque } from './receitas.ts'
 
 // Frescor: prazo conta da última vez feita.
@@ -122,3 +122,6 @@ console.log('casa.check: tudo certo')
   assert.ok(c2.find(c => c.receita.id === 'b')!.motivo.includes('antes de Reunião'))
   assert.ok(c2.length <= 3)
 }
+
+// Vários pratos na mesma refeição viram um grupo; extras e outros dias não se misturam.
+assert.deepEqual(juntarPratos([{ id: 1, data: 'a', tipo: 'almoco' }, { id: 2, data: 'a', tipo: 'extra' }, { id: 3, data: 'a', tipo: 'almoco' }, { id: 4, data: 'b', tipo: 'almoco' }, { id: 5, data: 'a', tipo: 'extra' }]).map(l => l.map(x => x.id)), [[1, 3], [2], [4], [5]])

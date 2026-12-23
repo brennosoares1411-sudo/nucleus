@@ -3,7 +3,7 @@
 // Fica em cache no aparelho (useCache) para abrir sem internet.
 import { Book, CalendarDays, GraduationCap, CircleCheck, Clapperboard, Dumbbell, MapPin, Music, Shirt, Users, Utensils, Wallet, Wrench, type LucideIcon } from 'lucide-react'
 import { itensDeEvento, minutos, OFFSET, type Evento } from '@/lib/agenda'
-import { HORARIOS, NOME_REFEICAO } from '@/lib/casa'
+import { HORARIOS, juntarPratos, NOME_REFEICAO } from '@/lib/casa'
 import { hojeSP, somarDias } from '@/lib/linguagem'
 import { nomeDe } from '@/lib/financas'
 import { ordemDaHora } from '@/lib/diario'
@@ -33,7 +33,7 @@ export function useDoDia(dia: string): DoDia | undefined {
     const [ev, tf, ref, rot, pend, look, vis, enc, gente, trn, fil, alb, liv, tx, est] = await Promise.all([
       sb.from('eventos').select('*').or(`and(inicio.lt.${fim},fim.gt.${ini}),and(dia_inicio.lte.${dia},dia_fim.gt.${dia})`),
       sb.from('tarefas').select('titulo, concluida_em').gte('concluida_em', ini).lt('concluida_em', fim),
-      sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia),
+      sb.from('refeicoes').select('tipo, nome_extra, hora_extra, espaco, texto, receitas(nome)').eq('data', dia).order('criado_em'),
       sb.from('rotina_feitas').select('rotinas(nome)').eq('feita_em', dia),
       sb.from('pendencias').select('nome').eq('feito_em', dia),
       sb.from('looks_usados').select('pecas, ocasiao').eq('data', dia).maybeSingle(),
@@ -57,10 +57,10 @@ export function useDoDia(dia: string): DoDia | undefined {
         .filter(i => i.data === dia && !(dia === agora.data && i.ini != null && i.ini > agora.minuto))
         .map(i => ({ hora: hhmm(i.ini), tipo: 'evento' as const, titulo: i.titulo, detalhe: i.evento?.local || 'Compromisso' })),
       ...(tf.data ?? []).map(t => ({ hora: hhmm(hojeSP(new Date(t.concluida_em)).minuto), tipo: 'tarefa' as const, titulo: t.titulo, detalhe: 'Tarefa feita' })),
-      ...(ref.data ?? []).map(r => {
-        const receita = (r.receitas as unknown as { nome: string } | null)?.nome
+      ...juntarPratos(ref.data ?? []).map(l => {
+        const r = l[0], titulo = l.map(x => (x.receitas as unknown as { nome: string } | null)?.nome ?? x.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra' }[x.espaco as string]).filter(Boolean).join(', ')
         const min = minutos(r.tipo === 'extra' ? r.hora_extra : HORARIOS[r.tipo as keyof typeof HORARIOS])
-        return { hora: hhmm(min), tipo: 'refeicao' as const, titulo: receita ?? r.texto ?? { delivery: 'Delivery', fora: 'Comer fora', sobra: 'Sobra' }[r.espaco as string] ?? 'Refeição',
+        return { hora: hhmm(min), tipo: 'refeicao' as const, titulo: titulo || 'Refeição',
           detalhe: r.tipo === 'extra' ? r.nome_extra ?? 'Refeição' : nomes[r.tipo] }
       }).filter(r => !futuro(r.hora)),
       ...(rot.data ?? []).map(r => ({ hora: '', tipo: 'casa' as const, titulo: (r.rotinas as unknown as { nome: string } | null)?.nome ?? 'Rotina', detalhe: 'Casa · rotina feita' })),

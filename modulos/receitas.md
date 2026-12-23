@@ -5,7 +5,7 @@
 - Receita: foto, tempo, porções recalculáveis, ingredientes, passos, dificuldade, nota, observações. Sem custo e calorias.
 - Coleções, etiquetas, favoritas, quero testar, histórico.
 - Modo cozinha: tela cheia, passo a passo, tela acesa, timers.
-- Cardápio semanal: café, almoço, jantar, ceia e refeições extras livres. Cada espaço: receita, marmita/sobra, delivery ou comer fora, registrando o que comeu.
+- Cardápio semanal: café, almoço, jantar, ceia e refeições extras livres. Cada espaço: receita, marmita/sobra, delivery ou comer fora, registrando o que comeu. Uma refeição aceita vários pratos (uma linha em `refeicoes` por prato; `juntarPratos` agrupa na Agenda, no Diário e no widget).
 - Lote: informar porções feitas (4 dias, semana); preenche dias e entra no estoque com validade.
 - "O que dá para fazer com o que tenho" (prioriza vencendo, sem IA); "montar minha semana" (Gemini, só receitas próprias).
 - "Cozinhei": lista pré-marcada para baixar o estoque, com confirmação.

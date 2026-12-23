@@ -1,3 +1,4 @@
+import { juntarPratos } from '@/lib/casa'
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { supabaseAdmin } from '@/lib/supabase/server'
 import { donoDaChave } from '@/lib/atalho'
@@ -76,13 +77,13 @@ async function agendaDe(db: SupabaseClient, u: string, hoje: string, minuto: num
 }
 
 async function cardapioDe(db: SupabaseClient, u: string, hoje: string) {
-  const { data } = await db.from('refeicoes').select('tipo, texto, nome_extra, receita_id').eq('user_id', u).eq('data', hoje)
+  const { data } = await db.from('refeicoes').select('tipo, texto, nome_extra, receita_id').eq('user_id', u).eq('data', hoje).order('criado_em')
   const ids = [...new Set((data ?? []).map(r => r.receita_id).filter(Boolean))]
   const { data: rec } = ids.length ? await db.from('receitas').select('id, nome').in('id', ids) : { data: [] as { id: string; nome: string }[] }
   const nome = new Map((rec ?? []).map(r => [r.id, r.nome]))
   const ordem = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
-  return (data ?? []).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo))
-    .map(r => ({ tipo: REFEICAO[r.tipo] ?? r.tipo, nome: (r.receita_id && nome.get(r.receita_id)) || r.texto || r.nome_extra || '—' })).slice(0, 4)
+  return juntarPratos((data ?? []).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo)))
+    .map(l => ({ tipo: REFEICAO[l[0].tipo] ?? l[0].tipo, nome: l.map(r => (r.receita_id && nome.get(r.receita_id)) || r.texto || r.nome_extra || '—').join(', ') })).slice(0, 4)
 }
 
 async function lookDe(db: SupabaseClient, u: string, hoje: string) {

@@ -23,7 +23,7 @@ const ok = <T>(r: { error: { message: string } | null; data?: unknown }) => { if
 const data = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
 const TIPOS = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
 type Supa = Awaited<ReturnType<typeof usuario>>['supabase']
-/** Põe refeições só nos espaços livres (o índice único da 0006 é parcial, sem extras: o upsert do PostgREST não o enxerga). */
+/** Põe refeições só nos espaços livres (sobras e semana sugerida não se misturam com o que você já planejou). */
 async function inserirLivres(supabase: Supa, linhas: { data: string; tipo: string; [k: string]: unknown }[]) {
   if (!linhas.length) return
   const ocupados = ok<{ data: string; tipo: string }[]>(await supabase.from('refeicoes').select('data, tipo').in('data', [...new Set(linhas.map(l => l.data))]))
@@ -141,8 +141,9 @@ export async function salvarRefeicao(r: DadosRefeicao) {
       nome_extra: r.tipo === 'extra' ? r.nome_extra!.trim().slice(0, 40) : null, hora_extra: r.tipo === 'extra' && /^\d{2}:\d{2}$/.test(r.hora_extra ?? '') ? r.hora_extra : null }
     if (r.id) ok(await supabase.from('refeicoes').update(linha).eq('id', r.id))
     else {
-      const ja = r.tipo === 'extra' ? null : ok<{ id: string } | null>(await supabase.from('refeicoes').select('id').eq('data', r.data).eq('tipo', r.tipo).maybeSingle())
-      ok(ja ? await supabase.from('refeicoes').update(linha).eq('id', ja.id) : await supabase.from('refeicoes').insert(linha))
+      const x = await supabase.from('refeicoes').insert(linha)
+      if (x.error?.code === '23505') throw new Error('Para pôr mais de um prato, rode a migração 0060 no Supabase.')
+      ok(x)
     }
   })
 }
