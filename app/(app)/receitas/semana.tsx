@@ -1,13 +1,13 @@
 'use client'
 // Cardápio da semana: um dia por linha, quatro refeições por linha, hoje em amarelo (no iPhone, um dia por vez, com deslize). As receitas do caderno ficam numa faixa acima:
 // arraste uma para o dia (no PC) ou toque nela e depois no espaço (iPhone). Cada refeição aceita vários pratos. "Gerar lista de compras" manda o que falta.
-import { useRef, useState, useTransition } from 'react'
+import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, ShoppingBasket, Trash2, Utensils, X } from 'lucide-react'
+import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, Search, ShoppingBasket, Trash2, Utensils, X } from 'lucide-react'
 import { casar } from '@/lib/receitas'
-import { juntarPratos, maisDias, NOME_REFEICAO, REFEICOES } from '@/lib/casa'
+import { juntarPratos, maisDias, NOME_REFEICAO, normalizar, REFEICOES } from '@/lib/casa'
 import { apagarRefeicao, comeuRefeicao, salvarRefeicao, type DadosRefeicao } from './acoes'
-import { DialogoFaltantes, corDa, fotoDa, type Ctx, type Refeicao } from './tela'
+import { DialogoFaltantes, corDa, fotoDa, type Ctx, type Receita, type Refeicao } from './tela'
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
 const ESPACOS = { receita: 'Receita', sobra: 'Sobra', delivery: 'Delivery', fora: 'Comer fora' } as const
@@ -102,39 +102,69 @@ export function Semana(p: Ctx) {
   )
 }
 
-export function DialogoRefeicao({ inicial, data: dataIni, tipo: tipoIni, receitaInicial, escolherDia, receitas, avisar, fechar }: Ctx & { inicial?: Refeicao; data: string; tipo: string; receitaInicial?: string; escolherDia?: boolean }) {
-  const [f, setF] = useState<DadosRefeicao>(inicial ?? { data: dataIni, tipo: tipoIni, nome_extra: null, hora_extra: null, espaco: 'receita', receita_id: receitaInicial ?? null, texto: null, comeu: false })
-  const [postos, setPostos] = useState<string[]>([]) // já salvos nesta refeição sem fechar o diálogo
+type Prato = { receita_id: string | null; texto: string | null }
+/** Escolher a comida: busca no caderno e no que você já escreveu; dá para marcar várias de uma vez, ou usar o texto digitado. */
+export function DialogoRefeicao({ inicial, data: dataIni, tipo: tipoIni, receitaInicial, escolherDia, receitas, refeicoes, avisar, fechar }: Ctx & { inicial?: Refeicao; data: string; tipo: string; receitaInicial?: string; escolherDia?: boolean }) {
+  const [f, setF] = useState<DadosRefeicao>(inicial ?? { data: dataIni, tipo: tipoIni, nome_extra: null, hora_extra: null, espaco: 'receita', receita_id: null, texto: null, comeu: false })
+  const [pratos, setPratos] = useState<Prato[]>(inicial ? (inicial.receita_id || inicial.texto ? [{ receita_id: inicial.receita_id, texto: inicial.receita_id ? null : inicial.texto }] : []) : receitaInicial ? [{ receita_id: receitaInicial, texto: null }] : [])
+  const [busca, setBusca] = useState('')
   const [ocupado, iniciar] = useTransition()
+  const campo = useRef<HTMLInputElement>(null)
+  // No PC o cursor já cai na busca; no celular o teclado taparia a lista.
+  useEffect(() => { if (matchMedia('(pointer: fine)').matches) campo.current?.focus() }, [])
   const set = <K extends keyof DadosRefeicao>(k: K, v: DadosRefeicao[K]) => setF(x => ({ ...x, [k]: v }))
   const rodar = (a: () => Promise<{ erro?: string }>, msg: string) => iniciar(async () => { const r = await a(); if (r.erro) return avisar(r.erro); avisar(msg); fechar() })
-  const vazio = !f.receita_id && !f.texto?.trim()
-  const maisUm = () => iniciar(async () => {
-    const r = await salvarRefeicao(f); if (r.erro) return avisar(r.erro)
-    setPostos(l => [...l, receitas.find(x => x.id === f.receita_id)?.nome ?? f.texto!.trim()]); setF(x => ({ ...x, receita_id: null, texto: null }))
+  const comReceita = f.espaco === 'receita' || f.espaco === 'sobra', umSo = Boolean(inicial) || f.tipo === 'extra'
+  const nomeDe = (x: Prato) => receitas.find(r => r.id === x.receita_id)?.nome ?? x.texto ?? ''
+  const mesmo = (a: Prato, b: Prato) => a.receita_id ? a.receita_id === b.receita_id : !b.receita_id && normalizar(a.texto ?? '') === normalizar(b.texto ?? '')
+  const marcado = (x: Prato) => pratos.some(y => mesmo(x, y))
+  const tocar = (x: Prato) => { setPratos(l => l.some(y => mesmo(x, y)) ? l.filter(y => !mesmo(x, y)) : umSo ? [x] : [...l, x]); setBusca('') }
+
+  const digitado = busca.trim(), palavras = normalizar(digitado).split(/\s+/).filter(Boolean)
+  const vezes = useMemo(() => { const m = new Map<string, number>(); for (const r of refeicoes) if (r.receita_id) m.set(r.receita_id, (m.get(r.receita_id) ?? 0) + 1); return m }, [refeicoes])
+  const escritos = useMemo(() => [...new Map(refeicoes.filter(r => !r.receita_id && r.texto && r.espaco === f.espaco).map(r => [normalizar(r.texto!), r.texto!])).values()], [refeicoes, f.espaco])
+  const bate = (t: string) => { const n = normalizar(t); return palavras.every(w => n.includes(w)) }
+  const opcoes: { p: Prato; r?: Receita }[] = [
+    ...(comReceita ? receitas.filter(r => !r.rascunho && bate(`${r.nome} ${r.colecao ?? ''}`)).sort((a, b) => (vezes.get(b.id) ?? 0) - (vezes.get(a.id) ?? 0) || Number(b.favorita) - Number(a.favorita) || a.nome.localeCompare(b.nome)).map(r => ({ p: { receita_id: r.id, texto: null }, r })) : []),
+    ...escritos.filter(bate).map(texto => ({ p: { receita_id: null, texto } })),
+  ].slice(0, 60)
+  const novo = digitado && !opcoes.some(o => normalizar(nomeDe(o.p)) === normalizar(digitado)) ? { receita_id: null, texto: digitado } : null
+  const final = digitado ? (umSo ? [{ receita_id: null, texto: digitado }] : [...pratos, { receita_id: null, texto: digitado }]) : pratos
+
+  const salvar = () => iniciar(async () => {
+    const l = final.length ? final : [{ receita_id: null, texto: null }]
+    for (const [k, x] of l.entries()) {
+      const r = await salvarRefeicao({ ...f, ...x, id: inicial?.id }).catch(() => ({ erro: 'Sem conexão: nem tudo foi salvo.' }))
+      if (r.erro) { setBusca(''); setPratos(l.slice(k)); return avisar(r.erro) } // o que já entrou sai da lista, para não repetir
+    }
+    avisar(l.length > 1 ? `${l.length} pratos no cardápio` : 'Cardápio salvo'); fechar()
   })
-  const comReceita = f.espaco === 'receita' || f.espaco === 'sobra'
   const linha = (rot: string, filho: React.ReactNode) => <label className="campo"><span className="rot">{rot}</span><span className="val">{filho}</span></label>
   return (
-    <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); if (postos.length && vazio) return fechar(); rodar(() => salvarRefeicao({ ...f, id: inicial?.id }), 'Cardápio salvo') }}>
+    <form className="item-form" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} onSubmit={e => { e.preventDefault(); salvar() }}>
       <div className="dlg-topo"><span className="tipo-rotulo">{f.tipo === 'extra' ? 'Refeição extra' : NOMES[f.tipo]} · {dm(f.data)}</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      {postos.length > 0 && <p className="cd-postos" role="status"><Check size={16} />{postos.join(', ')}</p>}
-      <div className="segmentos casa-seg">{(Object.keys(ESPACOS) as (keyof typeof ESPACOS)[]).map(e => <button type="button" key={e} aria-pressed={f.espaco === e} onClick={() => set('espaco', e)}>{ESPACOS[e]}</button>)}</div>
-      <div className="campos">
+      {(escolherDia || f.tipo === 'extra') && <div className="campos">
         {escolherDia && <>{linha('Dia', <input type="date" value={f.data} onChange={e => set('data', e.target.value)} />)}
           {linha('Refeição', <select value={f.tipo} onChange={e => set('tipo', e.target.value)}>{REFEICOES.map(([t, n]) => <option key={t} value={t}>{n}</option>)}<option value="extra">Extra</option></select>)}</>}
         {f.tipo === 'extra' && <>{linha('Nome', <input value={f.nome_extra ?? ''} onChange={e => set('nome_extra', e.target.value)} placeholder="Ex.: lanche da tarde" />)}
           {linha('Hora', <input type="time" value={f.hora_extra ?? ''} onChange={e => set('hora_extra', e.target.value || null)} />)}</>}
-        {comReceita && linha('Receita', <select value={f.receita_id ?? ''} onChange={e => set('receita_id', e.target.value || null)}>
-          <option value="">—</option>{receitas.filter(r => !r.rascunho).map(r => <option key={r.id} value={r.id}>{r.nome}</option>)}</select>)}
-        {linha(comReceita ? 'Ou escreva' : 'O quê', <input value={f.texto ?? ''} onChange={e => set('texto', e.target.value)} placeholder={f.espaco === 'delivery' ? 'Ex.: pizza' : f.espaco === 'fora' ? 'Ex.: almoço na mãe' : 'Ex.: ovo mexido'} />)}
-      </div>
+      </div>}
+      <div className="segmentos casa-seg">{(Object.keys(ESPACOS) as (keyof typeof ESPACOS)[]).map(e => <button type="button" key={e} aria-pressed={f.espaco === e} onClick={() => { set('espaco', e); if (e === 'delivery' || e === 'fora') setPratos(l => l.filter(x => !x.receita_id)) }}>{ESPACOS[e]}</button>)}</div>
+      {pratos.length > 0 && <div className="ec-ja" aria-label="Escolhidos">{pratos.map((x, k) => <button type="button" key={k} aria-label={`Tirar ${nomeDe(x)}`} onClick={() => setPratos(l => l.filter((_, n) => n !== k))}>{nomeDe(x)}<X size={16} /></button>)}</div>}
+      <label className="ec-busca"><Search size={20} aria-hidden /><input ref={campo} value={busca} maxLength={200} autoComplete="off" enterKeyHint="done" aria-label="Buscar comida" placeholder={comReceita ? 'Buscar ou escrever uma comida' : f.espaco === 'delivery' ? 'Ex.: pizza' : 'Ex.: almoço na mãe'} onChange={e => setBusca(e.target.value)}
+        onKeyDown={e => { if (e.key !== 'Enter' || !digitado) return; e.preventDefault(); tocar(opcoes[0]?.p ?? novo!) }} />
+        {busca && <button type="button" aria-label="Limpar busca" onClick={() => { setBusca(''); campo.current?.focus() }}><X size={18} /></button>}</label>
+      {(opcoes.length > 0 || novo) && <div className="ec-lista">
+        {opcoes.map(({ p: x, r }) => <button type="button" key={r?.id ?? x.texto} aria-pressed={marcado(x)} onClick={() => tocar(x)} style={r ? { '--rc': corDa(r) } as React.CSSProperties : undefined}>
+          {r?.tem_foto ? <img src={fotoDa(r)} alt="" loading="lazy" /> : <span className="cd-ic">{r ? <ChefHat size={18} /> : <Utensils size={18} />}</span>}
+          <span><b>{nomeDe(x)}</b>{r && (r.tempo || r.colecao) && <small>{[r.tempo && `${r.tempo} min`, r.colecao].filter(Boolean).join(' · ')}</small>}</span>{marcado(x) && <Check size={20} strokeWidth={3} />}</button>)}
+        {novo && <button type="button" onClick={() => tocar(novo)}><span className="cd-ic"><Plus size={18} /></span><span><b>Usar “{digitado}”</b><small>Sem receita</small></span></button>}
+      </div>}
       {inicial && <label className="comeu"><input type="checkbox" checked={f.comeu} onChange={e => set('comeu', e.target.checked)} />Já comi</label>}
       <div className="dlg-rodape">
         {inicial && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarRefeicao(inicial.id), 'Tirado do cardápio')}><Trash2 size={17} />Tirar</button>}
         {inicial && !inicial.comeu && <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => comeuRefeicao(inicial.id, true), 'Marcado como comido')}><Check size={17} />Comi</button>}
-        {!inicial && f.tipo !== 'extra' && <button type="button" className="botao secundario" disabled={ocupado || vazio} onClick={maisUm}><Plus size={17} />Salvar e pôr mais um</button>}
-        <button className="botao" disabled={ocupado}>{postos.length && vazio ? 'Pronto' : 'Salvar'}</button></div>
+        <button className="botao" disabled={ocupado || (comReceita && !final.length)}>{ocupado ? 'Salvando…' : final.length > 1 ? `Salvar ${final.length} pratos` : 'Salvar'}</button></div>
     </form>
   )
 }
