@@ -25,7 +25,7 @@ export async function montarBackup(supabase: SupabaseClient, userId: string) {
     // A API devolve no máximo 1000 linhas por vez: transações passam disso.
     for (let de = 0; ; de += 1000) {
       const { data, error } = await supabase.from(t).select('*').eq('user_id', userId).order(ORDEM[t] ?? 'id').range(de, de + 999)
-      if (error?.code === 'PGRST205' && t.startsWith('curriculo_')) break // a migração 0058 ainda não rodou: o resto do backup segue
+      if (error?.code === 'PGRST205' && t.startsWith('curriculo_')) break // a migração 0059 ainda não rodou: o resto do backup segue
       if (error) throw new Error(`Backup: falhou ao ler ${t}: ${error.message}`)
       tabelas[t].push(...data)
       if (data.length < 1000) break

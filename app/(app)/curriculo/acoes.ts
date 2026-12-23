@@ -8,7 +8,7 @@ import { dataOuNull, lerTudo, ok, tentar, texto, usuario, uuidOuNull } from '@/l
 import { baseVazia, ESTADOS, fontes, legivel, lerAnalise, lerBase, lerCarta, lerVersao, material, pastaDoLink, pedidoAnalise, pedidoCarta, pedidoImportar, pedidoVersao, semContato, type Analise, type Base, type Certificado, type Idioma, type Versao } from '@/lib/curriculo'
 
 type Banco = Awaited<ReturnType<typeof usuario>>['supabase']
-const trazer = (m: string) => { throw new Error(/curriculo_|schema cache/.test(m) ? 'Falta rodar a migração 0058 no Supabase.' : m) }
+const trazer = (m: string) => { throw new Error(/curriculo_|schema cache/.test(m) ? 'Falta rodar a migração 0059 no Supabase.' : m) }
 const certo = <T,>(r: { error: { message: string } | null; data?: unknown }) => r.error ? trazer(r.error.message) as never : r.data as T
 
 /** O modelo melhor primeiro; se ele estiver sem cota ou fora do ar, o leve, enquanto ainda há tempo. */

@@ -579,7 +579,7 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 4. [ ] **Sem receita lida:** os posts que não deram aparecem numa lista com o link.
 
 ## Fase 37: Currículo
-1. [ ] **Migração:** rodar `supabase/migrations/0058_curriculo.sql` no SQL Editor do Supabase e abrir Currículo (menu Eu, ou `g` e `x`).
+1. [ ] **Migração:** rodar `supabase/migrations/0059_curriculo.sql` no SQL Editor do Supabase e abrir Currículo (menu Eu, ou `g` e `x`).
 2. [ ] **Base:** Mais > Importar currículo, escolher o arquivo .json (ou um PDF ou Word), conferir e salvar. Mudar uma frase, sair e voltar: ficou salva.
 3. [ ] **Pasta:** em Certificados, Autorizar no Google (Avançado > continuar), colar o link da pasta e Ler a pasta. As subpastas entram.
 4. [ ] **Conferir:** comparar cinco certificados com o arquivo original; corrigir, aceitar e tirar um. Pôr um arquivo novo no Drive e tocar em Procurar novos.

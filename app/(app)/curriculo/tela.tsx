@@ -52,7 +52,7 @@ export function TelaCurriculo({ pronto, hoje, base, pasta, lidaEm, leitura, goog
       abas={[{ id: 'vagas', nome: 'Vagas' }, { id: 'base', nome: 'Base' }, { id: 'certificados', nome: 'Certificados' }]} aba={aba} mudar={mudar}
       painel={importar && <Importar tem={!vazia} fechar={() => setImportar(false)} pronto={() => { setImportar(false); mudar('base') }} />}>
       <div className="cv" />
-      {!pronto && <p className="mn-nada">Falta rodar a migração <b>0058_curriculo.sql</b> no Supabase para o Currículo funcionar.</p>}
+      {!pronto && <p className="mn-nada">Falta rodar a migração <b>0059_curriculo.sql</b> no Supabase para o Currículo funcionar.</p>}
 
       {pronto && aba === 'vagas' && aberta && !vaga && <p className="mn-nada">Abrindo a vaga…</p>}
       {pronto && aba === 'vagas' && vaga && <TelaVaga key={vaga.id} vaga={vaga} base={base} certs={certos} hoje={hoje} comecar={montar === vaga.id} comecou={() => setMontar(null)} voltar={() => setAberta(null)} />}
