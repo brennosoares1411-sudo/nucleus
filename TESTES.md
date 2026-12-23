@@ -577,3 +577,10 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 2. [ ] **Continuar:** ir para outra página e voltar; a barra continua andando. Fechar o Nucleus e abrir de novo; "Continuar" segue de onde parou.
 3. [ ] **Revisar:** "Revisar" abre a primeira; ao salvar, vem a próxima. "Deixar para depois" pula sem apagar.
 4. [ ] **Sem receita lida:** os posts que não deram aparecem numa lista com o link.
+
+## Estúdio: importar conversa do WhatsApp
+
+- [ ] Biblioteca › ícone de importar › escolher o .zip no PC (Chrome): a lista de mensagens aparece em segundos, mesmo com mais de 1 GB.
+- [ ] Desmarcar uma mensagem, ler alguns itens e apertar Parar; recarregar e abrir o mesmo .zip: continua de onde parou.
+- [ ] Conferir: ouvir um áudio, mover, juntar e tirar. Importar uma música só (desmarcando as outras): entra com a data original, letra em Letra, transcrição em Notas e áudio no Drive.
+- [ ] Abrir o mesmo .zip de novo: o que já entrou não aparece e nada duplica.

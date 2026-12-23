@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import { lerRimasIA, pedidoRimas, podeIrAoGemini, trechosSeguros } from './estudio-ia.ts'
 
-for (const o of ['letra', 'acordes', 'titulo', 'palavra', 'fita']) assert.ok(podeIrAoGemini(o), o)
+for (const o of ['letra', 'acordes', 'titulo', 'palavra', 'fita', 'whats']) assert.ok(podeIrAoGemini(o), o)
 for (const o of ['pessoa', 'diario', 'financas', 'mix', 'master', 'mural', 'anotacao', 'documento', '']) assert.ok(!podeIrAoGemini(o), o)
 for (const o of ['pessoa', 'diario', 'financas', 'mix', 'master', 'mural']) {
   assert.throws(() => trechosSeguros([{ origem: 'letra', texto: 'a' }, { origem: o, texto: 'segredo' }]), /não vai para a IA/)
