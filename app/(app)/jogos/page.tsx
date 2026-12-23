@@ -11,5 +11,5 @@ export default async function Jogos({ searchParams }: { searchParams: Promise<{ 
   ])
   const lista = (jogos.data ?? []) as Jogo[]
   const tudo = ['quero', 'zerei', 'aband'].includes(q.aba ?? '') ? q.aba as Jogo['estado'] : null
-  return <TelaJogos key={`${q.j ?? ''}${q.novo ?? ''}`} abrir={q.j ?? null} novo={Boolean(q.novo)} tudoInicial={tudo} jogos={lista} pessoas={pessoas.data ?? []} igdb={temIgdb()} />
+  return <TelaJogos key={`${q.j ?? ''}${q.novo ?? ''}`} abrir={q.j ?? null} novo={Boolean(q.novo)} lol={q.aba === 'lol'} tudoInicial={tudo} jogos={lista} pessoas={pessoas.data ?? []} igdb={temIgdb()} />
 }

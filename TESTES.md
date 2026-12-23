@@ -595,3 +595,10 @@ Antes de testar: rodar `supabase/migrations/0056_estudio_lyra_aula.sql` no Supab
 - [ ] Desmarcar uma mensagem, ler alguns itens e apertar Parar; recarregar e abrir o mesmo .zip: continua de onde parou.
 - [ ] Conferir: ouvir um áudio, mover, juntar e tirar. Importar uma música só (desmarcando as outras): entra com a data original, letra em Letra, transcrição em Notas e áudio no Drive.
 - [ ] Abrir o mesmo .zip de novo: o que já entrou não aparece e nada duplica.
+
+## Jogos: LoL
+Antes de testar: rodar `supabase/migrations/0058_lol.sql` no Supabase e cadastrar RIOT_API_KEY na Vercel (developer.riotgames.com).
+- [ ] Jogos › LoL › escrever o Riot ID (Nome#TAG) e Ligar: aparecem ícone, nível, elo, partidas e maestrias iguais aos do cliente.
+- [ ] Filtros Todas, Ranqueadas e ARAM mudam os números, os campeões e a lista.
+- [ ] Jogar uma partida e tocar em Atualizar: ela entra no alto da lista. Depois de alguns dias, o elo mostra quanto mudou em 7 dias.
+- [ ] Trocar conta e Desligar funcionam.
