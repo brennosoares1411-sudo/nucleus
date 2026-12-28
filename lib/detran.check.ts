@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import { chanceDePassar, COTAS, filaDeErros, MODULOS, ordemOpcoes, origem, porTema, proximasDoBanco, questaoPlaca, sortearPlacas, sortearProva, sortearTreino, validarPacote, type Questao, type Resposta } from './detran.ts'
-import { PLACAS } from './detran-placas.ts'
+import { COM_IMAGEM, PLACAS } from './detran-placas.ts'
 
 const banco = JSON.parse(readFileSync(new URL('../public/detran/questoes.json', import.meta.url), 'utf8')) as Questao[]
 const por = new Map(banco.map(q => [q.i, q]))
@@ -44,7 +44,8 @@ for (const k of Object.keys(PLACAS)) for (const d of ['n', 'd']) {
 }
 assert.equal(questaoPlaca('p:X-1:n'), null)
 assert.equal(new Set(sortearPlacas(Object.keys(PLACAS), 3, 20, new Set())).size, 20)
-for (const q of banco) if (q.p) for (const c of q.p.split(',')) assert.ok(PLACAS[c] || c === 'R-44', `${q.i} ${c}`)
+for (const q of banco) if (q.p) for (const c of q.p.split(',')) assert.ok(PLACAS[c], `${q.i} ${c}`)
+for (const c of COM_IMAGEM) assert.ok(existsSync(new URL(`../public/detran/placas/${c}.png`, import.meta.url)), c)
 
 // Fila de erros: sai com 2 acertos seguidos; errar de novo zera.
 let n = 0

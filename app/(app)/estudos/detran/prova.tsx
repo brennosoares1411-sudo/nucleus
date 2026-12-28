@@ -12,7 +12,7 @@ const LETRAS = 'ABCD'
 export function Placa({ cod, grande }: { cod: string; grande?: boolean }) {
   return COM_IMAGEM.includes(cod)
     // eslint-disable-next-line @next/next/no-img-element
-    ? <img className={grande ? 'dt-placa g' : 'dt-placa'} src={`/detran/placas/${cod}.svg`} alt={`Placa ${cod}`} />
+    ? <img className={grande ? 'dt-placa g' : 'dt-placa'} src={`/detran/placas/${cod}.png`} alt={`Placa ${cod}`} />
     : <span className="dt-placa sem">Placa {cod}<small>sem imagem</small></span>
 }
 
