@@ -160,3 +160,15 @@ export function receitasLidas(x: unknown): ReceitaLida[] {
   }
   return saida.slice(0, 12)
 }
+
+// ---------- Lista de pratos ----------
+/** A lista colada (um prato por linha, com ou sem marcador): sem vazios, sem repetidos e sem o que já está no caderno. */
+export function pratosDaLista(texto: string, noCaderno: string[] = []): { novos: string[]; jaTem: string[] } {
+  const tem = new Set(noCaderno.map(n => normalizar(n).trim())), vistos = new Set<string>(), novos: string[] = [], jaTem: string[] = []
+  for (const l of texto.split(/[\n;]+/)) {
+    const nome = l.replace(/^\s*(?:[-–•*]+|\d{1,2}[.)](?=\s))\s*/, '').trim().slice(0, 120), chave = normalizar(nome).trim()
+    if (!chave || vistos.has(chave)) continue
+    vistos.add(chave); (tem.has(chave) ? jaTem : novos).push(nome)
+  }
+  return { novos, jaTem }
+}

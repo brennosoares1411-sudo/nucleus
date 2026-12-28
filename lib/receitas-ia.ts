@@ -134,6 +134,39 @@ export async function baixarImagem(url: string): Promise<string | null> {
   } catch { return null }
 }
 
+// ---------- Lista de pratos ----------
+export type PratoPronto = { nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; colecao: string; ingredientes: string[]; passos: string[] }
+const COLECOES = ['Café da manhã', 'Pratos do dia a dia', 'Massas', 'Carnes', 'Aves', 'Peixes', 'Acompanhamentos', 'Saladas', 'Sopas', 'Lanches', 'Doces', 'Bebidas']
+/** Só os nomes dos pratos entram; o Gemini classifica e preenche o resto. Oito por pedido, em paralelo. O que não veio volta em `faltou`. */
+export async function preencherPratos(nomes: string[], colecoes: string[]): Promise<{ pratos: PratoPronto[]; faltou: string[] }> {
+  const usar = [...new Set([...colecoes, ...COLECOES])].slice(0, 40)
+  const lotes = Array.from({ length: Math.ceil(nomes.length / 8) }, (_, k) => nomes.slice(k * 8, k * 8 + 8))
+  const respostas = await Promise.allSettled(lotes.map(async lote => {
+    const lidas = receitasLidas(await geminiJSON<unknown>([{ text: `Preencha a ficha de cada prato da lista, do jeito caseiro mais comum no Brasil, em português. A pessoa só deu o nome: complete o resto com valores usuais.
+Responda só JSON: {"receitas": [{"n": número do prato na lista, "nome": "o nome dado, só com acento e maiúscula corrigidos", "tempo": minutos no total, "porcoes": número, "dificuldade": "Fácil" | "Média" | "Difícil", "colecao": "...",
+ "ingredientes": ["uma linha por ingrediente, com quantidade e unidade, ex.: 200 g de arroz"], "passos": ["passo curto"]}]}
+Um item para cada prato, na ordem, sem juntar nem pular. Se o nome citar vários itens (ex.: "arroz, feijão e bife"), é um prato só, com os ingredientes de todos.
+"porcoes": 2, a menos que o prato renda mais por natureza (bolo, lasanha, feijoada).
+"colecao": escolha a que melhor serve entre: ${usar.join('; ')}.
+"passos": no máximo 4, bem curtos. Se for só servir (fruta, iogurte), um passo basta.
+
+Pratos:
+${lote.map((n, k) => `${k + 1}. ${n}`).join('\n')}` }], 50000, .2)) as (ReceitaLida & { n?: unknown; colecao?: unknown })[]
+    return lote.map((_, k): PratoPronto | null => {
+      const r = lidas.find(x => Number(x.n) === k + 1)
+      if (!r?.ingredientes.length) return null
+      return { nome: r.nome.slice(0, 120), tempo: Number(r.tempo) > 0 ? Math.round(Number(r.tempo)) : null, porcoes: Math.max(1, Math.round(Number(r.porcoes) || 2)),
+        dificuldade: ['Fácil', 'Média', 'Difícil'].includes(r.dificuldade ?? '') ? r.dificuldade! : null, colecao: usar.find(c => c === r.colecao) ?? '',
+        ingredientes: r.ingredientes.slice(0, 40), passos: r.passos.slice(0, 6) }
+    })
+  }))
+  const pratos: PratoPronto[] = [], faltou: string[] = []
+  respostas.forEach((r, k) => lotes[k].forEach((nome, n) => { const x = r.status === 'fulfilled' ? r.value[n] : null; if (x) pratos.push(x); else faltou.push(nome) }))
+  const erro = respostas.find(r => r.status === 'rejected')
+  if (!pratos.length) throw erro ? erro.reason : new Error('A IA não reconheceu esses pratos. Tente escrever de outro jeito.')
+  return { pratos, faltou }
+}
+
 // ---------- Adaptar ----------
 export type Adaptacao = { ingredientes: Ing[]; passos: Passo[]; mudancas: string[] }
 /** Troca ingredientes (ou atende um pedido como "sem lactose") mantendo o resto da receita. Só recebe a receita. */

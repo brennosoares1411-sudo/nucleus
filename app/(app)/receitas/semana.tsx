@@ -3,10 +3,11 @@
 // arraste uma para o dia (no PC) ou toque nela e depois no espaço (iPhone). Cada refeição aceita vários pratos. "Gerar lista de compras" manda o que falta.
 import { useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import Link from 'next/link'
-import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, Search, ShoppingBasket, Trash2, Utensils, X } from 'lucide-react'
+import { Bike, Check, ChefHat, ChevronLeft, ChevronRight, Plus, Recycle, Search, ListPlus, ShoppingBasket, Trash2, Utensils, X } from 'lucide-react'
 import { casar } from '@/lib/receitas'
 import { juntarPratos, maisDias, NOME_REFEICAO, normalizar, REFEICOES } from '@/lib/casa'
 import { apagarRefeicao, comeuRefeicao, salvarRefeicao, type DadosRefeicao } from './acoes'
+import { DialogoLista } from './lista'
 import { DialogoFaltantes, corDa, fotoDa, type Ctx, type Receita, type Refeicao } from './tela'
 
 const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom']
@@ -81,6 +82,7 @@ export function Semana(p: Ctx) {
           {!dias.includes(hoje) && <Link className="btn-mes texto" href="/receitas?aba=semana">Esta semana</Link>}
           <Link className="btn-mes" href={`/receitas?aba=semana&s=${maisDias(inicio, 7)}`} aria-label="Próxima semana"><ChevronRight size={20} /></Link>
         </nav>
+        <button className="botao secundario" onClick={() => abrirDlg(<DialogoLista {...p} />)}><ListPlus size={17} />Adicionar pratos</button>
         <button className="botao" onClick={faltantes}><ShoppingBasket size={17} />Gerar lista de compras</button>
       </div>
       <div className="cd-seletor" role="tablist">{dias.map((d, k) => (

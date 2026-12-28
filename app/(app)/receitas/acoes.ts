@@ -5,8 +5,8 @@ import { revalidatePath } from 'next/cache'
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { diasEntre, maisDias, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
-import { lerIngrediente, timerDoTexto } from '@/lib/receitas'
-import { adaptarComIA, lerReceita, sugerirSemana, type Adaptacao, type Leitura, type Proposta } from '@/lib/receitas-ia'
+import { lerIngrediente, pratosDaLista, timerDoTexto } from '@/lib/receitas'
+import { adaptarComIA, lerReceita, preencherPratos, sugerirSemana, type Adaptacao, type Leitura, type PratoPronto, type Proposta } from '@/lib/receitas-ia'
 import { adicionarAoMercado, estadoEstoque } from '../casa/acoes'
 
 type Resultado = { erro?: string }
@@ -84,6 +84,35 @@ export async function importarReceita(f: { url?: string; texto?: string; imagens
   await usuario()
   if (!process.env.GEMINI_API_KEY && !f.url) return { erro: 'A leitura por IA precisa da chave do Gemini.' }
   return lerReceita(f)
+}
+
+/** Lista de pratos: só os nomes vão ao Gemini, que devolve as fichas para conferir. Nada é salvo aqui. */
+export async function lerPratos(texto: string): Promise<{ erro?: string; pratos?: PratoPronto[]; faltou?: string[] }> {
+  try {
+    const { supabase } = await usuario()
+    if (!process.env.GEMINI_API_KEY) return { erro: 'Preencher os pratos precisa da chave do Gemini.' }
+    const { novos } = pratosDaLista(String(texto).slice(0, 10000))
+    if (!novos.length) return { erro: 'Escreva pelo menos um prato.' }
+    if (novos.length > 40) return { erro: 'Mande até 40 pratos por vez.' }
+    const cs = ok<{ colecao: string | null }[]>(await supabase.from('receitas').select('colecao').not('colecao', 'is', null))
+    return await preencherPratos(novos, [...new Set(cs.map(c => c.colecao!))])
+  } catch (e) {
+    const m = (e as Error).message
+    return { erro: /timeout|aborted/i.test(m) ? 'O Gemini demorou demais. Tente com menos pratos.' : m }
+  }
+}
+/** Salva de uma vez os pratos conferidos; já entram prontos no caderno e no cardápio. */
+export async function salvarPratos(pratos: PratoPronto[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const linhas = pratos.slice(0, 40).filter(p => p.nome.trim()).map(p => ({
+      nome: p.nome.trim().slice(0, 120), tempo: Number(p.tempo) > 0 ? Math.round(Number(p.tempo)) : null, porcoes: Math.max(1, Math.round(Number(p.porcoes) || 2)),
+      dificuldade: ['Fácil', 'Média', 'Difícil'].includes(p.dificuldade ?? '') ? p.dificuldade : null, colecao: p.colecao.trim().slice(0, 60) || null,
+      ingredientes: p.ingredientes.slice(0, 40).map(lerIngrediente), passos: p.passos.slice(0, 6).map(t => ({ t, timer: timerDoTexto(t) })), origem: 'texto',
+    }))
+    if (!linhas.length) throw new Error('Nenhum prato escolhido.')
+    ok(await supabase.from('receitas').insert(linhas))
+  })
 }
 
 /** Adaptar com o Gemini: devolve a receita trocada para revisar; nada é salvo aqui (salvar = versão própria). */

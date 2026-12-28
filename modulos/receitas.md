@@ -1,6 +1,7 @@
 # Cardápio e Receitas
 ## Funcionalidades
 - Importar: site, YouTube (Gemini lê o link; grátis até 8 h/dia, vídeo público), Instagram (link: o Gemini sempre assiste ao reel público de até 40 MB, junto com a legenda; sem o vídeo, lê só a legenda; plano B colar legenda ou prints; se houver várias receitas, separa e revisa uma por vez, e pelo Atalho cada uma vira um rascunho), foto de livro/caderno, manual. Sempre revisar; guardar link.
+- Lista de pratos (Nova receita ou Cardápio): cola só os nomes, um por linha, até 40; o Gemini preenche coleção, tempo, porções, dificuldade, ingredientes e um preparo curto; confere numa lista e salva todos de uma vez. Pula o que já está no caderno.
 - Salvos do Instagram: envia o .zip de "Exportar suas informações" (Salvos, JSON), escolhe a coleção e o app lê post por post em `/api/receitas/instagram`, dois por vez, com a legenda do arquivo e o vídeo. Entram em "Para revisar". A fila fica no aparelho (`receitas-instagram`) e pausa no limite do Gemini. Leitura do arquivo em `lib/salvos.ts`.
 - Receita: foto, tempo, porções recalculáveis, ingredientes, passos, dificuldade, nota, observações. Sem custo e calorias.
 - Coleções, etiquetas, favoritas, quero testar, histórico.

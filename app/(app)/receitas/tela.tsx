@@ -2,7 +2,7 @@
 // Receitas (direção B · Bloco): caderno em livro aberto, receita com banda colorida, modo cozinha âmbar; Semana em lousa (./semana).
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
 import {
-  ArrowLeft, Bookmark, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, Minus, Pencil,
+  ArrowLeft, Bookmark, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, ListPlus, Minus, Pencil,
   Hand, Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
 } from 'lucide-react'
 import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
@@ -17,6 +17,7 @@ import './receitas.css'
 import { FerramentasCozinha } from './ideias'
 import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
+import { DialogoLista } from './lista'
 import { BarraSalvos, DialogoSalvos } from './salvos'
 
 export type Receita = {
@@ -355,6 +356,7 @@ function DialogoImportar(p: Ctx) {
         {([['link', Link2, 'Link', 'site, YouTube, Instagram'], ['foto', Camera, 'Foto', 'livro, caderno, prints'], ['texto', FileText, 'Texto', 'colar de qualquer lugar']] as const).map(([m, I, n, d]) =>
           <button type="button" key={m} aria-pressed={modo === m} onClick={() => setModo(m)}><I size={20} /><b>{n}</b><small>{d}</small></button>)}
         <button type="button" onClick={() => p.abrirDlg(<EditorReceita {...p} />)}><Pencil size={20} /><b>Escrever</b><small>do zero, sem IA</small></button>
+        <button type="button" className="larga" onClick={() => p.abrirDlg(<DialogoLista {...p} />)}><ListPlus size={20} /><b>Lista de pratos</b><small>só os nomes: a IA classifica e preenche tudo, e você salva todos de uma vez</small></button>
         <button type="button" className="larga" onClick={() => p.abrirDlg(<DialogoSalvos {...p} />)}><Bookmark size={20} /><b>Salvos do Instagram</b><small>uma coleção inteira, pelo arquivo que o Instagram exporta</small></button>
       </div>}
       {planoB && <p className="aviso-b">{leuLegenda ? 'A legenda não traz a receita, e não consegui tirá-la do vídeo. Tire prints do vídeo, ou escreva o que ele ensina, e coloque aqui.' : 'O Instagram não deixou ler este post. No app do Instagram, toque em ··· e copie a legenda, ou tire prints da receita, e coloque aqui.'}{capa ? ' A capa do post já veio e vira a foto.' : ' Na revisão, "Colar print" põe a foto do prato.'}</p>}
