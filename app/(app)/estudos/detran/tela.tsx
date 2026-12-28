@@ -142,7 +142,7 @@ export function TelaDetran(p: Props) {
               <div className="dt-pior"><BarrasTema linhas={MODULOS.map(m => ({ m, pct: Math.round(chance.acerto[m] * 100) }))} />
                 <p>O tema que mais tira pontos: <b>{TEMAS[chance.pior]}</b>. <button className="dt-lk" onClick={() => comecar('tema', { tema: chance.pior, fonte: 'nacional' })}>Treinar agora <ArrowRight size={15} /></button></p></div>
             </> : <div className="dt-pct"><span className="sup">Chance de passar</span><b className="cedo">Ainda é cedo</b>
-              <span className="muted">Aparece com 10 questões do Banco Nacional em cada tema. Faltam {chance.faltam.map(f => `${f.n} de ${TEMAS[f.m].toLowerCase()}`).join(', ')}.</span></div>}
+              <span className="muted">Aparece com 10 questões do Banco Nacional em cada tema. Faltam: {chance.faltam.map(f => `${TEMAS[f.m]} (${f.n})`).join(' · ')}.</span></div>}
           </section>
 
           <div className="dt-modos">
