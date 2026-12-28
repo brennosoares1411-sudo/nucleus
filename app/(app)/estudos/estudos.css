@@ -404,6 +404,11 @@ a.es-palavra.es-nota-l { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) au
 .es-planos-lista .enc { display: flex; gap: 6px; align-items: center; }
 .es-planos-lista .enc select { max-width: 180px; height: 32px; }
 
+.es-detran { flex-direction: row; align-items: center; gap: 14px; border-radius: 8px; margin-bottom: 28px; }
+.es-detran > svg:first-child { color: var(--t-acao); flex: none; }
+.es-detran > span { flex: 1; display: grid; }
+.es-detran:hover { background: var(--t-c0); }
+
 /* E7 · Simulados */
 .es-volta { display: inline-flex; align-items: center; gap: 4px; color: #cfd5d9; font-size: 14px; margin-bottom: 8px; }
 .es-sim { padding-top: 10px; padding-bottom: 60px; display: grid; gap: 10px; }

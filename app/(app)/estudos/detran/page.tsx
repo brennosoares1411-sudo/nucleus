@@ -1,0 +1,26 @@
+import type { Metadata } from 'next'
+import { hojeSP } from '@/lib/linguagem'
+import { lerTudo, usuario } from '@/lib/mundo-banco'
+import type { Resposta, Sessao } from '@/lib/detran'
+import { lerSequencia } from '../dados'
+import { TelaDetran } from './tela'
+
+export const metadata: Metadata = { title: 'Simulado do Detran' }
+
+export default async function PaginaDetran() {
+  const { supabase, userId } = await usuario()
+  const ler = async () => {
+    try {
+      const [sessoes, respostas] = await Promise.all([
+        lerTudo<Sessao>((de, ate) => supabase.from('detran_sessoes').select('id, modo, tema, iniciado_em, terminado_em, segundos, certas, total').order('terminado_em', { ascending: false }).order('id').range(de, ate)),
+        lerTudo<Resposta>((de, ate) => supabase.from('detran_respostas').select('sessao_id, ordem, questao, marcada, certa, em').order('em').order('id').range(de, ate)),
+      ])
+      return { sessoes, respostas, aviso: null }
+    } catch (e) {
+      const m = (e as Error).message
+      return { sessoes: [], respostas: [], aviso: /detran_|does not exist|schema cache/.test(m) ? 'migracao' : `O histórico não abriu: ${m}` }
+    }
+  }
+  const [h, seq] = await Promise.all([ler(), lerSequencia(hojeSP().data)])
+  return <TelaDetran {...h} usuarioId={userId} sequencia={seq} />
+}

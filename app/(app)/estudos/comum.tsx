@@ -25,6 +25,7 @@ export function TopoEstudos({ atual, sequencia, cursos = [] }: { atual?: string;
         <Link href="/estudos/anotacoes" aria-current={atual === 'anotacoes' ? 'page' : undefined}>Anotações</Link>
         <Link href="/estudos/idiomas" aria-current={atual === 'idiomas' ? 'page' : undefined}>Idiomas</Link>
         <Link href="/estudos/tempo" aria-current={atual === 'tempo' ? 'page' : undefined}>Linha do tempo</Link>
+        <Link href="/estudos/detran" aria-current={atual === 'detran' ? 'page' : undefined}>Detran</Link>
         <Link href="/estudos/ponte" aria-current={atual === 'ponte' ? 'page' : undefined}>Ponte</Link>
         {cursos.slice(0, 3).map(c => <Link key={c.id} href={`/estudos/curso/${c.id}`} aria-current={atual === c.id ? 'page' : undefined}>{c.titulo}</Link>)}
       </nav>

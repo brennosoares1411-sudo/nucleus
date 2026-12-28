@@ -2,7 +2,7 @@
 // Estudos · Meu aprendizado: o bloco Hoje (continuar de onde parou) e todos os cursos.
 import { useState } from 'react'
 import Link from 'next/link'
-import { Flame, Play, Plus, Trash2 } from 'lucide-react'
+import { ChevronRight, Flame, Play, Plus, Signpost, Trash2 } from 'lucide-react'
 import { useRodar } from '../mundo-comum'
 import { apagarCurso } from './acoes'
 import { durTxt, horasTxt, relogio, TIPOS_CURSO } from '@/lib/estudos'
@@ -56,6 +56,7 @@ export function TelaInicio(p: Props) {
               </Link>
             </div>
           </>}
+          <Link href="/estudos/detran" className="es-card es-detran"><Signpost size={26} /><span><b>Simulado do Detran</b><span className="muted">Prova teórica, treino por tema e placas</span></span><ChevronRight size={20} /></Link>
           <HojeEstudos planos={p.planos} cursos={p.cursos} paraEstudar={p.paraEstudar} guardar={p.guardar} />
 
           <h2 className="es-h2">Todos os cursos<span style={{ display: 'flex', gap: 8 }}><Link className="btn-t cont peq" href="/estudos/importar">Importar do Trilhas</Link><button className="btn-t peq" onClick={() => setNovo(true)}><Plus size={16} />Novo curso</button></span></h2>
