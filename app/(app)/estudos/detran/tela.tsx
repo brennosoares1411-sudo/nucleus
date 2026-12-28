@@ -26,7 +26,9 @@ const quando = (iso: string) => new Date(iso).toLocaleString('pt-BR', { day: '2-
 
 export function TelaDetran(p: Props) {
   const { avisar } = useItens()
-  const [banco, setBanco] = useState<Questao[] | null>(null)
+  const [completo, setBanco] = useState<Questao[] | null>(null)
+  // Questão que depende de uma placa sem imagem não dá para responder: fica fora dos sorteios até a imagem entrar.
+  const banco = useMemo(() => completo && completo.filter(q => !q.p || q.p.split(',').every(c => COM_IMAGEM.includes(c))), [completo])
   const [falhou, setFalhou] = useState(false)
   const [pendentes, setPendentes] = useState<Pacote[]>([])
   const [aberta, setAberta] = useState<Aberta | null>(null)
@@ -57,7 +59,7 @@ export function TelaDetran(p: Props) {
     return () => { clearInterval(t); removeEventListener('online', enviar) }
   }, [buscar, enviar, p.usuarioId])
 
-  const porId = useMemo(() => new Map((banco ?? []).map(q => [q.i, q])), [banco])
+  const porId = useMemo(() => new Map((completo ?? []).map(q => [q.i, q])), [completo])
   const achar = useCallback((id: string) => porId.get(id) ?? questaoPlaca(id), [porId])
   const moduloDe = useCallback((id: string) => achar(id)?.m, [achar])
 
