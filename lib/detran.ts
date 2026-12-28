@@ -1,9 +1,9 @@
 // Simulado do Detran: sorteio, embaralho das alternativas, fila de erros, progresso e chance de passar.
-// Puro, para testar com node. As questões ficam em public/detran/questoes.json (n = Banco Nacional, s = Detran-SP, c = criadas).
+// Puro, para testar com node. As questões ficam em public/detran/questoes.json (n = Banco Nacional; p = placa, montada aqui).
 import { PLACAS } from './detran-placas.ts'
 
 export type Modulo = 1 | 2 | 3 | 4
-export type Origem = 'n' | 's' | 'c' | 'p'
+export type Origem = 'n' | 'p'
 /** i: id (a 1ª letra é a origem) · m: tema · d: dificuldade (F, M, D) · q: enunciado · c: certa · e: as 3 erradas · x: explicação · p: placa(s). */
 export type Questao = { i: string; m: Modulo; d: string; q: string; c: string; e: string[]; x: string; p?: string }
 
@@ -13,11 +13,10 @@ export const MODULOS: Modulo[] = [1, 2, 3, 4]
 export const COTAS: Record<Modulo, number> = { 1: 8, 2: 4, 3: 13, 4: 5 }
 export const TOTAL_PROVA = 30, MINIMO = 20, MINUTOS = 60
 export const origem = (id: string) => id[0] as Origem
-export const SELO: Record<Origem, string> = { n: 'Banco Nacional', s: 'Detran-SP · gabarito não oficial', c: 'Criada para treino', p: 'Placas' }
+export const SELO: Record<Origem, string> = { n: 'Banco Nacional', p: 'Placas' }
 
 export const MODOS = { prova: 'Prova', tema: 'Treino por tema', erros: 'Refazer os erros', placas: 'Só placas', banco: 'Percorrer o banco' } as const
 export type Modo = keyof typeof MODOS
-export type Fonte = 'nacional' | 'extra' | 'tudo'
 
 /** marcada: 0 = a certa, 1 a 3 = a errada (posição em e), null = em branco. */
 export type Resposta = { sessao_id: string; ordem: number; questao: string; marcada: number | null; certa: boolean; em: string }
@@ -56,10 +55,9 @@ export function sortearProva(banco: Questao[], semente: number): string[] {
   return misturar(MODULOS.flatMap(m => oficiais.filter(q => q.m === m).slice(0, COTAS[m])), semente + 1).map(q => q.i)
 }
 
-const daFonte = (q: Questao, f: Fonte) => f === 'tudo' || (origem(q.i) === 'n') === (f === 'nacional')
 /** Treino: primeiro as que você ainda não viu; depois, as vistas. */
-export function sortearTreino(banco: Questao[], o: { tema: Modulo | null; fonte: Fonte; n: number; vistas: Set<string>; semente: number }): string[] {
-  const l = semRepetir(misturar(banco.filter(q => (!o.tema || q.m === o.tema) && daFonte(q, o.fonte)), o.semente))
+export function sortearTreino(banco: Questao[], o: { tema: Modulo | null; n: number; vistas: Set<string>; semente: number }): string[] {
+  const l = semRepetir(misturar(banco.filter(q => !o.tema || q.m === o.tema), o.semente))
   return [...l.filter(q => !o.vistas.has(q.i)), ...l.filter(q => o.vistas.has(q.i))].slice(0, o.n).map(q => q.i)
 }
 
@@ -145,6 +143,7 @@ export function chanceDePassar(respostas: Resposta[], banco: Questao[]): Chance 
 
 // ---------- gravação ----------
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+// s e c: questões que já saíram do app; quem respondeu antes ainda consegue gravar.
 const ID_Q = /^([nsc]\d{1,5}|p:[RA]-\d{1,2}[a-e]?:[nd])$/
 /** Confere o que veio do aparelho antes de gravar. Os totais são refeitos aqui. */
 export function validarPacote(p: unknown): Pacote {

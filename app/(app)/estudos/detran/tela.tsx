@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ArrowRight, CloudOff, ListChecks, Play, RotateCcw, Signpost, Timer, Target } from 'lucide-react'
 import {
-  chanceDePassar, COTAS, filaDeErros, MINIMO, MINUTOS, MODOS, MODULOS, origem, porTema, proximasDoBanco, questaoPlaca, sortearPlacas, sortearProva, sortearTreino, TEMAS, TOTAL_PROVA,
-  type Fonte, type Modo, type Modulo, type Pacote, type Questao, type Resposta, type Sessao,
+  chanceDePassar, COTAS, filaDeErros, MINIMO, MINUTOS, MODOS, MODULOS, porTema, proximasDoBanco, questaoPlaca, sortearPlacas, sortearProva, sortearTreino, TEMAS, TOTAL_PROVA,
+  type Modo, type Modulo, type Pacote, type Questao, type Resposta, type Sessao,
 } from '@/lib/detran'
 import { COM_IMAGEM } from '@/lib/detran-placas'
 import { useItens } from '../../itens'
@@ -18,7 +18,7 @@ import './detran.css'
 type Props = { sessoes: Sessao[]; respostas: Resposta[]; aviso: string | null; usuarioId: string; sequencia: number }
 
 let carregado: Promise<Questao[]> | null = null
-/** O banco inteiro (2.381 questões) vem uma vez só e fica na memória enquanto a aba vive. */
+/** O banco inteiro (1.500 questões) vem uma vez só e fica na memória enquanto a aba vive. */
 const carregarBanco = () => carregado ??= fetch('/detran/questoes.json').then(r => { if (!r.ok) throw new Error(); return r.json() as Promise<Questao[]> }).catch(e => { carregado = null; throw e })
 
 const POR_VEZ = 30
@@ -78,12 +78,12 @@ export function TelaDetran(p: Props) {
 
   const mudar = useCallback((a: Aberta | null) => { setAberta(a); gravarAberta(p.usuarioId, a) }, [p.usuarioId])
 
-  const comecar = (modo: Modo, o: { tema?: Modulo | null; fonte?: Fonte; n?: number; gabarito?: 'fim' | 'hora'; ids?: string[] } = {}) => {
+  const comecar = (modo: Modo, o: { tema?: Modulo | null; n?: number; gabarito?: 'fim' | 'hora'; ids?: string[] } = {}) => {
     if (!banco) return
     if (aberta && !confirm('Há um simulado em andamento. Descartar e começar outro?')) return
     const semente = crypto.getRandomValues(new Uint32Array(1))[0]
     const ids = o.ids ?? (modo === 'prova' ? sortearProva(banco, semente)
-      : modo === 'tema' ? sortearTreino(banco, { tema: o.tema ?? null, fonte: o.fonte ?? 'tudo', n: o.n ?? 20, vistas, semente })
+      : modo === 'tema' ? sortearTreino(banco, { tema: o.tema ?? null, n: o.n ?? 20, vistas, semente })
         : modo === 'erros' ? erros.slice(0, POR_VEZ).map(e => e.questao)
           : modo === 'placas' ? sortearPlacas(COM_IMAGEM, semente, 20, vistas)
             : ordem?.ids ?? [])
@@ -140,7 +140,7 @@ export function TelaDetran(p: Props) {
             {chance.pronta ? <>
               <div className="dt-pct"><span className="sup">Chance de passar</span><b>{chance.pct}%</b><span className="muted">Você faria cerca de {Math.round(chance.media)} de {TOTAL_PROVA}. É uma estimativa pelos seus acertos no Banco Nacional.</span></div>
               <div className="dt-pior"><BarrasTema linhas={MODULOS.map(m => ({ m, pct: Math.round(chance.acerto[m] * 100) }))} />
-                <p>O tema que mais tira pontos: <b>{TEMAS[chance.pior]}</b>. <button className="dt-lk" onClick={() => comecar('tema', { tema: chance.pior, fonte: 'nacional' })}>Treinar agora <ArrowRight size={15} /></button></p></div>
+                <p>O tema que mais tira pontos: <b>{TEMAS[chance.pior]}</b>. <button className="dt-lk" onClick={() => comecar('tema', { tema: chance.pior })}>Treinar agora <ArrowRight size={15} /></button></p></div>
             </> : <div className="dt-pct"><span className="sup">Chance de passar</span><b className="cedo">Ainda é cedo</b>
               <span className="muted">Aparece com 10 questões do Banco Nacional em cada tema. Faltam: {chance.faltam.map(f => `${TEMAS[f.m]} (${f.n})`).join(' · ')}.</span></div>}
           </section>
@@ -168,7 +168,7 @@ export function TelaDetran(p: Props) {
               <span className="nota">{s.certas}/{s.total}</span>
             </button></li>))}</ul>}
           {respostas.length > 0 && <Acertos respostas={respostas} moduloDe={moduloDe} />}
-          <p className="muted dt-fontes">Fontes: Banco Nacional de Questões da Senatran ({ordem.total.toLocaleString('pt-BR')}, oficiais), simulado antigo do Detran-SP ({banco.filter(q => origem(q.i) === 's').length}, gabarito não oficial) e {banco.filter(q => origem(q.i) === 'c').length} criadas para treino. A Prova usa só o Banco Nacional.</p>
+          <p className="muted dt-fontes">Todas as questões são do Banco Nacional de Questões da Senatran ({ordem.total.toLocaleString('pt-BR')}, oficiais). As imagens e os nomes das placas são do manual do Contran.</p>
         </>}
       </div>
     </main>
@@ -192,12 +192,11 @@ function CartaoProva({ comecar }: { comecar: (g: 'fim' | 'hora') => void }) {
     <button className="btn-t" onClick={() => comecar(g)}><Play size={18} /> Começar a prova</button></section>
 }
 
-function CartaoTema({ comecar }: { comecar: (o: { tema: Modulo | null; fonte: Fonte; n: number }) => void }) {
-  const [tema, setTema] = useState<Modulo | 0>(0), [fonte, setFonte] = useState<Fonte>('nacional'), [n, setN] = useState(20)
+function CartaoTema({ comecar }: { comecar: (o: { tema: Modulo | null; n: number }) => void }) {
+  const [tema, setTema] = useState<Modulo | 0>(0), [n, setN] = useState(20)
   return <section className="dt-modo dt-forte"><h2><Target size={18} /> Treino por tema</h2>
-    <p>Sem relógio, com a explicação depois de cada questão.</p>
+    <p>Questões oficiais, sem relógio, com a explicação depois de cada questão.</p>
     <label className="dt-sel"><span>Tema</span><select value={tema} onChange={e => setTema(Number(e.target.value) as Modulo | 0)}><option value={0}>Todos os temas</option>{MODULOS.map(m => <option key={m} value={m}>{TEMAS[m]}</option>)}</select></label>
-    <Escolha nome="Questões" valor={fonte} mudar={setFonte} opcoes={[['nacional', 'Oficiais'], ['extra', 'Treino extra'], ['tudo', 'Todas']]} />
     <Escolha nome="Quantas" valor={n} mudar={setN} opcoes={[[10, '10'], [20, '20'], [30, '30']]} />
-    <button className="btn-t" onClick={() => comecar({ tema: tema || null, fonte, n })}><Play size={18} /> Começar o treino</button></section>
+    <button className="btn-t" onClick={() => comecar({ tema: tema || null, n })}><Play size={18} /> Começar o treino</button></section>
 }

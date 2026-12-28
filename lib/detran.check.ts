@@ -8,7 +8,8 @@ const por = new Map(banco.map(q => [q.i, q]))
 
 // O banco: ids únicos, 1 certa e 3 erradas diferentes, tudo preenchido.
 assert.equal(por.size, banco.length)
-assert.equal(banco.filter(q => origem(q.i) === 'n').length, 1500)
+assert.equal(banco.length, 1500)
+assert.ok(banco.every(q => origem(q.i) === 'n')) // só as oficiais
 for (const q of banco) {
   assert.ok(q.q && q.c && q.x && MODULOS.includes(q.m), q.i)
   assert.equal(new Set([q.c, ...q.e]).size, 4, q.i)
@@ -30,10 +31,10 @@ for (let s = 0; s < 400; s++) for (let p = 0; p < 10; p++) { const o = ordemOpco
 assert.ok(pos.every(n => n > 900 && n < 1100), String(pos))
 
 // Treino: tema e fonte respeitados; as não vistas vêm primeiro.
-const t = sortearTreino(banco, { tema: 2, fonte: 'extra', n: 20, vistas: new Set(), semente: 5 })
-assert.ok(t.length === 20 && t.every(i => por.get(i)!.m === 2 && origem(i) !== 'n'))
+const t = sortearTreino(banco, { tema: 2, n: 20, vistas: new Set(), semente: 5 })
+assert.ok(t.length === 20 && t.every(i => por.get(i)!.m === 2))
 const quase = new Set(banco.filter(q => q.i !== 'n400').map(q => q.i))
-assert.equal(sortearTreino(banco, { tema: null, fonte: 'nacional', n: 5, vistas: quase, semente: 1 })[0], 'n400')
+assert.equal(sortearTreino(banco, { tema: null, n: 5, vistas: quase, semente: 1 })[0], 'n400')
 assert.deepEqual(proximasDoBanco(banco, new Set(['n1', 'n3']), 2), { ids: ['n2', 'n4'], faltam: 1498, total: 1500 })
 
 // Placas: 4 opções diferentes, ida e volta, e a mesma questão ao refazer.
