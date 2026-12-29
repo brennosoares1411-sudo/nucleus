@@ -4,13 +4,22 @@ function Linha($nome, $ok, $detalhe) { Write-Host ("[{0}] {1}{2}" -f $(if ($ok) 
 function Fim($arq) { if (Test-Path -LiteralPath $arq) { Get-Content -LiteralPath $arq -Tail 6 -Encoding UTF8 | Where-Object { $_ -notmatch '#|Chave:' } | ForEach-Object { Write-Host "       $_" } } }
 
 $nome = 'Ponte do Nucleus.lnk'
-$atalho = Join-Path ([Environment]::GetFolderPath('Startup')) $nome
-$tem = Test-Path -LiteralPath $atalho
-Linha '1. Atalho para ligar com o Windows' $tem $(if (-not $tem) { 'rode o ligar-automatico.bat' })
+$inicializar = [Environment]::GetFolderPath('Startup')
+$atalho = if ($inicializar) { Join-Path $inicializar $nome }
+$temAtalho = $atalho -and (Test-Path -LiteralPath $atalho)
+$linha = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run' -ErrorAction SilentlyContinue).'Ponte do Nucleus'
+$tem = $temAtalho -or $linha
+Linha '1. Partida com o Windows configurada' $tem $(if ($temAtalho) { 'pela pasta Inicializar' } elseif ($linha) { 'pelo registro de inicio' } else { 'rode o ligar-automatico.bat' })
 if ($tem) {
-  $pasta = (New-Object -ComObject WScript.Shell).CreateShortcut($atalho).WorkingDirectory
-  Linha '2. Atalho aponta para esta pasta' ($pasta -eq $PSScriptRoot) $pasta
-  $v = (Get-ItemProperty -Path 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\StartupFolder' -ErrorAction SilentlyContinue).$nome
+  if ($temAtalho) {
+    $pasta = (New-Object -ComObject WScript.Shell).CreateShortcut($atalho).WorkingDirectory
+    $chave = 'StartupFolder'; $item = $nome
+  } else {
+    $pasta = if ($linha -match "-WorkingDirectory '(.+)' -WindowStyle") { $Matches[1].Replace("''", "'") }
+    $chave = 'Run'; $item = 'Ponte do Nucleus'
+  }
+  Linha '2. Partida aponta para esta pasta' ($pasta -eq $PSScriptRoot) $pasta
+  $v = (Get-ItemProperty -Path "HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\$chave" -ErrorAction SilentlyContinue).$item
   $bloqueado = $v -and ($v[0] % 2 -eq 1)
   Linha '3. Permitido nos Aplicativos de inicializacao' (-not $bloqueado) $(if ($bloqueado) { 'ligue em Gerenciador de Tarefas > Inicializar' })
 }
