@@ -288,3 +288,7 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] /curriculo, em Eu (atalho "g x"): Base com os fatos, Certificados lidos da pasta do Drive e Vagas, cada uma com requisitos comprovados, currículo e carta em português ou inglês, em PDF e Word. Verificado: typecheck, `node lib/curriculo.check.ts`, `npx next build`, o leitor com 10 certificados reais, um PDF e um Word gerados e o fluxo inteiro no navegador com banco, Google e Gemini simulados. Não testado com o Google nem com o Gemini de verdade.
 - [x] Tela da vaga em quatro etapas coloridas, com perguntas da IA antes de montar e nas frases fracas (protótipo em `prototipos/curriculo-vaga`). Mesmos testes, com Gemini simulado.
 - [ ] Rodar a migração 0059, autorizar a leitura do Drive e conferir os certificados (TESTES.md, fase 37).
+
+## Receitas e Cardápio, visual novo (29/12; `modulos/receitas.md`)
+- [x] Abas Cardápio, Mês e Receitas, marmitas por partes, compras somadas por período e receita em painel (protótipo em `prototipos/receitas-nova`). Verificado: typecheck, `lib/*.check.ts` e `npx next build`; sem teste visual com dados reais.
+- [ ] Rodar a migração `0062_marmitas.sql` no Supabase (marmitas e "Não comi").

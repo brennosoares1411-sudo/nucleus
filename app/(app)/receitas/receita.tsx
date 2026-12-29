@@ -1,12 +1,11 @@
 'use client'
-// Receita aberta (protótipo da Fase 12): foto grande no alto, placar (tempo, porções, o que tem no estoque, nota),
+// Receita aberta num painel (ou tela cheia): foto grande no alto, placar (tempo, porções, o que tem no estoque, nota),
 // um botão principal (cozinhar) e o resto em "Mais"; ingredientes com tenho / vence logo / falta e preparo com timers.
 import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
-import { ArrowLeft, CalendarPlus, Check, ChefHat, Copy, Ellipsis, ExternalLink, Heart, Pencil, Share, Shuffle, ShoppingBasket, Star, Timer, Trash2 } from 'lucide-react'
+import { CalendarPlus, Check, ChefHat, Copy, Ellipsis, ExternalLink, Heart, Maximize2, Minimize2, Pencil, Share, Shuffle, ShoppingBasket, Star, Timer, Trash2, X } from 'lucide-react'
 import { diasEntre } from '@/lib/casa'
 import { casar, escalar, fmtPorcoes, fmtQtd, type Ing } from '@/lib/receitas'
-import { apagarReceita, marcarReceita } from './acoes'
-import { DialogoRefeicao } from './semana'
+import { apagarReceita, marcarReceita, substituir } from './acoes'
 import { DialogoAdaptar } from './adaptar'
 import { corDa, DialogoCozinhei, DialogoFaltantes, EditorReceita, fotoDa, ModoCozinha, type Ctx, type Est, type Receita } from './tela'
 import './receita.css'
@@ -16,7 +15,7 @@ const ORIGEM: Record<string, string> = { instagram: 'Instagram', youtube: 'YouTu
 // Letra a letra, para achar o ingrediente no texto sem acento e devolver o trecho original.
 const plano = (s: string) => [...s].map(c => c.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().charAt(0) || c).join('')
 
-export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
+export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita; cheia: boolean; mudarCheia: () => void }) {
   // Fator, não porções: "tenho 300 g de frango" dá 2,4 porções.
   const [fator, setFator] = useState(1)
   const porcoes = r.porcoes * fator
@@ -25,7 +24,13 @@ export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
   const [mais, setMais] = useState(false)
   const [riscados, setRiscados] = useState<Set<number>>(new Set())
   const [obs, setObs] = useState(r.observacoes ?? '')
+  const [trocas, setTrocas] = useState<Record<number, { troca: string; como: string }[] | 'lendo'>>({}) // o que usar no lugar do que falta
   const [, iniciar] = useTransition()
+  const trocar = (k: number, nome: string) => {
+    if (trocas[k]) return setTrocas(({ [k]: _, ...l }) => l)
+    setTrocas(l => ({ ...l, [k]: 'lendo' }))
+    void substituir(nome, r.nome).catch(() => ({ erro: 'Sem conexão. Tente de novo.', opcoes: undefined })).then(x => { if (x.erro) p.avisar(x.erro); setTrocas(({ [k]: _, ...l }) => x.opcoes ? { ...l, [k]: x.opcoes } : l) })
+  }
   const tem = p.estoque.filter(e => e.quantidade > 0 && e.estado !== 'acabou')
   const feitas = p.preparos.filter(x => x.receita_id === r.id).sort((a, b) => b.data.localeCompare(a.data))
   const marcar = (m: Parameters<typeof marcarReceita>[1]) => iniciar(async () => { const x = await marcarReceita(r.id, m); if (x.erro) p.avisar(x.erro) })
@@ -49,13 +54,14 @@ export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
   const tags = [r.colecao, r.dificuldade, r.testar && 'Quero testar', r.rascunho && 'Rascunho', ORIGEM[r.origem] && r.origem !== 'manual' ? ORIGEM[r.origem] : null].filter(Boolean) as string[]
 
   return (
-    <div className="ra" style={{ '--rc': corDa(r) } as React.CSSProperties}>
+    <><div className="ra" style={{ '--rc': corDa(r) } as React.CSSProperties}>
       <div className={`ra-heroi${r.tem_foto ? '' : ' sem-foto'}`}>
         {r.tem_foto && /* eslint-disable-next-line @next/next/no-img-element */ <img src={fotoDa(r)} alt="" />}
-        <button className="ra-voltar" onClick={() => p.verReceita(null)}><ArrowLeft size={18} />Receitas</button>
         <div className="ra-topo-acoes">
           <button className={r.favorita ? 'on' : ''} aria-pressed={r.favorita} onClick={() => marcar({ favorita: !r.favorita })} aria-label="Favorita" title="Favorita"><Heart size={19} fill={r.favorita ? 'currentColor' : 'none'} /></button>
           <button onClick={compartilhar} aria-label="Compartilhar" title="Compartilhar"><Share size={18} /></button>
+          <button onClick={mudarCheia} aria-label={cheia ? 'Voltar ao painel' : 'Tela cheia'} title={cheia ? 'Voltar ao painel' : 'Tela cheia'}>{cheia ? <Minimize2 size={18} /> : <Maximize2 size={18} />}</button>
+          <button onClick={() => p.verReceita(null)} aria-label="Fechar a receita" title="Fechar"><X size={20} /></button>
         </div>
         <div className="ra-txt">
           {tags.length > 0 && <div className="ra-tags">{tags.map(t => <span key={t}>{t}</span>)}</div>}
@@ -75,7 +81,7 @@ export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
 
       <div className="ra-cta">
         <button className="ra-btn ra-cor" onClick={() => setCozinhando(true)} disabled={!r.passos.length}><ChefHat size={19} />Começar a cozinhar</button>
-        <button className="ra-btn" onClick={() => p.abrirDlg(<DialogoRefeicao {...p} data={p.hoje} tipo="jantar" receitaInicial={r.id} escolherDia />)}><CalendarPlus size={18} />Pôr na semana</button>
+        <button className="ra-btn" onClick={() => { p.setPega({ rid: r.id, tipo: 'jantar', dias: [], copia: false }); p.irAba('receitas') }}><CalendarPlus size={18} />Pôr no cardápio</button>
         <div className="ra-mais" ref={menu}>
           <button className="ra-btn" aria-expanded={mais} onClick={() => setMais(!mais)}><Ellipsis size={18} />Mais</button>
           {mais && <div className="ra-menu" role="menu">
@@ -96,9 +102,11 @@ export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
           <div className="ra-leg"><span><i className="tem" />tenho</span><span><i className="vence" />vence logo</span><span><i className="falta" />falta</span></div>
           <ul>{r.ingredientes.map((i, k) => {
             const [st, e] = estado(i), q = escalar(i, fator)
-            return <li key={k} className={riscados.has(k) ? 'feito' : ''} onClick={() => setRiscados(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })}
-              title={e ? `No estoque: ${e.nome}${e.validade ? ` · vence ${dm(e.validade)}` : ''}` : 'Não tem no estoque'}>
-              <span className="ck">{riscados.has(k) && <Check size={13} />}</span><span>{i.nome}<i className={`dot ${st}`} /></span><b>{q.q == null ? '' : fmtQtd(q.q, i.un === 'un' ? '' : i.un)}</b></li>
+            return <Fragment key={k}><li className={riscados.has(k) ? 'feito' : ''} title={e ? `No estoque: ${e.nome}${e.validade ? ` · vence ${dm(e.validade)}` : ''}` : 'Não tem no estoque'}>
+              <button className="ra-risca" aria-pressed={riscados.has(k)} onClick={() => setRiscados(s => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n })}>
+                <span className="ck">{riscados.has(k) && <Check size={13} />}</span><span>{i.nome}<i className={`dot ${st}`} /></span><b>{q.q == null ? '' : fmtQtd(q.q, i.un === 'un' ? '' : i.un)}</b></button>
+              {st === 'falta' && <button className="ra-link" aria-expanded={Boolean(trocas[k])} onClick={() => trocar(k, i.nome)}>Trocar</button>}</li>
+              {trocas[k] && <li className="ra-troca">{trocas[k] === 'lendo' ? 'Pensando no que usar…' : trocas[k].map(o => <p key={o.troca}><b>{o.troca}:</b> {o.como}</p>)}</li>}</Fragment>
           })}</ul>
           {faltam.length > 0 && <button className="ra-btn larga" onClick={() => p.abrirDlg(<DialogoFaltantes nomes={faltam} {...p} />)}><ShoppingBasket size={17} />Faltam {faltam.length} → lista de mercado</button>}
         </aside>
@@ -115,8 +123,8 @@ export function PaginaReceita({ r, ...p }: Ctx & { r: Receita }) {
           </div>
         </div>
       </div>
-      {cozinhando && <ModoCozinha r={r} fator={fator} sair={() => setCozinhando(false)} fim={cozinhei} />}
     </div>
+    {cozinhando && <ModoCozinha r={r} fator={fator} sair={() => setCozinhando(false)} fim={cozinhei} />}</>
   )
 }
 

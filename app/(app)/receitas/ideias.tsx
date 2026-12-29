@@ -74,19 +74,3 @@ export function Substituicoes({ avisar }: { avisar: (t: string) => void }) {
     </div>
   )
 }
-
-/** As três ferramentas da cozinha numa faixa compacta com abas. */
-export function FerramentasCozinha({ estoque, hoje, avisar }: { estoque: Est[]; hoje: string; avisar: (t: string) => void }) {
-  const [aba, setAba] = useState<'ideias' | 'epoca' | 'troca' | null>(null)
-  const abas = [['ideias', 'Ideias com o que tenho'], ['epoca', 'Na época'], ['troca', 'Não tenho…']] as const
-  return (
-    <section className="coz-ferr">
-      <div className="coz-abas" role="tablist" aria-label="Ferramentas da cozinha">
-        {abas.map(([id, nome]) => <button key={id} role="tab" aria-selected={aba === id} onClick={() => setAba(a => a === id ? null : id)}>{id !== 'epoca' && <Sparkles size={14} />}{nome}</button>)}
-      </div>
-      {aba === 'ideias' && <IdeiasDoEstoque avisar={avisar} />}
-      {aba === 'epoca' && <Sazonais estoque={estoque} hoje={hoje} avisar={avisar} />}
-      {aba === 'troca' && <Substituicoes avisar={avisar} />}
-    </section>
-  )
-}

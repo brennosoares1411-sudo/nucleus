@@ -103,6 +103,16 @@ export async function adicionarAoMercado(textoLivre: string, origem?: string) {
     ok(await supabase.from('mercado').insert(itens.map(i => ({ nome: i.nome.slice(0, 120), quantidade: i.quantidade, corredor: corredorSugerido(i.nome, memoria), origem: origem ?? null }))))
   })
 }
+/** Compras do cardápio: cada item já vem com a quantidade somada e os pratos de onde veio. */
+export async function adicionarCompras(itens: { nome: string; quantidade: string | null; origem: string | null }[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    const lista = itens.filter(i => i.nome?.trim()).slice(0, 200)
+    if (!lista.length) throw new Error('Nada escolhido.')
+    const memoria = (await lerPrefCasa()).memoria ?? {}
+    ok(await supabase.from('mercado').insert(lista.map(i => ({ nome: i.nome.trim().slice(0, 120), quantidade: texto(i.quantidade, 40), corredor: corredorSugerido(i.nome, memoria), origem: texto(i.origem, 120) }))))
+  })
+}
 /** Editar item; trocar o corredor ensina a memória para as próximas vezes. */
 export async function editarItemMercado(id: string, m: { nome: string; quantidade: string | null; corredor: string }) {
   return tentar(async () => {

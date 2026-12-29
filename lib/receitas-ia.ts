@@ -241,8 +241,8 @@ export async function sugerirSemana(receitas: { id: string; nome: string; coleca
 ${receitas.map(r => `${r.id}: ${r.nome}${r.colecao ? `, ${r.colecao}` : ''}${r.tempo ? `, ${r.tempo} min` : ''}`).join('\n')}
 Espaços a preencher (data e refeição): ${vazios.map(v => `${v.data} ${v.tipo}`).join('; ')}.
 ${vencendo.length ? `Use primeiro receitas com estes ingredientes, que vencem logo: ${vencendo.join(', ')}.` : ''}
-Café e ceia: receitas leves ou de café da manhã; se não houver, deixe o espaço vazio. Varie; repetir em dias seguidos só para receitas de marmita.
-Responda só JSON: {"plano": [{"data": "AAAA-MM-DD", "tipo": "cafe|almoco|jantar|ceia", "receita_id": "id"}]}`
+Nada de doce, lanche ou café da manhã no almoço e no jantar. Varie; repetir em dias seguidos só para receitas de marmita.
+Responda só JSON: {"plano": [{"data": "AAAA-MM-DD", "tipo": "almoco|jantar", "receita_id": "id"}]}`
   const r = await geminiJSON<{ plano?: Proposta[] }>([{ text: pedido }], 30000)
   const ids = new Set(receitas.map(x => x.id)), livres = new Set(vazios.map(v => `${v.data}|${v.tipo}`))
   return (r.plano ?? []).filter(p => ids.has(p.receita_id) && livres.delete(`${p.data}|${p.tipo}`))

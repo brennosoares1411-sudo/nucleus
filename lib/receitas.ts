@@ -114,15 +114,16 @@ const QUENTE = /sopa|caldo|ensopad|cozid|risot|forno|gratin|lasanh|feijoad|creme
 const FRESCO = /salada|grelhad|wrap|sandu[ií]ch|ceviche|poke|tabule|carpaccio|gelad|fria?\b|bowl|tapioca/
 const quando = (dias: number) => dias <= 0 ? 'vence hoje' : dias === 1 ? 'vence amanhã' : `vence em ${dias} dias`
 
-/** Três sugestões para hoje: o que vence no estoque, o tempo livre até o próximo compromisso e o clima. Sem IA. */
+/** Sugestões para hoje (três, ou n): o que vence no estoque, o tempo livre até o próximo compromisso e o clima. Sem IA. */
 export function tresCartas<R extends { id: string; nome: string; tempo: number | null; ingredientes: Ing[] }>(
-  receitas: R[], estoque: ItemEstoque[], hoje: string, o: { livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null; feitas?: Map<string, string> } = {},
+  receitas: R[], estoque: ItemEstoque[], hoje: string, o: { livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null; feitas?: Map<string, string>; n?: number } = {},
 ): Carta<R>[] {
   const frio = o.clima ? o.clima.max < 21 || o.clima.chuva >= 60 : false, calor = o.clima ? o.clima.max >= 28 : false
   const cartas = daPraFazer(receitas, estoque, hoje).map(x => {
     const r = x.receita, nome = normalizar(r.nome), motivos: [number, string][] = []
     let pontos = x.nota
     if (x.usa.length) {
+      pontos += .4 // o que está vencendo pesa mais do que tempo e clima
       const e = [...x.usa].sort((a, b) => (a.validade ?? '').localeCompare(b.validade ?? ''))[0]
       motivos.push([3, `usa ${e.nome.toLowerCase()} que ${quando(diasEntre(hoje, e.validade!))}`])
     }
@@ -140,7 +141,7 @@ export function tresCartas<R extends { id: string; nome: string; tempo: number |
     motivos.sort((a, b) => b[0] - a[0])
     return { receita: r, motivo: motivos[0]?.[1] ?? `tem ${x.tem} de ${x.total} ingredientes`, pontos }
   }).filter(c => c.pontos > .3).sort((a, b) => b.pontos - a.pontos)
-  return cartas.slice(0, 3)
+  return cartas.slice(0, o.n ?? 3)
 }
 
 // ---------- Resposta da IA ----------

@@ -1,37 +1,46 @@
 'use client'
-// Receitas (direção B · Bloco): caderno em livro aberto, receita com banda colorida, modo cozinha âmbar; Semana em lousa (./semana).
-import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from 'react'
-import {
-  ArrowLeft, Bookmark, BookOpen, Shuffle, ClipboardPaste, CalendarPlus, Camera, Check, ChefHat, ChevronLeft, ChevronRight, Clock, ExternalLink, FileText, Heart, Link2, ListPlus, Minus, Pencil,
-  Hand, Plus, ShoppingBasket, Star, Sun, Timer, Trash2, X,
-} from 'lucide-react'
-import { diasEntre, normalizar, type Lugar } from '@/lib/casa'
-import { baixa, casar, daPraFazer, tresCartas, type ClimaCartas, diasDoLote, escalar, fmtPorcoes, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
+// Receitas e Cardápio (cozinha acolhedora, paleta Tomate; protótipo em prototipos/receitas-nova): abas Cardápio, Mês e Receitas; a receita abre
+// num painel (folha no iPhone) por cima. Aqui moram a moldura, o modo cozinha, o Cozinhei, importar e editar.
+import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { Bookmark, Camera, Check, ChevronLeft, ChevronRight, ClipboardPaste, FileText, Hand, Link2, ListPlus, Minus, Pencil, Plus, Sun, Timer, Trash2, X } from 'lucide-react'
+import { normalizar, type Lugar } from '@/lib/casa'
+import { agrupar, comido, type Grupo, type Marmita, type Refeicao } from '@/lib/cardapio'
+import { baixa, daPraFazer, type ClimaCartas, diasDoLote, escalar, fmtQtd, type Ing, type LinhaBaixa, type Passo } from '@/lib/receitas'
 import type { Rascunho } from '@/lib/receitas-ia'
-import { useItens } from '../itens'
-import { BotaoNovo, Topo } from '../topo'
-import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, marcarReceita, salvarReceita, type DadosReceita } from './acoes'
-import { DialogoRefeicao, Semana } from './semana'
-import { DialogoAdaptar, colarImagem } from './adaptar'
+import { apagarReceita, cozinhei, faltantesParaLista, importarReceita, mexerCardapio, salvarReceita, type DadosReceita, type Mudanca } from './acoes'
+import { Caderno } from './caderno'
+import { Cardapio, Mes } from './cardapio'
+import { colarImagem } from './adaptar'
 import './receitas.css'
-import { FerramentasCozinha } from './ideias'
+import './cardapio.css'
 import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
 import { DialogoLista } from './lista'
-import { BarraSalvos, DialogoSalvos } from './salvos'
+import { DialogoSalvos } from './salvos'
 
 export type Receita = {
   id: string; nome: string; tempo: number | null; porcoes: number; dificuldade: string | null; nota: number | null; observacoes: string | null; colecao: string | null
   favorita: boolean; testar: boolean; ingredientes: Ing[]; passos: Passo[]; fonte_url: string | null; origem: string; rascunho: boolean; cor: string | null; atualizado_em: string; tem_foto: boolean; original_id?: string | null
 }
-export type Refeicao = { id: string; data: string; tipo: string; nome_extra: string | null; hora_extra: string | null; espaco: string; receita_id: string | null; texto: string | null; comeu: boolean; preparo_id: string | null }
 export type Est = { id: string; nome: string; quantidade: number; unidade: string; validade: string | null; estado: string }
 export type DadosReceitas = {
-  hoje: string; inicio: string; abaInicial: 'caderno' | 'semana'; abrir: string | null; daPra: boolean
-  receitas: Receita[]; estoque: Est[]; refeicoes: Refeicao[]; preparos: { receita_id: string | null; data: string }[]; horarios: Record<string, string>
+  hoje: string; agora: number; inicio: string; mes: string
+  receitas: Receita[]; estoque: Est[]; refeicoes: Refeicao[]; marmitas: Marmita[]; preparos: { receita_id: string | null; data: string }[]; horarios: Record<string, string>
+  naLista: string[]; corredores: Record<string, string> // já na lista do mercado; e o corredor que você ensinou para cada item
   livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null
 }
-export type Ctx = DadosReceitas & { avisar: (t: string) => void; abrirDlg: (n: React.ReactNode) => void; fechar: () => void; verReceita: (id: string | null) => void }
+export type Aba = 'cardapio' | 'mes' | 'receitas'
+type EmCasa = ReturnType<typeof daPraFazer<Receita>>[number]
+type Acao = { nome: string; fazer: () => void }
+/** O que está "na mão": uma receita esperando os dias (rid), ou um prato do cardápio esperando o destino (g). */
+export type Pega = { rid?: string; tipo?: string; dias?: string[]; g?: Grupo; copia: boolean } | null
+export type Ctx = DadosReceitas & {
+  avisar: (t: string, acao?: Acao) => void; abrirDlg: (n: React.ReactNode) => void; fechar: () => void; verReceita: (id: string | null) => void
+  grupos: Grupo[]; foi: (g: Grupo) => boolean; daPra: EmCasa[]; emCasa: Map<string, EmCasa>
+  mexer: (msg: string, m: Mudanca, acao?: Acao) => void; desfazer: (m: Mudanca) => void; rodar: (f: () => Promise<{ erro?: string }>) => void
+  aba: Aba; irAba: (a: Aba) => void; ir: (m: { s?: string | null; m?: string | null }) => void; pega: Pega; setPega: (p: Pega) => void
+}
 
 export const corDa = (r: { id: string; cor: string | null }) => r.cor ?? `var(--c${1 + [...r.id].reduce((a, c) => a + c.charCodeAt(0), 0) % 8})`
 export const fotoDa = (r: Receita) => `/api/receita-foto/${r.id}?v=${encodeURIComponent(r.atualizado_em)}`
@@ -39,114 +48,68 @@ export const linhaIng = (i: Ing) => i.q == null ? i.nome : `${fmtQtd(i.q, i.un =
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const temEstoque = (estoque: Est[]) => estoque.filter(e => e.quantidade > 0 && e.estado !== 'acabou')
 
+const ABAS: [Aba, string][] = [['cardapio', 'Cardápio'], ['mes', 'Mês'], ['receitas', 'Receitas']]
 export function TelaReceitas(p: DadosReceitas) {
-  const { avisar } = useItens()
-  const [aba, setAba] = useState(p.abaInicial)
-  const [aberta, setAberta] = useState<string | null>(p.abrir)
-  const dlg = useRef<HTMLDialogElement>(null)
-  const [conteudo, setConteudo] = useState<React.ReactNode>(null)
-  const abrirDlg = useCallback((n: React.ReactNode) => { setConteudo(n); requestAnimationFrame(() => dlg.current?.showModal()) }, [])
+  const router = useRouter(), sp = useSearchParams()
+  // Aba e receita aberta vêm do endereço (?aba=, ?r=): links de outras páginas e o "voltar" caem no lugar certo.
+  const qa = sp.get('aba'), aberta = sp.get('r'), aba: Aba = qa === 'mes' || qa === 'receitas' ? qa : qa ? 'cardapio' : aberta || sp.has('dapra') ? 'receitas' : 'cardapio'
+  const novoEndereco = (m: Record<string, string | null>) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(m)) if (v) q.set(k, v); else q.delete(k); return `/receitas${q.size ? `?${q}` : ''}` }
+  const [pega, setPega] = useState<Pega>(null)
+  const irAba = (a: Aba) => { history.replaceState(null, '', novoEndereco({ aba: a, r: null, dapra: a === aba ? sp.get('dapra') : null })); if (a !== aba) scrollTo(0, 0) }
+  const verReceita = (id: string | null) => history.replaceState(null, '', novoEndereco({ aba, r: id }))
+  const ir = (m: { s?: string | null; m?: string | null }) => router.push(novoEndereco({ aba, ...m }), { scroll: false })
+
+  const dlg = useRef<HTMLDialogElement>(null), [conteudo, setConteudo] = useState<React.ReactNode>(null)
+  const abrirDlg = useCallback((n: React.ReactNode) => { setConteudo(n); requestAnimationFrame(() => { if (!dlg.current?.open) dlg.current?.showModal(); dlg.current?.scrollTo(0, 0) }) }, [])
   const fechar = () => dlg.current?.close()
-  const endereco = (a: string, r: string | null) => history.replaceState(null, '', r ? `/receitas?r=${r}` : a === 'semana' ? `/receitas?aba=semana&s=${p.inicio}` : '/receitas')
-  const verReceita = (id: string | null) => { setAberta(id); endereco(aba, id); scrollTo(0, 0) }
-  const trocar = (a: 'caderno' | 'semana') => { setAba(a); setAberta(null); endereco(a, null) }
-  const ctx: Ctx = { ...p, avisar, abrirDlg, fechar, verReceita }
+
+  // Aviso próprio, na camada de cima (popover): aparece também com um painel aberto, e leva o "Desfazer".
+  const caixa = useRef<HTMLDivElement>(null), relogio = useRef<ReturnType<typeof setTimeout>>(undefined), [aviso, setAviso] = useState<{ t: string; acao?: Acao } | null>(null)
+  const sumir = useCallback(() => { clearTimeout(relogio.current); if (caixa.current?.matches(':popover-open')) caixa.current.hidePopover() }, [])
+  const avisar = useCallback((t: string, acao?: Acao) => { sumir(); setAviso({ t, acao }); caixa.current?.showPopover(); relogio.current = setTimeout(sumir, acao ? 7000 : 4500) }, [sumir])
+  useEffect(() => () => clearTimeout(relogio.current), [])
+
+  const [ocupado, iniciar] = useTransition()
+  const [refeicoes, adiantar] = useOptimistic(p.refeicoes, (l: Refeicao[], m: Mudanca) => [...l.filter(x => !m.tirar.includes(x.id) && !m.por.some(y => y.id === x.id)), ...m.por])
+  const rodar = (f: () => Promise<{ erro?: string }>) => iniciar(async () => { const r = await f().catch(() => ({ erro: 'Sem conexão. Tente de novo.' })); if (r.erro) avisar(r.erro) })
+  const desfazer = (m: Mudanca) => iniciar(async () => { adiantar(m); const r = await mexerCardapio(m).catch(() => ({ erro: 'Sem conexão. Não deu para desfazer.' })); avisar(r.erro ?? 'Desfeito') })
+  const mexer = (msg: string, m: Mudanca, acao?: Acao) => iniciar(async () => {
+    adiantar(m)
+    const r = await mexerCardapio(m).catch(() => ({ erro: 'Sem conexão. Tente de novo.', antes: undefined }))
+    avisar(r.erro ?? msg, r.erro ? undefined : acao ?? (r.antes && { nome: 'Desfazer', fazer: () => desfazer(r.antes!) }))
+  })
+
+  const grupos = useMemo(() => agrupar(refeicoes), [refeicoes]), foi = (g: Grupo) => comido(g, p.hoje, p.agora, p.horarios)
+  const daPra = useMemo(() => daPraFazer(p.receitas.filter(r => !r.rascunho), p.estoque, p.hoje), [p.receitas, p.estoque, p.hoje]), emCasa = useMemo(() => new Map(daPra.map(x => [x.receita.id, x])), [daPra])
+  const ctx: Ctx = { ...p, refeicoes, avisar, abrirDlg, fechar, verReceita, grupos, foi, daPra, emCasa, mexer, desfazer, rodar, aba, irAba, ir, pega, setPega }
   const receita = p.receitas.find(r => r.id === aberta)
+  useEffect(() => {
+    if (!pega) return
+    const f = (e: KeyboardEvent) => { if (e.key === 'Escape') setPega(null) }
+    addEventListener('keydown', f); return () => removeEventListener('keydown', f)
+  }, [pega])
 
   return (
-    <main className="receitas" style={{ '--cor': 'var(--casa)' } as React.CSSProperties}>
-      {receita ? <PaginaReceita r={receita} {...ctx} /> : <>
-        <Topo icone={ChefHat} titulo="Receitas"
-          acoes={<BotaoNovo nome="Receita" onClick={() => abrirDlg(<DialogoImportar {...ctx} />)} />}
-          aba={aba} mudar={trocar} abas={[{ id: 'caderno', nome: 'Caderno', n: p.receitas.length }, { id: 'semana', nome: 'Cardápio da semana' }]} />
-        {aba === 'caderno' ? <Caderno {...ctx} /> : <Semana {...ctx} />}
-      </>}
+    <main className="receitas" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} aria-busy={ocupado}>
+      <div className="k-rx">
+        <header className="k-alto"><h1 className="k-so-leitor">Receitas e cardápio</h1><div role="tablist">{ABAS.map(([k, n]) => <button key={k} role="tab" className="titulo" aria-selected={aba === k} onClick={() => irAba(k)}>{n}</button>)}</div></header>
+        {aba === 'cardapio' ? <Cardapio {...ctx} /> : aba === 'mes' ? <Mes {...ctx} /> : <Caderno {...ctx} filtroInicial={sp.has('dapra') ? 'dapra' : 'todas'} />}
+      </div>
+      {receita && <Folha key={receita.id} fechar={() => verReceita(null)}>{(cheia, mudar) => <PaginaReceita r={receita} {...ctx} cheia={cheia} mudarCheia={mudar} />}</Folha>}
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setConteudo(null)} onClick={e => e.target === dlg.current && fechar()}>{conteudo}</dialog>
+      <div ref={caixa} popover="manual" className="k-aviso" role="status"><span>{aviso?.t}</span>{aviso?.acao && <button onClick={() => { sumir(); aviso.acao!.fazer() }}>{aviso.acao.nome}</button>}</div>
     </main>
   )
 }
 
-// ---------- Caderno: livro aberto ----------
-type Filtro = 'todas' | 'favoritas' | 'testar' | 'feitas' | 'rascunhos'
-function Caderno(p: Ctx) {
-  const { receitas, estoque, preparos, hoje } = p
-  const [busca, setBusca] = useState('')
-  const [filtro, setFiltro] = useState<Filtro>(receitas.some(r => r.rascunho) ? 'rascunhos' : 'todas')
-  const ultima = useMemo(() => { const m = new Map<string, string>(); for (const x of preparos) if (x.receita_id && !m.has(x.receita_id)) m.set(x.receita_id, x.data); return m }, [preparos])
-  const lista = receitas.filter(r => normalizar(`${r.nome} ${r.colecao ?? ''}`).includes(normalizar(busca)) && (
-    filtro === 'favoritas' ? r.favorita : filtro === 'testar' ? r.testar : filtro === 'feitas' ? ultima.has(r.id) : filtro === 'rascunhos' ? r.rascunho : true))
-  if (filtro === 'feitas') lista.sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))
-  const grupos = filtro === 'feitas' ? [['Mais recentes primeiro', lista] as const]
-    : [...new Set(lista.map(r => r.colecao ?? 'Sem coleção'))].sort((a, b) => a === 'Sem coleção' ? 1 : b === 'Sem coleção' ? -1 : a.localeCompare(b)).map(c => [c, lista.filter(r => (r.colecao ?? 'Sem coleção') === c)] as const)
-  const tocar = (r: Receita) => r.rascunho ? p.abrirDlg(<EditorReceita {...p} inicial={r} />) : p.verReceita(r.id)
-  const agora = daPraFazer(receitas.filter(r => !r.rascunho), estoque, hoje).filter(x => x.tem > 0).slice(0, 4)
-
-  const daPra = agora.length > 0 && <section className="agora-sec"><h2 className="sub-t">Dá para fazer agora<small>com o que tem no estoque</small></h2><div className="agora-b">{agora.map(x => (
-    <button key={x.receita.id} onClick={() => p.verReceita(x.receita.id)}>
-      <span className="n titulo">{x.tem}<small>/{x.total}</small></span><b>{x.receita.nome}</b>
-      {x.usa.length > 0 && <span className="usa">usa {x.usa.map(e => e.nome.toLowerCase()).join(', ')}</span>}
-      <small>{x.falta.length ? `falta ${x.falta.slice(0, 3).map(i => i.nome.toLowerCase()).join(', ')}${x.falta.length > 3 ? '…' : ''}` : 'tem tudo'}</small></button>))}</div></section>
-
-  const fichas = [...receitas.filter(r => r.favorita && !r.rascunho), ...receitas.filter(r => !r.favorita && !r.rascunho && ultima.has(r.id)).sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))].slice(0, 7)
-  const colecoes = [...new Set(receitas.map(r => r.colecao).filter(Boolean))] as string[]
-  const [colecao, setColecao] = useState<string | null>(null)
-  const naColecao = (r: Receita) => !colecao || r.colecao === colecao
-  const faltam = (r: Receita) => { const tem = temEstoque(estoque); return r.ingredientes.filter(i => !casar(i.nome, tem)).length }
-  const [, iniciar] = useTransition()
-  const coracao = (r: Receita) => iniciar(async () => { const x = await marcarReceita(r.id, { favorita: !r.favorita }); if (x.erro) p.avisar(x.erro) })
-
-  const rever = () => { setColecao(null); setBusca(''); setFiltro('rascunhos'); const r = receitas.find(x => x.rascunho); if (r) tocar(r) }
-  if (!receitas.length) return <><BarraSalvos rever={rever} /><div className="planta-vazia"><BookOpen size={36} /><b>O caderno está vazio</b>
-    <span className="dica">Cole um link (site, YouTube, Instagram), tire foto de um livro, ou escreva.</span>
-    <button className="botao" onClick={() => p.abrirDlg(<DialogoImportar {...p} />)}>Primeira receita</button></div></>
-
-  return (
-    <>
-      <BarraSalvos rever={rever} />
-      {fichas.length > 0 && <div className="fichario" aria-label="Favoritas e feitas por último">
-        <div className="fc-fichas">{fichas.map((r, k) => (
-          <button key={r.id} className="fc-ficha" style={{ '--rc': corDa(r), '--k': k, '--n': fichas.length } as React.CSSProperties} onClick={() => p.verReceita(r.id)}>
-            <span className="fc-aba">{r.colecao ?? (r.favorita ? 'favorita' : 'feita')}</span>
-            <b>{r.nome}</b>
-            <small>{[r.tempo && `${r.tempo} min`, `${r.porcoes} porções`].filter(Boolean).join(' · ')}</small>
-            {r.favorita && <Heart className="fc-coracao" size={14} fill="currentColor" />}
-          </button>))}</div>
-        <div className="fc-caixa"><span className="fc-etiqueta titulo">Receitas</span></div>
-      </div>}
-      <TresCartas {...p} feitas={ultima} />
-      {daPra}
-      <FerramentasCozinha estoque={estoque} hoje={hoje} avisar={p.avisar} />
-      <div className="rc-barra">
-        <label className="rc-busca"><BookOpen size={16} /><input placeholder="Buscar receita ou coleção" value={busca} onChange={e => setBusca(e.target.value)} aria-label="Buscar receita" /></label>
-        <div className="rc-chips">{([['todas', 'Todas'], ['favoritas', 'Favoritas'], ['testar', 'Quero testar'], ['feitas', 'Já fiz'], ...(receitas.some(r => r.rascunho) ? [['rascunhos', 'Para revisar']] : [])] as [Filtro, string][]).map(([f, n]) =>
-          <button key={f} aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{n}</button>)}</div>
-      </div>
-      {colecoes.length > 1 && <div className="rc-chips rc-colecoes"><button aria-pressed={!colecao} onClick={() => setColecao(null)}>Todas as coleções</button>
-        {colecoes.sort().map(c => <button key={c} aria-pressed={colecao === c} onClick={() => setColecao(colecao === c ? null : c)}>{c}</button>)}</div>}
-      {grupos.map(([g, rs]) => { const vis = rs.filter(naColecao); return vis.length > 0 && (
-        <section key={g} className="rc-grupo">
-          <h2 className="sub-t">{g}<small>{vis.length}</small></h2>
-          <div className="rc-grade">{vis.map(r => { const f = r.rascunho ? 0 : faltam(r); return (
-            <article key={r.id} className={`rc-card${r.rascunho ? ' rascunho' : ''}`} style={{ '--rc': corDa(r) } as React.CSSProperties}>
-              <button className="rc-foto" onClick={() => tocar(r)} aria-label={`Abrir ${r.nome}`}>
-                {r.tem_foto ? <img src={fotoDa(r)} alt="" loading="lazy" /> : <span className="rc-sem-foto"><ChefHat size={30} /><span className="titulo">{r.nome.split(' ')[0]}</span></span>}
-                {r.rascunho ? <em className="rc-selo revisar">Revisar</em> : r.testar ? <em className="rc-selo">Quero testar</em> : null}
-              </button>
-              <button className={`rc-coracao${r.favorita ? ' on' : ''}`} onClick={() => coracao(r)} aria-label={r.favorita ? 'Tirar das favoritas' : 'Favoritar'}><Heart size={16} fill={r.favorita ? 'currentColor' : 'none'} /></button>
-              <button className="rc-txt" onClick={() => tocar(r)}>
-                <b>{r.nome}</b>
-                <span className="rc-meta">{r.tempo ? <span><Clock size={13} />{r.tempo} min</span> : null}{r.nota ? <span>{'★'.repeat(r.nota)}</span> : null}
-                  {filtro === 'feitas' && ultima.get(r.id) ? <span>feita {dm(ultima.get(r.id)!)}</span> : null}</span>
-                {!r.rascunho && r.ingredientes.length > 0 && <span className={`rc-tem${f === 0 ? ' tudo' : ''}`}>{f === 0 ? 'Tem tudo em casa' : `Faltam ${f} ingrediente${f > 1 ? 's' : ''}`}</span>}
-              </button>
-            </article>) })}</div>
-        </section>) })}
-      {!lista.filter(naColecao).length && <p className="livre">Nada com esse filtro.</p>}
-    </>
-  )
+/** A receita por cima da página: painel à direita no PC, folha no iPhone, ou a tela inteira. */
+function Folha({ fechar, children }: { fechar: () => void; children: (cheia: boolean, mudar: () => void) => React.ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null), [cheia, setCheia] = useState(false)
+  useEffect(() => { const d = ref.current; if (d && !d.open) d.showModal() }, [])
+  return <dialog ref={ref} className={`k-folha${cheia ? ' k-cheia' : ''}`} aria-label="Receita" onClose={e => { if (e.target === ref.current) fechar() }} onClick={e => e.target === ref.current && fechar()}
+    onCancel={e => { if (document.querySelector('.cozinha')) e.preventDefault() }}>{children(cheia, () => setCheia(!cheia))}</dialog>
 }
 
-// ---------- Receita ----------
 // ---------- Modo cozinha: tela acesa, um passo por vez, timer ----------
 export function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number; sair: () => void; fim: () => void }) {
   const [k, setK] = useState(0)
@@ -215,42 +178,6 @@ export function ModoCozinha({ r, fator, sair, fim }: { r: Receita; fator: number
           : <button className="fim" onClick={() => irPara(k + 1)}>Próximo<ChevronRight size={20} /></button>}
       </footer>
     </div>
-  )
-}
-
-// ---------- "O que eu faço hoje?": 3 cartas; arraste para a direita para abrir, para a esquerda para passar ----------
-function TresCartas({ feitas, ...p }: Ctx & { feitas: Map<string, string> }) {
-  const cartas = useMemo(() => tresCartas(p.receitas.filter(r => !r.rascunho), p.estoque, p.hoje, { livre: p.livre, clima: p.clima, feitas }), [p.receitas, p.estoque, p.hoje, p.livre, p.clima, feitas])
-  const [k, setK] = useState(0)
-  const [dx, setDx] = useState(0)
-  const ini = useRef<number | null>(null)
-  if (!cartas.length) return null
-  const fim = k >= cartas.length
-  const soltar = () => {
-    if (ini.current == null) return; ini.current = null
-    if (dx > 90) p.verReceita(cartas[k].receita.id); else if (dx < -90) setK(k + 1)
-    setDx(0)
-  }
-  return (
-    <section className="tres-sec" aria-label="O que eu faço hoje?">
-      <h2 className="sub-t">O que eu faço hoje?<small>{p.livre ? `${p.livre.min >= 120 ? `${Math.floor(p.livre.min / 60)}h` : `${p.livre.min} min`} livres` : ''}{p.livre && p.clima ? ' · ' : ''}{p.clima ? `${p.clima.min}°–${p.clima.max}°${p.clima.chuva >= 50 ? `, ${p.clima.chuva}% de chuva` : ''}` : ''}</small></h2>
-      <div className="tres">
-        {fim ? <div className="tres-fim"><b>Essas eram as três.</b><button className="botao secundario" onClick={() => setK(0)}>Ver de novo</button></div>
-          : cartas.map((c, n) => n < k ? null : (
-            <div key={c.receita.id} className={`tres-c${n === k ? ' topo' : ''}`} style={{ '--rc': corDa(c.receita), '--n': n - k, ...(n === k && dx ? { transform: `translateX(${dx}px) rotate(${dx / 18}deg)`, transition: 'none' } : {}) } as React.CSSProperties}
-              onPointerDown={n === k ? e => { if ((e.target as HTMLElement).closest('button')) return; ini.current = e.clientX; e.currentTarget.setPointerCapture(e.pointerId) } : undefined}
-              onPointerMove={n === k ? e => { if (ini.current != null) setDx(e.clientX - ini.current) } : undefined}
-              onPointerUp={n === k ? soltar : undefined} onPointerCancel={() => { ini.current = null; setDx(0) }}>
-              {c.receita.tem_foto && /* eslint-disable-next-line @next/next/no-img-element */ <img src={fotoDa(c.receita)} alt="" draggable={false} />}
-              <span className={`tres-selo${dx > 40 && n === k ? ' on' : ''}`}>Essa!</span><span className={`tres-selo nao${dx < -40 && n === k ? ' on' : ''}`}>Outra</span>
-              <div className="tres-txt"><small>{n + 1} de {cartas.length}</small><b className="titulo">{c.receita.nome}</b><span>{c.motivo}</span></div>
-              {n === k && <div className="tres-bot">
-                <button onClick={() => setK(k + 1)} aria-label="Passar"><X size={20} /></button>
-                <button className="sim" onClick={() => p.verReceita(c.receita.id)}><ChefHat size={18} />Essa</button>
-              </div>}
-            </div>)).reverse()}
-      </div>
-    </section>
   )
 }
 
@@ -331,9 +258,9 @@ async function comprimir(f: File, lado: number, q: number) {
 }
 const paraGemini = (dataUrl: string) => ({ mime: 'image/jpeg', base64: dataUrl.split(',')[1] })
 
-function DialogoImportar(p: Ctx) {
+export function DialogoImportar({ link, ...p }: Ctx & { link?: string }) {
   const [modo, setModo] = useState<'link' | 'foto' | 'texto'>('link')
-  const [url, setUrl] = useState(''), [texto, setTexto] = useState('')
+  const [url, setUrl] = useState(link ?? ''), [texto, setTexto] = useState('')
   const [fotos, setFotos] = useState<string[]>([])
   const [planoB, setPlanoB] = useState<string | null>(null), [leuLegenda, setLeuLegenda] = useState(false)
   const [capa, setCapa] = useState<string | null>(null)
@@ -375,15 +302,15 @@ function DialogoImportar(p: Ctx) {
 
 // ---------- Revisar / editar ----------
 export type Copia = { de: Receita; ingredientes: Ing[]; passos: Passo[]; porcoes: number; nota?: string }
-export function EditorReceita({ inicial, rascunho, copia, serie, ...p }: Ctx & { inicial?: Receita; rascunho?: Rascunho; copia?: Copia; serie?: { vez: number; nomes: string[]; proxima: () => void } }) {
+export function EditorReceita({ inicial, rascunho, copia, serie, nomeInicial, ...p }: Ctx & { nomeInicial?: string; inicial?: Receita; rascunho?: Rascunho; copia?: Copia; serie?: { vez: number; nomes: string[]; proxima: () => void } }) {
   const { receitas, avisar, fechar, verReceita } = p
   // com vários para revisar, um puxa o outro
   const pos = inicial?.rascunho ? receitas.findIndex(r => r.id === inicial.id) : -1, outros = pos < 0 ? [] : [...receitas.slice(pos + 1), ...receitas.slice(0, pos)].filter(r => r.rascunho)
-  const proximo = () => { document.querySelector('.receitas > dialog')?.scrollTo(0, 0); p.abrirDlg(<EditorReceita key={outros[0].id} {...p} receitas={receitas.filter(r => r.id !== inicial!.id || !salvo.current)} inicial={outros[0]} />) }, salvo = useRef(false)
+  const proximo = () => { document.querySelector('.receitas > dialog.criar')?.scrollTo(0, 0); p.abrirDlg(<EditorReceita key={outros[0].id} {...p} receitas={receitas.filter(r => r.id !== inicial!.id || !salvo.current)} inicial={outros[0]} />) }, salvo = useRef(false)
   const conferir = inicial?.rascunho && inicial.observacoes?.startsWith('Conferir: ') ? inicial.observacoes : null // dúvidas da IA: valem só até a revisão
   const base = inicial ?? rascunho ?? (copia && { ...copia.de, nome: `${copia.de.nome} (minha versão)`, ingredientes: copia.ingredientes, passos: copia.passos, porcoes: copia.porcoes })
   const [f, setF] = useState<DadosReceita>({
-    id: inicial?.id, nome: base?.nome ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? copia?.de.colecao ?? null,
+    id: inicial?.id, nome: base?.nome ?? nomeInicial ?? '', tempo: base?.tempo ?? null, porcoes: base?.porcoes ?? 2, dificuldade: base?.dificuldade ?? null, colecao: inicial?.colecao ?? copia?.de.colecao ?? null,
     ingredientes: (base?.ingredientes ?? []).map(linhaIng).join('\n'), passos: (base?.passos ?? []).map(s => s.t).join('\n'),
     fonte_url: base?.fonte_url ?? null, origem: base?.origem ?? 'manual', observacoes: conferir ? null : inicial?.observacoes ?? copia?.nota ?? null, foto: rascunho?.foto ?? undefined, original_id: copia?.de.id ?? null,
   })

@@ -7,6 +7,7 @@ import { hojeSP } from '@/lib/linguagem'
 import { diasEntre, maisDias, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
 import { lerIngrediente, pratosDaLista, timerDoTexto } from '@/lib/receitas'
 import { adaptarComIA, lerReceita, preencherPratos, sugerirSemana, type Adaptacao, type Leitura, type PratoPronto, type Proposta } from '@/lib/receitas-ia'
+import { partesEmOrdem, type Marmita, type Parte, type Refeicao } from '@/lib/cardapio'
 import { adicionarAoMercado, estadoEstoque } from '../casa/acoes'
 
 type Resultado = { erro?: string }
@@ -23,7 +24,7 @@ const ok = <T>(r: { error: { message: string } | null; data?: unknown }) => { if
 const data = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
 const TIPOS = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
 type Supa = Awaited<ReturnType<typeof usuario>>['supabase']
-/** Põe refeições só nos espaços livres (sobras e semana sugerida não se misturam com o que você já planejou). */
+/** Põe refeições só nos espaços livres (sobras não se misturam com o que você já planejou). */
 async function inserirLivres(supabase: Supa, linhas: { data: string; tipo: string; [k: string]: unknown }[]) {
   if (!linhas.length) return
   const ocupados = ok<{ data: string; tipo: string }[]>(await supabase.from('refeicoes').select('data, tipo').in('data', [...new Set(linhas.map(l => l.data))]))
@@ -150,37 +151,94 @@ export async function cozinhei(c: Cozinhado) {
       if (estado !== 'manter') { const r = await estadoEstoque(b.id, estado); if (r.erro) throw new Error(r.erro) }
     }
     if (c.sobras > 0) {
-      ok(await supabase.from('estoque').insert({ nome: `${rec.nome} (lote)`, quantidade: c.sobras, unidade: 'porções', lugar: c.lugar, lote: true, validade: validadeSugerida(rec.nome, c.lugar, hoje, true) }))
+      const validade = validadeSugerida(rec.nome, c.lugar, hoje, true)
+      ok(await supabase.from('estoque').insert({ nome: `${rec.nome} (lote)`, quantidade: c.sobras, unidade: 'porções', lugar: c.lugar, lote: true, validade }))
+      // As sobras contam como marmitas ("Restam N"); sem a migração 0062, ficam só no cardápio, como antes.
+      const marm = (await supabase.from('marmitas').insert({ data: hoje, itens: [{ l: 1, r: c.receita_id }], n: Math.min(60, c.sobras), vence: validade ?? maisDias(hoje, 4) }).select('id').single()).data as { id: string } | null
       const dias = c.dias.map(data).filter(Boolean) as string[]
       if (dias.length && TIPOS.includes(c.tipo) && c.tipo !== 'extra')
-        await inserirLivres(supabase, dias.map(d => ({ data: d, tipo: c.tipo, espaco: 'sobra', receita_id: c.receita_id, preparo_id: prep.id })))
+        await inserirLivres(supabase, dias.map(d => ({ data: d, tipo: c.tipo, espaco: 'sobra', receita_id: c.receita_id, preparo_id: prep.id, ...(marm ? { marmita_id: marm.id } : {}) })))
     }
   })
 }
 
-// ---------- Semana ----------
-export type DadosRefeicao = { id?: string; data: string; tipo: string; nome_extra: string | null; hora_extra: string | null; espaco: string; receita_id: string | null; texto: string | null; comeu: boolean }
-export async function salvarRefeicao(r: DadosRefeicao) {
-  return tentar(async () => {
+// ---------- Cardápio ----------
+const UUID = /^[0-9a-f]{8}-[0-9a-f-]{27}$/i
+const SEM_0062 = 'Para usar as marmitas e o "Não comi", rode a migração 0062 no Supabase.'
+/** Só os campos do cardápio, conferidos: vale para o que a tela manda e para o que volta do banco. */
+function limpar(r: Refeicao, k = 0): Refeicao {
+  if (!UUID.test(r.id) || !data(r.data) || !TIPOS.includes(r.tipo) || !['receita', 'sobra', 'delivery', 'fora'].includes(r.espaco)) throw new Error('Dia ou refeição inválidos.')
+  const extra = r.tipo === 'extra', hora = r.hora_extra?.slice(0, 5) ?? ''
+  return { id: r.id, data: r.data, tipo: r.tipo, espaco: r.espaco, receita_id: r.receita_id || null, texto: r.texto?.trim().slice(0, 200) || null, comeu: Boolean(r.comeu), nao_comi: Boolean(r.nao_comi),
+    nome_extra: extra ? r.nome_extra?.trim().slice(0, 40) || 'Extra' : null, hora_extra: extra && /^\d{2}:\d{2}$/.test(hora) ? hora : null,
+    preparo_id: r.preparo_id || null, marmita_id: r.marmita_id || null, criado_em: r.criado_em ?? new Date(Date.now() + k).toISOString() }
+}
+async function gravar(supabase: Supa, linhas: Refeicao[]) {
+  if (!linhas.length) return
+  let x = await supabase.from('refeicoes').upsert(linhas)
+  if (x.error?.code === 'PGRST204') { // sem a migração 0062: o resto do cardápio segue funcionando
+    if (linhas.some(l => l.marmita_id || l.nao_comi)) throw new Error(SEM_0062)
+    x = await supabase.from('refeicoes').upsert(linhas.map(({ marmita_id: _m, nao_comi: _n, ...l }) => l))
+  }
+  if (x.error?.code === '23505') throw new Error('Para pôr mais de um prato, rode a migração 0060 no Supabase.')
+  ok(x)
+}
+export type Mudanca = { tirar: string[]; por: Refeicao[]; semMarmita?: string }
+/** Toda mudança no cardápio passa por aqui: grava `por`, tira `tirar` e devolve o contrário, que é o "Desfazer". */
+export async function mexerCardapio(m: Mudanca): Promise<Resultado & { antes?: Mudanca }> {
+  let antes: Mudanca | undefined
+  const res = await tentar(async () => {
     const { supabase } = await usuario()
-    if (!data(r.data) || !TIPOS.includes(r.tipo)) throw new Error('Dia ou refeição inválidos.')
-    if (!['receita', 'sobra', 'delivery', 'fora'].includes(r.espaco)) throw new Error('Escolha o que vai ser.')
-    if (r.tipo === 'extra' && !r.nome_extra?.trim()) throw new Error('Dê um nome à refeição extra (ex.: lanche).')
-    const linha = { data: r.data, tipo: r.tipo, espaco: r.espaco, receita_id: r.espaco === 'receita' || r.espaco === 'sobra' ? r.receita_id || null : null, texto: r.texto?.trim().slice(0, 200) || null, comeu: r.comeu,
-      nome_extra: r.tipo === 'extra' ? r.nome_extra!.trim().slice(0, 40) : null, hora_extra: r.tipo === 'extra' && /^\d{2}:\d{2}$/.test(r.hora_extra ?? '') ? r.hora_extra : null }
-    if (r.id) ok(await supabase.from('refeicoes').update(linha).eq('id', r.id))
-    else {
-      const x = await supabase.from('refeicoes').insert(linha)
-      if (x.error?.code === '23505') throw new Error('Para pôr mais de um prato, rode a migração 0060 no Supabase.')
-      ok(x)
-    }
+    if (m.por.length > 150 || m.tirar.length > 150) throw new Error('São pratos demais de uma vez.')
+    const por = m.por.map(limpar), tirar = m.tirar.filter(id => UUID.test(id) && !por.some(l => l.id === id)), ids = [...new Set([...tirar, ...por.map(l => l.id)])]
+    const velhas = ids.length ? ok<Refeicao[]>(await supabase.from('refeicoes').select('*').in('id', ids)) : []
+    await gravar(supabase, por)
+    if (tirar.length) ok(await supabase.from('refeicoes').delete().in('id', tirar))
+    if (m.semMarmita && UUID.test(m.semMarmita)) ok(await supabase.from('marmitas').delete().eq('id', m.semMarmita))
+    antes = { tirar: por.filter(l => !velhas.some(v => v.id === l.id)).map(l => l.id), por: velhas.map(limpar) }
   })
+  return { ...res, antes }
 }
-export async function comeuRefeicao(id: string, comeu: boolean) {
-  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('refeicoes').update({ comeu }).eq('id', id)) })
+/** O cardápio de um período qualquer, para somar as compras. */
+export async function lerCardapio(de: string, ate: string): Promise<{ erro?: string; refeicoes?: Refeicao[]; marmitas?: Marmita[] }> {
+  try {
+    const { supabase } = await usuario()
+    if (!data(de) || !data(ate) || de > ate) throw new Error('Confira as datas.')
+    const refeicoes = ok<Refeicao[]>(await supabase.from('refeicoes').select('*').gte('data', de).lte('data', ate).order('criado_em').limit(1000))
+    const ids = [...new Set(refeicoes.map(r => r.marmita_id).filter(Boolean))] as string[]
+    if (!ids.length) return { refeicoes, marmitas: [] }
+    // As outras refeições dessas marmitas dizem se elas já foram cozidas.
+    const [todas, marmitas] = await Promise.all([supabase.from('refeicoes').select('*').in('marmita_id', ids).limit(1000), supabase.from('marmitas').select('id, data, itens, n, ajuste, vence').in('id', ids)])
+    return { refeicoes: [...refeicoes, ...ok<Refeicao[]>(todas).filter(r => r.data < de || r.data > ate)], marmitas: ok<Marmita[]>(marmitas) }
+  } catch (e) { return { erro: (e as Error).message } }
 }
-export async function apagarRefeicao(id: string) {
-  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('refeicoes').delete().eq('id', id)) })
+
+/** Marmitas: guarda as partes e a quantidade e põe uma em cada espaço escolhido, no lugar do que estava lá. */
+export async function salvarMarmita(m: { data: string; itens: Parte[]; n: number; espacos: { data: string; tipo: string }[] }): Promise<Resultado & { antes?: Mudanca }> {
+  let antes: Mudanca | undefined
+  const res = await tentar(async () => {
+    const { supabase } = await usuario()
+    const dia = data(m.data), itens = m.itens.filter(x => UUID.test(x.r ?? '') || x.t?.trim()).slice(0, 8).map(x => x.r ? { l: x.l, r: x.r } : { l: x.l, t: x.t!.trim().slice(0, 80) })
+    if (!dia || !itens.length) throw new Error('Escolha pelo menos uma parte.')
+    const espacos = m.espacos.filter(e => data(e.data) && TIPOS.includes(e.tipo)).slice(0, 30)
+    const x = await supabase.from('marmitas').insert({ data: dia, itens, n: Math.min(60, Math.max(1, Math.round(m.n), espacos.length)), vence: maisDias(dia, 4) }).select('id').single()
+    if (x.error?.code === 'PGRST205' || x.error?.code === '42P01') throw new Error(SEM_0062)
+    const id = ok<{ id: string }>(x).id
+    const la = espacos.length ? ok<Refeicao[]>(await supabase.from('refeicoes').select('*').in('data', [...new Set(espacos.map(e => e.data))])) : []
+    const velhas = la.filter(r => espacos.some(e => e.data === r.data && e.tipo === r.tipo))
+    let k = 0
+    const novas = espacos.flatMap(e => partesEmOrdem(itens).map(p => limpar({ id: crypto.randomUUID(), ...e, espaco: 'receita', receita_id: p.r ?? null, texto: p.t ?? null, comeu: false, marmita_id: id, nome_extra: null, hora_extra: null, preparo_id: null }, k++)))
+    try {
+      await gravar(supabase, novas)
+      if (velhas.length) ok(await supabase.from('refeicoes').delete().in('id', velhas.map(v => v.id)))
+    } catch (e) { await supabase.from('marmitas').delete().eq('id', id); throw e }
+    antes = { tirar: novas.map(n => n.id), por: velhas.map(limpar), semMarmita: id }
+  })
+  return { ...res, antes }
+}
+/** Corrige quantas restam (− e +). */
+export async function ajustarMarmita(id: string, ajuste: number) {
+  return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('marmitas').update({ ajuste: Math.max(-60, Math.min(60, Math.round(ajuste))) }).eq('id', id)) })
 }
 
 /** Ingredientes das receitas planejadas (de hoje em diante) que não estão no estoque vão para a lista do mercado. */
@@ -191,7 +249,7 @@ export async function faltantesParaLista(nomes: string[]) {
   return adicionarAoMercado(limpos.map(n => n.replace(/,/g, ' ')).join(', '), 'cardápio')
 }
 
-/** "Montar minha semana": o Gemini sugere, a tela mostra para revisar; só aplicarSemana salva. */
+/** "Montar minha semana": o Gemini sugere, a tela mostra para revisar; nada é salvo aqui. */
 export async function montarSemana(inicio: string): Promise<{ erro?: string; propostas?: Proposta[] }> {
   try {
     const { supabase } = await usuario()
@@ -205,20 +263,12 @@ export async function montarSemana(inicio: string): Promise<{ erro?: string; pro
     if (!receitas?.length) return { erro: 'Salve algumas receitas primeiro: a semana usa só as suas.' }
     const ocupado = new Set((refs ?? []).map(r => `${r.data}|${r.tipo}`))
     const vazios = Array.from({ length: 7 }, (_, k) => maisDias(de, k)).filter(d => d >= hoje)
-      .flatMap(d => ['almoco', 'jantar', 'cafe', 'ceia'].map(tipo => ({ data: d, tipo }))).filter(v => !ocupado.has(`${v.data}|${v.tipo}`))
+      .flatMap(d => ['almoco', 'jantar'].map(tipo => ({ data: d, tipo }))).filter(v => !ocupado.has(`${v.data}|${v.tipo}`))
     if (!vazios.length) return { erro: 'A semana já está cheia.' }
     const vencendo = (est ?? []).filter(e => diasEntre(hoje, e.validade!) <= 4).map(e => e.nome.replace(/\s*\(lote\)$/i, ''))
     return { propostas: await sugerirSemana(receitas, vencendo, vazios) }
   } catch (e) { return { erro: (e as Error).message } }
 }
-export async function aplicarSemana(p: Proposta[]) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const linhas = p.filter(x => data(x.data) && TIPOS.includes(x.tipo) && x.tipo !== 'extra').map(x => ({ data: x.data, tipo: x.tipo, espaco: 'receita', receita_id: x.receita_id }))
-    await inserirLivres(supabase, linhas)
-  })
-}
-
 // ---------- Ideias com o que tenho (IA9) e substituições (IA14) ----------
 
 export type Ideia = { nome: string; porcoes: number; tempo: number | null; ingredientes: string[]; passos: string[]; falta: string[] }

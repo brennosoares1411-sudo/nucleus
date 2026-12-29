@@ -4,7 +4,7 @@ import { enviarBackup, enviarFotos } from '@/lib/drive'
 
 // Toda tabela com dados do usuário entra aqui quando for criada. Tokens (integracoes) nunca entram.
 const TABELAS = ['preferencias', 'listas', 'tarefas', 'agendas', 'eventos', 'pessoas', 'contas', 'categorias', 'regras', 'transacoes', 'recorrencias', 'metas', 'dividas', 'acertos', 'cenarios',
-  'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'refeicoes', 'preparos',
+  'comodos', 'rotinas', 'rotina_feitas', 'pendencias', 'estoque', 'mercado', 'receitas', 'marmitas', 'refeicoes', 'preparos',
   'pecas', 'looks', 'looks_usados',
   'dias', 'registros', 'anexos',
   'grupos_pessoas', 'encontros', 'presentes', 'lugares', 'visitas', 'desejos', 'lojas', 'precos',
@@ -26,7 +26,7 @@ export async function montarBackup(supabase: SupabaseClient, userId: string) {
     // A API devolve no máximo 1000 linhas por vez: transações passam disso.
     for (let de = 0; ; de += 1000) {
       const { data, error } = await supabase.from(t).select('*').eq('user_id', userId).order(ORDEM[t] ?? 'id').range(de, de + 999)
-      if (error?.code === 'PGRST205' && /^(curriculo|detran)_/.test(t)) break // a migração 0059 ou a 0061 ainda não rodou: o resto do backup segue
+      if (error?.code === 'PGRST205' && /^((curriculo|detran)_|marmitas$)/.test(t)) break // a migração 0059, a 0061 ou a 0062 ainda não rodou: o resto do backup segue
       if (error) throw new Error(`Backup: falhou ao ler ${t}: ${error.message}`)
       tabelas[t].push(...data)
       if (data.length < 1000) break
