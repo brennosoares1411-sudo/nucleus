@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Receitas e cardápio novos</title>
+<meta name="claude:search" content="Protótipo clicável em português de um caderno de receitas com cardápio da semana e do mês. Dá para planejar refeições, montar marmitas por partes, mover e repetir pratos, conferir a lista de compras por seção do mercado, abrir receitas e cozinhar passo a passo. Visual de cozinha com toalha xadrez ou azulejo azul, em PC e iPhone. Também conhecido como meal planner.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="proto"><span>Protótipo com pratos de exemplo</span>
+  <div class="grupo"><button data-p="ap" data-v="pc">PC</button><button data-p="ap" data-v="cel">iPhone</button></div>
+  <div class="grupo"><button data-p="pal" data-v="tomate">Tomate</button><button data-p="pal" data-v="azulejo">Azulejo</button></div>
+  <div class="grupo"><button data-p="tema" data-v="light">Claro</button><button data-p="tema" data-v="dark">Escuro</button></div>
+  <div class="grupo"><button data-p="dia" data-v="2026-12-29">Terça</button><button data-p="dia" data-v="2027-01-02">Sábado</button></div>
+</div>
+<div class="palco"><div class="app" id="app">
+  <div class="quadro">
+    <nav class="menu" aria-label="Menu do Nucleus" id="menu"></nav>
+    <main class="pag" id="pag"></main>
+    <nav class="nav" aria-label="Menu do iPhone" id="nav"></nav>
+  </div>
+  <button class="veu" id="veu" data-a="fechar" aria-label="Fechar painel" hidden></button>
+  <aside class="painel" id="painel" role="dialog" aria-label="Detalhes" hidden></aside>
+  <div class="cozinha" id="cozinha" role="dialog" aria-label="Modo cozinha" hidden></div>
+  <div class="aviso" id="aviso" role="status"></div>
+</div></div>
+<script src="dados.js"></script>
+<script src="pratos.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
