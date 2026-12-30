@@ -9,7 +9,7 @@ import { ajustarMarmita } from './acoes'
 import { DialogoCompras, DialogoSugerir } from './compras'
 import { DialogoLista } from './lista'
 import { Caixa, DialogoMarmita, DialogoPartes, nomeParte } from './marmitas'
-import { Conta, cor, corGrupo, DIAS, DIAS_L, dm, doDia, ds, ESPACOS, Foto, FotoGrupo, linhaNova, MESES, nomeGrupo, nomeTipo, num, Opcao, plural, receitaGrupo, restoGrupo, resumo, segunda, TIPOS4, Topo } from './pecas'
+import { Conta, cor, corGrupo, DIAS, DIAS_L, dm, doDia, ds, ESPACOS, Foto, FotoGrupo, linhaNova, MESES, nomeGrupo, nomeTipo, num, Opcao, plural, receitaGrupo, restoGrupo, resumo, segunda, TIPOS_FIXOS, Topo } from './pecas'
 import { DialogoRefeicao } from './semana'
 import type { Ctx, Receita } from './tela'
 
@@ -88,7 +88,7 @@ const abrirPrato = (p: Ctx, g: Grupo) => p.abrirDlg(<DialogoPrato key={g.chave} 
 export function ListaDia({ data, ...p }: Ctx & { data: string }) {
   const linha = (g: Grupo) => <Opcao key={g.chave} foto={<FotoGrupo g={g} receitas={p.receitas} />} nome={nomeGrupo(g, p.receitas)} sub={[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(', ')} onClick={() => abrirPrato(p, g)} />
   return <>{REFEICOES.map(([t, n]) => { const l = doDia(p.grupos, data, t); return l.length ? <div key={t}>{l.map(linha)}<CopiarTudo {...p} l={l} /></div> : <Opcao key={t} nome="Escolher" sub={n} onClick={() => tocarEspaco(p, data, t)} /> })}
-    {p.grupos.filter(g => g.data === data && !TIPOS4.includes(g.tipo)).map(linha)}
+    {p.grupos.filter(g => g.data === data && !TIPOS_FIXOS.includes(g.tipo)).map(linha)}
     <button type="button" className="k-bt k-txt" onClick={() => tocarEspaco(p, data, 'extra')}><Plus />Refeição extra</button></>
 }
 export const DialogoDia = ({ data, ...p }: Ctx & { data: string }) => <div className="item-form"><Topo titulo={`${DIAS_L[ds(data)]}, ${dm(data)}`} fechar={p.fechar} /><ListaDia {...p} data={data} /></div>
@@ -101,7 +101,7 @@ function Hoje(p: Ctx) {
   const conta = ativas.map(({ m, n }) => <div key={m.id} className="k-restam"><span><b>{n > 1 ? `Restam ${n} marmitas` : 'Resta 1 marmita'}</b><small>{parteMarmita(m.itens) ? nomeParte(parteMarmita(m.itens), p) : ''}, {m.vence === hoje ? 'vence hoje' : `vence ${DIAS_L[ds(m.vence)]}`}</small></span><Conta nome="marmita" mudar={d => ajustar(m.id, m.ajuste + d)} /></div>)
   const compras = () => p.abrirDlg(<DialogoCompras {...p} de={hoje} ate={maisDias(segunda(hoje), 6)} />)
   const marmita = () => p.abrirDlg(<DialogoMarmita {...p} />)
-  const proxima = TIPOS4.find(t => !doDia(p.grupos, hoje, t).some(p.foi) && horarios[t] > `${String(Math.floor(p.agora / 60)).padStart(2, '0')}:${String(p.agora % 60).padStart(2, '0')}`)
+  const proxima = TIPOS_FIXOS.find(t => !doDia(p.grupos, hoje, t).some(p.foi) && horarios[t] > `${String(Math.floor(p.agora / 60)).padStart(2, '0')}:${String(p.agora % 60).padStart(2, '0')}`)
   const ultima = p.marmitas[0], feitaHoje = ultima?.data === hoje
   return <section className="k-hoje">
     {ds(hoje) === 6 && <div className="k-marmdia"><div><h2 className="titulo">Dia de marmita</h2>
@@ -109,8 +109,8 @@ function Hoje(p: Ctx) {
       <div className="k-linha"><button className="k-bt k-pri" onClick={marmita}><Package />Montar marmitas</button><button className="k-bt" onClick={compras}><ShoppingBasket />Ver compras</button><button className="k-bt" onClick={() => p.abrirDlg(<DialogoPartes {...p} />)}><ChefHat />Cozinhar as partes</button></div></div>
       <Caixa {...p} itens={ultima?.itens ?? []} lugares={Math.max(3, ...(ultima?.itens ?? []).map(i => i.l + 1))} tocar={marmita} /></div>}
     <header><h2 className="titulo">Hoje, {DIAS_L[ds(hoje)]}</h2><p>{num(hoje)} de {MESES[Number(hoje.slice(5, 7)) - 1].toLowerCase()}</p>{conta}</header>
-    <div className="k-pratos4">{REFEICOES.map(([t, n]) => {
-      const l = doDia(p.grupos, hoje, t), g = l[0], menor = t === 'cafe' || t === 'lanche' ? ' k-peq2' : '', escolher = () => tocarEspaco(p, hoje, t), foi = l.length > 0 && l.every(p.foi)
+    <div className="k-pratos">{REFEICOES.map(([t, n]) => {
+      const l = doDia(p.grupos, hoje, t), g = l[0], menor = t !== 'almoco' && t !== 'jantar' ? ' k-peq2' : '', escolher = () => tocarEspaco(p, hoje, t), foi = l.length > 0 && l.every(p.foi)
       if (!g) return <div key={t} className={`k-ph k-vazio${menor}`} {...alvo(p, hoje, t)}><Foto /><span className="k-rotulo">{n} {horarios[t]}</span><button className="k-abre" onClick={escolher}><b>Nada ainda</b><span>Toque para escolher</span></button><footer><button className="k-bt" onClick={escolher}><Plus />Escolher</button></footer></div>
       const nomes = l.map(x => nomeGrupo(x, receitas)).join(' e '), com = l.map(x => restoGrupo(x, receitas)).filter(Boolean).join(', ')
       return <div key={t} className={`k-ph${foi ? ' k-foi' : ''}${menor}`} {...alvo(p, hoje, t)}><FotoGrupo g={g} receitas={receitas} /><span className="k-rotulo">{n} {horarios[t]}</span>
@@ -134,7 +134,7 @@ export function Cardapio(p: Ctx) {
   const feitas = REFEICOES.reduce((n, [t]) => n + dias.filter(d => doDia(grupos, d, t).length).length, 0), ideias = rapidas(p)
   const repetir = () => {
     const ocupado = new Set(grupos.map(g => `${g.data}|${g.tipo}`))
-    const l = grupos.filter(g => g.data >= maisDias(inicio, -7) && g.data < inicio && TIPOS4.includes(g.tipo) && maisDias(g.data, 7) >= hoje && !ocupado.has(`${maisDias(g.data, 7)}|${g.tipo}`))
+    const l = grupos.filter(g => g.data >= maisDias(inicio, -7) && g.data < inicio && TIPOS_FIXOS.includes(g.tipo) && maisDias(g.data, 7) >= hoje && !ocupado.has(`${maisDias(g.data, 7)}|${g.tipo}`))
     if (!l.length) return p.avisar('Não há espaço vazio ou prato da semana anterior para repetir')
     // A marmita da semana passada já foi comida: repete o prato, sem contar nas marmitas de agora.
     p.mexer(`${plural(l.length, 'refeição copiada', 'refeições copiadas')} da semana anterior`, { tirar: [], por: l.flatMap(g => g.linhas.map(x => linhaNova({ data: maisDias(g.data, 7), tipo: g.tipo, espaco: x.espaco === 'sobra' ? 'receita' : x.espaco, receita_id: x.receita_id, texto: x.texto }))) })
@@ -167,7 +167,7 @@ export function Cardapio(p: Ctx) {
     <div className={`k-semana${pega ? ' k-pegando' : ''}`}>{dias.map(d => <section key={d} id={`dia-${d}`} aria-label={DIAS_L[ds(d)]} className={`k-dia${d === hoje ? ' k-hj' : ''}${d < hoje ? ' k-foi' : ''}`}>
       <header><b className="titulo">{DIAS[ds(d)]}</b><span>{num(d)}</span><button onClick={() => tocarEspaco(p, d, 'extra')} aria-label={`Refeição extra em ${DIAS_L[ds(d)]}`} title="Refeição extra"><CalendarPlus /></button></header>
       {REFEICOES.map(([t, n]) => espaco(d, t, n))}
-      {doDia(grupos, d).filter(g => !TIPOS4.includes(g.tipo)).map(g => <div key={g.chave} className="k-sl k-nao"><small>{[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(' ')}</small><Cartao {...p} g={g} grande={false} /></div>)}
+      {doDia(grupos, d).filter(g => !TIPOS_FIXOS.includes(g.tipo)).map(g => <div key={g.chave} className="k-sl k-nao"><small>{[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(' ')}</small><Cartao {...p} g={g} grande={false} /></div>)}
     </section>)}</div>
     {!receitas.length && <p className="livre k-fim">O caderno está vazio: em Receitas dá para colar um link ou escrever. Aqui você já pode pôr pratos só pelo nome.</p>}
   </>
@@ -190,7 +190,7 @@ export function Mes(p: Ctx) {
       <button className="k-red" onClick={() => mudar(-1)} aria-label="Mês anterior"><ChevronLeft /></button><button className="k-red" onClick={() => mudar(1)} aria-label="Próximo mês"><ChevronRight /></button></div>
     <NaMao {...p} />
     <div className="k-mesg">{['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'].map(x => <small key={x}>{x}</small>)}{dias.map(d => {
-      const l = doDia(grupos, d).filter(g => g.tipo !== 'cafe' && g.tipo !== 'lanche')
+      const l = doDia(grupos, d).filter(g => g.tipo !== 'cafe' && !g.tipo.startsWith('lanche'))
       return <button key={d} className={`k-md${d.startsWith(mes) ? '' : ' k-fora'}${d === hoje ? ' k-hj' : ''}${d < hoje ? ' k-foi' : ''}${d === dia ? ' k-sel' : ''}`} onClick={() => tocar(d)} {...alvo(p, d, null)} aria-label={`${DIAS_L[ds(d)]} ${dm(d)}, ${plural(doDia(grupos, d).length, 'prato', 'pratos')}`}>
         <b className="titulo">{num(d)}</b>{l.map(g => <span key={g.chave} style={cor(corGrupo(g, receitas))} {...arrasta(g)}>{nomeGrupo(g, receitas)}</span>)}<i className="k-bol" aria-hidden>{l.map(g => <i key={g.chave} style={cor(corGrupo(g, receitas))} />)}</i></button> })}</div>
     <section className="k-lisdia"><h3 className="k-h3">{DIAS_L[ds(dia)]}, {dm(dia)}</h3><ListaDia {...p} data={dia} /></section>

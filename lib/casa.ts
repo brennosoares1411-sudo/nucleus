@@ -20,9 +20,9 @@ export const ROTINAS_INICIAIS: [string, number][] = [
   ['Limpar a geladeira', 30], ['Tirar o pó', 14], ['Aspirar e varrer', 7],
 ]
 export const CORREDORES = ['Hortifrúti', 'Padaria', 'Açougue', 'Frios e laticínios', 'Mercearia', 'Bebidas', 'Congelados', 'Limpeza', 'Higiene']
-export const HORARIOS = { cafe: '08:00', almoco: '12:00', lanche: '16:00', jantar: '19:30', ceia: '21:00' }
-// As 4 refeições do cardápio. "ceia" ficou só para registros antigos (aparece como extra).
-export const REFEICOES = [['cafe', 'Café'], ['almoco', 'Almoço'], ['lanche', 'Lanche'], ['jantar', 'Jantar']] as const
+export const HORARIOS = { cafe: '08:00', lanche_manha: '10:00', almoco: '12:00', lanche: '16:00', jantar: '19:30', ceia: '21:00' }
+// As 5 refeições do cardápio. "ceia" ficou só para registros antigos (aparece como extra).
+export const REFEICOES = [['cafe', 'Café'], ['lanche_manha', 'Lanche da manhã'], ['almoco', 'Almoço'], ['lanche', 'Lanche da tarde'], ['jantar', 'Jantar']] as const
 export const NOME_REFEICAO: Record<string, string> = { ...Object.fromEntries(REFEICOES), ceia: 'Ceia' }
 export type PrefCasa = { planta?: unknown; corredores?: string[]; horarios?: Partial<typeof HORARIOS>; memoria?: Record<string, string>; semeado?: boolean }
 

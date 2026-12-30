@@ -22,7 +22,7 @@ async function tentar(f: () => Promise<unknown>): Promise<Resultado> {
 }
 const ok = <T>(r: { error: { message: string } | null; data?: unknown }) => { if (r.error) throw new Error(r.error.message); return r.data as T }
 const data = (d: unknown) => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) ? d : null
-const TIPOS = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
+const TIPOS = ['cafe', 'lanche_manha', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
 type Supa = Awaited<ReturnType<typeof usuario>>['supabase']
 /** Põe refeições só nos espaços livres (sobras não se misturam com o que você já planejou). */
 async function inserirLivres(supabase: Supa, linhas: { data: string; tipo: string; [k: string]: unknown }[]) {
@@ -181,6 +181,7 @@ async function gravar(supabase: Supa, linhas: Refeicao[]) {
     x = await supabase.from('refeicoes').upsert(linhas.map(({ marmita_id: _m, nao_comi: _n, ...l }) => l))
   }
   if (x.error?.code === '23505') throw new Error('Para pôr mais de um prato, rode a migração 0060 no Supabase.')
+  if (x.error?.code === '23514' && linhas.some(l => l.tipo === 'lanche_manha')) throw new Error('Para usar o lanche da manhã, rode a migração 0063 no Supabase.')
   ok(x)
 }
 export type Mudanca = { tirar: string[]; por: Refeicao[]; semMarmita?: string }

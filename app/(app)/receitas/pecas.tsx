@@ -12,7 +12,7 @@ export const segunda = (d: string) => maisDias(d, -((ds(d) + 6) % 7))
 export const num = (d: string) => Number(d.slice(8, 10)), dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 export const ESPACOS = { receita: 'Receita', sobra: 'Sobra', delivery: 'Delivery', fora: 'Comer fora' } as const
 export const nomeTipo = (t: string) => t === 'extra' ? 'Extra' : NOME_REFEICAO[t] ?? t
-export const TIPOS4 = REFEICOES.map(([t]) => t as string)
+export const TIPOS_FIXOS = REFEICOES.map(([t]) => t as string)
 
 const receitaDe = (l: Refeicao, receitas: Receita[]) => receitas.find(r => r.id === l.receita_id)
 export const nomeLinha = (l: Refeicao, receitas: Receita[]) => receitaDe(l, receitas)?.nome ?? l.texto ?? ESPACOS[l.espaco as keyof typeof ESPACOS]

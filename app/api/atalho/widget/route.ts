@@ -14,7 +14,7 @@ const seguro = async <T,>(f: () => Promise<T>): Promise<T | null> => { try { ret
 const hhmm = (ms: number) => new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }).format(ms)
 const SEMANA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro']
-const REFEICAO: Record<string, string> = { cafe: 'Café', almoco: 'Alm.', lanche: 'Lan.', jantar: 'Jan.', ceia: 'Ceia', extra: 'Extra' }
+const REFEICAO: Record<string, string> = { cafe: 'Café', lanche_manha: 'Lan.', almoco: 'Alm.', lanche: 'Lan.', jantar: 'Jan.', ceia: 'Ceia', extra: 'Extra' }
 
 export async function GET(req: Request) {
   const dono = await donoDaChave(req)
@@ -81,7 +81,7 @@ async function cardapioDe(db: SupabaseClient, u: string, hoje: string) {
   const ids = [...new Set((data ?? []).map(r => r.receita_id).filter(Boolean))]
   const { data: rec } = ids.length ? await db.from('receitas').select('id, nome').in('id', ids) : { data: [] as { id: string; nome: string }[] }
   const nome = new Map((rec ?? []).map(r => [r.id, r.nome]))
-  const ordem = ['cafe', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
+  const ordem = ['cafe', 'lanche_manha', 'almoco', 'lanche', 'jantar', 'ceia', 'extra']
   return juntarPratos((data ?? []).sort((a, b) => ordem.indexOf(a.tipo) - ordem.indexOf(b.tipo)))
     .map(l => ({ tipo: REFEICAO[l[0].tipo] ?? l[0].tipo, nome: l.map(r => (r.receita_id && nome.get(r.receita_id)) || r.texto || r.nome_extra || '—').join(', ') })).slice(0, 4)
 }
