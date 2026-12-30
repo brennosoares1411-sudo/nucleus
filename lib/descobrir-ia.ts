@@ -78,3 +78,19 @@ Responda só JSON {"fala":"","escolhas":[{"i":0,"motivo":"","kcal":0,"prot":0,"m
   }
   return { fala: typeof p2.fala === 'string' ? p2.fala.slice(0, 400) : '', itens: [...itens.values()] }
 }
+
+export type DoCaderno = { id: string; nome: string; tempo: number | null; ingredientes: string[] }
+/** Escolhe, entre as receitas que a pessoa já tem, as que servem para uma refeição. Também por número: não inventa. */
+export async function escolherDoCaderno(pedido: string, lista: DoCaderno[], c: Contexto, n: number): Promise<{ id: string; motivo: string }[]> {
+  if (!lista.length) return []
+  const r = await geminiJSON<{ escolhas?: Record<string, unknown>[] }>([{ text: `Escolha até ${n} receitas DESTA LISTA, que são do caderno da pessoa, para o pedido. Não escolha o que não atende: menos é melhor que errado.
+Pedido: ${pedido}
+${[c.casa.length && `Tem em casa (os primeiros vencem antes): ${c.casa.join(', ')}.`, c.gosto.length && `De que mais gosta: ${c.gosto.join('; ')}.`].filter(Boolean).join('\n')}
+Lista:
+${lista.map((x, i) => `${i}: ${x.nome}${x.tempo ? `, ${x.tempo} min` : ''}${x.ingredientes.length ? ` (${x.ingredientes.join(', ')})` : ''}`).join('\n')}
+"motivo": uma frase bem curta e concreta, em português do Brasil, dizendo por que serve.
+Responda só JSON {"escolhas":[{"i":0,"motivo":""}]}.` }], 25000, .5)
+  const m = new Map<string, string>()
+  for (const e of Array.isArray(r.escolhas) ? r.escolhas : []) { const x = lista[Number(e?.i)]; if (x && m.size < n) m.set(x.id, typeof e.motivo === 'string' ? e.motivo.slice(0, 120) : '') }
+  return [...m].map(([id, motivo]) => ({ id, motivo }))
+}

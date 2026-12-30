@@ -1,8 +1,8 @@
 import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
-import { maisDias } from '@/lib/casa'
+import { maisDias, NOME_REFEICAO } from '@/lib/casa'
 import { deLink, enderecoOk, paginasDoLote, vitrinesDe, type Estimativa, type Novidade } from '@/lib/descobrir'
-import { estimarNomes, estimarReceita, garimpar, lerNova, lerPaginas, type Contexto } from '@/lib/descobrir-ia'
+import { escolherDoCaderno, estimarNomes, estimarReceita, garimpar, lerNova, lerPaginas, type Contexto } from '@/lib/descobrir-ia'
 
 // Descobrir: mural, contas da IA, seleção do dia, conversa e abrir uma receita. É rota, e não ação, porque ações do servidor andam
 // em fila: a seleção do dia travaria o mural. As contas e a seleção ficam guardadas (migração 0064); sem ela, tudo funciona, só pergunta de novo.
@@ -26,6 +26,13 @@ async function contexto(supabase: Supa, repetidas: Novidade[] = []): Promise<Con
   const l = rec.data ?? [], nossas = new Set([...l.map(r => deLink(r.fonte_url)), ...repetidas.map(x => x.u.split('-')[0])])
   const gosto = [...l.filter(r => r.favorita || (r.nota ?? 0) >= 4), ...l.filter(r => r.testar)]
   return { casa: (est.data ?? []).map(e => e.nome), gosto: [...new Set(gosto.map(r => r.nome as string))].slice(0, 30), fora: u => nossas.has(u.split('-')[0]) }
+}
+
+const JEITO: Record<string, string> = { casa: 'Use o que ela tem em casa, principalmente o que vence antes.', rapida: 'Precisa ficar pronto em até 20 minutos.', fit: 'Precisa ser leve e com bastante proteína.', junto: 'Quer só acompanhamentos (salada, legume, arroz, purê, farofa), não outro prato principal.' }
+/** O pedido das sugestões para um espaço do cardápio. */
+function pedidoRefeicao(f: Record<string, unknown>) {
+  const nome = NOME_REFEICAO[texto(f.tipo, 20)] ?? 'Almoço', ja = (Array.isArray(f.ja) ? f.ja : []).slice(0, 8).map(x => texto(x, 80)).filter(Boolean)
+  return [`Sugestões para ${nome === 'Café' ? 'o café da manhã' : `o ${nome.toLowerCase()}`}, variadas entre si e próprias para essa hora.`, JEITO[texto(f.jeito, 10)], ja.length && `Já vai ter: ${ja.join('; ')}. Sugira o que combina com isso, sem repetir.`].filter(Boolean).join(' ')
 }
 
 export async function POST(req: Request) {
@@ -61,6 +68,19 @@ export async function POST(req: Request) {
       const jaVistas = (Array.isArray(f.vistas) ? f.vistas : []).slice(0, 60).filter(enderecoOk).map((u): Novidade => ({ u, n: '', f: '', v: 0 }))
       const r = await garimpar(pedido, antes.length ? `${antes.join('\n')}\nO pedido novo pode ser um ajuste desses.\n` : '', await contexto(supabase, jaVistas), 8)
       return Response.json({ ...r, itens: await comContas(supabase, r.itens) })
+    }
+    // Montar a semana: sugestões só quando pedidas. São dois pedidos, para o caderno (rápido) não esperar o site.
+    if (f.o === 'caderno') {
+      const fora = new Set((Array.isArray(f.vistas) ? f.vistas : []).slice(0, 100))
+      const [c, r] = await Promise.all([contexto(supabase), supabase.from('receitas').select('id, nome, tempo, ingredientes').eq('rascunho', false).order('atualizado_em', { ascending: false }).limit(300)])
+      if (r.error) throw new Error(r.error.message)
+      const lista = r.data.filter(x => !fora.has(x.id)).map(x => ({ id: x.id as string, nome: x.nome as string, tempo: x.tempo as number | null, ingredientes: ((x.ingredientes ?? []) as { nome: string }[]).slice(0, 8).map(i => i.nome) }))
+      return Response.json({ itens: await escolherDoCaderno(pedidoRefeicao(f), lista, c, 4) })
+    }
+    if (f.o === 'novas') {
+      const vistas = (Array.isArray(f.vistas) ? f.vistas : []).slice(0, 60).filter(enderecoOk).map((u): Novidade => ({ u, n: '', f: '', v: 0 }))
+      const r = await garimpar(pedidoRefeicao(f), '', await contexto(supabase, vistas), 4)
+      return Response.json({ itens: await comContas(supabase, r.itens) })
     }
     if (f.o === 'dia') {
       const hoje = hojeSP().data

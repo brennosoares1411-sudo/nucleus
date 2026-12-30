@@ -1,15 +1,16 @@
 'use client'
-// Cardápio: hoje grande (trocar em um toque, quantas marmitas restam), ações, e a semana inteira em 7 colunas (no iPhone, um dia embaixo do outro).
-// E o Mês: nomes dos pratos no PC, cores e a lista do dia embaixo no iPhone. Arrastar muda de dia; com Alt, copia.
+// Cardápio: hoje grande (trocar em um toque, quantas marmitas restam), ações, e a semana para montar (montar.tsx).
+// E o Mês: nomes dos pratos no PC, cores e a lista do dia embaixo no iPhone. Arrastar sempre copia; Mover fica no botão do prato.
 import { useState } from 'react'
-import { ArrowLeftRight, ArrowRight, CalendarPlus, Check, ChefHat, ChevronLeft, ChevronRight, Copy, ListPlus, Package, Plus, Repeat, Shuffle, ShoppingBasket, Sparkles, Trash2, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, BookOpen, Check, ChefHat, ChevronLeft, ChevronRight, Copy, ListPlus, Package, Plus, Repeat, Shuffle, ShoppingBasket, Sparkles, Trash2, Undo2, X } from 'lucide-react'
 import { maisDias, REFEICOES } from '@/lib/casa'
 import { parteMarmita, restam, type Grupo, type Refeicao } from '@/lib/cardapio'
 import { ajustarMarmita } from './acoes'
 import { DialogoCompras, DialogoSugerir } from './compras'
 import { DialogoLista } from './lista'
 import { Caixa, DialogoMarmita, DialogoPartes, nomeParte } from './marmitas'
-import { Conta, cor, corGrupo, DIAS, DIAS_L, dm, doDia, ds, ESPACOS, Foto, FotoGrupo, linhaNova, MESES, nomeGrupo, nomeTipo, num, Opcao, plural, receitaGrupo, restoGrupo, resumo, segunda, TIPOS_FIXOS, Topo } from './pecas'
+import { Conta, cor, corGrupo, DIAS_L, dm, doDia, ds, ESPACOS, Foto, FotoGrupo, linhaNova, MESES, nomeGrupo, nomeTipo, num, Opcao, plural, receitaGrupo, restoGrupo, segunda, TIPOS_FIXOS, Topo } from './pecas'
+import { Montar } from './montar'
 import { DialogoRefeicao } from './semana'
 import type { Ctx, Receita } from './tela'
 
@@ -39,29 +40,29 @@ export function alvo(p: Ctx, data: string, tipo: string | null) {
     onDrop: (e: React.DragEvent) => {
       e.preventDefault(); marca(e, false)
       const g = p.grupos.find(x => x.chave === e.dataTransfer.getData('text/prato')), r = p.receitas.find(x => x.id === e.dataTransfer.getData('text/receita'))
-      if (g) return levar(p, [g], data, tipo, e.altKey)
+      if (g) return levar(p, [g], data, tipo, true)
       if (!r) return
       const t = tipo ?? (doDia(p.grupos, data, 'almoco').length && !doDia(p.grupos, data, 'jantar').length ? 'jantar' : 'almoco')
       p.mexer(`${r.nome}: ${nomeTipo(t).toLowerCase()} de ${DIAS_L[ds(data)]}`, { tirar: [], por: [linhaNova({ data, tipo: t, receita_id: r.id })] })
     },
   }
 }
-const arrasta = (g: Grupo) => ({ draggable: true, onDragStart: (e: React.DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/prato', g.chave); e.dataTransfer.effectAllowed = 'copyMove' } })
-const marcar = (g: Grupo, comeu: boolean) => g.linhas.map(l => ({ ...l, comeu, nao_comi: !comeu }))
-const naoComi = (p: Ctx, g: Grupo) => p.mexer(g.marmita ? 'A marmita voltou para a conta' : 'Anotado', { tirar: [], por: marcar(g, false) }, { nome: 'Pôr em outro dia', fazer: () => { p.setPega({ gs: [g], copia: true }); p.irAba('cardapio') } })
+const arrasta = (g: Grupo) => ({ draggable: true, onDragStart: (e: React.DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/prato', g.chave); e.dataTransfer.effectAllowed = 'copy' } })
+export const marcar = (g: Grupo, comeu: boolean) => g.linhas.map(l => ({ ...l, comeu, nao_comi: !comeu }))
+export const naoComi = (p: Ctx, g: Grupo) => p.mexer(g.marmita ? 'A marmita voltou para a conta' : 'Anotado', { tirar: [], por: marcar(g, false) }, { nome: 'Pôr em outro dia', fazer: () => { p.setPega({ gs: [g], copia: true }); p.irAba('cardapio') } })
 /** Espaço tocado: se há um prato na mão, solta; senão abre a escolha. */
-const tocarEspaco = (p: Ctx, data: string, tipo: string) => { if (p.pega?.gs) { const { gs, copia } = p.pega; p.setPega(null); return levar(p, gs, data, tipo, copia) } p.abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} />) }
+export const tocarEspaco = (p: Ctx, data: string, tipo: string) => { if (p.pega?.gs) { const { gs, copia } = p.pega; p.setPega(null); return levar(p, gs, data, tipo, copia) } p.abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} />) }
 
 // ---------- Um prato do cardápio ----------
+export function parecido(p: Ctx, g: Grupo) {
+  const r = receitaGrupo(g, p.receitas), outros = p.receitas.filter(x => !x.rascunho && x.id !== r?.id && (!r?.colecao || x.colecao === r.colecao)), base = outros.length ? outros : rapidas(p)
+  const n: Receita | undefined = base[Math.floor(Math.random() * base.length)]
+  if (!n) return p.avisar('Não achei outro parecido no caderno')
+  p.mexer(`Trocado por ${n.nome}`, { tirar: g.linhas.slice(1).map(x => x.id), por: [{ ...g.linhas[0], espaco: 'receita', receita_id: n.id, texto: null, marmita_id: null, preparo_id: null, comeu: false, nao_comi: false }] })
+}
 export function DialogoPrato({ g, ...p }: Ctx & { g: Grupo }) {
   const r = receitaGrupo(g, p.receitas), l = g.linhas[0], resto = restoGrupo(g, p.receitas), m = p.marmitas.find(x => x.id === g.marmita), foi = p.foi(g)
   const faz = (f: () => void) => { p.fechar(); f() }
-  const parecido = () => {
-    const outros = p.receitas.filter(x => !x.rascunho && x.id !== r?.id && (r ? (r.colecao ? x.colecao === r.colecao : true) : true)), base = outros.length ? outros : rapidas(p)
-    const n: Receita | undefined = base[Math.floor(Math.random() * base.length)]
-    if (!n) return p.avisar('Não achei outro parecido no caderno')
-    p.mexer(`Trocado por ${n.nome}`, { tirar: g.linhas.slice(1).map(x => x.id), por: [{ ...l, espaco: 'receita', receita_id: n.id, texto: null, marmita_id: null, preparo_id: null, comeu: false, nao_comi: false }] })
-  }
   const todos = g.tipo === 'extra' ? [g] : doDia(p.grupos, g.data, g.tipo)
   return (
     <div className="item-form">
@@ -72,7 +73,7 @@ export function DialogoPrato({ g, ...p }: Ctx & { g: Grupo }) {
       {todos.length > 1 && <button className="k-bt k-todos" onClick={() => pegar(p, todos, true)}><Copy />Copiar {nomeTipo(g.tipo).toLowerCase()} com os {todos.length} pratos</button>}
       <div className="k-g2">
         <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao key="troca" {...p} data={g.data} tipo={g.tipo} trocar={[g]} />)}><ArrowLeftRight />{g.tipo === 'extra' ? 'Trocar ou editar' : 'Trocar'}</button>
-        <button className="k-bt" onClick={() => faz(parecido)}><Shuffle />Um parecido</button>
+        <button className="k-bt" onClick={() => faz(() => parecido(p, g))}><Shuffle />Um parecido</button>
         <button className="k-bt" onClick={() => pegar(p, [g], false)}><ArrowRight />Mover</button>
         <button className="k-bt" onClick={() => pegar(p, [g], true)}><Copy />{todos.length > 1 ? 'Copiar só este' : 'Copiar'}</button>
         <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao key="mais" {...p} data={g.data} tipo={g.tipo} />)}><Plus />Pôr mais um</button>
@@ -111,27 +112,19 @@ function Hoje(p: Ctx) {
     <header><h2 className="titulo">Hoje, {DIAS_L[ds(hoje)]}</h2><p>{num(hoje)} de {MESES[Number(hoje.slice(5, 7)) - 1].toLowerCase()}</p>{conta}</header>
     <div className="k-pratos">{REFEICOES.map(([t, n]) => {
       const l = doDia(p.grupos, hoje, t), g = l[0], menor = t !== 'almoco' && t !== 'jantar' ? ' k-peq2' : '', escolher = () => tocarEspaco(p, hoje, t), foi = l.length > 0 && l.every(p.foi)
-      if (!g) return <div key={t} className={`k-ph k-vazio${menor}`} {...alvo(p, hoje, t)}><Foto /><span className="k-rotulo">{n} {horarios[t]}</span><button className="k-abre" onClick={escolher}><b>Nada ainda</b><span>Toque para escolher</span></button><footer><button className="k-bt" onClick={escolher}><Plus />Escolher</button></footer></div>
+      if (!g) return <div key={t} className={`k-ph k-vazio${menor}`} data-sl={`${hoje}|${t}`}><Foto /><span className="k-rotulo">{n} {horarios[t]}</span><button className="k-abre" onClick={escolher}><b>Nada ainda</b><span>Toque para escolher</span></button><footer><button className="k-bt" onClick={escolher}><Plus />Escolher</button></footer></div>
       const nomes = l.map(x => nomeGrupo(x, receitas)).join(' e '), com = l.map(x => restoGrupo(x, receitas)).filter(Boolean).join(', ')
-      return <div key={t} className={`k-ph${foi ? ' k-foi' : ''}${menor}`} {...alvo(p, hoje, t)}><FotoGrupo g={g} receitas={receitas} /><span className="k-rotulo">{n} {horarios[t]}</span>
+      return <div key={t} className={`k-ph${foi ? ' k-foi' : ''}${menor}`} data-sl={`${hoje}|${t}`}><FotoGrupo g={g} receitas={receitas} /><span className="k-rotulo">{n} {horarios[t]}</span>
         <button className="k-abre" onClick={() => l.length > 1 ? p.abrirDlg(<DialogoDia {...p} data={hoje} />) : abrirPrato(p, g)}><b>{nomes}</b><span>{foi ? 'Já comeu' : com ? `com ${com.toLowerCase()}` : g.marmita ? 'Marmita pronta' : t === proxima ? 'A próxima refeição' : g.linhas[0].espaco !== 'receita' ? ESPACOS[g.linhas[0].espaco as 'sobra'] : ''}</span></button>
         <footer>{foi ? <button className="k-bt k-sec" onClick={() => naoComi(p, g)}>Não comi</button> : <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao {...p} data={hoje} tipo={t} trocar={l} />)}><ArrowLeftRight />Trocar</button>}</footer></div> })}</div>
   </section>
 }
 
 // ---------- Semana ----------
-function Cartao({ g, grande, ...p }: Ctx & { g: Grupo; grande: boolean }) {
-  const r = receitaGrupo(g, p.receitas), resto = restoGrupo(g, p.receitas), l = g.linhas[0], nome = nomeGrupo(g, p.receitas), esp = ESPACOS[l.espaco as keyof typeof ESPACOS]
-  const sub = [resto && `com ${resto.toLowerCase()}`, l.espaco !== 'receita' ? esp !== nome && esp : !g.marmita && r?.tempo ? `${r.tempo} min` : ''].filter(Boolean).join(', ')
-  // Com um prato na mão, tocar num que já existe solta ali também.
-  const tocar = () => p.pega?.gs ? tocarEspaco(p, g.data, g.tipo) : abrirPrato(p, g)
-  return <button className={`k-cp${grande ? r ? '' : ' k-simples' : ' k-mini'}`} style={cor(corGrupo(g, p.receitas))} onClick={tocar} {...arrasta(g)}>
-    {grande && r && <Foto r={r} />}<b>{nome}</b>{grande ? sub && <span>{sub}</span> : g.marmita && <Package aria-label="Marmita" />}</button>
-}
 export function Cardapio(p: Ctx) {
-  const { inicio, hoje, grupos, receitas, pega } = p, dias = Array.from({ length: 7 }, (_, k) => maisDias(inicio, k)), atual = dias.includes(hoje)
-  const [sug, setSug] = useState<Record<string, number>>({})
-  const feitas = REFEICOES.reduce((n, [t]) => n + dias.filter(d => doDia(grupos, d, t).length).length, 0), ideias = rapidas(p)
+  const { inicio, hoje, grupos, receitas } = p, dias = Array.from({ length: 7 }, (_, k) => maisDias(inicio, k)), atual = dias.includes(hoje)
+  const [painel, setPainel] = useState(true)
+  const feitas = REFEICOES.reduce((n, [t]) => n + dias.filter(d => doDia(grupos, d, t).length).length, 0)
   const repetir = () => {
     const ocupado = new Set(grupos.map(g => `${g.data}|${g.tipo}`))
     const l = grupos.filter(g => g.data >= maisDias(inicio, -7) && g.data < inicio && TIPOS_FIXOS.includes(g.tipo) && maisDias(g.data, 7) >= hoje && !ocupado.has(`${maisDias(g.data, 7)}|${g.tipo}`))
@@ -139,20 +132,11 @@ export function Cardapio(p: Ctx) {
     // A marmita da semana passada já foi comida: repete o prato, sem contar nas marmitas de agora.
     p.mexer(`${plural(l.length, 'refeição copiada', 'refeições copiadas')} da semana anterior`, { tirar: [], por: l.flatMap(g => g.linhas.map(x => linhaNova({ data: maisDias(g.data, 7), tipo: g.tipo, espaco: x.espaco === 'sobra' ? 'receita' : x.espaco, receita_id: x.receita_id, texto: x.texto }))) })
   }
-  // Primeira vez do prato na semana: cartão com foto. Repetido: só o nome.
-  const vistos = new Set<string>(); let vazios = 0
-  const espaco = (d: string, t: string, n: string) => {
-    const l = doDia(grupos, d, t), maior = t === 'almoco' || t === 'jantar', ideia = !l.length && !pega && d >= hoje && maior && ideias.length > 0 && vazios < 2 ? vazios++ : -1, chave = d + t, r = ideia < 0 ? null : ideias[(ideia + (sug[chave] ?? 0) * 2) % ideias.length]
-    return <div key={t} className="k-sl" {...alvo(p, d, t)}><small>{n}</small>
-      {l.map(g => { const k = g.marmita ?? g.linhas[0].receita_id ?? g.chave, grande = maior && !vistos.has(k); if (maior) vistos.add(k); return <Cartao key={g.chave} {...p} g={g} grande={grande} /> })}
-      <CopiarTudo {...p} l={l} />
-      {r ? <div className="k-sug"><b>{r.nome}</b><span>{resumo(r, p)}</span><div><button onClick={() => p.mexer(`${r.nome} no cardápio`, { tirar: [], por: [linhaNova({ data: d, tipo: t, receita_id: r.id })] })}>Pôr</button><button onClick={() => setSug({ ...sug, [chave]: (sug[chave] ?? 0) + 1 })}>Outra</button><button onClick={() => tocarEspaco(p, d, t)}>Buscar</button></div></div>
-        : (!l.length || pega) && <button className="k-mais1" onClick={() => tocarEspaco(p, d, t)} aria-label={`${n} de ${DIAS_L[ds(d)]}: escolher prato`}><Plus /></button>}</div>
-  }
   const mc = (d: string) => MESES[Number(d.slice(5, 7)) - 1].slice(0, 3)
   return <>
     {atual && <Hoje {...p} />}
     <div className="k-acoes">
+      <button className="k-bt m-so-pc" onClick={() => setPainel(!painel)} aria-pressed={painel}><BookOpen />{painel ? 'Esconder receitas' : 'Montar semana'}</button>
       <button className="k-bt k-pri" onClick={() => p.abrirDlg(<DialogoMarmita {...p} />)}><Package />Marmitas</button>
       <button className="k-bt" onClick={() => p.abrirDlg(<DialogoCompras {...p} de={inicio > hoje ? inicio : hoje} ate={maisDias(inicio > hoje ? inicio : segunda(hoje), 6)} />)}><ShoppingBasket />Compras</button>
       <button className="k-bt" onClick={repetir}><Repeat />Repetir semana</button>
@@ -160,15 +144,11 @@ export function Cardapio(p: Ctx) {
       <button className="k-bt" onClick={() => p.abrirDlg(<DialogoLista {...p} />)}><ListPlus />Adicionar pratos</button>
     </div>
     <div className="k-cabsem"><h2 className="titulo">{num(dias[0])} {mc(dias[0])} a {num(dias[6])} {mc(dias[6])}<small>{feitas} de {7 * REFEICOES.length}</small></h2>
+      <button className="k-bt" disabled={!p.volta.length} onClick={() => p.desfazer(p.volta.at(-1)!)}><Undo2 />Desfazer</button>
       {!atual && <button className="k-bt" onClick={() => p.ir({ s: null })}>Esta semana</button>}
       <button className="k-red" onClick={() => p.ir({ s: maisDias(inicio, -7) })} aria-label="Semana anterior"><ChevronLeft /></button><button className="k-red" onClick={() => p.ir({ s: maisDias(inicio, 7) })} aria-label="Próxima semana"><ChevronRight /></button></div>
-    <nav className="k-tira" aria-label="Pular para o dia">{dias.map(d => <button key={d} className={d === hoje ? 'k-hj' : ''} onClick={() => document.getElementById(`dia-${d}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' })}>{DIAS[ds(d)]}<b className="titulo">{num(d)}</b></button>)}</nav>
     <NaMao {...p} />
-    <div className={`k-semana${pega ? ' k-pegando' : ''}`}>{dias.map(d => <section key={d} id={`dia-${d}`} aria-label={DIAS_L[ds(d)]} className={`k-dia${d === hoje ? ' k-hj' : ''}${d < hoje ? ' k-foi' : ''}`}>
-      <header><b className="titulo">{DIAS[ds(d)]}</b><span>{num(d)}</span><button onClick={() => tocarEspaco(p, d, 'extra')} aria-label={`Refeição extra em ${DIAS_L[ds(d)]}`} title="Refeição extra"><CalendarPlus /></button></header>
-      {REFEICOES.map(([t, n]) => espaco(d, t, n))}
-      {doDia(grupos, d).filter(g => !TIPOS_FIXOS.includes(g.tipo)).map(g => <div key={g.chave} className="k-sl k-nao"><small>{[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(' ')}</small><Cartao {...p} g={g} grande={false} /></div>)}
-    </section>)}</div>
+    <Montar {...p} painel={painel} abrirPainel={() => setPainel(true)} abrirPrato={g => abrirPrato(p, g)} />
     {!receitas.length && <p className="livre k-fim">O caderno está vazio: em Receitas dá para colar um link ou escrever. Aqui você já pode pôr pratos só pelo nome.</p>}
   </>
 }

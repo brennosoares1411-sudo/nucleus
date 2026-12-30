@@ -11,12 +11,12 @@ import { guardarNova } from './acoes'
 import { DIAS_L, dm, ds, linhaNova, nomeTipo, Topo } from './pecas'
 import { linhaIng, type Ctx } from './tela'
 
-async function pedir<T>(corpo: Record<string, unknown>): Promise<T & { erro?: string }> {
+export async function pedir<T>(corpo: Record<string, unknown>): Promise<T & { erro?: string }> {
   try { return await (await fetch('/api/receitas/descobrir', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) })).json() }
   catch { return { erro: 'Sem conexão. Tente de novo.' } as T & { erro?: string } }
 }
 const numero = (u: string) => u.split('-')[0]
-const contaCurta = (e: Estimativa) => `≈ ${e.kcal} kcal, ${e.prot} g prot.`
+export const contaCurta = (e: Estimativa) => `≈ ${e.kcal} kcal, ${e.prot} g prot.`
 
 type Filtros = { filtro: string; fit: boolean; rapida: boolean; proteina: boolean; leve: boolean }
 type Fala = { pedido: string; fala: string; itens: Novidade[]; erro?: string }
@@ -27,7 +27,7 @@ const vazio = (): Mural => ({ itens: [], lote: 0, fim: false, semente: nova() })
 const guardado: { filtros: Filtros; mural: Mural; contas: Record<string, Estimativa>; dia: { data: string; itens: Novidade[] } | null; falas: Fala[] } =
   { filtros: { filtro: 'tudo', fit: false, rapida: false, proteina: false, leve: false }, mural: { itens: [], lote: 0, fim: false, semente: '' }, contas: {}, dia: null, falas: [] }
 
-function FotoNova({ f, grande }: { f: string; grande?: boolean }) {
+export function FotoNova({ f, grande }: { f: string; grande?: boolean }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <span className="k-ft"><img src={fotoNova(f)} alt="" loading={grande ? 'eager' : 'lazy'} decoding="async" referrerPolicy="no-referrer" draggable={false} onError={e => { const i = e.currentTarget, p = fotoNova(f, true); if (i.src !== p) i.src = p }} /></span>
 }

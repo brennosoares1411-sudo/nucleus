@@ -15,6 +15,7 @@ import { colarImagem } from './adaptar'
 import './receitas.css'
 import './cardapio.css'
 import './descobrir.css'
+import './montar.css'
 import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
 import { Descobrir } from './descobrir'
@@ -41,6 +42,7 @@ export type Ctx = DadosReceitas & {
   avisar: (t: string, acao?: Acao) => void; abrirDlg: (n: React.ReactNode) => void; fechar: () => void; verReceita: (id: string | null) => void
   grupos: Grupo[]; foi: (g: Grupo) => boolean; daPra: EmCasa[]; emCasa: Map<string, EmCasa>
   mexer: (msg: string, m: Mudanca, acao?: Acao) => void; desfazer: (m: Mudanca) => void; rodar: (f: () => Promise<{ erro?: string }>) => void
+  volta: Mudanca[] // o que o botão Desfazer desfaz, do mais antigo ao mais novo
   aba: Aba; irAba: (a: Aba) => void; ir: (m: { s?: string | null; m?: string | null }) => void; pega: Pega; setPega: (p: Pega) => void
 }
 
@@ -74,16 +76,18 @@ export function TelaReceitas(p: DadosReceitas) {
   const [ocupado, iniciar] = useTransition()
   const [refeicoes, adiantar] = useOptimistic(p.refeicoes, (l: Refeicao[], m: Mudanca) => [...l.filter(x => !m.tirar.includes(x.id) && !m.por.some(y => y.id === x.id)), ...m.por])
   const rodar = (f: () => Promise<{ erro?: string }>) => iniciar(async () => { const r = await f().catch(() => ({ erro: 'Sem conexão. Tente de novo.' })); if (r.erro) avisar(r.erro) })
-  const desfazer = (m: Mudanca) => iniciar(async () => { adiantar(m); const r = await mexerCardapio(m).catch(() => ({ erro: 'Sem conexão. Não deu para desfazer.' })); avisar(r.erro ?? 'Desfeito') })
+  const [volta, setVolta] = useState<Mudanca[]>([])
+  const desfazer = (m: Mudanca) => { setVolta(l => l.filter(x => x !== m)); iniciar(async () => { adiantar(m); const r = await mexerCardapio(m).catch(() => ({ erro: 'Sem conexão. Não deu para desfazer.' })); avisar(r.erro ?? 'Desfeito') }) }
   const mexer = (msg: string, m: Mudanca, acao?: Acao) => iniciar(async () => {
     adiantar(m)
     const r = await mexerCardapio(m).catch(() => ({ erro: 'Sem conexão. Tente de novo.', antes: undefined }))
+    if (r.antes && !r.erro) setVolta(l => [...l.slice(-19), r.antes!])
     avisar(r.erro ?? msg, r.erro ? undefined : acao ?? (r.antes && { nome: 'Desfazer', fazer: () => desfazer(r.antes!) }))
   })
 
   const grupos = useMemo(() => agrupar(refeicoes), [refeicoes]), foi = (g: Grupo) => comido(g, p.hoje, p.agora, p.horarios)
   const daPra = useMemo(() => daPraFazer(p.receitas.filter(r => !r.rascunho), p.estoque, p.hoje), [p.receitas, p.estoque, p.hoje]), emCasa = useMemo(() => new Map(daPra.map(x => [x.receita.id, x])), [daPra])
-  const ctx: Ctx = { ...p, refeicoes, avisar, abrirDlg, fechar, verReceita, grupos, foi, daPra, emCasa, mexer, desfazer, rodar, aba, irAba, ir, pega, setPega }
+  const ctx: Ctx = { ...p, refeicoes, avisar, abrirDlg, fechar, verReceita, grupos, foi, daPra, emCasa, mexer, desfazer, volta, rodar, aba, irAba, ir, pega, setPega }
   const receita = p.receitas.find(r => r.id === aberta)
   useEffect(() => {
     if (!pega) return
