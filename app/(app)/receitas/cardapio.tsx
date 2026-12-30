@@ -17,13 +17,19 @@ const FORA_DO_ALMOCO = /doce|sobremesa|bolo|lanche|cafe da manha|café da manhã
 /** Receitas para um almoço ou jantar sem plano: até 35 minutos, primeiro as que usam o que vence e as que têm tudo. */
 export const rapidas = (p: Ctx) => p.daPra.filter(x => x.tem > 0 && x.receita.tempo && x.receita.tempo <= 35 && !FORA_DO_ALMOCO.test(x.receita.colecao ?? '')).map(x => x.receita)
 
-/** Leva um prato para outro dia (ou copia). Sem `tipo`, fica na mesma refeição. */
-export function levar(p: Ctx, g: Grupo, data: string, tipo: string | null, copia: boolean) {
-  const t = tipo ?? g.tipo
+/** Leva um prato, ou a refeição toda, para outro dia (ou copia). Sem `tipo`, fica na mesma refeição. */
+export function levar(p: Ctx, gs: Grupo[], data: string, tipo: string | null, copia: boolean) {
+  const g = gs[0], t = tipo ?? g.tipo
   if (!copia && data === g.data && t === g.tipo) return
-  const por = g.linhas.map((l): Refeicao => { const x = { ...l, data, tipo: t, comeu: false, nao_comi: false, nome_extra: t === 'extra' ? l.nome_extra : null, hora_extra: t === 'extra' ? l.hora_extra : null }; return copia ? linhaNova({ ...x, id: crypto.randomUUID(), criado_em: undefined }) : x })
-  p.mexer(`${nomeGrupo(g, p.receitas)}: ${nomeTipo(t).toLowerCase()} de ${DIAS_L[ds(data)]}`, { tirar: [], por })
+  const por = gs.flatMap(x => x.linhas).map((l): Refeicao => { const x = { ...l, data, tipo: t, comeu: false, nao_comi: false, nome_extra: t === 'extra' ? l.nome_extra : null, hora_extra: t === 'extra' ? l.hora_extra : null }; return copia ? linhaNova({ ...x, id: crypto.randomUUID(), criado_em: undefined }) : x })
+  p.mexer(`${nomesDe(p, gs)}: ${nomeTipo(t).toLowerCase()} de ${DIAS_L[ds(data)]}`, { tirar: [], por })
 }
+const nomesDe = (p: Ctx, gs: Grupo[]) => gs.length > 1 ? `${nomeTipo(gs[0].tipo)} com ${gs.length} pratos` : nomeGrupo(gs[0], p.receitas)
+/** Põe na mão: o próximo espaço (ou dia do mês) tocado recebe. */
+const pegar = (p: Ctx, gs: Grupo[], copia: boolean) => { p.fechar(); p.setPega({ gs, copia }); if (p.aba === 'receitas') p.irAba('cardapio') }
+/** Refeição com vários pratos: copia todos de uma vez. */
+const CopiarTudo = ({ l, ...p }: Ctx & { l: Grupo[] }) => l.length > 1 && l[0].tipo !== 'extra' && !p.pega ? <button type="button" className="k-bt k-txt" onClick={() => pegar(p, l, true)} aria-label={`Copiar ${nomeTipo(l[0].tipo).toLowerCase()} de ${DIAS_L[ds(l[0].data)]} com os ${l.length} pratos`}><Copy />Copiar tudo</button> : null
+
 /** Solta em (data, tipo) o que foi arrastado: um prato do cardápio ou uma receita do caderno. */
 export function alvo(p: Ctx, data: string, tipo: string | null) {
   const marca = (e: React.DragEvent, sim: boolean) => e.currentTarget.classList.toggle('k-larga', sim)
@@ -33,7 +39,7 @@ export function alvo(p: Ctx, data: string, tipo: string | null) {
     onDrop: (e: React.DragEvent) => {
       e.preventDefault(); marca(e, false)
       const g = p.grupos.find(x => x.chave === e.dataTransfer.getData('text/prato')), r = p.receitas.find(x => x.id === e.dataTransfer.getData('text/receita'))
-      if (g) return levar(p, g, data, tipo, e.altKey)
+      if (g) return levar(p, [g], data, tipo, e.altKey)
       if (!r) return
       const t = tipo ?? (doDia(p.grupos, data, 'almoco').length && !doDia(p.grupos, data, 'jantar').length ? 'jantar' : 'almoco')
       p.mexer(`${r.nome}: ${nomeTipo(t).toLowerCase()} de ${DIAS_L[ds(data)]}`, { tirar: [], por: [linhaNova({ data, tipo: t, receita_id: r.id })] })
@@ -42,9 +48,9 @@ export function alvo(p: Ctx, data: string, tipo: string | null) {
 }
 const arrasta = (g: Grupo) => ({ draggable: true, onDragStart: (e: React.DragEvent) => { e.stopPropagation(); e.dataTransfer.setData('text/prato', g.chave); e.dataTransfer.effectAllowed = 'copyMove' } })
 const marcar = (g: Grupo, comeu: boolean) => g.linhas.map(l => ({ ...l, comeu, nao_comi: !comeu }))
-const naoComi = (p: Ctx, g: Grupo) => p.mexer(g.marmita ? 'A marmita voltou para a conta' : 'Anotado', { tirar: [], por: marcar(g, false) }, { nome: 'Pôr em outro dia', fazer: () => { p.setPega({ g, copia: true }); p.irAba('cardapio') } })
+const naoComi = (p: Ctx, g: Grupo) => p.mexer(g.marmita ? 'A marmita voltou para a conta' : 'Anotado', { tirar: [], por: marcar(g, false) }, { nome: 'Pôr em outro dia', fazer: () => { p.setPega({ gs: [g], copia: true }); p.irAba('cardapio') } })
 /** Espaço tocado: se há um prato na mão, solta; senão abre a escolha. */
-const tocarEspaco = (p: Ctx, data: string, tipo: string) => { if (p.pega?.g) { const { g, copia } = p.pega; p.setPega(null); return levar(p, g, data, tipo, copia) } p.abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} />) }
+const tocarEspaco = (p: Ctx, data: string, tipo: string) => { if (p.pega?.gs) { const { gs, copia } = p.pega; p.setPega(null); return levar(p, gs, data, tipo, copia) } p.abrirDlg(<DialogoRefeicao {...p} data={data} tipo={tipo} />) }
 
 // ---------- Um prato do cardápio ----------
 export function DialogoPrato({ g, ...p }: Ctx & { g: Grupo }) {
@@ -56,18 +62,19 @@ export function DialogoPrato({ g, ...p }: Ctx & { g: Grupo }) {
     if (!n) return p.avisar('Não achei outro parecido no caderno')
     p.mexer(`Trocado por ${n.nome}`, { tirar: g.linhas.slice(1).map(x => x.id), por: [{ ...l, espaco: 'receita', receita_id: n.id, texto: null, marmita_id: null, preparo_id: null, comeu: false, nao_comi: false }] })
   }
-  const pegar = (copia: boolean) => { p.setPega({ g, copia }); if (p.aba === 'receitas') p.irAba('cardapio') }
+  const todos = g.tipo === 'extra' ? [g] : doDia(p.grupos, g.data, g.tipo)
   return (
     <div className="item-form">
       <Topo titulo={l.nome_extra ?? nomeTipo(g.tipo)} fechar={p.fechar} />
       <div className="k-heroi"><FotoGrupo g={g} receitas={p.receitas} /></div>
       <div><b className="k-nome">{nomeGrupo(g, p.receitas)}</b><p className="k-sua">{DIAS_L[ds(g.data)]}, {dm(g.data)}{l.hora_extra ? ` às ${l.hora_extra}` : ''}{resto && `. Com ${resto.toLowerCase()}`}{l.espaco !== 'receita' && `. ${ESPACOS[l.espaco as keyof typeof ESPACOS]}`}{m && `. ${restam(m, p.grupos, p.foi)} restando`}</p></div>
       {r && <button className="k-bt k-pri" onClick={() => faz(() => p.verReceita(r.id))}><ChefHat />Abrir a receita</button>}
+      {todos.length > 1 && <button className="k-bt k-todos" onClick={() => pegar(p, todos, true)}><Copy />Copiar {nomeTipo(g.tipo).toLowerCase()} com os {todos.length} pratos</button>}
       <div className="k-g2">
         <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao key="troca" {...p} data={g.data} tipo={g.tipo} trocar={[g]} />)}><ArrowLeftRight />{g.tipo === 'extra' ? 'Trocar ou editar' : 'Trocar'}</button>
         <button className="k-bt" onClick={() => faz(parecido)}><Shuffle />Um parecido</button>
-        <button className="k-bt" onClick={() => faz(() => pegar(false))}><ArrowRight />Mover</button>
-        <button className="k-bt" onClick={() => faz(() => pegar(true))}><Copy />Copiar</button>
+        <button className="k-bt" onClick={() => pegar(p, [g], false)}><ArrowRight />Mover</button>
+        <button className="k-bt" onClick={() => pegar(p, [g], true)}><Copy />{todos.length > 1 ? 'Copiar só este' : 'Copiar'}</button>
         <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao key="mais" {...p} data={g.data} tipo={g.tipo} />)}><Plus />Pôr mais um</button>
         {foi ? <button className="k-bt" onClick={() => faz(() => naoComi(p, g))}><X />Não comi</button> : <button className="k-bt" onClick={() => faz(() => p.mexer('Marcado como comido', { tirar: [], por: marcar(g, true) }))}><Check />Já comi</button>}
       </div>
@@ -80,7 +87,7 @@ const abrirPrato = (p: Ctx, g: Grupo) => p.abrirDlg(<DialogoPrato key={g.chave} 
 /** As refeições de um dia, uma por linha. */
 export function ListaDia({ data, ...p }: Ctx & { data: string }) {
   const linha = (g: Grupo) => <Opcao key={g.chave} foto={<FotoGrupo g={g} receitas={p.receitas} />} nome={nomeGrupo(g, p.receitas)} sub={[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(', ')} onClick={() => abrirPrato(p, g)} />
-  return <>{REFEICOES.map(([t, n]) => { const l = doDia(p.grupos, data, t); return l.length ? l.map(linha) : <Opcao key={t} nome="Escolher" sub={n} onClick={() => tocarEspaco(p, data, t)} /> })}
+  return <>{REFEICOES.map(([t, n]) => { const l = doDia(p.grupos, data, t); return l.length ? <div key={t}>{l.map(linha)}<CopiarTudo {...p} l={l} /></div> : <Opcao key={t} nome="Escolher" sub={n} onClick={() => tocarEspaco(p, data, t)} /> })}
     {p.grupos.filter(g => g.data === data && !TIPOS4.includes(g.tipo)).map(linha)}
     <button type="button" className="k-bt k-txt" onClick={() => tocarEspaco(p, data, 'extra')}><Plus />Refeição extra</button></>
 }
@@ -117,7 +124,7 @@ function Cartao({ g, grande, ...p }: Ctx & { g: Grupo; grande: boolean }) {
   const r = receitaGrupo(g, p.receitas), resto = restoGrupo(g, p.receitas), l = g.linhas[0], nome = nomeGrupo(g, p.receitas), esp = ESPACOS[l.espaco as keyof typeof ESPACOS]
   const sub = [resto && `com ${resto.toLowerCase()}`, l.espaco !== 'receita' ? esp !== nome && esp : !g.marmita && r?.tempo ? `${r.tempo} min` : ''].filter(Boolean).join(', ')
   // Com um prato na mão, tocar num que já existe solta ali também.
-  const tocar = () => p.pega?.g ? tocarEspaco(p, g.data, g.tipo) : abrirPrato(p, g)
+  const tocar = () => p.pega?.gs ? tocarEspaco(p, g.data, g.tipo) : abrirPrato(p, g)
   return <button className={`k-cp${grande ? r ? '' : ' k-simples' : ' k-mini'}`} style={cor(corGrupo(g, p.receitas))} onClick={tocar} {...arrasta(g)}>
     {grande && r && <Foto r={r} />}<b>{nome}</b>{grande ? sub && <span>{sub}</span> : g.marmita && <Package aria-label="Marmita" />}</button>
 }
@@ -138,6 +145,7 @@ export function Cardapio(p: Ctx) {
     const l = doDia(grupos, d, t), maior = t === 'almoco' || t === 'jantar', ideia = !l.length && !pega && d >= hoje && maior && ideias.length > 0 && vazios < 2 ? vazios++ : -1, chave = d + t, r = ideia < 0 ? null : ideias[(ideia + (sug[chave] ?? 0) * 2) % ideias.length]
     return <div key={t} className="k-sl" {...alvo(p, d, t)}><small>{n}</small>
       {l.map(g => { const k = g.marmita ?? g.linhas[0].receita_id ?? g.chave, grande = maior && !vistos.has(k); if (maior) vistos.add(k); return <Cartao key={g.chave} {...p} g={g} grande={grande} /> })}
+      <CopiarTudo {...p} l={l} />
       {r ? <div className="k-sug"><b>{r.nome}</b><span>{resumo(r, p)}</span><div><button onClick={() => p.mexer(`${r.nome} no cardápio`, { tirar: [], por: [linhaNova({ data: d, tipo: t, receita_id: r.id })] })}>Pôr</button><button onClick={() => setSug({ ...sug, [chave]: (sug[chave] ?? 0) + 1 })}>Outra</button><button onClick={() => tocarEspaco(p, d, t)}>Buscar</button></div></div>
         : (!l.length || pega) && <button className="k-mais1" onClick={() => tocarEspaco(p, d, t)} aria-label={`${n} de ${DIAS_L[ds(d)]}: escolher prato`}><Plus /></button>}</div>
   }
@@ -164,7 +172,7 @@ export function Cardapio(p: Ctx) {
     {!receitas.length && <p className="livre k-fim">O caderno está vazio: em Receitas dá para colar um link ou escrever. Aqui você já pode pôr pratos só pelo nome.</p>}
   </>
 }
-const NaMao = (p: Ctx) => p.pega?.g ? <div className="k-pondo" role="status"><b>{p.pega.copia ? 'Copiar' : 'Mover'} {nomeGrupo(p.pega.g, p.receitas)}: toque no destino</b><button className="k-bt" onClick={() => p.setPega(null)}>Cancelar</button></div> : null
+const NaMao = (p: Ctx) => p.pega?.gs ? <div className="k-pondo" role="status"><b>{p.pega.copia ? 'Copiar' : 'Mover'} {nomesDe(p, p.pega.gs)}: toque no destino</b><button className="k-bt" onClick={() => p.setPega(null)}>Cancelar</button></div> : null
 
 // ---------- Mês ----------
 export function Mes(p: Ctx) {
@@ -172,7 +180,7 @@ export function Mes(p: Ctx) {
   const [sel, setSel] = useState(hoje), dia = sel.startsWith(mes) ? sel : mes === hoje.slice(0, 7) ? hoje : `${mes}-01`, ultimo = dias.filter(d => d.startsWith(mes)).at(-1)!
   const mudar = (n: number) => { const d = new Date(`${mes}-15T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() + n); p.ir({ m: d.toISOString().slice(0, 7) }) }
   const tocar = (d: string) => {
-    if (p.pega?.g) { const { g, copia } = p.pega; p.setPega(null); return levar(p, g, d, null, copia) }
+    if (p.pega?.gs) { const { gs, copia } = p.pega; p.setPega(null); return levar(p, gs, d, null, copia) }
     setSel(d); if (matchMedia('(min-width: 761px)').matches) p.abrirDlg(<DialogoDia key={d} {...p} data={d} />)
   }
   return <>

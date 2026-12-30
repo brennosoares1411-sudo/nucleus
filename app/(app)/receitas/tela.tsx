@@ -33,8 +33,8 @@ export type DadosReceitas = {
 export type Aba = 'cardapio' | 'mes' | 'receitas'
 type EmCasa = ReturnType<typeof daPraFazer<Receita>>[number]
 type Acao = { nome: string; fazer: () => void }
-/** O que está "na mão": uma receita esperando os dias (rid), ou um prato do cardápio esperando o destino (g). */
-export type Pega = { rid?: string; tipo?: string; dias?: string[]; g?: Grupo; copia: boolean } | null
+/** O que está "na mão": uma receita esperando os dias (rid), ou pratos do cardápio esperando o destino (gs: um só, ou a refeição toda). */
+export type Pega = { rid?: string; tipo?: string; dias?: string[]; gs?: Grupo[]; copia: boolean } | null
 export type Ctx = DadosReceitas & {
   avisar: (t: string, acao?: Acao) => void; abrirDlg: (n: React.ReactNode) => void; fechar: () => void; verReceita: (id: string | null) => void
   grupos: Grupo[]; foi: (g: Grupo) => boolean; daPra: EmCasa[]; emCasa: Map<string, EmCasa>
