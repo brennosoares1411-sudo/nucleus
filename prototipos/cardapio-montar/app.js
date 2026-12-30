@@ -102,7 +102,7 @@ function pop() {
   const l = c.right + 8 + 330 < a.right ? c.right + 8 : c.left - 338
   e.style.left = `${Math.max(8, l - a.left)}px`; e.style.top = `${Math.max(8, Math.min(c.top - a.top, a.height - e.offsetHeight - 12))}px`
 }
-function tudo() { $('app').classList.toggle('semlista', !S.cel && !S.painel); barra(); semana(); lista(); mao(); pop() if (S.cel && S.alvo) { const e = document.querySelector('.sl.alvo'), r = $('sem'); if (e) r.scrollTop += e.getBoundingClientRect().top - r.getBoundingClientRect().top - 62 } }
+function tudo() { $('app').classList.toggle('semlista', !S.cel && !S.painel); barra(); semana(); lista(); mao(); pop(); if (S.cel && S.alvo) { const e = document.querySelector('.sl.alvo'), r = $('sem'); if (e) r.scrollTop += e.getBoundingClientRect().top - r.getBoundingClientRect().top - 62 } }
 
 // ---------- Toques ----------
 const A = {
