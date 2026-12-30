@@ -2,7 +2,7 @@
 // Cardápio: hoje grande (trocar em um toque, quantas marmitas restam), ações, e a semana para montar (montar.tsx).
 // E o Mês: nomes dos pratos no PC, cores e a lista do dia embaixo no iPhone. Arrastar sempre copia; Mover fica no botão do prato.
 import { useState } from 'react'
-import { ArrowLeftRight, ArrowRight, BookOpen, Check, ChefHat, ChevronLeft, ChevronRight, Copy, ListPlus, Package, Plus, Repeat, Shuffle, ShoppingBasket, Sparkles, Trash2, Undo2, X } from 'lucide-react'
+import { ArrowLeftRight, ArrowRight, BookOpen, CalendarPlus, Check, ChefHat, ChevronLeft, ChevronRight, Copy, ListPlus, Package, Plus, Repeat, Shuffle, ShoppingBasket, Sparkles, Trash2, Undo2, X } from 'lucide-react'
 import { maisDias, REFEICOES } from '@/lib/casa'
 import { parteMarmita, restam, type Grupo, type Refeicao } from '@/lib/cardapio'
 import { ajustarMarmita } from './acoes'
@@ -136,15 +136,16 @@ export function Cardapio(p: Ctx) {
   return <>
     {atual && <Hoje {...p} />}
     <div className="k-acoes">
-      <button className="k-bt m-so-pc" onClick={() => setPainel(!painel)} aria-pressed={painel}><BookOpen />{painel ? 'Esconder receitas' : 'Montar semana'}</button>
       <button className="k-bt k-pri" onClick={() => p.abrirDlg(<DialogoMarmita {...p} />)}><Package />Marmitas</button>
       <button className="k-bt" onClick={() => p.abrirDlg(<DialogoCompras {...p} de={inicio > hoje ? inicio : hoje} ate={maisDias(inicio > hoje ? inicio : segunda(hoje), 6)} />)}><ShoppingBasket />Compras</button>
       <button className="k-bt" onClick={repetir}><Repeat />Repetir semana</button>
       <button className="k-bt" onClick={() => p.abrirDlg(<DialogoSugerir {...p} />)}><Sparkles />Sugerir semana</button>
       <button className="k-bt" onClick={() => p.abrirDlg(<DialogoLista {...p} />)}><ListPlus />Adicionar pratos</button>
+      <button className="k-bt" onClick={() => p.abrirDlg(<DialogoRefeicao {...p} data={inicio > hoje ? inicio : hoje} tipo="extra" escolherDia />)}><CalendarPlus />Refeição extra</button>
     </div>
     <div className="k-cabsem"><h2 className="titulo">{num(dias[0])} {mc(dias[0])} a {num(dias[6])} {mc(dias[6])}<small>{feitas} de {7 * REFEICOES.length}</small></h2>
-      <button className="k-bt" disabled={!p.volta.length} onClick={() => p.desfazer(p.volta.at(-1)!)}><Undo2 />Desfazer</button>
+      <button className="k-bt m-so-pc" onClick={() => setPainel(!painel)} aria-pressed={painel}><BookOpen />{painel ? 'Esconder receitas' : 'Montar semana'}</button>
+      <button className="k-bt m-desf" aria-label="Desfazer" disabled={!p.volta.length} onClick={() => p.desfazer(p.volta.at(-1)!)}><Undo2 />Desfazer</button>
       {!atual && <button className="k-bt" onClick={() => p.ir({ s: null })}>Esta semana</button>}
       <button className="k-red" onClick={() => p.ir({ s: maisDias(inicio, -7) })} aria-label="Semana anterior"><ChevronLeft /></button><button className="k-red" onClick={() => p.ir({ s: maisDias(inicio, 7) })} aria-label="Próxima semana"><ChevronRight /></button></div>
     <NaMao {...p} />

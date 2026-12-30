@@ -293,5 +293,5 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 - [x] Abas Cardápio, Mês e Receitas, marmitas por partes, compras somadas por período e receita em painel (protótipo em `prototipos/receitas-nova`). Verificado: typecheck, `lib/*.check.ts` e `npx next build`; sem teste visual com dados reais.
 - [ ] Rodar a migração `0062_marmitas.sql` no Supabase (marmitas e "Não comi") e a `0063_lanche_da_manha.sql` (lanche da manhã).
 - [x] Aba Descobrir: mural, conversa e seleção do dia com receitas reais do TudoGostoso (30/12, migração 0064). Verificado: typecheck, `lib/*.check.ts`, build e leitura real de todas as vitrines; sem teste visual nem da IA com a chave dele.
-- [x] Montar a semana refeita: receitas ao lado, arrastar copia, vários pratos por refeição e sugestões da IA sob demanda (30/12, protótipo em `prototipos/cardapio-montar`). Verificado: typecheck, `lib/*.check.ts` e build; falta ver no aparelho.
+- [x] Montar a semana refeita: receitas ao lado, arrastar copia, vários pratos por refeição e sugestões da IA sob demanda (30/12, protótipo em `prototipos/cardapio-montar`). Verificado: typecheck, `lib/*.check.ts`, build e uso no navegador com dados de exemplo (PC e iPhone simulado); faltam as sugestões com a chave do Gemini.
 

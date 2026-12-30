@@ -1,5 +1,5 @@
 'use client'
-// Montar a semana: as receitas ao lado (gaveta no iPhone) e a grade de refeições por dias. Dois jeitos, sem abrir janela:
+// Montar a semana: as receitas ao lado (gaveta no iPhone) e a grade: dias em linhas, refeições em colunas. Dois jeitos, sem abrir janela:
 // tocar num prato e depois nos dias, ou abrir um espaço e tocar nos pratos dele. Arrastar sempre copia. A IA só sugere quando pedida.
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -168,7 +168,7 @@ export function Montar({ painel, abrirPainel, abrirPrato, ...p }: Ctx & { painel
   const cartao = (g: Grupo, foto: boolean) => {
     const c = deGrupo(g), nome = nomeGrupo(g, receitas), resto = restoGrupo(g, receitas), l = g.linhas[0]
     return <div key={g.chave} id={`m-${g.chave}`} className={`m-ch${foto ? ' m-g' : ''}${pop === g.chave || mao?.coisas.some(x => x.k === c.k) ? ' m-on' : ''}`} onPointerDown={e => { if (!naMao) pegar(e, () => ({ coisas: [c] })) }}>
-      <button onClick={e => { if (naMao) return; e.stopPropagation(); setPop(g.chave) }}>{foto && <Foto r={receitas.find(r => r.id === l.receita_id)} espaco={l.espaco} />}<span>{nome}{(resto || g.marmita || l.espaco !== 'receita') && <small>{[g.marmita && 'marmita', l.espaco !== 'receita' && ESPACOS[l.espaco as 'sobra'] !== nome && ESPACOS[l.espaco as 'sobra'].toLowerCase(), resto && `com ${resto.toLowerCase()}`].filter(Boolean).join(', ')}</small>}</span></button>
+      <button title={nome} onClick={e => { if (naMao) return; e.stopPropagation(); setPop(g.chave) }}>{foto && <Foto r={receitas.find(r => r.id === l.receita_id)} espaco={l.espaco} mudo />}<span><b>{nome}</b>{(resto || g.marmita || l.espaco !== 'receita') && <small>{[g.marmita && 'marmita', l.espaco !== 'receita' && ESPACOS[l.espaco as 'sobra'] !== nome && ESPACOS[l.espaco as 'sobra'].toLowerCase(), !g.marmita && resto && `com ${resto.toLowerCase()}`].filter(Boolean).join(', ')}</small>}</span></button>
       <button className="m-x" onPointerDown={e => e.stopPropagation()} onClick={e => { e.stopPropagation(); tirar([g], `${nome}: saiu do ${onde(g.data, g.tipo)}`) }} aria-label={`Tirar ${nome} de ${DIAS_L[ds(g.data)]}`} title="Tirar"><X /></button></div>
   }
   const pos = (k: number, r: number) => ({ '--k': k + 2, '--r': r + 2 }) as React.CSSProperties
@@ -181,7 +181,7 @@ export function Montar({ painel, abrirPainel, abrirPrato, ...p }: Ctx & { painel
         : <button className="m-vz" onClick={e => { if (naMao) return; e.stopPropagation(); abrir(eu ? null : { data: d, tipo: t }) }} aria-label={`${n} de ${DIAS_L[ds(d)]}: escolher`}><Plus /><span>{eu ? 'Escolha abaixo' : 'Escolher'}</span></button>}</div>
   }
   const extra = (d: string, k: number) => <div key={`${d}extra`} style={pos(k, REFEICOES.length)} className={`m-sl m-nao${d < hoje ? ' m-foi' : d === hoje ? ' m-hj' : ''}${ref === 'extra' ? ' m-ref' : ''}`}>
-    {doDia(grupos, d).filter(g => !TIPOS_FIXOS.includes(g.tipo)).map(g => <div key={g.chave} className="m-ch"><button onClick={() => abrirPrato(g)}><span>{nomeGrupo(g, receitas)}<small>{[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(' ')}</small></span></button></div>)}
+    {doDia(grupos, d).filter(g => !TIPOS_FIXOS.includes(g.tipo)).map(g => <div key={g.chave} className="m-ch"><button onClick={() => abrirPrato(g)}><span><b>{nomeGrupo(g, receitas)}</b><small>{[g.linhas[0].nome_extra ?? nomeTipo(g.tipo), g.linhas[0].hora_extra].filter(Boolean).join(' ')}</small></span></button></div>)}
     <button className="m-vz" onClick={() => { p.setPega(null); fechar(); tocarEspaco({ ...p, pega: null }, d, 'extra') }} aria-label={`Refeição extra em ${DIAS_L[ds(d)]}`}><Plus /><span>Refeição extra</span></button></div>
   const podeEncher = mao && !mao.dia && dias[6] >= hoje, vezesNaSemana = mao && !mao.dia ? dias.filter(d => REFEICOES.some(([t]) => jaEstao(d, t, mao.coisas, grupos))).length : 0
   const quadro = pop ? grupos.find(g => g.chave === pop) : undefined
@@ -189,12 +189,11 @@ export function Montar({ painel, abrirPainel, abrirPrato, ...p }: Ctx & { painel
   return <div ref={raiz} className={`m-mesa${painel ? '' : ' m-sem'}${naMao ? ' m-maos' : ''}${arrastando ? ' m-arr' : ''}`} onClickCapture={e => { if (engolir.current) { e.stopPropagation(); e.preventDefault() } }}>
     <aside className={`m-lista${alvo ? ' m-alta' : gaveta ? '' : ' m-baixa'}`} aria-label="Receitas para montar a semana">
       <button className="m-puxa" onClick={() => alvo ? fechar() : setGaveta(!gaveta)} aria-expanded={Boolean(alvo) || gaveta}><ChevronUp />{alvo ? 'Fechar' : gaveta ? 'Esconder receitas' : 'Escolher pratos'}</button>
-      {alvo ? <div className="m-guia"><b>{alvo.troca ? 'Trocar: ' : ''}{nomeTipo(alvo.tipo)} de {DIAS_L[ds(alvo.data)]}</b><small>{alvo.troca ? 'Escolha o novo prato' : noEspaco.length ? 'Toque em mais pratos para juntar' : 'Toque em um ou mais pratos'}</small>
+      {alvo ? <div className="m-guia"><div className="m-cab"><span><b>{alvo.troca ? 'Trocar: ' : ''}{nomeTipo(alvo.tipo)} de {DIAS_L[ds(alvo.data)]}</b><small>{alvo.troca ? 'Escolha o novo prato' : 'Toque em um ou mais pratos'}</small></span><button className="k-bt k-pri" onClick={fechar}>Pronto</button></div>
         {!alvo.troca && noEspaco.length > 0 && <div className="m-ja">{noEspaco.map(g => <button key={g.chave} onClick={() => tirar([g], `${nomeGrupo(g, receitas)}: saiu do ${onde(g.data, g.tipo)}`)} aria-label={`Tirar ${nomeGrupo(g, receitas)}`}>{nomeGrupo(g, receitas)}<X /></button>)}</div>}
-        <div className="m-passo">{proximo && <button className="k-bt" onClick={() => { const a = { data: proximo, tipo: alvo.tipo }, j = ia?.jeito; abrir(a); if (j != null) void sugerir(j, a) }}>Próximo dia vazio</button>}<button className="k-bt k-pri" onClick={fechar}>Pronto</button></div>
-        {!ia && <button className="k-bt m-ia" onClick={() => sugerir('')}><Sparkles />Sugestões da IA</button>}</div>
+        {(proximo || !ia) && <div className="m-passo">{!ia && <button className="k-bt m-ia" onClick={() => sugerir('')}><Sparkles />Sugestões da IA</button>}{proximo && <button className="k-bt" onClick={() => { const a = { data: proximo, tipo: alvo.tipo }, j = ia?.jeito; abrir(a); if (j != null) void sugerir(j, a) }}>Próximo dia vazio</button>}</div>}</div>
         : <p className="m-guia">Toque num prato e depois nos dias. Ou <span className="m-pc">arraste</span><span className="m-cel">segure e arraste</span>.</p>}
-      {!ia && <label className="m-busca"><Search /><input ref={campo} value={busca} maxLength={200} onChange={e => setBusca(e.target.value)} placeholder={filtro === 'fora' ? 'O quê ou onde (opcional)' : 'Buscar ou escrever um prato'} aria-label="Buscar ou escrever um prato" autoComplete="off" enterKeyHint="done"
+      {!ia && <label className="m-busca"><Search /><input ref={campo} value={busca} maxLength={200} onChange={e => setBusca(e.target.value)} placeholder={filtro === 'fora' ? 'O quê ou onde (opcional)' : 'Buscar ou escrever'} aria-label="Buscar ou escrever um prato" autoComplete="off" enterKeyHint="done"
         onKeyDown={e => { if (e.key !== 'Enter' || !digitado) return; e.preventDefault(); const c = primeira(); if (c) { escolher(c); setBusca('') } }} />{busca && <button onClick={() => { setBusca(''); campo.current?.focus() }} aria-label="Limpar busca"><X /></button>}</label>}
       <div className="m-fil">{ia ? jeitos.map(([j, n]) => <button key={j} className="k-chip" aria-pressed={ia.jeito === j} onClick={() => sugerir(j)}>{n}</button>) : FILTROS.map(([f, n]) => <button key={f} className="k-chip" aria-pressed={filtro === f} onClick={() => setFiltro(f)}>{n}</button>)}</div>
       <div className="m-ops" ref={lista}>{ia ? <>
@@ -209,8 +208,8 @@ export function Montar({ painel, abrirPainel, abrirPrato, ...p }: Ctx & { painel
 
     <div className="m-quem">
       <div className="m-refs">{[...REFEICOES.map(([t]) => t as string), 'extra'].map(t => <button key={t} aria-pressed={ref === t} onClick={() => { setRef(t); if (alvo) fechar() }}>{CURTO[t]}</button>)}</div>
-      <div className="m-gr">
-        {dias.map((d, k) => <button key={d} style={{ '--k': k + 2 } as React.CSSProperties} className={`m-dh${d === hoje ? ' m-hj' : ''}${mao?.dia === d ? ' m-on' : ''}`} data-sl={`${d}|${ref === 'extra' ? 'almoco' : ref}`} title="Copiar o dia inteiro" aria-label={mao?.dia ? `Copiar para ${DIAS_L[ds(d)]}` : `Copiar ${DIAS_L[ds(d)]}, ${dm(d)}, com tudo`}
+      <div className={`m-gr${dias.some(d => doDia(grupos, d).some(g => !TIPOS_FIXOS.includes(g.tipo))) ? ' m-ext' : ''}`}>
+        {dias.map((d, k) => <button key={d} style={{ '--k': k + 2 } as React.CSSProperties} className={`m-dh${d === hoje ? ' m-hj' : d < hoje ? ' m-ido' : ''}${mao?.dia === d ? ' m-on' : ''}`} data-sl={`${d}|${ref === 'extra' ? 'almoco' : ref}`} title="Copiar o dia inteiro" aria-label={mao?.dia ? `Copiar para ${DIAS_L[ds(d)]}` : `Copiar ${DIAS_L[ds(d)]}, ${dm(d)}, com tudo`}
           onPointerDown={e => { if (!naMao && doDia(grupos, d).length) pegar(e, () => ({ coisas: [], dia: d })) }}
           onClick={() => { if (mao?.dia) return mao.dia === d ? setMao(null) : soltar(mao, d, ''); if (naMao) return; if (!doDia(grupos, d).some(g => TIPOS_FIXOS.includes(g.tipo))) return p.avisar('Esse dia está vazio'); fechar(); setMao({ coisas: [], dia: d }) }}><b className="titulo">{DIAS[ds(d)]}</b><span>{num(d)}</span><Copy /></button>)}
         {REFEICOES.map(([t, n], r) => [<div key={t} style={{ '--r': r + 2 } as React.CSSProperties} className={`m-rt${podeEncher ? ' m-toda' : ''}${t === ref ? ' m-ref' : ''}`}>{podeEncher ? <button onClick={() => encher(t)} aria-label={`${n}: pôr em todos os dias vazios`} title="Pôr em todos os dias vazios">{n}<small>+ vazios</small></button> : n}</div>, ...dias.map((d, k) => espaco(d, k, t, n, r))])}
