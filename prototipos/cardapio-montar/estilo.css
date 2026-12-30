@@ -81,3 +81,17 @@ body:not(.cel) .ch:not(.g) .ft{display:none}body:not(.cel) .ch:not(.g)>button:fi
 .aviso{top:auto;bottom:92px}
 .rt.toda{padding:0;top:auto}.rt.toda button{margin:0;width:100%;height:100%;min-height:58px;padding:5px 7px;display:flex;flex-direction:column;justify-content:center;font-size:14px;line-height:1.1}.rt.toda small{font-weight:500;font-size:13px;margin-top:2px}
 .pop .seg{gap:2px}.pop .seg button{padding-inline:4px}
+
+/* Vários pratos no mesmo espaço, e as sugestões */
+.guia b,.guia small{display:block}.guia b{font-size:18px;line-height:1.15}.guia small{font-weight:500;font-size:14px;color:var(--sua);margin-top:2px}
+.ja{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.ja button{display:flex;align-items:center;gap:6px;min-height:36px;padding:4px 9px 4px 12px;border-radius:99px;background:var(--hj);color:var(--hjT);font-size:14px;font-weight:650;line-height:1.1}.ja svg{width:14px;height:14px}
+.passo{display:flex;gap:6px;margin-top:8px}.passo .bt{flex:1;padding-inline:8px;font-size:14px}.bt.ia{width:100%;margin-top:6px;color:var(--fo);box-shadow:inset 0 0 0 1.5px var(--fo)}
+:root[data-theme=dark] .bt.ia{color:#83d58e}@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .bt.ia{color:#83d58e}}
+.comia .busca{display:none}.gr-t{font-weight:750;font-size:15px;margin:10px 4px 4px!important}.fan{background:var(--fun);margin-bottom:6px;opacity:.7}.bt.larga{grid-column:1/-1}
+.pe{display:flex;gap:4px;margin-top:auto}.pe:empty{display:none}.pe .tudo{flex:1;border-radius:9px;cursor:pointer}.pe .tudo:hover{background:var(--sup)}
+.cel .sl:has(.pe){display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;align-items:center}.cel .sl:has(.pe)>.ch{grid-column:1}.cel .pe{grid-column:2;grid-row:1/span 9;flex-direction:column;margin:0}.cel .pe .tudo{width:42px;min-height:44px}.cel .pe .tudo svg{width:19px;height:19px}
+.cel .lista.alta{height:min(66%,470px)}.cel .corpo:has(.alta) .sem{flex:1 1 0}
+.ch span{hyphens:auto}.cel .ref{z-index:5}.cel .aviso{top:92px;bottom:auto}
+.cel .ja{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.cel .ja button{flex:none}
+.cel .sl:has(.pe .tudo){display:flex;padding-right:48px}.cel .sl .pe{position:absolute;right:3px;top:0;bottom:0;justify-content:center;gap:0}.cel .pe .tudo{flex:none}
+.cel .sl:has(.pe .tudo){align-items:stretch}

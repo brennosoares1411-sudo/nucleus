@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Montar a semana</title>
-<meta name="claude:search" content="Protótipo clicável em português para montar o cardápio da semana. A lista de receitas fica ao lado de uma grade de refeições por dias; toca-se ou arrasta-se um prato para vários dias, e arrastar sempre copia. Funciona em PC e iPhone, com desfazer. Visual de cozinha com toalha xadrez vermelha. Também conhecido como meal planner ou planejador de refeições.">
+<meta name="claude:search" content="Protótipo clicável em português para montar o cardápio da semana. A lista de receitas fica ao lado de uma grade de refeições por dias; toca-se ou arrasta-se um prato para vários dias, e arrastar sempre copia. Funciona em PC e iPhone, com desfazer. Um espaço aceita vários pratos, e sugestões de IA aparecem só quando pedidas. Visual de cozinha com toalha xadrez vermelha. Também conhecido como meal planner ou planejador de refeições.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&display=swap">
 <link rel="stylesheet" href="estilo.css">
@@ -16,7 +16,7 @@
   <div class="corpo">
     <section class="lista" id="gaveta" aria-label="Receitas">
       <button class="puxa" data-a="gaveta" aria-label="Abrir ou fechar as receitas"></button>
-      <p class="guia" id="guia" role="status"></p>
+      <div class="guia" id="guia"></div>
       <label class="busca"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="busca" placeholder="Buscar ou escrever um prato" aria-label="Buscar ou escrever um prato" autocomplete="off"></label>
       <div class="fil" id="fil"></div>
       <div class="ops" id="ops"></div>
