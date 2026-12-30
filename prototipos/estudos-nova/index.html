@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Estudos novo</title>
+<meta name="claude:search" content="Protótipo clicável em português de uma área de estudos pessoal. Dá para continuar uma aula em vídeo, anotar no minuto, grifar um PDF, navegar pelos cursos, treinar palavras e fazer o simulado teórico do Detran. Dois visuais para alternar, um esportivo de cores fortes e uma sala de leitura em papel, em PC e iPhone. Também conhecido como plataforma de cursos.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Literata:ital,opsz,wght@0,7..72,400..800;1,7..72,400..800&display=swap">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div class="proto"><span>Protótipo com cursos de exemplo</span>
+  <div class="grupo"><button data-p="ap" data-v="pc">PC</button><button data-p="ap" data-v="cel">iPhone</button></div>
+  <div class="grupo"><button data-p="vis" data-v="nucleus">Nucleus</button><button data-p="vis" data-v="leitura">Sala de leitura</button></div>
+  <div class="grupo"><button data-p="tema" data-v="light">Claro</button><button data-p="tema" data-v="dark">Escuro</button></div>
+</div>
+<div class="palco"><div class="app" id="app">
+  <div class="quadro">
+    <nav class="menu" aria-label="Menu do Nucleus" id="menu"></nav>
+    <main class="pag" id="pag"></main>
+    <nav class="nav" aria-label="Menu do iPhone" id="nav"></nav>
+  </div>
+  <div class="veu" id="dlg" hidden></div>
+  <div class="aviso" id="aviso" role="status"></div>
+</div></div>
+<script src="detran.js"></script>
+<script src="dados.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
