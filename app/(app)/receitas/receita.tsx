@@ -2,7 +2,7 @@
 // Receita aberta num painel (ou tela cheia): foto grande no alto, placar (tempo, porções, o que tem no estoque, nota),
 // um botão principal (cozinhar) e o resto em "Mais"; ingredientes com tenho / vence logo / falta e preparo com timers.
 import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
-import { CalendarPlus, Check, ChefHat, Copy, Ellipsis, ExternalLink, Heart, Maximize2, Minimize2, Pencil, Share, Shuffle, ShoppingBasket, Star, Timer, Trash2, X } from 'lucide-react'
+import { Bookmark, CalendarPlus, Check, ChefHat, Copy, Ellipsis, ExternalLink, Heart, Maximize2, Minimize2, Pencil, Share, Shuffle, ShoppingBasket, Star, Timer, Trash2, X } from 'lucide-react'
 import { diasEntre } from '@/lib/casa'
 import { casar, escalar, fmtPorcoes, fmtQtd, original, type Ing } from '@/lib/receitas'
 import { apagarReceita, marcarReceita, substituir } from './acoes'
@@ -82,6 +82,7 @@ export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita
       <div className="ra-cta">
         <button className="ra-btn ra-cor" onClick={() => setCozinhando(true)} disabled={!r.passos.length}><ChefHat size={19} />Começar a cozinhar</button>
         <button className="ra-btn" onClick={() => { p.setPega({ rid: r.id, tipo: 'jantar', dias: [], copia: false }); p.irAba('receitas') }}><CalendarPlus size={18} />Pôr no cardápio</button>
+        <button className="ra-btn" aria-pressed={r.testar} title={r.testar ? 'Tirar de Quero testar' : undefined} onClick={() => marcar({ testar: !r.testar })}><Bookmark size={18} fill={r.testar ? 'currentColor' : 'none'} />Quero testar</button>
         {orig && <a className="ra-btn" href={orig.url} target="_blank" rel="noreferrer"><ExternalLink size={18} />Original no {orig.site}</a>}
         <div className="ra-mais" ref={menu}>
           <button className="ra-btn" aria-expanded={mais} onClick={() => setMais(!mais)}><Ellipsis size={18} />Mais</button>
@@ -90,7 +91,6 @@ export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita
             <button role="menuitem" onClick={() => { setMais(false); p.abrirDlg(<DialogoAdaptar {...p} r={r} usar={setFator} />) }}><Shuffle size={16} />Adaptar ou trocar ingrediente</button>
             <button role="menuitem" onClick={() => { setMais(false); p.abrirDlg(<EditorReceita {...p} inicial={r} />) }}><Pencil size={16} />Editar</button>
             <button role="menuitem" onClick={() => { setMais(false); p.abrirDlg(<EditorReceita {...p} copia={{ de: r, ingredientes: r.ingredientes.map(i => escalar(i, fator)), passos: r.passos, porcoes: Math.max(1, Math.round(porcoes)) }} />) }}><Copy size={16} />Salvar minha versão</button>
-            <button role="menuitem" onClick={() => { setMais(false); marcar({ testar: !r.testar }) }}><Star size={16} />{r.testar ? 'Tirar de "quero testar"' : 'Quero testar'}</button>
             <button role="menuitem" className="perigo" onClick={() => { setMais(false); if (confirm(`Apagar "${r.nome}"?`)) iniciar(async () => { const x = await apagarReceita(r.id); if (x.erro) p.avisar(x.erro); else p.verReceita(null) }) }}><Trash2 size={16} />Apagar</button>
           </div>}
         </div>

@@ -2,7 +2,7 @@
 // Receitas: a semana sempre à vista (o "+" do cartão acende os dias), um campo só para buscar, colar link ou criar,
 // o destaque do que fazer hoje, as fileiras e todas as receitas.
 import { useMemo, useState, useTransition } from 'react'
-import { ArrowLeftRight, BookOpen, CalendarPlus, Check, ChefHat, ExternalLink, Heart, Link2, Plus, Search, Sparkles, X } from 'lucide-react'
+import { ArrowLeftRight, Bookmark, BookOpen, CalendarPlus, Check, ChefHat, ExternalLink, Heart, Link2, Plus, Search, Sparkles, X } from 'lucide-react'
 import { maisDias, normalizar, REFEICOES } from '@/lib/casa'
 import { original, tresCartas } from '@/lib/receitas'
 import { marcarReceita } from './acoes'
@@ -31,13 +31,15 @@ export function CartaoReceita({ r, feita, ...p }: Ctx & { r: Receita; feita?: st
   const [, iniciar] = useTransition(), x = p.emCasa.get(r.id), f = x?.falta.length ?? 0, orig = original(r.fonte_url)
   const abrir = () => r.rascunho ? p.abrirDlg(<EditorReceita key={r.id} {...p} inicial={r} />) : p.verReceita(r.id)
   const coracao = () => iniciar(async () => { const y = await marcarReceita(r.id, { favorita: !r.favorita }); if (y.erro) p.avisar(y.erro) })
+  const testar = () => iniciar(async () => { const y = await marcarReceita(r.id, { testar: !r.testar }); p.avisar(y.erro ?? (r.testar ? `${r.nome} saiu de Quero testar` : `${r.nome} foi para Quero testar`)) })
   const pegar = () => { p.setPega(p.pega?.rid === r.id ? null : { rid: r.id, tipo: 'jantar', dias: [], copia: false }) }
   return <article className={`k-rc${r.tem_foto ? '' : ' k-sem'}${p.pega?.rid === r.id ? ' k-pego' : ''}`} style={cor(corDa(r))} draggable={!r.rascunho} onDragStart={e => { e.dataTransfer.setData('text/receita', r.id); e.dataTransfer.effectAllowed = 'copy' }}>
     {r.tem_foto && <Foto r={r} />}
     <button className="k-abre" onClick={abrir}><b>{r.nome}</b><span>{[r.tempo && `${r.tempo} min`, r.nota && '★'.repeat(r.nota), feita && `feita ${dm(feita)}`].filter(Boolean).join(', ')}{r.rascunho ? <em>Para revisar</em> : x && (f ? <em>{f > 1 ? `faltam ${f}` : 'falta 1'}</em> : <em className="k-tudo">tem tudo</em>)}</span></button>
     <div className="k-topo"><button className={r.favorita ? 'k-on' : ''} aria-pressed={r.favorita} onClick={coracao} aria-label={`Favoritar ${r.nome}`}><Heart /></button>
       {orig && <a href={orig.url} target="_blank" rel="noreferrer" draggable={false} aria-label={`Ver ${r.nome} no ${orig.site}`} title={`Original no ${orig.site}`}><ExternalLink /></a>}
-      {!r.rascunho && <button onClick={pegar} aria-label={`Pôr ${r.nome} no cardápio`} title="Pôr no cardápio">{p.pega?.rid === r.id ? <X /> : <Plus />}</button>}</div></article>
+      {!r.rascunho && <button className={`k-testar${r.testar ? ' k-on' : ''}`} aria-pressed={r.testar} onClick={testar} aria-label={`Quero testar ${r.nome}`} title={r.testar ? 'Tirar de Quero testar' : 'Quero testar'}><Bookmark /></button>}
+      {!r.rascunho && <button className="k-claro" onClick={pegar} aria-label={`Pôr ${r.nome} no cardápio`} title="Pôr no cardápio">{p.pega?.rid === r.id ? <X /> : <Plus />}</button>}</div></article>
 }
 
 type Filtro = 'todas' | 'dapra' | 'favoritas' | 'testar' | 'feitas' | 'rascunhos'
@@ -45,12 +47,12 @@ export function Caderno({ filtroInicial, ...p }: Ctx & { filtroInicial: Filtro }
   const { receitas, preparos } = p
   const [busca, setBusca] = useState(''), [filtro, setFiltro] = useState<Filtro>(filtroInicial), [colecao, setColecao] = useState(''), [k, setK] = useState(0)
   const ultima = useMemo(() => { const m = new Map<string, string>(); for (const x of preparos) if (x.receita_id && !m.has(x.receita_id)) m.set(x.receita_id, x.data); return m }, [preparos])
-  const prontas = useMemo(() => receitas.filter(r => !r.rascunho), [receitas]), revisar = receitas.filter(r => r.rascunho)
+  const prontas = useMemo(() => receitas.filter(r => !r.rascunho), [receitas]), revisar = receitas.filter(r => r.rascunho), paraTestar = prontas.filter(r => r.testar)
   const cartas = useMemo(() => tresCartas(prontas, p.estoque, p.hoje, { livre: p.livre, clima: p.clima, feitas: ultima, n: 12 }), [prontas, p.estoque, p.hoje, p.livre, p.clima, ultima])
   const texto = busca.trim(), url = /^https?:\/\//.test(texto), palavras = url ? [] : normalizar(texto).split(/\s+/).filter(Boolean), limpo = !texto && filtro === 'todas' && !colecao
   const daPra = p.daPra.filter(x => x.tem > 0), perto = daPra.filter(x => x.falta.length <= 1)
   const base = filtro === 'dapra' ? daPra.map(x => x.receita) : filtro === 'rascunhos' ? revisar : filtro === 'feitas' ? prontas.filter(r => ultima.has(r.id)).sort((a, b) => ultima.get(b.id)!.localeCompare(ultima.get(a.id)!))
-    : filtro === 'favoritas' ? prontas.filter(r => r.favorita) : filtro === 'testar' ? prontas.filter(r => r.testar) : prontas
+    : filtro === 'favoritas' ? prontas.filter(r => r.favorita) : filtro === 'testar' ? paraTestar : prontas
   const lista = base.filter(r => (!colecao || r.colecao === colecao) && palavras.every(w => normalizar(`${r.nome} ${r.colecao ?? ''}`).includes(w)))
   const colecoes = [...new Set(receitas.map(r => r.colecao).filter(Boolean))].sort() as string[]
   const importar = (link?: string) => { p.abrirDlg(<DialogoImportar {...p} link={link} />); if (link) setBusca('') }
@@ -64,7 +66,7 @@ export function Caderno({ filtroInicial, ...p }: Ctx & { filtroInicial: Filtro }
   const ideias = () => p.abrirDlg(<div className="item-form"><Topo titulo="Ideia nova" fechar={p.fechar} /><IdeiasDoEstoque avisar={p.avisar} /><h3 className="k-h3">Não tenho um ingrediente</h3><Substituicoes avisar={p.avisar} /></div>)
   const cartao = (r: Receita) => <CartaoReceita key={r.id} {...p} r={r} feita={filtro === 'feitas' ? ultima.get(r.id) : undefined} />
   const fileira = (t: string, l: Receita[], f: Filtro) => l.length > 0 && <section className="k-fil"><header><h2 className="titulo">{t}</h2><button className="k-bt k-txt" onClick={() => { setFiltro(f); scrollTo({ top: 0 }) }}>Ver todas</button></header><div className="k-desl">{l.slice(0, 14).map(cartao)}</div></section>
-  const chips: [Filtro, string][] = [['todas', 'Todas'], ['dapra', 'Dá para fazer'], ['favoritas', 'Favoritas'], ['testar', 'Quero testar'], ['feitas', 'Já fiz'], ...(revisar.length ? [['rascunhos', `Para revisar (${revisar.length})`] as [Filtro, string]] : [])]
+  const chips: [Filtro, string][] = [['todas', 'Todas'], ['dapra', 'Dá para fazer'], ['testar', `Quero testar${paraTestar.length ? ` (${paraTestar.length})` : ''}`], ['favoritas', 'Favoritas'], ['feitas', 'Já fiz'], ...(revisar.length ? [['rascunhos', `Para revisar (${revisar.length})`] as [Filtro, string]] : [])]
   return <>
     <Faixa {...p} />
     <div className="k-solto"><BarraSalvos rever={rever} /></div>
@@ -77,7 +79,7 @@ export function Caderno({ filtroInicial, ...p }: Ctx & { filtroInicial: Filtro }
       <div className="k-linha"><button className="k-bt" onClick={() => p.verReceita(c.receita.id)}><ChefHat />Cozinhar</button><button className="k-bt" onClick={() => porHoje(c.receita)}><CalendarPlus />Pôr hoje</button>
         {cartas.length > 1 && <button className="k-bt k-sec" onClick={() => setK(k + 1)}><ArrowLeftRight />Outra</button>}<button className="k-bt k-sec" onClick={ideias}><Sparkles />Ideia nova</button></div></div></section>
       : receitas.length > 0 && <div className="k-solto"><button className="k-bt" onClick={ideias}><Sparkles />Ideia nova com o que tenho</button></div>)}
-    {limpo && <>{fileira('Dá para fazer', (perto.length ? perto : daPra.slice(0, 6)).map(x => x.receita), 'dapra')}{fileira('Favoritas', prontas.filter(r => r.favorita), 'favoritas')}{fileira('Quero testar', prontas.filter(r => r.testar), 'testar')}</>}
+    {limpo && <>{fileira('Dá para fazer', (perto.length ? perto : daPra.slice(0, 6)).map(x => x.receita), 'dapra')}{fileira('Quero testar', paraTestar, 'testar')}{fileira('Favoritas', prontas.filter(r => r.favorita), 'favoritas')}</>}
     {texto && <div className="k-linha k-solto">{url ? <button className="k-bt k-pri" onClick={() => importar(texto)}><Link2 />Ler a receita deste link</button> : <button className="k-bt" onClick={criar}><Plus />Criar “{texto}”</button>}</div>}
     {!receitas.length ? <div className="planta-vazia k-solto"><BookOpen size={36} /><b>O caderno está vazio</b><span className="dica">Cole um link (site, YouTube, Instagram) no campo acima, tire foto de um livro, ou escreva.</span><button className="k-bt k-pri" onClick={() => importar()}>Primeira receita</button></div>
       : !url && <section className="k-fil k-tds"><header><h2 className="titulo">{limpo ? 'Todas as receitas' : plural(lista.length, 'receita', 'receitas')}</h2></header>{lista.length ? <div className="k-grade">{lista.map(cartao)}</div> : <p className="livre">Nada com esse filtro.</p>}</section>}

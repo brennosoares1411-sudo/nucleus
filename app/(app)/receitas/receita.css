@@ -25,6 +25,7 @@
 
 .ra-cta { display: flex; gap: 8px; margin: 18px clamp(14px, 3cqw, 40px); flex-wrap: wrap; }
 .ra-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 16px; border-radius: 12px; background: var(--superficie); font-weight: 800; font-size: 14px; box-shadow: inset 0 0 0 1px var(--linha); }
+.ra-btn[aria-pressed="true"] { background: var(--hj, var(--fundo)); color: var(--hj-t, inherit); }
 a.ra-btn { color: inherit; text-decoration: none; overflow-wrap: anywhere; }
 .ra-btn:hover:not(:disabled) { box-shadow: inset 0 0 0 1.5px var(--tinta); }
 .ra-btn.ra-cor { background: var(--ac); color: #fff; box-shadow: none; font-size: 16px; padding: 13px 20px; }

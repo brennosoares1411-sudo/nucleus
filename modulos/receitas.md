@@ -5,7 +5,7 @@
 - Salvos do Instagram: envia o .zip de "Exportar suas informações" (Salvos, JSON), escolhe a coleção e o app lê post por post em `/api/receitas/instagram`, dois por vez, com a legenda do arquivo e o vídeo. Entram em "Para revisar". A fila fica no aparelho (`receitas-instagram`) e pausa no limite do Gemini. Leitura do arquivo em `lib/salvos.ts`.
 - Receita: foto, tempo, porções recalculáveis, ingredientes, passos, dificuldade, nota, observações. Sem custo e calorias.
 - Original: botão no cartão (também em Descobrir) e na receita aberta, com o nome do site (Instagram, YouTube, TudoGostoso…).
-- Coleções, etiquetas, favoritas, quero testar, histórico.
+- Coleções, etiquetas, favoritas, histórico. Quero testar: marcador no cartão e na receita aberta, filtro com a contagem e fileira logo depois de "Dá para fazer".
 - Modo cozinha: tela cheia, passo a passo, tela acesa, timers.
 - Cardápio (abre primeiro): hoje grande, com Trocar em um toque, e a semana em 7 colunas (no iPhone, um dia embaixo do outro). Cinco refeições (`REFEICOES`: café, lanche da manhã, almoço, lanche da tarde e jantar; migração 0063) mais extras livres. Cada espaço: receita, sobra, delivery ou comer fora. Uma refeição aceita vários pratos (uma linha em `refeicoes` por prato; `juntarPratos` agrupa na Agenda, no Diário e no widget). Mover, copiar (um prato ou a refeição toda), arrastar (Alt copia), trocar por um parecido, repetir a semana anterior. Toda mudança passa por `mexerCardapio`, que devolve o contrário: é o "Desfazer".
 - O que passou conta como comido sozinho; "Não comi" desfaz (`refeicoes.nao_comi`).
