@@ -6,8 +6,10 @@ import { supabaseServidor } from '@/lib/supabase/server'
 import { hojeSP } from '@/lib/linguagem'
 import { diasEntre, maisDias, normalizar, validadeSugerida, type Lugar } from '@/lib/casa'
 import { lerIngrediente, pratosDaLista, timerDoTexto } from '@/lib/receitas'
-import { adaptarComIA, lerReceita, preencherPratos, sugerirSemana, type Adaptacao, type Leitura, type PratoPronto, type Proposta } from '@/lib/receitas-ia'
+import { baixarImagem, adaptarComIA, lerReceita, preencherPratos, sugerirSemana, type Adaptacao, type Leitura, type PratoPronto, type Proposta } from '@/lib/receitas-ia'
 import { partesEmOrdem, type Marmita, type Parte, type Refeicao } from '@/lib/cardapio'
+import { deLink, enderecoOk, estimativaOk, type Estimativa } from '@/lib/descobrir'
+import { lerNova } from '@/lib/descobrir-ia'
 import { adicionarAoMercado, estadoEstoque } from '../casa/acoes'
 
 type Resultado = { erro?: string }
@@ -66,6 +68,23 @@ export async function salvarReceita(r: DadosReceita): Promise<Resultado & { id?:
 }
 export async function apagarReceita(id: string) {
   return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('receitas').delete().eq('id', id)) })
+}
+/** Descobrir: lê a receita no site e guarda no caderno, em "Quero testar". Se já está lá, devolve a que existe. */
+export async function guardarNova(u: string, est: Estimativa | null): Promise<Resultado & { id?: string; ja?: boolean }> {
+  let id: string | undefined, ja = false
+  const res = await tentar(async () => {
+    const { supabase } = await usuario()
+    if (!enderecoOk(u)) throw new Error('Link inválido.')
+    const n = u.split('-')[0], velhas = ok<{ id: string; fonte_url: string | null }[]>(await supabase.from('receitas').select('id, fonte_url').like('fonte_url', `%tudogostoso.com.br/receita/${n}-%`))
+    id = velhas.find(r => deLink(r.fonte_url) === n)?.id
+    if (id) { ja = true; return }
+    const r = await lerNova(u), e = estimativaOk(est)
+    id = ok<{ id: string }>(await supabase.from('receitas').insert({
+      nome: r.nome || 'Receita sem nome', foto: r.foto && (await baixarImagem(r.foto) ?? r.foto), tempo: r.tempo, porcoes: r.porcoes ?? 2, dificuldade: null, colecao: null, ingredientes: r.ingredientes, passos: r.passos, fonte_url: r.fonte_url, origem: 'site', testar: true, rascunho: false,
+      observacoes: e ? `Estimativa da IA por porção: ${e.kcal} kcal e ${e.prot} g de proteína.` : null, atualizado_em: new Date().toISOString(),
+    }).select('id').single()).id
+  })
+  return { ...res, id, ja }
 }
 /** Favorita, quero testar, nota e observações: mudam com um toque, sem abrir o editor. */
 export async function marcarReceita(id: string, m: { favorita?: boolean; testar?: boolean; nota?: number | null; observacoes?: string | null }) {

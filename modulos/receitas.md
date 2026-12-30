@@ -14,10 +14,11 @@
 - Lote: em "Cozinhei", as sobras entram no estoque com validade, preenchem os dias e contam como marmitas.
 - "O que dá para fazer com o que tenho" (prioriza vencendo, sem IA); "Sugerir semana" (Gemini, só receitas próprias, almoço e jantar).
 - "Cozinhei": lista pré-marcada para baixar o estoque, com confirmação.
+- Descobrir: receitas novas e reais do TudoGostoso, lidas na hora em que você rola ou pergunta (cache de um dia, nada em massa; o site e o link aparecem em cada uma). Mural sem fim com filtros, conversa com o Gemini (ele escolhe por número numa lista real, então não inventa receita) e seleção do dia (o que está vencendo, seu gosto, fit e proteína). Calorias e proteína são estimativa da IA: pelo nome no cartão, pelos ingredientes ao abrir. "Guardar em Quero testar" põe a receita inteira no caderno. Receiteria e Panelinha ficam fora: os termos proíbem leitura automática.
 - Sem restrições alimentares. Sem nota fiscal/código de barras na v1.
 ## Design
 Cozinha acolhedora, paleta Tomate, toalha xadrez no alto (protótipo aprovado em `prototipos/receitas-nova`). Classes com prefixo `k-` em `cardapio.css`; os tokens do app são redefinidos dentro de `.receitas`.
 ## Telas
-Abas Cardápio, Mês e Receitas. Em Receitas: faixa da semana (o "+" do cartão acende os dias), campo único (busca, link, criar), destaque do que fazer hoje, fileiras e todas. A receita abre em painel (folha no iPhone), com tela cheia. Aba e receita moram no endereço (`aba`, `r`, `s`, `m`, `dapra`).
+Abas Cardápio, Mês, Receitas e Descobrir. Em Receitas: faixa da semana (o "+" do cartão acende os dias), campo único (busca, link, criar), destaque do que fazer hoje, fileiras e todas. A receita abre em painel (folha no iPhone), com tela cheia. Aba e receita moram no endereço (`aba`, `r`, `s`, `m`, `dapra`).
 ## Dados
-Receita, ingrediente, passo, coleção, refeição planejada, marmita, preparo.
+Receita, ingrediente, passo, coleção, refeição planejada, marmita, preparo. Descobrir (migração 0064): `descobertas` (contas da IA) e `descobrir_dia` (seleção de cada dia); sem a migração funciona, só não guarda. Contas em `lib/descobrir.ts` (teste: `lib/descobrir.check.ts`).

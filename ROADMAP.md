@@ -292,3 +292,5 @@ Nova área Estúdio no menu (`/estudio`, atalho "g q"; Mural em `/mural`, "g y")
 ## Receitas e Cardápio, visual novo (29/12; `modulos/receitas.md`)
 - [x] Abas Cardápio, Mês e Receitas, marmitas por partes, compras somadas por período e receita em painel (protótipo em `prototipos/receitas-nova`). Verificado: typecheck, `lib/*.check.ts` e `npx next build`; sem teste visual com dados reais.
 - [ ] Rodar a migração `0062_marmitas.sql` no Supabase (marmitas e "Não comi") e a `0063_lanche_da_manha.sql` (lanche da manhã).
+- [x] Aba Descobrir: mural, conversa e seleção do dia com receitas reais do TudoGostoso (30/12, migração 0064). Verificado: typecheck, `lib/*.check.ts`, build e leitura real de todas as vitrines; sem teste visual nem da IA com a chave dele.
+

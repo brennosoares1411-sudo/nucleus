@@ -1,5 +1,5 @@
 'use client'
-// Receitas e Cardápio (cozinha acolhedora, paleta Tomate; protótipo em prototipos/receitas-nova): abas Cardápio, Mês e Receitas; a receita abre
+// Receitas e Cardápio (cozinha acolhedora, paleta Tomate; protótipo em prototipos/receitas-nova): abas Cardápio, Mês, Receitas e Descobrir; a receita abre
 // num painel (folha no iPhone) por cima. Aqui moram a moldura, o modo cozinha, o Cozinhei, importar e editar.
 import { useCallback, useEffect, useMemo, useOptimistic, useRef, useState, useTransition } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -14,8 +14,10 @@ import { Cardapio, Mes } from './cardapio'
 import { colarImagem } from './adaptar'
 import './receitas.css'
 import './cardapio.css'
+import './descobrir.css'
 import { falar, useMaosLivres, type Comando } from './maos-livres'
 import { PaginaReceita } from './receita'
+import { Descobrir } from './descobrir'
 import { DialogoLista } from './lista'
 import { DialogoSalvos } from './salvos'
 
@@ -30,7 +32,7 @@ export type DadosReceitas = {
   naLista: string[]; corredores: Record<string, string> // já na lista do mercado; e o corredor que você ensinou para cada item
   livre?: { min: number; antes: string | null } | null; clima?: ClimaCartas | null
 }
-export type Aba = 'cardapio' | 'mes' | 'receitas'
+export type Aba = 'cardapio' | 'mes' | 'receitas' | 'descobrir'
 type EmCasa = ReturnType<typeof daPraFazer<Receita>>[number]
 type Acao = { nome: string; fazer: () => void }
 /** O que está "na mão": uma receita esperando os dias (rid), ou pratos do cardápio esperando o destino (gs: um só, ou a refeição toda). */
@@ -48,11 +50,11 @@ export const linhaIng = (i: Ing) => i.q == null ? i.nome : `${fmtQtd(i.q, i.un =
 const dm = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 const temEstoque = (estoque: Est[]) => estoque.filter(e => e.quantidade > 0 && e.estado !== 'acabou')
 
-const ABAS: [Aba, string][] = [['cardapio', 'Cardápio'], ['mes', 'Mês'], ['receitas', 'Receitas']]
+const ABAS: [Aba, string][] = [['cardapio', 'Cardápio'], ['mes', 'Mês'], ['receitas', 'Receitas'], ['descobrir', 'Descobrir']]
 export function TelaReceitas(p: DadosReceitas) {
   const router = useRouter(), sp = useSearchParams()
   // Aba e receita aberta vêm do endereço (?aba=, ?r=): links de outras páginas e o "voltar" caem no lugar certo.
-  const qa = sp.get('aba'), aberta = sp.get('r'), aba: Aba = qa === 'mes' || qa === 'receitas' ? qa : qa ? 'cardapio' : aberta || sp.has('dapra') ? 'receitas' : 'cardapio'
+  const qa = sp.get('aba'), aberta = sp.get('r'), aba: Aba = qa === 'mes' || qa === 'receitas' || qa === 'descobrir' ? qa : qa ? 'cardapio' : aberta || sp.has('dapra') ? 'receitas' : 'cardapio'
   const novoEndereco = (m: Record<string, string | null>) => { const q = new URLSearchParams(location.search); for (const [k, v] of Object.entries(m)) if (v) q.set(k, v); else q.delete(k); return `/receitas${q.size ? `?${q}` : ''}` }
   const [pega, setPega] = useState<Pega>(null)
   const irAba = (a: Aba) => { history.replaceState(null, '', novoEndereco({ aba: a, r: null, dapra: a === aba ? sp.get('dapra') : null })); if (a !== aba) scrollTo(0, 0) }
@@ -93,7 +95,7 @@ export function TelaReceitas(p: DadosReceitas) {
     <main className="receitas" style={{ '--cor': 'var(--casa)' } as React.CSSProperties} aria-busy={ocupado}>
       <div className="k-rx">
         <header className="k-alto"><h1 className="k-so-leitor">Receitas e cardápio</h1><div role="tablist">{ABAS.map(([k, n]) => <button key={k} role="tab" className="titulo" aria-selected={aba === k} onClick={() => irAba(k)}>{n}</button>)}</div></header>
-        {aba === 'cardapio' ? <Cardapio {...ctx} /> : aba === 'mes' ? <Mes {...ctx} /> : <Caderno {...ctx} filtroInicial={sp.has('dapra') ? 'dapra' : 'todas'} />}
+        {aba === 'cardapio' ? <Cardapio {...ctx} /> : aba === 'mes' ? <Mes {...ctx} /> : aba === 'descobrir' ? <Descobrir {...ctx} /> : <Caderno {...ctx} filtroInicial={sp.has('dapra') ? 'dapra' : 'todas'} />}
       </div>
       {receita && <Folha key={receita.id} fechar={() => verReceita(null)}>{(cheia, mudar) => <PaginaReceita r={receita} {...ctx} cheia={cheia} mudarCheia={mudar} />}</Folha>}
       <dialog className="criar item-dlg" ref={dlg} onClose={() => setConteudo(null)} onClick={e => e.target === dlg.current && fechar()}>{conteudo}</dialog>
