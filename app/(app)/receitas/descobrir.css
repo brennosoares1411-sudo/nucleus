@@ -2,7 +2,9 @@
 .d-novo { --c: var(--ac); } .d-novo .k-topo i { width: 1px; }
 .d-fit { display: inline-flex; align-items: center; gap: 5px; align-self: flex-start; min-height: 30px; padding: 3px 11px 3px 8px; border-radius: 99px; background: var(--fo); color: #fff; font-size: 14px; font-weight: 700; } .d-fit svg, .k-chip > svg { width: 16px; height: 16px; }
 .k-chip:has(> svg) { display: inline-flex; align-items: center; gap: 6px; }
-.d-novo .k-topo button:disabled { opacity: .5; } .d-novo .k-topo button.k-on { background: var(--fo); }
+.d-novo .k-topo button:disabled { opacity: .5; } .d-novo .k-topo button.k-on { background: var(--fo); color: #fff; }
+.d-novo .k-topo { gap: 4px; } .d-novo .k-topo a { margin-left: auto; }
+@container (max-width: 180px) { .d-novo .d-fit { padding-inline: 8px; } .d-novo .d-fit svg { display: none; } } /* no iPhone, os dois botões precisam do espaço */
 .d-fant { background: var(--fun); animation: d-pulsa 1.2s ease-in-out infinite alternate; } @keyframes d-pulsa { to { opacity: .45; } }
 .d-mot { display: flex; flex-direction: column; gap: 7px; } .d-mot p { font-size: 14px; line-height: 1.3; color: var(--suave); padding-inline: 4px; }
 .d-fala { margin-top: 18px; padding: 16px 0 0 16px; border-radius: 20px; background: var(--fun); overflow: hidden; } .d-fala h2 { font-size: 20px; font-weight: 750; line-height: 1.2; } .d-fala > p { margin: 4px 16px 12px 0; max-width: 68ch; } .d-fala .k-desl { padding-bottom: 16px; } .d-fala .d-fant { background: var(--superficie); }

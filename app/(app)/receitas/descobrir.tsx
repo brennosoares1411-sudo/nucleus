@@ -115,6 +115,7 @@ export function Descobrir(p: Ctx) {
     return <article key={x.u} className="k-rc d-novo"><FotoNova f={x.f} />
       <button className="k-abre" onClick={() => abrir(x)}><b>{x.n}</b><span>{e ? <>{e.min ? `${e.min} min, ` : ''}{contaCurta(e)}</> : x.v ? `${x.v} avaliações` : ''}</span></button>
       <div className="k-topo">{e?.fit || (x.fit && !e) ? <span className="d-fit"><Leaf />Fit</span> : <i />}
+        <a href={linkNovo(x.u)} target="_blank" rel="noreferrer" draggable={false} aria-label={`Ver ${x.n} no TudoGostoso`} title="Original no TudoGostoso"><ExternalLink /></a>
         <button className={tem ? 'k-on' : ''} disabled={salvando === x.u} aria-busy={salvando === x.u} onClick={() => tem ? p.verReceita(tem) : guardar(x)} aria-label={tem ? `${x.n} já está no caderno: abrir` : `Guardar ${x.n} em Quero testar`} title={tem ? 'Já está no caderno' : 'Guardar em Quero testar'}>{tem ? <Check /> : <Bookmark />}</button></div></article>
   }
   const comMotivo = (x: Novidade) => <div key={x.u} className="d-mot">{cartao(x)}{x.motivo && <p>{x.motivo}</p>}</div>
