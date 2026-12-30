@@ -2,9 +2,9 @@
 // Receitas: a semana sempre à vista (o "+" do cartão acende os dias), um campo só para buscar, colar link ou criar,
 // o destaque do que fazer hoje, as fileiras e todas as receitas.
 import { useMemo, useState, useTransition } from 'react'
-import { ArrowLeftRight, BookOpen, CalendarPlus, Check, ChefHat, Heart, Link2, Plus, Search, Sparkles, X } from 'lucide-react'
+import { ArrowLeftRight, BookOpen, CalendarPlus, Check, ChefHat, ExternalLink, Heart, Link2, Plus, Search, Sparkles, X } from 'lucide-react'
 import { maisDias, normalizar, REFEICOES } from '@/lib/casa'
-import { tresCartas } from '@/lib/receitas'
+import { original, tresCartas } from '@/lib/receitas'
 import { marcarReceita } from './acoes'
 import { alvo, DialogoDia } from './cardapio'
 import { IdeiasDoEstoque, Substituicoes } from './ideias'
@@ -28,7 +28,7 @@ function Faixa(p: Ctx) {
 }
 
 export function CartaoReceita({ r, feita, ...p }: Ctx & { r: Receita; feita?: string }) {
-  const [, iniciar] = useTransition(), x = p.emCasa.get(r.id), f = x?.falta.length ?? 0
+  const [, iniciar] = useTransition(), x = p.emCasa.get(r.id), f = x?.falta.length ?? 0, orig = original(r.fonte_url)
   const abrir = () => r.rascunho ? p.abrirDlg(<EditorReceita key={r.id} {...p} inicial={r} />) : p.verReceita(r.id)
   const coracao = () => iniciar(async () => { const y = await marcarReceita(r.id, { favorita: !r.favorita }); if (y.erro) p.avisar(y.erro) })
   const pegar = () => { p.setPega(p.pega?.rid === r.id ? null : { rid: r.id, tipo: 'jantar', dias: [], copia: false }) }
@@ -36,6 +36,7 @@ export function CartaoReceita({ r, feita, ...p }: Ctx & { r: Receita; feita?: st
     {r.tem_foto && <Foto r={r} />}
     <button className="k-abre" onClick={abrir}><b>{r.nome}</b><span>{[r.tempo && `${r.tempo} min`, r.nota && '★'.repeat(r.nota), feita && `feita ${dm(feita)}`].filter(Boolean).join(', ')}{r.rascunho ? <em>Para revisar</em> : x && (f ? <em>{f > 1 ? `faltam ${f}` : 'falta 1'}</em> : <em className="k-tudo">tem tudo</em>)}</span></button>
     <div className="k-topo"><button className={r.favorita ? 'k-on' : ''} aria-pressed={r.favorita} onClick={coracao} aria-label={`Favoritar ${r.nome}`}><Heart /></button>
+      {orig && <a href={orig.url} target="_blank" rel="noreferrer" draggable={false} aria-label={`Ver ${r.nome} no ${orig.site}`} title={`Original no ${orig.site}`}><ExternalLink /></a>}
       {!r.rascunho && <button onClick={pegar} aria-label={`Pôr ${r.nome} no cardápio`} title="Pôr no cardápio">{p.pega?.rid === r.id ? <X /> : <Plus />}</button>}</div></article>
 }
 

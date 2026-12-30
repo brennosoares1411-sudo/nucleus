@@ -173,3 +173,12 @@ export function pratosDaLista(texto: string, noCaderno: string[] = []): { novos:
   }
   return { novos, jaTem }
 }
+
+const SITES: [RegExp, string][] = [[/(^|\.)instagram\.com$/, 'Instagram'], [/(^|\.)(youtube\.com|youtu\.be)$/, 'YouTube'], [/(^|\.)tiktok\.com$/, 'TikTok'], [/(^|\.)tudogostoso\.com\.br$/, 'TudoGostoso']]
+/** O post ou a página de onde a receita veio, com o nome do site. Só links de verdade: a fonte também pode ser texto livre. */
+export function original(fonte: string | null): { url: string; site: string } | null {
+  try {
+    const u = new URL(fonte?.trim() ?? '')
+    return /^https?:$/.test(u.protocol) ? { url: u.href, site: SITES.find(([r]) => r.test(u.hostname))?.[1] ?? u.hostname.replace(/^www\./, '') } : null
+  } catch { return null }
+}

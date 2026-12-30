@@ -4,7 +4,7 @@
 import { Fragment, useEffect, useRef, useState, useTransition } from 'react'
 import { CalendarPlus, Check, ChefHat, Copy, Ellipsis, ExternalLink, Heart, Maximize2, Minimize2, Pencil, Share, Shuffle, ShoppingBasket, Star, Timer, Trash2, X } from 'lucide-react'
 import { diasEntre } from '@/lib/casa'
-import { casar, escalar, fmtPorcoes, fmtQtd, type Ing } from '@/lib/receitas'
+import { casar, escalar, fmtPorcoes, fmtQtd, original, type Ing } from '@/lib/receitas'
 import { apagarReceita, marcarReceita, substituir } from './acoes'
 import { DialogoAdaptar } from './adaptar'
 import { corDa, DialogoCozinhei, DialogoFaltantes, EditorReceita, fotoDa, ModoCozinha, type Ctx, type Est, type Receita } from './tela'
@@ -18,7 +18,7 @@ const plano = (s: string) => [...s].map(c => c.normalize('NFD').replace(/\p{M}/g
 export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita; cheia: boolean; mudarCheia: () => void }) {
   // Fator, não porções: "tenho 300 g de frango" dá 2,4 porções.
   const [fator, setFator] = useState(1)
-  const porcoes = r.porcoes * fator
+  const porcoes = r.porcoes * fator, orig = original(r.fonte_url)
   const mudarPorcoes = (d: number) => setFator(Math.max(1, Math.round(porcoes) + d) / r.porcoes)
   const [cozinhando, setCozinhando] = useState(false)
   const [mais, setMais] = useState(false)
@@ -82,6 +82,7 @@ export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita
       <div className="ra-cta">
         <button className="ra-btn ra-cor" onClick={() => setCozinhando(true)} disabled={!r.passos.length}><ChefHat size={19} />Começar a cozinhar</button>
         <button className="ra-btn" onClick={() => { p.setPega({ rid: r.id, tipo: 'jantar', dias: [], copia: false }); p.irAba('receitas') }}><CalendarPlus size={18} />Pôr no cardápio</button>
+        {orig && <a className="ra-btn" href={orig.url} target="_blank" rel="noreferrer"><ExternalLink size={18} />Original no {orig.site}</a>}
         <div className="ra-mais" ref={menu}>
           <button className="ra-btn" aria-expanded={mais} onClick={() => setMais(!mais)}><Ellipsis size={18} />Mais</button>
           {mais && <div className="ra-menu" role="menu">
@@ -90,7 +91,6 @@ export function PaginaReceita({ r, cheia, mudarCheia, ...p }: Ctx & { r: Receita
             <button role="menuitem" onClick={() => { setMais(false); p.abrirDlg(<EditorReceita {...p} inicial={r} />) }}><Pencil size={16} />Editar</button>
             <button role="menuitem" onClick={() => { setMais(false); p.abrirDlg(<EditorReceita {...p} copia={{ de: r, ingredientes: r.ingredientes.map(i => escalar(i, fator)), passos: r.passos, porcoes: Math.max(1, Math.round(porcoes)) }} />) }}><Copy size={16} />Salvar minha versão</button>
             <button role="menuitem" onClick={() => { setMais(false); marcar({ testar: !r.testar }) }}><Star size={16} />{r.testar ? 'Tirar de "quero testar"' : 'Quero testar'}</button>
-            {r.fonte_url && <a role="menuitem" href={r.fonte_url} target="_blank" rel="noreferrer"><ExternalLink size={16} />Ver o post original</a>}
             <button role="menuitem" className="perigo" onClick={() => { setMais(false); if (confirm(`Apagar "${r.nome}"?`)) iniciar(async () => { const x = await apagarReceita(r.id); if (x.erro) p.avisar(x.erro); else p.verReceita(null) }) }}><Trash2 size={16} />Apagar</button>
           </div>}
         </div>
