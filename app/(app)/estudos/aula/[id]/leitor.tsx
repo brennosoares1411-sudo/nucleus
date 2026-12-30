@@ -195,7 +195,7 @@ export function LeitorPdf({ url, titulo, inicial, grifos, controle, aoPagina, ao
 
   if (erro) return (
     <div className="es-video"><div className="es-sem-video"><div>
-      <b>{erro}</b><p>{abrirFora ? 'O site do PDF pode não deixar abrir dentro de outro app. Abra numa aba nova, ou envie o arquivo em Fontes.' : 'Tente de novo daqui a pouco.'}</p>
+      <b>{erro}</b><p>{abrirFora ? 'O site do PDF pode não deixar abrir dentro de outro app. Abra numa aba nova, ou envie o arquivo em Fontes e PDFs, no “…”.' : 'Tente de novo daqui a pouco.'}</p>
       {abrirFora && <a className="btn-t claro" href={abrirFora} target="_blank" rel="noreferrer"><ExternalLink size={16} />Abrir em outra aba</a>}
     </div></div></div>
   )

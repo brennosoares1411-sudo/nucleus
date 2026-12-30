@@ -1,10 +1,9 @@
-import { hojeSP } from '@/lib/linguagem'
-import { lerInicio, lerPlanos } from './dados'
+import { lerInicio, lerTreinos } from './dados'
 import { TelaInicio } from './tela-inicio'
 
+// ?novo abre "Novo curso"; ?guardar=<link> oferece guardar o link como aula.
 export default async function PaginaEstudos({ searchParams }: { searchParams: Promise<{ novo?: string; guardar?: string }> }) {
   const q = await searchParams
-  const hoje = hojeSP().data
-  const [d, p] = await Promise.all([lerInicio(hoje), lerPlanos(hoje)])
-  return <TelaInicio {...d} {...p} hoje={hoje} novo={Boolean(q.novo)} guardar={q.guardar ?? null} temChave={Boolean(process.env.YOUTUBE_API_KEY)} />
+  const [d, treinos] = await Promise.all([lerInicio(), lerTreinos()])
+  return <TelaInicio {...d} treinos={treinos} novo={Boolean(q.novo)} guardar={q.guardar ?? null} />
 }

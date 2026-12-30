@@ -69,12 +69,12 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
   return (
     <div className="w dt-prova">
       <div className="dt-topo">
-        <button className="dt-lk" onClick={() => { mudar(comTempo(a)); sair() }}><ArrowLeft size={16} /> Sair</button>
+        <button className="es-ic" aria-label="Sair (o que você respondeu fica guardado)" title="Sair" onClick={() => { mudar(comTempo(a)); sair() }}><X size={21} /></button>
         <b>{MODOS[a.modo]}</b>
         {prova && <span className={resta < 300 ? 'dt-relogio fim' : 'dt-relogio'} aria-label="Tempo que resta"><Timer size={17} />{cronometro(resta)}</span>}
         <button className="btn-t cont peq" onClick={entregar}>{prova ? 'Entregar' : 'Encerrar'}</button>
       </div>
-      <nav className="dt-regua" aria-label="Questões">{a.questoes.map((id, i) => {
+      <nav className="dt-regua" aria-label="Questões" style={{ '--n': a.questoes.length } as React.CSSProperties}>{a.questoes.map((id, i) => {
         const m = a.marcadas[i], c = a.gabarito === 'hora' && m != null ? (m === 0 ? ' certa' : ' errada') : m != null ? ' feita' : ''
         const d = a.duvidas.includes(i)
         return <button key={i} className={c.trim()} aria-current={i === a.pos ? 'true' : undefined} onClick={() => ir(i)}
@@ -82,9 +82,9 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
       })}</nav>
 
       <article className="dt-q" key={a.pos}>
-        <p className="dt-meta">Questão {a.pos + 1} de {a.questoes.length}<span>{TEMAS[q.m]}</span>{origem(q.i) !== 'n' && <span className="dt-selo">{SELO[origem(q.i)]}</span>}</p>
+        <p className="dt-meta">Questão {a.pos + 1} de {a.questoes.length}<span>{TEMAS[q.m]}</span>{origem(q.i) !== 'n' && <span className="es-selo">{SELO[origem(q.i)]}</span>}</p>
         {placas.length > 0 && <div className="dt-placas">{placas.map(c => <Placa key={c} cod={c} grande />)}</div>}
-        <h1 className="dt-enun">{q.q}</h1>
+        <h1 className={`dt-enun${q.q.length > 240 ? ' longo' : ''}`}>{q.q}</h1>
         <div className={opcoesDePlaca ? 'dt-ops placas' : 'dt-ops'} role="group" aria-label="Alternativas">{ordem.map((k, i) => {
           const estado = mostrar ? (k === 0 ? 'certa' : k === marcada ? 'errada' : 'fora') : k === marcada ? 'sel' : ''
           return <button key={k} className={estado} aria-pressed={k === marcada} disabled={mostrar} onClick={() => marcar(k)}>
@@ -96,7 +96,7 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
 
       <div className="dt-nav">
         <button className="btn-t cont" disabled={a.pos === 0} onClick={() => ir(a.pos - 1)} aria-label="Anterior"><ArrowLeft size={18} /></button>
-        {a.gabarito === 'fim' && <button className="btn-t cont" aria-pressed={a.duvidas.includes(a.pos)} onClick={duvida}><Flag size={17} fill={a.duvidas.includes(a.pos) ? 'currentColor' : 'none'} /> Dúvida</button>}
+        {a.gabarito === 'fim' && <button className="btn-t cont" aria-label="Marcar dúvida" aria-pressed={a.duvidas.includes(a.pos)} onClick={duvida}><Flag size={17} fill={a.duvidas.includes(a.pos) ? 'currentColor' : 'none'} /> Dúvida</button>}
         {ultima || feitas === a.questoes.length ? <button className="btn-t ir" onClick={entregar}>{prova ? 'Entregar a prova' : 'Ver o resultado'}</button>
           : <button className="btn-t ir" onClick={() => ir(a.pos + 1)}>Próxima <ArrowRight size={18} /></button>}
       </div>

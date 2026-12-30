@@ -2,7 +2,9 @@
 Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do Nucleus o app local "Trilhas" (repo `trilhas`), sem ainda nenhum progresso para migrar.
 Área nova **Estudos** (camada própria na Agenda). Atalho `g u` (`g s` já é Ajustes).
 
-**Visual escolhido (17/12): D · Como hoje** (`prototipos/m1-estudos/d-como-hoje.html`): a mesma interface do app Trilhas (claro, faixa grafite, azul-petróleo `#00707a`), sem 3D, com tema escuro e versão iPhone. As direções A, B e C (sala 3D, diorama, cartaz) foram descartadas. Plano em [estudos-plano.md](estudos-plano.md).
+**Visual atual (30/12): Nucleus.** Protótipo em `prototipos/estudos-nova`. Nomes grandes em itálico, a cor de cada curso (matiz) na capa e na faixa, superfícies lisas, claro e escuro. Substitui o "Como hoje" (Trilhas) de 17/12. As classes usam o prefixo `es-` (e `dt-` na prova), porque o CSS global tem nomes curtos como `.tx` e `.topo`. Plano antigo em [estudos-plano.md](estudos-plano.md).
+
+**Saíram da tela em 30/12 (os dados ficam no banco):** sequência de dias, conquistas, marcos, virar tarefa e Para estudar. A rota do Atalho "Guardar para estudar" continua, mas o que ele guarda não aparece mais.
 
 ## Escopo
 - **Cursos e trilhas, hierarquia flexível:** trilha (opcional, com fases e o "porquê" de cada uma) → curso → módulo (opcional) → aula. Tipos de curso: videoaulas, livro, idioma. Cada curso tem um matiz próprio (linha do metrô, lombada do fichário).
@@ -46,7 +48,13 @@ Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do 
 - Backup: todas as tabelas do Estudos. Os arquivos do Telegram não entram (já estão guardados lá).
 
 ## Telas
-Meu aprendizado (início, com o bloco Hoje), Curso (O caminho e Conteúdo), Aula (vídeo + notas, PDF + grifos, vocabulário), Simulado, Linha do tempo (horas por semana, cursos concluídos, certificados), Para estudar, Vocabulário/Treinar, Como funciona.
+- **No alto:** Início, Cursos, Caderno; campo único que busca ou aceita link colado; bolinha da ponte; no "…", Novo curso, Progresso e certificados, Ponte do PC.
+- **Início:** Continuar, outros cursos, Treinar (Detran, palavras, simulados).
+- **Curso:** faixa na cor dele e as abas Aulas (módulos abertos onde parou, fases como títulos), Simulados e Caderno do curso. Editar fica no "…".
+- **Aula:** vídeo ou PDF à esquerda; painel à direita com Notas (notas, palavras e grifos, com filtro) ou Aulas. À vista, Anotar e Concluir; no "…", Guardar palavra, O que é isso?, Fontes e PDFs, Editar. Um botão do Gemini. No iPhone o vídeo fica preso no alto e Anotar e Concluir ficam no polegar.
+- **Caderno:** notas, grifos e palavras de todos os cursos, com busca e filtros.
+- **Prova:** a mesma tela para o Detran e os simulados dos cursos (régua, dúvida, teclas).
+- **Progresso:** certificados, horas por semana, cursos concluídos.
 
 ## Dados (proposta)
 Trilha, fase, curso, módulo, aula (pré-requisitos, concluída em), fonte, nota (com tempo), grifo, palavra, questão, simulado e respostas, item para estudar, bloco planejado, canal do Telegram (padrão de leitura), certificado (para a pendência).

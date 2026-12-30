@@ -1,13 +1,12 @@
 import type { Metadata } from 'next'
-import { hojeSP } from '@/lib/linguagem'
 import { lerTudo, usuario } from '@/lib/mundo-banco'
 import type { Resposta, Sessao } from '@/lib/detran'
-import { lerSequencia } from '../dados'
 import { TelaDetran } from './tela'
 
 export const metadata: Metadata = { title: 'Simulado do Detran' }
 
-export default async function PaginaDetran() {
+// ?modo=prova já começa a prova (o botão do Início).
+export default async function PaginaDetran({ searchParams }: { searchParams: Promise<{ modo?: string }> }) {
   const { supabase, userId } = await usuario()
   const ler = async () => {
     try {
@@ -21,6 +20,6 @@ export default async function PaginaDetran() {
       return { sessoes: [], respostas: [], aviso: /detran_|does not exist|schema cache/.test(m) ? 'migracao' : `O histórico não abriu: ${m}` }
     }
   }
-  const [h, seq] = await Promise.all([ler(), lerSequencia(hojeSP().data)])
-  return <TelaDetran {...h} usuarioId={userId} sequencia={seq} />
+  const [h, q] = await Promise.all([ler(), searchParams])
+  return <TelaDetran {...h} usuarioId={userId} direto={q.modo === 'prova'} />
 }

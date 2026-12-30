@@ -1,11 +1,10 @@
 import { notFound } from 'next/navigation'
-import { hojeSP } from '@/lib/linguagem'
-import { lerCurso, lerSequencia } from '../../dados'
+import { lerCurso } from '../../dados'
 import { TelaCurso } from './tela'
 
-export default async function PaginaCurso({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params
-  const [c, sequencia] = await Promise.all([lerCurso(id), lerSequencia(hojeSP().data)])
+export default async function PaginaCurso({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ editar?: string }> }) {
+  const [{ id }, q] = await Promise.all([params, searchParams])
+  const c = await lerCurso(id)
   if (!c) notFound()
-  return <TelaCurso {...c} sequencia={sequencia} />
+  return <TelaCurso key={q.editar ?? ''} {...c} editando={q.editar != null} />
 }

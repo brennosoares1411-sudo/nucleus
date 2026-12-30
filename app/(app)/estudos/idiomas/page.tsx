@@ -1,8 +1,8 @@
-import { hojeSP } from '@/lib/linguagem'
-import { lerIdiomas, lerSequencia } from '../dados'
+import { lerIdiomas } from '../dados'
 import { TelaIdiomas } from './tela'
 
-export default async function PaginaIdiomas() {
-  const [d, seq] = await Promise.all([lerIdiomas(), lerSequencia(hojeSP().data)])
-  return <TelaIdiomas {...d} sequencia={seq} />
+// ?i= escolhe o idioma da rodada.
+export default async function PaginaIdiomas({ searchParams }: { searchParams: Promise<{ i?: string }> }) {
+  const [d, q] = await Promise.all([lerIdiomas(), searchParams])
+  return <TelaIdiomas {...d} pedido={q.i ?? null} />
 }

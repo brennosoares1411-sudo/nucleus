@@ -10,3 +10,6 @@ export const lerAberta = (u: string) => ler<Aberta | null>(`detran:aberta:${u}`,
 export const gravarAberta = (u: string, a: Aberta | null) => gravar(`detran:aberta:${u}`, a)
 export const lerPendentes = (u: string) => ler<Pacote[]>(`detran:pendentes:${u}`, [])
 export const gravarPendentes = (u: string, p: Pacote[]) => gravar(`detran:pendentes:${u}`, p.length ? p : null)
+/** A última chance de passar calculada, para o Início do Estudos mostrar sem baixar o banco de questões. */
+export const lerChance = () => ler<number | null>('detran:chance', null)
+export const gravarChance = (pct: number | null) => gravar('detran:chance', pct)

@@ -3,22 +3,23 @@ import { supabaseServidor } from '@/lib/supabase/server'
 import { lerTudo } from '@/lib/mundo-banco'
 import type { Grifo } from '@/lib/estudos-grifos'
 import { lerCodigo, type Padrao, type Ponte } from '@/lib/estudos-ponte'
-import { duracaoAula, emOrdem, progresso, proximaAula, segundosEstudados, sequencia, type Aula, type Fase, type Fonte, type Modulo, type TipoCurso } from '@/lib/estudos'
+import { duracaoAula, emOrdem, progresso, proximaAula, type Aula, type Fase, type Fonte, type Modulo, type TipoCurso, type TipoFonte } from '@/lib/estudos'
 
 export type Curso = { id: string; titulo: string; descricao: string | null; tipo: TipoCurso; idioma: string | null; matiz: number; origem: string | null; aberto_em: string | null; criado_em: string }
-export type CursoResumo = Curso & { feitas: number; total: number; pct: number; segundos: number; feitosSeg: number; fases: number }
-export type Continuar = { aula: { id: string; titulo: string; posicao: number; ordem: number }; curso: { id: string; titulo: string; matiz: number }; modulo: string | null; dur: number; n: number; de: number }
+export type Proxima = { id: string; titulo: string; dur: number }
+export type CursoResumo = Curso & { feitas: number; total: number; pct: number; proxima: Proxima | null; vez: string }
+export type Continuar = { aula: { id: string; titulo: string; posicao: number }; curso: { id: string; titulo: string; matiz: number }; modulo: string | null; dur: number; fonte: TipoFonte | null; youtube: string | null }
 
 type AulaLeve = { id: string; curso_id: string; modulo_id: string | null; ordem: number; titulo: string; concluida_em: string | null; posicao: number }
 type FonteLeve = { duracao: number | null; professor: string | null }
 
 const FALTA = /estudos_|does not exist|schema cache/
 
-/** Meu aprendizado: cursos com progresso, horas, sequência e a aula para continuar. */
-export async function lerInicio(hoje: string) {
+/** Os cursos com progresso e a próxima aula de cada um, e a aula para continuar. */
+export async function lerInicio() {
   const supabase = await supabaseServidor()
   const c = await supabase.from('estudos_cursos').select('*').order('criado_em')
-  if (c.error) return { pronto: !FALTA.test(c.error.message), erro: c.error.message, cursos: [] as CursoResumo[], continuar: null, sequencia: 0, segundos: 0, aulasFeitas: 0 }
+  if (c.error) return { pronto: !FALTA.test(c.error.message), erro: c.error.message, cursos: [] as CursoResumo[], continuar: null }
   const cursos = (c.data ?? []) as Curso[]
   const [comFontes, modulos, fases] = await Promise.all([
     lerTudo<AulaLeve & { estudos_fontes: FonteLeve[] }>((de, ate) => supabase.from('estudos_aulas').select('id, curso_id, modulo_id, ordem, titulo, concluida_em, posicao, estudos_fontes(duracao, professor)').order('id').range(de, ate)),
@@ -27,29 +28,49 @@ export async function lerInicio(hoje: string) {
   ])
   const dur = new Map<string, number>()
   const aulas: AulaLeve[] = comFontes.map(({ estudos_fontes: f, ...a }) => { dur.set(a.id, duracaoAula({ fontes: f })); return a })
-  const comDur = aulas.map(a => ({ ...a, fontes: [{ duracao: dur.get(a.id) ?? 0 }] }))
-  const porCurso = new Map<string, typeof comDur>()
-  for (const a of comDur) porCurso.set(a.curso_id, [...(porCurso.get(a.curso_id) ?? []), a])
+  const porCurso = new Map<string, AulaLeve[]>()
+  for (const a of aulas) { const l = porCurso.get(a.curso_id); if (l) l.push(a); else porCurso.set(a.curso_id, [a]) }
+  const proxDe = new Map(cursos.map(k => [k.id, proximaAula(emOrdem(porCurso.get(k.id) ?? [], modulos.filter(m => m.curso_id === k.id), fases.filter(f => f.curso_id === k.id)))]))
 
   const resumos: CursoResumo[] = cursos.map(k => {
-    const as = porCurso.get(k.id) ?? []
-    return { ...k, ...progresso(as), segundos: as.reduce((t, a) => t + duracaoAula(a), 0), feitosSeg: segundosEstudados(as), fases: fases.filter(f => f.curso_id === k.id).length }
-  })
+    const as = porCurso.get(k.id) ?? [], p = proxDe.get(k.id)
+    const ultima = as.reduce((m, a) => a.concluida_em && a.concluida_em > m ? a.concluida_em : m, '')
+    return { ...k, ...progresso(as), vez: [k.aberto_em ?? '', ultima].sort().at(-1)!, proxima: p ? { id: p.id, titulo: p.titulo, dur: dur.get(p.id) ?? 0 } : null }
+  }).sort((a, b) => b.vez.localeCompare(a.vez))
 
-  // Continuar: o último curso aberto (ou o último com aula concluída), na próxima aula dele.
-  const ultimaFeita = (id: string) => (porCurso.get(id) ?? []).reduce((m, a) => a.concluida_em && a.concluida_em > m ? a.concluida_em : m, '')
-  const vez = (k: Curso) => [k.aberto_em ?? '', ultimaFeita(k.id)].sort().at(-1)!
-  const atual = cursos.filter(k => vez(k)).sort((a, b) => vez(b).localeCompare(vez(a)))[0]
+  // Continuar: o último curso aberto (ou o último com aula concluída) que ainda tem aula pela frente.
+  const atual = resumos.find(k => k.vez && k.proxima)
   let continuar: Continuar | null = null
   if (atual) {
-    const ord = emOrdem(porCurso.get(atual.id) ?? [], modulos.filter(m => m.curso_id === atual.id), fases.filter(f => f.curso_id === atual.id))
-    const prox = proximaAula(ord)
-    if (prox) continuar = { aula: { id: prox.id, titulo: prox.titulo, posicao: prox.posicao, ordem: prox.ordem }, curso: { id: atual.id, titulo: atual.titulo, matiz: atual.matiz },
-      modulo: modulos.find(m => m.id === prox.modulo_id)?.titulo ?? null, dur: dur.get(prox.id) ?? 0, n: ord.indexOf(prox) + 1, de: ord.length }
+    const prox = proxDe.get(atual.id)!
+    const f = (await supabase.from('estudos_fontes').select('id, tipo, ref').eq('aula_id', prox.id).order('ordem')).data ?? []
+    continuar = { aula: { id: prox.id, titulo: prox.titulo, posicao: prox.posicao }, curso: { id: atual.id, titulo: atual.titulo, matiz: atual.matiz },
+      modulo: modulos.find(m => m.id === prox.modulo_id)?.titulo ?? null, dur: dur.get(prox.id) ?? 0, fonte: (f[0]?.tipo as TipoFonte | undefined) ?? null, youtube: (f.find(x => x.tipo === 'youtube' && x.ref)?.ref as string | undefined) ?? null }
   }
-  const feitas = aulas.filter(a => a.concluida_em)
-  return { pronto: true, erro: null, cursos: resumos, continuar, sequencia: sequencia(feitas.map(a => a.concluida_em!), hoje), segundos: segundosEstudados(comDur), aulasFeitas: feitas.length }
+  return { pronto: true, erro: null, cursos: resumos, continuar }
 }
+
+export type SimuladoDoCurso = { id: string; titulo: string; questoes: number; ultimo: { certas: number; total: number } | null; aberto: string | null }
+/** Os treinos do Início: a última prova do Detran, as palavras de idioma e os cursos com questões. Sem as migrações, vêm vazios. */
+export async function lerTreinos() {
+  const supabase = await supabaseServidor()
+  const [d, idiomas, questoes, sims, cursos] = await Promise.all([
+    supabase.from('detran_sessoes').select('certas, total').eq('modo', 'prova').order('terminado_em', { ascending: false }).limit(1).maybeSingle(),
+    lerIdiomas(),
+    lerTudo<{ curso_id: string }>((de, ate) => supabase.from('estudos_questoes').select('curso_id').eq('rascunho', false).order('id').range(de, ate)).catch(() => []),
+    supabase.from('estudos_simulados').select('id, curso_id, certas, total, terminado_em').order('iniciado_em', { ascending: false }).limit(200),
+    supabase.from('estudos_cursos').select('id, titulo'),
+  ])
+  const n = new Map<string, number>()
+  for (const q of questoes) n.set(q.curso_id, (n.get(q.curso_id) ?? 0) + 1)
+  const simulados: SimuladoDoCurso[] = (cursos.data ?? []).filter(c => n.has(c.id)).map(c => {
+    const meus = (sims.data ?? []).filter(s => s.curso_id === c.id), u = meus.find(s => s.terminado_em)
+    return { id: c.id, titulo: c.titulo, questoes: n.get(c.id)!, ultimo: u ? { certas: u.certas, total: u.total } : null, aberto: meus.find(s => !s.terminado_em)?.id ?? null }
+  })
+  const idiomaDe = new Map(idiomas.cursos.map(c => [c.id, c.idioma]))
+  return { prova: d.data as { certas: number; total: number } | null, palavras: idiomas.palavras.map(p => ({ palavra: p.palavra, idioma: idiomaDe.get(p.curso_id) ?? '' })), simulados }
+}
+export type Treinos = Awaited<ReturnType<typeof lerTreinos>>
 
 /** Aula na lista do curso: sem as fontes, só a duração (calculada no servidor) e se tem vídeo. A aula aberta vem inteira (lerAula). */
 export type AulaLista = Pick<Aula, 'id' | 'modulo_id' | 'ordem' | 'titulo' | 'requisitos' | 'concluida_em'> & { dur: number; midia: 'video' | 'leitura' | 'nada' }
@@ -107,14 +128,6 @@ export async function lerGrifos(aulaId: string): Promise<GrifosDaAula> {
   return r.error ? { pdfPronto: false, grifos: [] } : { pdfPronto: true, grifos: (r.data ?? []) as Grifo[] }
 }
 
-/** Só a sequência de dias (o topo das telas), sem ler os cursos. */
-export async function lerSequencia(hoje: string) {
-  const supabase = await supabaseServidor()
-  const r = await lerTudo<{ concluida_em: string }>((de, ate) => supabase.from('estudos_aulas').select('concluida_em').not('concluida_em', 'is', null).order('id').range(de, ate)).catch(() => [])
-  return sequencia(r.map(x => x.concluida_em), hoje)
-}
-
-
 export type Nota = { id: string; aula_id: string; fonte_id: string | null; segundo: number | null; texto: string; da_ia: boolean; criado_em: string }
 export type Palavra = { id: string; aula_id: string | null; fonte_id: string | null; segundo: number | null; palavra: string; significado: string | null; frase: string | null; criado_em: string }
 export type NotasDaAula = { pronto: boolean; notas: Nota[]; palavras: Palavra[] }
@@ -132,13 +145,14 @@ export async function lerNotasDaAula(aulaId: string): Promise<NotasDaAula> {
 
 export type Anotacoes = { pronto: boolean; cursos: { id: string; titulo: string; matiz: number; idioma: string | null }[]; aulas: { id: string; curso_id: string; titulo: string; ordem: number }[]; notas: (Nota & { curso_id: string })[]; palavras: (Palavra & { curso_id: string })[]; grifos: (Grifo & { curso_id: string })[] }
 
-/** Todas as notas, palavras e grifos, de todos os cursos (página Anotações). Grifos só com a migração 0034. */
-export async function lerAnotacoes(): Promise<Anotacoes> {
+/** O caderno: notas, palavras e grifos de todos os cursos, ou de um só. Grifos só com a migração 0034. */
+export async function lerAnotacoes(cursoId?: string): Promise<Anotacoes> {
   const supabase = await supabaseServidor()
+  const filtro = cursoId ? { curso_id: cursoId } : {}
   const [n, p, g] = await Promise.all([
-    lerTudo<Nota & { curso_id: string }>((de, ate) => supabase.from('estudos_notas').select('id, curso_id, aula_id, fonte_id, segundo, texto, da_ia, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
-    lerTudo<Palavra & { curso_id: string }>((de, ate) => supabase.from('estudos_palavras').select('id, curso_id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
-    lerTudo<Grifo & { curso_id: string }>((de, ate) => supabase.from('estudos_grifos').select('id, curso_id, aula_id, fonte_id, pagina, cor, rects, texto, comentario, criado_em').order('criado_em', { ascending: false }).range(de, ate)).catch(() => []),
+    lerTudo<Nota & { curso_id: string }>((de, ate) => supabase.from('estudos_notas').select('id, curso_id, aula_id, fonte_id, segundo, texto, da_ia, criado_em').match(filtro).order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
+    lerTudo<Palavra & { curso_id: string }>((de, ate) => supabase.from('estudos_palavras').select('id, curso_id, aula_id, fonte_id, segundo, palavra, significado, frase, criado_em').match(filtro).order('criado_em', { ascending: false }).range(de, ate)).catch(() => null),
+    lerTudo<Grifo & { curso_id: string }>((de, ate) => supabase.from('estudos_grifos').select('id, curso_id, aula_id, fonte_id, pagina, cor, rects, texto, comentario, criado_em').match(filtro).order('criado_em', { ascending: false }).range(de, ate)).catch(() => []),
   ])
   if (!n || !p) return { pronto: false, cursos: [], aulas: [], notas: [], palavras: [], grifos: [] }
   const ids = [...new Set([...n.map(x => x.aula_id), ...p.map(x => x.aula_id), ...g.map(x => x.aula_id)].filter(Boolean) as string[])]
@@ -163,15 +177,6 @@ export async function lerCanais(): Promise<Canal[]> {
   return (r.data ?? []) as Canal[]
 }
 
-export type ParaEstudar = { id: string; url: string; titulo: string | null; criado_em: string }
-/** O resto do bloco Hoje (E6): links guardados. Sem a migração 0036, vazio. */
-export async function lerPlanos(hoje: string): Promise<{ planos: boolean; paraEstudar: ParaEstudar[] }> {
-  const supabase = await supabaseServidor()
-  const p = await supabase.from('estudos_para_estudar').select('id, url, titulo, criado_em').order('criado_em', { ascending: false }).limit(50)
-  if (p.error) return { planos: false, paraEstudar: [] }
-  return { planos: true, paraEstudar: (p.data ?? []) as ParaEstudar[] }
-}
-
 export type Simulado = { id: string; titulo: string; questoes: string[]; tempo_min: number | null; iniciado_em: string; terminado_em: string | null; segundos: number | null; certas: number; total: number }
 export type RespostaSalva = { simulado_id: string; questao_id: string; resposta: string; certa: boolean | null }
 /** Simulados de um curso: o banco de questões, os simulados e as respostas (para o mapa de erros). Sem a migração 0037, pronto = false. */
@@ -192,17 +197,14 @@ export async function lerSimulados(cursoId: string) {
   }
 }
 
-/** Linha do tempo (E8): aulas concluídas com a duração, cursos concluídos, contagens para as conquistas e os certificados. */
+/** Progresso: aulas concluídas com a duração (horas por semana e cursos concluídos) e os certificados. */
 export async function lerLinhaDoTempo() {
   const supabase = await supabaseServidor()
   const { data: claims } = await supabase.auth.getClaims()
   const uid = claims?.claims?.sub as string | undefined
-  const conta = (t: string) => supabase.from(t).select('id', { count: 'exact', head: true }).then(r => r.count ?? 0)
-  const [cursos, todas, notas, palavras, grifos, simulados, certs] = await Promise.all([
+  const [cursos, todas, certs] = await Promise.all([
     supabase.from('estudos_cursos').select('id, titulo, matiz').order('titulo'),
     lerTudo<{ id: string; curso_id: string; concluida_em: string | null; estudos_fontes: FonteLeve[] }>((de, ate) => supabase.from('estudos_aulas').select('id, curso_id, concluida_em, estudos_fontes(duracao, professor)').order('id').range(de, ate)).catch(() => []),
-    conta('estudos_notas'), conta('estudos_palavras'), conta('estudos_grifos'),
-    supabase.from('estudos_simulados').select('id', { count: 'exact', head: true }).not('terminado_em', 'is', null).then(r => r.count ?? 0),
     uid ? supabase.storage.from('estudos').list(`${uid}/certificados`, { limit: 200, sortBy: { column: 'created_at', order: 'desc' } }) : Promise.resolve({ data: [] as { name: string }[] }),
   ])
   const nomes = (certs.data ?? []).filter(f => f.name.toLowerCase().endsWith('.pdf')).map(f => `${uid}/certificados/${f.name}`)
@@ -210,7 +212,6 @@ export async function lerLinhaDoTempo() {
   return {
     cursos: (cursos.data ?? []) as { id: string; titulo: string; matiz: number }[],
     aulas: todas.map(a => ({ curso_id: a.curso_id, concluida_em: a.concluida_em, segundos: duracaoAula({ fontes: a.estudos_fontes }) })),
-    numeros: { notas, palavras, grifos, simulados },
     certificados: nomes.map((caminho, i) => ({ caminho, url: links[i]?.signedUrl ?? null })),
   }
 }

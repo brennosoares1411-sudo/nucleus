@@ -12,7 +12,7 @@ import { desfazerCurso, fimImportacao, importarAulas, importarCurso, importarPro
 const qtd = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`
 type Estado = { origem: string; fase: 'esperando' | 'indo' | 'pronto' | 'pulado' | 'erro'; texto: string; id?: string }
 
-export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos: { id: string; titulo: string }[] }) {
+export function TelaImportar() {
   const router = useRouter()
   const [leitura, setLeitura] = useState<Leitura | null>(null)
   const [lendo, setLendo] = useState(false)
@@ -94,13 +94,10 @@ export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos:
   const p = leitura?.progresso
   return (
     <main className="es" data-faixa="estudos">
-      <TopoEstudos sequencia={sequencia} cursos={cursos} />
-      <div className="es-heroi"><div className="w" style={{ paddingTop: 44, paddingBottom: 30 }}>
-        <div className="es-migalha"><Link href="/estudos">Meu aprendizado</Link> › Importar</div>
-        <h1 style={{ marginTop: 12 }}>Importar do app Trilhas</h1>
-      </div></div>
-      <div className="w es-importar">
-        <section className="es-caixa">
+      <TopoEstudos atual="cursos" />
+      <section className="es-1a">
+        <h1 className="titulo es-h2" style={{ marginBottom: 14 }}>Importar do Trilhas</h1>
+        <div className="es-caixa">
           <h2 className="es-h3">1. Escolha os arquivos</h2>
           <p>Na pasta do Trilhas no PC, selecione de uma vez (segure Ctrl):</p>
           <ul>
@@ -109,12 +106,12 @@ export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos:
             <li><code>data\telegram.json</code>: outros canais do Telegram (se existir)</li>
             <li><code>dados\progresso.json</code>: aulas concluídas, notas e palavras (opcional; fica na pasta escolhida no Perfil do Trilhas)</li>
           </ul>
-          <label className="btn-t" style={{ width: 'fit-content' }}><FileUp size={18} />{lendo ? 'Lendo…' : 'Escolher arquivos'}
+          <label className="btn-t"><FileUp size={18} />{lendo ? 'Lendo…' : 'Escolher arquivos'}
             <input type="file" accept=".json,application/json" multiple hidden disabled={indo} onChange={e => { ler(e.target.files); e.target.value = '' }} /></label>
           {erro && <p className="es-erro"><TriangleAlert size={16} />{erro}</p>}
-        </section>
+        </div>
 
-        {leitura && <section className="es-caixa">
+        {leitura && <div className="es-caixa">
           <h2 className="es-h3">2. Confira o que entra</h2>
           {leitura.avisos.map(a => <p key={a} className="es-erro"><TriangleAlert size={16} />{a}</p>)}
           {leitura.cursos.length === 0 && <p className="muted">Nenhum curso nesses arquivos.</p>}
@@ -124,19 +121,19 @@ export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos:
               <div key={c.origem} className="es-imp-curso">
                 <label><input type="checkbox" checked={escolhidos.has(c.origem)} disabled={indo} onChange={() => marcar(escolhidos, setEscolhidos, c.origem)} />
                   <span><b>{c.titulo}</b>{ja && <span className="es-selo">já importado</span>}<br />
-                    <span className="muted">{[n.fases ? `${n.fases} fases` : '', `${n.modulos} módulos`, `${n.aulas.toLocaleString('pt-BR')} aulas`, `${n.fontes.toLocaleString('pt-BR')} vídeos e materiais`].filter(Boolean).join(' · ')}
-                      {p && (pc.feitas.length + pc.notas.length + pc.marcas.length + pc.palavras.length) > 0 && ` · progresso: ${qtd(pc.feitas.length, 'concluída', 'concluídas')}, ${qtd(pc.notas.length + pc.marcas.length, 'nota', 'notas')}, ${qtd(pc.palavras.length, 'palavra', 'palavras')}`}</span></span></label>
+                    <span className="muted">{[n.fases ? `${n.fases} fases` : '', `${n.modulos} módulos`, `${n.aulas.toLocaleString('pt-BR')} aulas`, `${n.fontes.toLocaleString('pt-BR')} vídeos e materiais`].filter(Boolean).join(', ')}
+                      {p && (pc.feitas.length + pc.notas.length + pc.marcas.length + pc.palavras.length) > 0 && `. Progresso: ${qtd(pc.feitas.length, 'concluída', 'concluídas')}, ${qtd(pc.notas.length + pc.marcas.length, 'nota', 'notas')}, ${qtd(pc.palavras.length, 'palavra', 'palavras')}`}</span></span></label>
                 {ja && escolhidos.has(c.origem) && <label className="es-subst"><input type="checkbox" checked={substituir.has(c.origem)} disabled={indo} onChange={() => marcar(substituir, setSubstituir, c.origem)} />
                   Importar de novo, apagando o que já está no Nucleus (aulas, notas e progresso deste curso). Sem marcar, ele fica como está.</label>}
               </div>
             )
           })}
-          {p && <p className="muted" style={{ fontSize: 14 }}>Progresso lido.{p.grifos ? ` Os ${p.grifos} grifos de PDF entram com o leitor de PDF (próxima fase).` : ''}</p>}
-          {!p && <p className="muted" style={{ fontSize: 14 }}>Sem o progresso.json, os cursos entram sem aulas concluídas nem notas.</p>}
+          {p && <p className="muted">Progresso lido.{p.grifos ? ` Os ${p.grifos} grifos de PDF não entram nesta importação.` : ''}</p>}
+          {!p && <p className="muted">Sem o progresso.json, os cursos entram sem aulas concluídas nem notas.</p>}
           <button className="btn-t" disabled={indo || escolhidos.size === 0} onClick={importar}>{indo ? 'Importando…' : `Importar ${escolhidos.size === 1 ? '1 curso' : `${escolhidos.size} cursos`}`}</button>
-        </section>}
+        </div>}
 
-        {estados.length > 0 && <section className="es-caixa">
+        {estados.length > 0 && <div className="es-caixa">
           <h2 className="es-h3">3. Andamento</h2>
           {estados.map(e => (
             <div key={e.origem} className={`es-imp-est ${e.fase}`}>
@@ -145,9 +142,9 @@ export function TelaImportar({ sequencia, cursos }: { sequencia: number; cursos:
               {e.id && <Link className="btn-t cont peq" href={`/estudos/curso/${e.id}`}>Abrir o curso</Link>}
             </div>
           ))}
-          {!indo && <p className="muted" style={{ fontSize: 14, marginBottom: 0 }}>Pode fechar esta página. Para o Saúde Completa, a importação leva por volta de um minuto.</p>}
-        </section>}
-      </div>
+          {!indo && <p className="muted">Pode fechar esta página. Para o Saúde Completa, a importação leva por volta de um minuto.</p>}
+        </div>}
+      </section>
     </main>
   )
 }

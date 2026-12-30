@@ -4,20 +4,20 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Check, Laptop, RefreshCw, Search, Sparkles, Unplug } from 'lucide-react'
+import { Check, RefreshCw, Sparkles } from 'lucide-react'
 import { useRodar } from '../../mundo-comum'
 import { lotes } from '@/lib/estudos-importar'
 import { amostraDeLegendas, montarCurso, PADROES, urlCanais, urlMensagens, type Mensagem, type Padrao, type Ponte } from '@/lib/estudos-ponte'
 import { matizDe } from '@/lib/estudos'
 import type { Canal } from '../dados'
-import { TopoEstudos } from '../comum'
+import { Seta, TopoEstudos } from '../comum'
 import { fimImportacao, importarAulas, importarCurso } from '../acoes-importar'
 import { registrarCanal, salvarPonte, sugerirPadrao } from '../acoes-ponte'
 import { TEXTO_ESTADO, useEstadoPonte } from '../ponte-estado'
 
 const FALTA_0035 = 'Falta rodar a migração 0035_estudos_canais.sql no Supabase.'
 
-export function TelaPonte({ pronto, ponte, canais, sequencia, cursos }: { pronto: boolean; ponte: Ponte | null; canais: Canal[]; sequencia: number; cursos: { id: string; titulo: string; origem: string | null }[] }) {
+export function TelaPonte({ pronto, ponte, canais, cursos }: { pronto: boolean; ponte: Ponte | null; canais: Canal[]; cursos: { id: string; titulo: string; origem: string | null }[] }) {
   const { rodar, ocupado } = useRodar()
   const { estado, saude, testar } = useEstadoPonte(ponte)
   const [codigo, setCodigo] = useState('')
@@ -26,22 +26,15 @@ export function TelaPonte({ pronto, ponte, canais, sequencia, cursos }: { pronto
 
   return (
     <main className="es" data-faixa="estudos">
-      <TopoEstudos atual="ponte" sequencia={sequencia} cursos={cursos} />
-      <div className="es-heroi"><div className="w" style={{ paddingTop: 44, paddingBottom: 36 }}>
-        <h1>Ponte do PC</h1>
-        <div className={`es-ponte-estado e-${estado}`}>
-          {estado === 'ligada' ? <Laptop size={18} /> : <Unplug size={18} />}<b>{TEXTO_ESTADO[estado]}</b>
-          {saude && <span>{saude.telegram ? 'Telegram ok' : 'Telegram sem login'} · {saude.pasta ? 'pasta ok' : 'sem pasta'}{saude.deposito ? ` · ${saude.deposito} no depósito` : ''}</span>}
-          {ponte && <button className="btn-t claro peq" onClick={() => testar(true)} disabled={estado === 'testando'}><RefreshCw size={14} />Testar</button>}
-        </div>
-      </div></div>
-
-      <div className="w es-ponte">
+      <TopoEstudos />
+      <section className="es-1a es-ponte">
+        <div><div className="es-cab" style={{ marginBottom: 6 }}><h1 className="titulo es-h2">{TEXTO_ESTADO[estado]}</h1>{ponte && <button className="btn-t cont" onClick={() => testar(true)} disabled={estado === 'testando'}><RefreshCw size={17} />Testar</button>}</div>
+          <p className="muted">{saude ? `${saude.telegram ? 'Telegram conectado' : 'Telegram sem login'}, ${saude.pasta ? 'pasta de arquivos encontrada' : 'sem pasta de arquivos'}${saude.deposito ? `, ${saude.deposito} arquivos no depósito` : ''}.` : 'Os vídeos do Telegram e os PDFs do PC só abrem com a ponte ligada. YouTube, PDFs enviados e notas funcionam sem ela.'}</p></div>
         {!pronto && <p className="es-aviso">{FALTA_0035}</p>}
         <section>
           <h2>Código de ligação</h2>
           {ponte && !trocar ? (
-            <p className="es-ponte-cod"><code>{ponte.base}</code> <span className="muted">· chave guardada</span>
+            <p className="es-ponte-cod"><code>{ponte.base}</code> <span className="muted">chave guardada</span>
               <button className="btn-t cont peq" onClick={() => setTrocar(true)}>Trocar</button>
               <button className="btn-t cont peq" onClick={() => confirm('Desligar o Nucleus da ponte? Dá para colar o código de novo depois.') && rodar(() => salvarPonte(''), 'Ponte esquecida')}>Esquecer</button></p>
           ) : (
@@ -55,10 +48,11 @@ export function TelaPonte({ pronto, ponte, canais, sequencia, cursos }: { pronto
           {estado === 'chave' && <p className="muted">A ponte respondeu, mas a chave não bate (rodou o configurar.bat de novo?). Copie o código que aparece agora na janela da ponte e troque aqui.</p>}
         </section>
 
-        {ligada && ponte && <Canais ponte={ponte} canais={canais} cursos={cursos} pronto={pronto} />}
+        {ligada && ponte ? <Canais ponte={ponte} canais={canais} cursos={cursos} pronto={pronto} />
+          : <section id="canais"><h2>Canais do Telegram</h2><p className="muted">Com a ponte ligada, escolha aqui um canal de curso e ele vira um curso no Nucleus.</p></section>}
 
-        <ComoFunciona />
-      </div>
+        <ComoFunciona aberto={!ponte} />
+      </section>
     </main>
   )
 }
@@ -93,7 +87,7 @@ function Canais({ ponte, canais, cursos, pronto }: { ponte: Ponte; canais: Canal
   const vistos = (lista ?? []).filter(c => !busca || c.titulo.toLowerCase().includes(busca))
 
   return (
-    <section>
+    <section id="canais">
       <h2>Canais do Telegram</h2>
       <p className="muted">Escolha um canal de curso: a ponte lê as mensagens, você vê a prévia e cria o curso aqui. Os vídeos ficam no Telegram e tocam pela ponte.</p>
       {canais.length > 0 && <div className="es-ponte-feitos">{canais.map(c => {
@@ -167,7 +161,7 @@ function PreviaCanal({ previa, pronto, jaCurso, lembrado, fechar, criado }: { pr
   return (
     <div className="es-ponte-previa">
       <div className="lin"><h3>{previa.titulo}</h3><button className="btn-t cont peq" onClick={fechar}>Voltar aos canais</button></div>
-      <p className="muted">{previa.msgs.length} mensagens · {videos} vídeos{arquivos ? ` · ${arquivos} arquivos` : ''} → {curso.modulos.length ? `${curso.modulos.length} módulos, ` : ''}{curso.aulas.length} aulas</p>
+      <p className="muted">{previa.msgs.length} mensagens, {videos} vídeos{arquivos ? `, ${arquivos} arquivos` : ''}. O curso fica com {curso.modulos.length ? `${curso.modulos.length} módulos, ` : ''}{curso.aulas.length} aulas.</p>
       {jaCurso && <p className="es-aviso">Este canal já é o curso <Link href={`/estudos/curso/${jaCurso.id}`}>{jaCurso.titulo}</Link>.</p>}
       <label className="es-ponte-campo"><span>Como ler as legendas</span>
         <select value={padrao} onChange={e => { setPadrao(e.target.value as Padrao); setPorque(null) }}>
@@ -179,7 +173,7 @@ function PreviaCanal({ previa, pronto, jaCurso, lembrado, fechar, criado }: { pr
       <ol className="es-ponte-aulas">
         {curso.aulas.slice(0, 25).map((a, i) => (
           <li key={a.chave}>{modulo(a.modulo) && (i === 0 || curso.aulas[i - 1].modulo !== a.modulo) && <b>{modulo(a.modulo)}</b>}
-            <span>{a.titulo}<small>{a.fontes.filter(f => f.tipo === 'telegram').length > 1 ? ` · ${a.fontes.filter(f => f.tipo === 'telegram').length} partes` : ''}{a.fontes.some(f => f.tipo !== 'telegram') ? ' · com arquivo' : ''}</small></span></li>
+            <span>{a.titulo}<small>{a.fontes.filter(f => f.tipo === 'telegram').length > 1 ? `, ${a.fontes.filter(f => f.tipo === 'telegram').length} partes` : ''}{a.fontes.some(f => f.tipo !== 'telegram') ? ', com arquivo' : ''}</small></span></li>
         ))}
       </ol>
       {curso.aulas.length > 25 && <p className="muted">… e mais {curso.aulas.length - 25} aulas.</p>}
@@ -188,10 +182,10 @@ function PreviaCanal({ previa, pronto, jaCurso, lembrado, fechar, criado }: { pr
   )
 }
 
-function ComoFunciona() {
+function ComoFunciona({ aberto }: { aberto: boolean }) {
   return (
-    <section className="es-ponte-como" id="como-funciona">
-      <h2>Como funciona</h2>
+    <section className="es-ponte-como" id="como-funciona"><details open={aberto}>
+      <summary><h2>Como funciona</h2><Seta /></summary>
       <p>A ponte roda no seu PC com Windows. Quando o Nucleus pede um vídeo, ela busca no Telegram só o pedaço que vai tocar e entrega pelo Tailscale, uma rede privada e grátis entre os seus aparelhos. Nada passa pela Vercel e a sua conta do Telegram nunca sai do PC. Só funciona com o PC ligado e acordado; com o PC desligado, o botão “Abrir no Telegram” continua lá.</p>
       <ol>
         <li><b>Node.js no PC.</b> Você já tem (o Trilhas usa). Se não, instale a versão LTS em nodejs.org.</li>
@@ -213,6 +207,6 @@ function ComoFunciona() {
         <li><b>Limites do Telegram</b>: o Telegram pode frear contas que baixam ou enviam muito rápido. A ponte baixa só o que você assiste; o envio de pastas espera quando o Telegram pede.</li>
       </ul>
       <p className="muted">A pasta <code>ponte\dados</code> guarda a sessão do Telegram e a chave da ponte. Não mande para ninguém.</p>
-    </section>
+    </details></section>
   )
 }
