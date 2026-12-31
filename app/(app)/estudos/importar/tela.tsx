@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Check, FileUp, TriangleAlert } from 'lucide-react'
 import { contar, lerArquivos, lotes, progressoDoCurso, type CursoImp, type Leitura } from '@/lib/estudos-importar'
-import { TopoEstudos } from '../comum'
+import { Cabeca, TopoEstudos } from '../comum'
 import { desfazerCurso, fimImportacao, importarAulas, importarCurso, importarProgresso, jaImportados } from '../acoes-importar'
 
 const qtd = (n: number, um: string, varios: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : varios}`
@@ -95,9 +95,9 @@ export function TelaImportar() {
   return (
     <main className="es" data-faixa="estudos">
       <TopoEstudos atual="cursos" />
+      <Cabeca titulo="Importar do Trilhas" volta={['/estudos/cursos', 'Cursos']} />
       <section className="es-1a">
-        <h1 className="titulo es-h2" style={{ marginBottom: 14 }}>Importar do Trilhas</h1>
-        <div className="es-caixa">
+                <div className="es-caixa">
           <h2 className="es-h3">1. Escolha os arquivos</h2>
           <p>Na pasta do Trilhas no PC, selecione de uma vez (segure Ctrl):</p>
           <ul>

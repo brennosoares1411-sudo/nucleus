@@ -1,47 +1,45 @@
 /* Simulado do Detran e a prova dos simulados dos cursos. Os tokens vêm de main.es. */
 .dt button { touch-action: manipulation; }
-.dt-faixa { background: var(--av); color: #000; padding: 10px var(--g) 26px; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 30px; align-items: end; }
-.dt-faixa .es-volta { grid-column: 1 / -1; justify-self: start; margin-left: -8px; } .dt-faixa h1 { font-size: clamp(50px, 5.9vw, 104px); } .dt-faixa .es-num { font-size: clamp(70px, 7.4vw, 130px); } .dt-faixa .es-num.cedo { font-size: clamp(32px, 3vw, 46px); } .dt-faixa p { font-weight: 600; margin-top: 8px; max-width: 44ch; } .dt-faixa > div:last-child { text-align: right; }
-.dt-corpo { padding-top: 24px !important; display: grid; gap: 34px; } .dt-corpo > * { min-width: 0; } .dt-corpo .es-h2 { margin-bottom: 14px; }
-.dt-aviso { display: flex; align-items: center; gap: 8px; background: light-dark(#fff0c2, #3a2d00); border-radius: var(--rp); padding: 10px 14px; }
-.dt-continua { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; box-shadow: inset 0 0 0 2px var(--ink); border-radius: var(--r); padding: 14px 16px; } .dt-continua > div { flex: 1 1 220px; display: grid; }
-.dt-modos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 18px; } .dt-modos > * { grid-column: span 2; } .dt-modos > .g { grid-column: span 3; }
-.dt-modos p { color: var(--sua); } .dt-modos .barra-t { width: 100%; } .dt-modos label { width: 100%; display: grid; gap: 4px; font-size: 14px; font-weight: 650; }
-.dt-esc { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 14px; font-weight: 650; }
-.dt-pior { margin-top: 16px; display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; }
-.dt-fontes { font-size: 14px; max-width: 760px; }
+.es > section.dt-avisos { display: grid; gap: 12px; padding-top: 22px; }
+.dt-continua { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; background: var(--at); border-radius: 12px; padding: 14px 18px; } .dt-continua > div { flex: 1 1 220px; display: grid; } .dt-continua .es-m { color: inherit; }
+.dt-chance { padding: 14px 0 26px; display: grid; gap: 8px; } .dt-tit { align-items: end; margin-bottom: 4px; }
+.dt-tema { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 14px; padding: 13px 0; border-bottom: 1px solid var(--l); width: 100%; align-items: end; text-align: left; } .dt-tema:hover { color: var(--ax); } .dt-tema > span:first-child { font-weight: 600; } .dt-tema small { display: block; color: var(--m); font-weight: 400; } .dt-tema b { font-variant-numeric: tabular-nums; } .es .dt-tema .barra-t { grid-column: 1 / -1; height: 8px; }
+.dt-feito { display: flex; justify-content: space-between; gap: 12px; width: calc(100% + 20px); margin-inline: -10px; padding: 10px; border-radius: 9px; text-align: left; } .dt-feito:hover { background: var(--c1); } .dt-feito small { display: block; color: var(--m); } .dt-feito .n { text-align: right; font-weight: 700; white-space: nowrap; } .dt-feito .n small { font-weight: 600; }
+.dt-fontes { font-size: 14px; }
 
-/* a prova */
-.es .dt-prova { max-width: 900px; margin: 0 auto; padding-top: 10px; padding-bottom: 24px; min-height: calc(100dvh - 80px - var(--som)); display: flex; flex-direction: column; }
-.dt-topo { display: flex; align-items: center; gap: 10px; } .dt-topo > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.dt-relogio { display: inline-flex; align-items: center; gap: 6px; font-size: 19px; font-weight: 750; font-variant-numeric: tabular-nums; } .dt-relogio.fim { color: var(--nao); }
-.dt-regua { display: grid; grid-template-columns: repeat(min(var(--n, 30), 30), minmax(0, 1fr)); gap: 4px; margin: 10px 0 24px; }
-.dt-regua button { position: relative; height: 36px; padding: 0; border-radius: 7px; background: var(--fun); font-weight: 700; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dt-regua .feita { background: var(--ink); color: var(--bg); } .dt-regua .certa { background: var(--ok); color: var(--bg); } .dt-regua .errada { background: var(--nao); color: var(--bg); }
-.dt-regua [aria-current] { outline: 3px solid var(--av); outline-offset: 1px; } .dt-regua i { position: absolute; top: 3px; right: 3px; width: 8px; height: 8px; border-radius: 50%; background: var(--av); }
-.dt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--sua); }
-.dt-placas { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; } .dt-q .dt-placas { margin: 6px 0 18px; }
-.dt-placa { width: 92px; height: 92px; object-fit: contain; display: block; } img.dt-placa { background: #fff; border-radius: var(--rp); padding: 6px; } .dt-placa.g { width: min(180px, 44vw); height: min(180px, 44vw); border-radius: var(--r); padding: 10px; }
-.dt-placa.sem { display: grid; place-content: center; text-align: center; width: auto; min-width: 120px; height: auto; padding: 18px; border: 2px dashed var(--lin); border-radius: var(--rp); font-weight: 800; } .dt-placa.sem small { font-weight: 500; }
-.es .dt-enun { font-size: clamp(23px, 2.1vw, 32px); line-height: 1.25; font-weight: 700; text-wrap: pretty; margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; } .es .dt-enun.longo { font-size: 20px; line-height: 1.4; }
-.dt-ops { display: grid; gap: 9px; margin: 22px 0; } .dt-ops.placas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-.dt-ops > button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 58px; padding: 10px 16px; border-radius: var(--rp); background: var(--sup); box-shadow: inset 0 0 0 1.5px var(--lin); font-size: 18px; line-height: 1.35; text-align: left; }
-.dt-ops > button:not(:disabled):hover { box-shadow: inset 0 0 0 2px var(--ink); } .dt-ops .l { font-weight: 800; width: 20px; flex: none; } .dt-ops .t { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.dt-ops.placas > button { flex-direction: column; } .dt-ops.placas .dt-placa { width: 100%; height: auto; aspect-ratio: 1; max-width: 130px; margin: 0 auto; }
-.dt-ops > button.sel { background: var(--ink); color: var(--bg); } .dt-ops > button.certa { background: var(--ok); color: var(--bg); } .dt-ops > button.errada { background: var(--nao); color: var(--bg); } .dt-ops > button.fora { color: var(--sua); } .dt-ops > button:disabled { cursor: default; }
-.es .dt-ops > .es-num { font-size: 24px; max-width: 240px; } .dt-ops > .btn-t { min-height: 44px; width: auto; justify-self: start; }
-.dt-exp { padding: 14px 16px; border-radius: var(--rp); background: var(--fun); margin-bottom: 18px; white-space: pre-wrap; } .dt-exp.ok b { color: var(--ok); } .dt-exp.nao b { color: var(--nao); } .dt-exp .es-lin { margin-top: 10px; }
-.dt-nav { display: flex; gap: 10px; margin-top: auto; padding-top: 10px; } .dt-nav .ir { margin-left: auto; min-width: 150px; } .dt-teclas { font-size: 14px; margin-top: 14px; }
+/* a prova: tela limpa, com a régua embaixo */
+.es .dt-prova { min-height: calc(100dvh - var(--som)); display: flex; flex-direction: column; } main.es:has(> .dt-prova) { padding-bottom: 0; }
+.dt-topo { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 0 24px; } .dt-topo > b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dt-relogio { display: inline-flex; align-items: center; gap: 6px; font-size: 18px; font-weight: 700; font-variant-numeric: tabular-nums; } .dt-relogio.fim { color: var(--er); }
+.dt-q { flex: 1; width: 100%; max-width: 808px; margin: auto; padding: 20px 24px 30px; }
+.dt-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--m); }
+.dt-placas { display: flex; flex-wrap: wrap; gap: 14px; } .dt-q .dt-placas { margin: 14px 0 6px; }
+.dt-placa { width: 92px; height: 92px; object-fit: contain; display: block; } img.dt-placa { background: #fff; border-radius: 12px; padding: 8px; box-shadow: 0 0 0 1px var(--l); } .dt-placa.g { width: min(166px, 42vw); height: min(166px, 42vw); }
+.dt-placa.sem { display: grid; place-content: center; text-align: center; width: auto; min-width: 120px; height: auto; padding: 18px; background: var(--c1); border-radius: 12px; font-weight: 700; } .dt-placa.sem small { font-weight: 500; }
+.es .dt-enun { font-size: 24px; line-height: 1.35; font-weight: 600; letter-spacing: -.01em; text-wrap: pretty; margin: 6px 0 24px; white-space: pre-wrap; overflow-wrap: anywhere; } .es .dt-enun.longo { font-size: 19px; line-height: 1.45; }
+.dt-ops { display: grid; gap: 10px; } .dt-ops.placas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dt-ops > button:not(.btn-t) { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 60px; padding: 11px 16px; border-radius: 11px; box-shadow: inset 0 0 0 1px var(--l2); font-size: 17px; line-height: 1.4; text-align: left; } .dt-ops > button:not(:disabled):hover { background: var(--c1); }
+.dt-ops .l { width: 32px; height: 32px; border-radius: 8px; background: var(--c3); display: grid; place-items: center; font-weight: 700; font-size: 15px; flex: none; } .dt-ops .t { flex: 1; min-width: 0; overflow-wrap: anywhere; } .dt-ops.placas > button { flex-direction: column; } .dt-ops.placas .dt-placa { width: 100%; height: auto; aspect-ratio: 1; max-width: 130px; margin: 0 auto; }
+.es .dt-ops > button.sel { box-shadow: inset 0 0 0 2px var(--a); background: var(--at); } .dt-ops > .sel .l { background: var(--a); color: var(--sa); }
+.es .dt-ops > button.certa { box-shadow: inset 0 0 0 2px var(--ok); background: var(--okt); } .dt-ops > .certa .l { background: var(--ok); color: var(--bg); } .es .dt-ops > button.errada { box-shadow: inset 0 0 0 2px var(--er); background: var(--ert); } .dt-ops > .errada .l { background: var(--er); color: var(--bg); } .dt-ops > .fora { color: var(--m); } .dt-ops > button:disabled { cursor: default; }
+.es .dt-ops > .es-num { font-size: 22px; max-width: 240px; }
+.dt-exp { padding: 14px 18px; border-radius: 11px; background: var(--c1); margin-top: 16px; white-space: pre-wrap; } .dt-exp.ok b { color: var(--ok); } .dt-exp.nao b { color: var(--er); } .dt-exp .es-lin { margin-top: 10px; }
+.dt-pe { position: sticky; bottom: var(--som); z-index: 5; background: var(--bg); border-top: 1px solid var(--l); padding: 12px 24px 14px; } .dt-pe > * { width: 100%; max-width: 1120px; margin-inline: auto; }
+.dt-regua { display: grid; grid-template-columns: repeat(min(var(--n, 30), 30), minmax(0, 44px)); justify-content: center; gap: 4px; margin-bottom: 12px; }
+.dt-regua button { position: relative; height: 34px; padding: 0; border-radius: 6px; background: var(--c3); color: var(--m); font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.dt-regua .feita { background: var(--at); color: var(--ax); } .dt-regua .certa { background: var(--okt); color: var(--ok); } .dt-regua .errada { background: var(--ert); color: var(--er); } .es .dt-regua [aria-current] { background: var(--ink); color: var(--bg); } .dt-regua i { position: absolute; top: -3px; right: -2px; width: 10px; height: 10px; border-radius: 50%; background: #f0a92e; border: 2px solid var(--bg); }
+.dt-nav { display: flex; gap: 10px; } .dt-nav .ir { margin-left: auto; min-width: 150px; } .dt-teclas { font-size: 14px; margin: 8px auto 0 !important; }
 @media (hover: none) { .dt-teclas { display: none; } }
 
 /* o resultado */
-.dt-placar { display: flex; gap: 10px 26px; align-items: end; flex-wrap: wrap; } .dt-placar > .titulo { font-size: clamp(90px, 10.6vw, 150px); } .dt-placar h1 { font-size: clamp(27px, 2.4vw, 36px); } .dt-res { max-width: 900px; gap: 24px; }
-.dt-rev { list-style: none; padding: 0; } .dt-rev li { display: flex; gap: 20px; border-top: 1px solid var(--lin); padding: 18px 0; } .dt-rev li > div:last-child { flex: 1; min-width: 0; display: grid; gap: 7px; } .dt-rev li > .dt-placas { flex: none; align-content: start; flex-direction: column; } .dt-rev h3 { font-size: 18px; font-weight: 700; line-height: 1.35; }
-.dt-rev .sua, .dt-rev .cer { display: flex; gap: 8px; font-weight: 650; } .dt-rev .sua { color: var(--nao); } .dt-rev .cer { color: var(--ok); } .dt-rev p small { display: block; color: var(--sua); font-size: 14px; font-weight: 450; } .dt-rev svg { margin-top: 3px; }
+.es > section.dt-res { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: start; padding-top: 22px; } .dt-res .es-lin { margin: 18px 0 0; } .dt-res .es-sim-q:first-of-type { border: 0; }
+.dt-nota { font-size: 60px; font-weight: 800; letter-spacing: -.04em; line-height: 1.1; margin-top: 10px !important; } .es .dt-nota small { font-size: 24px; font-weight: 600; letter-spacing: -.01em; color: var(--m); }
+.dt-rev { list-style: none; padding: 0; margin: 0; } .dt-rev li { display: flex; gap: 20px; border-bottom: 1px solid var(--l); padding: 16px 0; } .dt-rev li > div:last-child { flex: 1; min-width: 0; display: grid; gap: 7px; } .dt-rev li > .dt-placas { flex: none; align-content: start; flex-direction: column; } .dt-rev h3 { line-height: 1.35; }
+.dt-rev .sua, .dt-rev .cer { display: flex; gap: 8px; font-weight: 600; } .dt-rev .sua { color: var(--er); } .dt-rev .cer { color: var(--ok); } .dt-rev p small { display: block; color: var(--m); font-weight: 400; } .dt-rev p svg { margin-top: 3px; flex: none; }
 
-@media (max-width: 900px) { .dt-modos > *, .dt-modos > .g { grid-column: 1 / -1; } }
+@media (max-width: 900px) { .es > section.dt-res { grid-template-columns: minmax(0, 1fr); gap: 30px; } }
 @media (max-width: 700px) {
-  .dt-faixa { grid-template-columns: minmax(0, 1fr); gap: 14px; } .dt-faixa > div:last-child { text-align: left; }
-  .dt-regua { grid-template-columns: repeat(10, minmax(0, 1fr)); margin-bottom: 16px; } .dt-ops.placas { grid-template-columns: 1fr 1fr; } .es .dt-prova { min-height: calc(100dvh - 140px - var(--som)); }
-  .dt-rev li { flex-direction: column; gap: 12px; } .dt-rev li > .dt-placas { flex-direction: row; justify-content: flex-start; } .dt-nav .ir { flex: 1; min-width: 0; } .dt-nav .btn-t { padding: 0 14px; }
+  .dt-topo { padding: env(safe-area-inset-top) 12px 0; gap: 8px; } .dt-q { margin: 0; padding: 10px 18px 24px; } .es .dt-enun { font-size: 21px; margin-bottom: 18px; } .dt-ops.placas { grid-template-columns: 1fr 1fr; }
+  .dt-pe { bottom: 0; padding: 10px 12px calc(94px + env(safe-area-inset-bottom) + var(--som)); } .dt-regua { grid-template-columns: repeat(15, minmax(0, 1fr)); gap: 3px; } .dt-regua button { height: 27px; font-size: 13px; } .dt-nav .ir { flex: 1; min-width: 0; } .dt-nav .btn-t { padding: 0 14px; }
+  .dt-rev li { flex-direction: column; gap: 12px; } .dt-rev li > .dt-placas { flex-direction: row; }
 }

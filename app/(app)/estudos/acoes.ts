@@ -4,6 +4,7 @@ import { detalhesDosVideos, idDaPlaylist, itensDaPlaylist, limparTitulo, matizDe
 import { idDoYoutube } from '@/lib/youtube'
 import { ok, tentar, texto, usuario, uuidOuNull } from '@/lib/mundo-banco'
 import { apagarArquivos, arquivosDe } from '@/lib/estudos-arquivos'
+import { salvarCapa } from './acoes-capa'
 import { acompanharTarefa } from './acoes-hoje'
 
 const FALTA = 'Falta rodar a migração 0031_estudos.sql no Supabase.'
@@ -58,6 +59,7 @@ export async function apagarCurso(id: string) {
     const { supabase } = await usuario()
     const pdfs = await arquivosDe(supabase, 'curso', id)
     certo(await supabase.from('estudos_cursos').delete().eq('id', id))
+    await salvarCapa(id, null) // a capa própria sai junto; se falhar, só sobra um arquivo
     await apagarArquivos(supabase, pdfs)
   })
 }

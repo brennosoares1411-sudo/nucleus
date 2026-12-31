@@ -1,14 +1,14 @@
 'use client'
 // Simulado do Detran: início (chance de passar, modos, histórico), a prova e o resultado.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { CloudOff, Play, RotateCcw } from 'lucide-react'
+import { CloudOff, Library, Play, RotateCcw, Shuffle, TrafficCone } from 'lucide-react'
 import {
-  chanceDePassar, COTAS, filaDeErros, MINIMO, MINUTOS, MODOS, MODULOS, porTema, proximasDoBanco, questaoPlaca, sortearPlacas, sortearProva, sortearTreino, TEMAS, TOTAL_PROVA,
+  chanceDePassar, filaDeErros, MINIMO, MINUTOS, MODOS, MODULOS, porTema, proximasDoBanco, questaoPlaca, sortearPlacas, sortearProva, sortearTreino, TEMAS, TOTAL_PROVA,
   type Modo, type Modulo, type Pacote, type Questao, type Resposta, type Sessao,
 } from '@/lib/detran'
 import { COM_IMAGEM } from '@/lib/detran-placas'
 import { useItens } from '../../itens'
-import { Barra, Barras, TopoEstudos, Volta } from '../comum'
+import { Barra, Capa, TopoEstudos, Volta } from '../comum'
 import { gravarSessao } from './acoes'
 import { gravarAberta, gravarChance, gravarPendentes, lerAberta, lerPendentes, type Aberta } from './guarda'
 import { Prova } from './prova'
@@ -34,6 +34,7 @@ export function TelaDetran(p: Props) {
   const [aberta, setAberta] = useState<Aberta | null>(null)
   const [fazendo, setFazendo] = useState(false)
   const [vendo, setVendo] = useState<Pacote | null>(null)
+  const [mais, setMais] = useState(false)
   const enviando = useRef(false)
 
   const buscar = useCallback(() => { setFalhou(false); carregarBanco().then(setBanco).catch(() => setFalhou(true)) }, [])
@@ -74,6 +75,9 @@ export function TelaDetran(p: Props) {
   const vistas = useMemo(() => new Set(respostas.map(r => r.questao)), [respostas])
   const erros = useMemo(() => filaDeErros(respostas).filter(e => achar(e.questao)), [respostas, achar])
   const chance = useMemo(() => banco && chanceDePassar(respostas, banco), [respostas, banco])
+  const temas = useMemo(() => new Map(porTema(respostas, moduloDe).map(t => [t.m, t])), [respostas, moduloDe])
+  const [gabarito, setGabarito] = useState<'fim' | 'hora'>('fim')
+  const [quantas, setQuantas] = useState(20)
   const ordem = useMemo(() => banco && proximasDoBanco(banco, vistas, POR_VEZ), [banco, vistas])
 
   const mudar = useCallback((a: Aberta | null) => { setAberta(a); gravarAberta(p.usuarioId, a) }, [p.usuarioId])
@@ -120,7 +124,7 @@ export function TelaDetran(p: Props) {
 
   if (fazendo && aberta && banco) return <main className="es dt" data-faixa="estudos"><Prova a={aberta} mudar={mudar} achar={achar} terminar={terminar} sair={() => setFazendo(false)} /></main>
   if (vendo && banco) return (
-    <main className="es dt" data-faixa="estudos"><TopoEstudos atual="inicio" />
+    <main className="es dt" data-faixa="estudos"><TopoEstudos atual="treinar" />
       <Resultado pacote={vendo} achar={achar} moduloDe={moduloDe} voltar={() => { setVendo(null); scrollTo(0, 0) }} pendente={pendentes.some(x => x.sessao.id === vendo.sessao.id)}
         refazer={ids => comecar('erros', { ids })} outra={() => vendo.sessao.modo === 'prova' ? comecar('prova') : setVendo(null)} />
     </main>
@@ -128,75 +132,56 @@ export function TelaDetran(p: Props) {
 
   return (
     <main className="es dt" data-faixa="estudos">
-      <TopoEstudos atual="inicio" />
-      <header className="dt-faixa">
-        <Volta ir="/estudos">Início</Volta>
-        <div><h1 className="titulo">Prova do Detran</h1><p>{TOTAL_PROVA} questões, {MINUTOS} minutos, passa com {MINIMO}.</p></div>
-        {chance && (chance.pronta ? <div><b className="titulo es-num">{chance.pct}%</b><p>chance de passar, com cerca de {Math.round(chance.media)} acertos</p></div>
-          : <div><b className="titulo es-num cedo">Chance de passar</b><p>Aparece com 10 questões de cada tema. Faltam {chance.faltam.map(f => `${f.n} de ${TEMAS[f.m]}`).join(', ')}.</p></div>)}
+      <TopoEstudos atual="treinar" />
+      <header className="es-faixa">
+        <Volta ir="/estudos/treinar">Treinar</Volta>
+        <div className="es-fg"><Capa src="/estudos/capas/estrada.svg" />
+          <div className="es-ft"><h1>Prova do Detran</h1><p className="es-m">{TOTAL_PROVA} questões, {MINUTOS} minutos, {MINIMO} acertos para passar</p>
+            <div className="es-lin"><button className="btn-t claro" disabled={!banco} onClick={() => comecar('prova', { gabarito })}><Play size={18} fill="currentColor" />Fazer a prova</button>
+              <div className="es-seg" role="group" aria-label="Gabarito"><button aria-pressed={gabarito === 'fim'} onClick={() => setGabarito('fim')}>Gabarito no fim</button><button aria-pressed={gabarito === 'hora'} onClick={() => setGabarito('hora')}>A cada questão</button></div></div></div></div>
       </header>
-      <div className="w dt-corpo">
+      {(p.aviso || pendentes.length > 0 || aberta || !banco || !chance || !ordem) && <section className="dt-avisos">
         {p.aviso === 'migracao' ? <div className="es-vazio"><b>Falta um passo</b>Rode a migração <code>0061_detran.sql</code> no Supabase para guardar o histórico. Até lá, o que você fizer fica neste aparelho e sobe depois.</div>
-          : p.aviso && <p className="dt-aviso" role="status">{p.aviso}</p>}
-        {!p.aviso && pendentes.length > 0 && <p className="dt-aviso" role="status"><CloudOff size={16} /> {pendentes.length === 1 ? '1 simulado ainda não subiu' : `${pendentes.length} simulados ainda não subiram`}. Está guardado aqui e sobe quando a rede voltar.</p>}
-
-        {!banco || !chance || !ordem ? (falhou
+          : p.aviso && <p className="es-aviso" role="status">{p.aviso}</p>}
+        {!p.aviso && pendentes.length > 0 && <p className="es-aviso" role="status"><CloudOff size={16} /> {pendentes.length === 1 ? '1 simulado ainda não subiu' : `${pendentes.length} simulados ainda não subiram`}. Está guardado aqui e sobe quando a rede voltar.</p>}
+        {banco && aberta && <div className="dt-continua">
+          <div><b>{MODOS[aberta.modo]} em andamento</b><span className="es-m">{Object.keys(aberta.marcadas).length} de {aberta.questoes.length} respondidas{aberta.modo === 'prova' ? '. O relógio continua correndo.' : ''}</span></div>
+          <button className="btn-t" onClick={() => setFazendo(true)}><Play size={17} fill="currentColor" />Continuar</button>
+          <button className="btn-t cont" onClick={() => confirm('Descartar este simulado? As respostas dele se perdem.') && mudar(null)}>Descartar</button>
+        </div>}
+        {(!banco || !chance || !ordem) && (falhou
           ? <div className="es-vazio"><b>As questões não carregaram</b><span className="es-lin"><button className="btn-t" onClick={buscar}>Tentar de novo</button></span></div>
-          : <p className="muted" role="status">Carregando as questões…</p>) : <>
-          {aberta && <div className="dt-continua">
-            <div><b>{MODOS[aberta.modo]} em andamento</b><span className="muted">{Object.keys(aberta.marcadas).length} de {aberta.questoes.length} respondidas{aberta.modo === 'prova' ? '. O relógio continua correndo.' : ''}</span></div>
-            <button className="btn-t" onClick={() => setFazendo(true)}><Play size={17} fill="currentColor" />Continuar</button>
-            <button className="btn-t cont" onClick={() => confirm('Descartar este simulado? As respostas dele se perdem.') && mudar(null)}>Descartar</button>
-          </div>}
+          : <p className="es-m" role="status">Carregando as questões…</p>)}
+      </section>}
 
-          <div className="dt-modos">
-            <CartaoProva comecar={g => comecar('prova', { gabarito: g })} />
-            <CartaoTema comecar={o => comecar('tema', o)} />
-            <section className="es-modo"><h2 className="titulo">Refazer os erros</h2>
-              <p>{erros.length ? `${erros.length} na fila. Cada uma sai com 2 acertos seguidos.` : 'A fila está vazia. O que você errar vem para cá.'}</p>
-              <button className="btn-t cont" disabled={!erros.length} onClick={() => comecar('erros')}><RotateCcw size={17} />Refazer{erros.length > POR_VEZ ? ` ${POR_VEZ} agora` : ''}</button></section>
-            <section className="es-modo"><h2 className="titulo">Só placas</h2>
-              <p>{COM_IMAGEM.length ? `${COM_IMAGEM.length} placas do manual do Contran.` : 'As imagens das placas ainda não estão no app.'}</p>
-              <button className="btn-t cont" disabled={!COM_IMAGEM.length} onClick={() => comecar('placas')}><Play size={17} />Treinar 20 placas</button></section>
-            <section className="es-modo"><h2 className="titulo">Banco todo</h2>
-              <p>{ordem.faltam ? `Faltam ${ordem.faltam.toLocaleString('pt-BR')} de ${ordem.total.toLocaleString('pt-BR')}.` : 'Você já viu todas as questões.'}</p>
-              <Barra pct={(1 - ordem.faltam / ordem.total) * 100} />
-              <button className="btn-t cont" disabled={!ordem.faltam} onClick={() => comecar('banco')}><Play size={17} />{ordem.faltam === ordem.total ? 'Começar' : 'Seguir'} com {Math.min(POR_VEZ, ordem.faltam)}</button></section>
-          </div>
-
-          {respostas.length > 0 && <section><h2 className="titulo es-h2">Acertos por tema</h2>
-            <Barras linhas={porTema(respostas, moduloDe).map(t => ({ nome: TEMAS[t.m], pct: Math.round(t.certas / t.total * 100), n: `${t.certas}/${t.total}` }))} />
-            {chance.pronta && <p className="dt-pior">O tema que mais derruba é {TEMAS[chance.pior].toLowerCase()}.<button className="btn-t cont peq" onClick={() => comecar('tema', { tema: chance.pior })}>Treinar esse tema</button></p>}</section>}
-          <section><h2 className="titulo es-h2">Feitos</h2>
-            {sessoes.length === 0 ? <p className="muted">Nenhum simulado feito ainda.</p> : <ul className="es-hist">{sessoes.slice(0, 40).map(s => (
-              <li key={s.id}><button onClick={() => abrirHistorico(s)}>
-                <b>{MODOS[s.modo]}{s.tema ? `: ${TEMAS[s.tema]}` : ''}</b><span className="muted">{quando(s.terminado_em)}</span>
-                {s.modo === 'prova' && <span className={s.certas >= MINIMO ? 'pass' : 'repr'}>{s.certas >= MINIMO ? 'Passou' : 'Não passou'}</span>}
-                <span className="es-nota">{s.certas} de {s.total}</span>
-              </button></li>))}</ul>}</section>
-          <p className="muted dt-fontes">As {ordem.total.toLocaleString('pt-BR')} questões são do Banco Nacional de Questões da Senatran. As placas são do manual do Contran.</p>
-        </>}
-      </div>
+      {banco && chance && ordem && <section className="es-duas">
+        <div>
+          {chance.pronta ? <div className="dt-chance"><p className="es-gn"><b>{chance.pct}%</b><span>de chance de passar<br />com cerca de {Math.round(chance.media)} acertos</span></p>
+            <p>O que mais derruba você: <b>{TEMAS[chance.pior]}</b>. <button className="es-lk" onClick={() => comecar('tema', { tema: chance.pior, n: quantas })}>Treinar esse tema</button></p></div>
+            : <div className="dt-chance"><h2>Chance de passar</h2><p className="es-m">Aparece com 10 questões respondidas de cada tema. Faltam {chance.faltam.map(f => `${f.n} de ${TEMAS[f.m]}`).join(', ')}.</p></div>}
+          <div className="es-cab dt-tit"><div><h2>Acertos por tema</h2><p className="es-m">Toque num tema para treinar só ele.</p></div>
+            <div className="es-seg" role="group" aria-label="Quantas questões no treino">{[10, 20, 30].map(n => <button key={n} aria-pressed={quantas === n} onClick={() => setQuantas(n)}>{n}<span className="so-leitor"> questões</span></button>)}</div></div>
+          {MODULOS.map(m => { const t = temas.get(m), pct = t ? Math.round(t.certas / t.total * 100) : 0
+            return <button key={m} className="dt-tema" onClick={() => comecar('tema', { tema: m, n: quantas })}><span>{TEMAS[m]}<small>{t ? `${t.certas} de ${t.total}` : 'nenhuma ainda'}</small></span><b>{t ? `${pct}%` : ''}</b><Barra pct={pct} /></button> })}
+        </div>
+        <aside className="es-lateral">
+          <div><h3>Outros modos</h3>
+            <ModoLinha icone={<Shuffle size={24} />} nome="Todos os temas" texto={`${quantas} questões misturadas, sem relógio`} fazer={() => comecar('tema', { tema: null, n: quantas })} />
+            <ModoLinha icone={<RotateCcw size={24} />} nome="Refazer os erros" texto={erros.length ? `${erros.length} na fila. Saem com 2 acertos seguidos` : 'Nada na fila. O que você errar vem para cá'} parado={!erros.length} fazer={() => comecar('erros')} />
+            <ModoLinha icone={<TrafficCone size={24} />} nome="Só placas" texto={COM_IMAGEM.length ? `20 das ${COM_IMAGEM.length} placas do Contran` : 'As imagens ainda não estão no app'} parado={!COM_IMAGEM.length} fazer={() => comecar('placas')} />
+            <ModoLinha icone={<Library size={24} />} nome="Banco todo" texto={ordem.faltam ? `Faltam ${ordem.faltam.toLocaleString('pt-BR')} de ${ordem.total.toLocaleString('pt-BR')}` : 'Você já viu todas as questões'} parado={!ordem.faltam} fazer={() => comecar('banco')} /></div>
+          <div><h3>Últimos resultados</h3>
+            {sessoes.length === 0 ? <p className="es-m">Nenhum simulado feito ainda.</p> : <>{sessoes.slice(0, mais ? 40 : 6).map(s => (
+              <button key={s.id} className="dt-feito" onClick={() => abrirHistorico(s)}><span>{s.modo === 'prova' ? 'Prova' : s.tema ? TEMAS[s.tema] : MODOS[s.modo]}<small>{quando(s.terminado_em)}</small></span>
+                <span className="n">{s.certas} de {s.total}{s.modo === 'prova' && <small className={s.certas >= MINIMO ? 'pass' : 'repr'}>{s.certas >= MINIMO ? 'Passou' : 'Não passou'}</small>}</span></button>))}
+              {!mais && sessoes.length > 6 && <button className="btn-t cont peq" onClick={() => setMais(true)}>Ver mais</button>}</>}</div>
+          <p className="es-m dt-fontes">As {ordem.total.toLocaleString('pt-BR')} questões são do Banco Nacional de Questões da Senatran. As placas são do manual do Contran.</p>
+        </aside>
+      </section>}
     </main>
   )
 }
 
-function Escolha<T extends string | number>({ nome, valor, mudar, opcoes }: { nome: string; valor: T; mudar: (v: T) => void; opcoes: (readonly [T, string])[] }) {
-  return <div className="dt-esc" role="group" aria-label={nome}><span>{nome}</span><div className="es-seg">{opcoes.map(([v, t]) => <button key={v} type="button" aria-pressed={valor === v} onClick={() => mudar(v)}>{t}</button>)}</div></div>
-}
-
-function CartaoProva({ comecar }: { comecar: (g: 'fim' | 'hora') => void }) {
-  const [g, setG] = useState<'fim' | 'hora'>('fim')
-  return <section className="es-modo g"><h2 className="titulo">Prova</h2>
-    <p>Como no dia, com relógio: {MODULOS.map(m => COTAS[m]).join(' + ')} questões por tema.</p>
-    <Escolha nome="Gabarito" valor={g} mudar={setG} opcoes={[['fim', 'Só no fim'], ['hora', 'A cada questão']]} />
-    <button className="btn-t" onClick={() => comecar(g)}><Play size={18} fill="currentColor" />Começar a prova</button></section>
-}
-
-function CartaoTema({ comecar }: { comecar: (o: { tema: Modulo | null; n: number }) => void }) {
-  const [tema, setTema] = useState<Modulo | 0>(0), [n, setN] = useState(20)
-  return <section className="es-modo g"><h2 className="titulo">Treino por tema</h2>
-    <label>Tema<select value={tema} onChange={e => setTema(Number(e.target.value) as Modulo | 0)}><option value={0}>Todos os temas</option>{MODULOS.map(m => <option key={m} value={m}>{TEMAS[m]}</option>)}</select></label>
-    <Escolha nome="Quantas" valor={n} mudar={setN} opcoes={[[10, '10'], [20, '20'], [30, '30']]} />
-    <button className="btn-t" onClick={() => comecar({ tema: tema || null, n })}><Play size={18} fill="currentColor" />Começar o treino</button></section>
+function ModoLinha({ icone, nome, texto, parado, fazer }: { icone: React.ReactNode; nome: string; texto: string; parado?: boolean; fazer: () => void }) {
+  return <button className="es-arq" disabled={parado} onClick={fazer}>{icone}<span><b>{nome}</b><small>{texto}</small></span></button>
 }

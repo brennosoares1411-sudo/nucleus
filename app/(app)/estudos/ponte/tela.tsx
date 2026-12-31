@@ -10,7 +10,7 @@ import { lotes } from '@/lib/estudos-importar'
 import { amostraDeLegendas, montarCurso, PADROES, urlCanais, urlMensagens, type Mensagem, type Padrao, type Ponte } from '@/lib/estudos-ponte'
 import { matizDe } from '@/lib/estudos'
 import type { Canal } from '../dados'
-import { Seta, TopoEstudos } from '../comum'
+import { Cabeca, Seta, TopoEstudos } from '../comum'
 import { fimImportacao, importarAulas, importarCurso } from '../acoes-importar'
 import { registrarCanal, salvarPonte, sugerirPadrao } from '../acoes-ponte'
 import { TEXTO_ESTADO, useEstadoPonte } from '../ponte-estado'
@@ -27,8 +27,9 @@ export function TelaPonte({ pronto, ponte, canais, cursos }: { pronto: boolean; 
   return (
     <main className="es" data-faixa="estudos">
       <TopoEstudos />
+      <Cabeca titulo={TEXTO_ESTADO[estado]} volta={['/estudos', 'Estudos']}>{ponte && <button className="btn-t cont" onClick={() => testar(true)} disabled={estado === 'testando'}><RefreshCw size={17} />Testar</button>}</Cabeca>
       <section className="es-1a es-ponte">
-        <div><div className="es-cab" style={{ marginBottom: 6 }}><h1 className="titulo es-h2">{TEXTO_ESTADO[estado]}</h1>{ponte && <button className="btn-t cont" onClick={() => testar(true)} disabled={estado === 'testando'}><RefreshCw size={17} />Testar</button>}</div>
+        <div>
           <p className="muted">{saude ? `${saude.telegram ? 'Telegram conectado' : 'Telegram sem login'}, ${saude.pasta ? 'pasta de arquivos encontrada' : 'sem pasta de arquivos'}${saude.deposito ? `, ${saude.deposito} arquivos no depósito` : ''}.` : 'Os vídeos do Telegram e os PDFs do PC só abrem com a ponte ligada. YouTube, PDFs enviados e notas funcionam sem ela.'}</p></div>
         {!pronto && <p className="es-aviso">{FALTA_0035}</p>}
         <section>

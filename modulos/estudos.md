@@ -2,7 +2,7 @@
 Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do Nucleus o app local "Trilhas" (repo `trilhas`), sem ainda nenhum progresso para migrar.
 Área nova **Estudos** (camada própria na Agenda). Atalho `g u` (`g s` já é Ajustes).
 
-**Visual atual (30/12): Nucleus.** Protótipo em `prototipos/estudos-nova`. Nomes grandes em itálico, a cor de cada curso (matiz) na capa e na faixa, superfícies lisas, claro e escuro. Substitui o "Como hoje" (Trilhas) de 17/12. As classes usam o prefixo `es-` (e `dt-` na prova), porque o CSS global tem nomes curtos como `.tx` e `.topo`. Plano antigo em [estudos-plano.md](estudos-plano.md).
+**Visual atual (31/12): Sala escura.** Protótipo em `prototipos/estudos-portal`. Abertura grafite com a capa grande, resto claro ou escuro conforme o tema, aula sempre escura, petróleo como única cor de destaque, letra Hanken Grotesk, cantos de 8 a 12 px. A cor por curso saiu: quem diferencia é a capa (imagem de um vídeo do curso, ilustração do assunto em `public/estudos/capas` ou imagem enviada, em `lib/estudos-capa.ts`). Substitui o "Nucleus" de 30/12, rejeitado. As classes usam o prefixo `es-` (e `dt-` na prova), porque o CSS global tem nomes curtos como `.tx` e `.lado`. Áreas sempre escuras precisam redeclarar os tokens (está no topo de `estudos.css`), porque o compilador resolve `light-dark()` onde o token é declarado. Plano antigo em [estudos-plano.md](estudos-plano.md).
 
 **Saíram da tela em 30/12 (os dados ficam no banco):** sequência de dias, conquistas, marcos, virar tarefa e Para estudar. A rota do Atalho "Guardar para estudar" continua, mas o que ele guarda não aparece mais.
 
@@ -44,17 +44,19 @@ Decisões fechadas no grilling de 17/12/2026 (6 rodadas). Reconstrói dentro do 
 - **Agenda:** camada "Estudos" com o que concluí no dia e os blocos que eu planejar. Só o bloco planejado gera aviso, pelo push que já existe.
 - **Diário:** fato do dia "concluiu 3 aulas de Cardiologia" (só o número; nada do Diário vem para o Estudos).
 - **Tarefas:** "virar tarefa" numa aula ou curso; concluir a aula fecha a tarefa.
-- Visual: o do app Trilhas (direção D), dentro do casco do Nucleus, com tema claro e escuro. A trilha aparece como "O caminho, fase por fase" e "Conteúdo do curso" (sem mapa de metrô).
+- Visual: ver "Visual atual" no começo. Fases são títulos dentro da lista de módulos.
 - Backup: todas as tabelas do Estudos. Os arquivos do Telegram não entram (já estão guardados lá).
 
 ## Telas
-- **No alto:** Início, Cursos, Caderno; campo único que busca ou aceita link colado; bolinha da ponte; no "…", Novo curso, Progresso e certificados, Ponte do PC.
-- **Início:** Continuar, outros cursos, Treinar (Detran, palavras, simulados).
-- **Curso:** faixa na cor dele e as abas Aulas (módulos abertos onde parou, fases como títulos), Simulados e Caderno do curso. Editar fica no "…".
-- **Aula:** vídeo ou PDF à esquerda; painel à direita com Notas (notas, palavras e grifos, com filtro) ou Aulas. À vista, Anotar e Concluir; no "…", Guardar palavra, O que é isso?, Fontes e PDFs, Editar. Um botão do Gemini. No iPhone o vídeo fica preso no alto e Anotar e Concluir ficam no polegar.
+- **No alto:** Início, Cursos, Treinar, Caderno (no iPhone, barra embaixo); campo único que busca ou aceita link colado; aviso da ponte só quando ela está desligada.
+- **Início:** Continuar com a capa grande, outros cursos, Treinar; o planejado de hoje só quando houver.
+- **Cursos:** grade com filtros, Novo curso e a aba Progresso.
+- **Treinar:** Detran, palavras e simulados dos cursos.
+- **Curso:** faixa grafite com capa, progresso, Continuar, Editar e Trocar capa; abas Aulas, Simulados e Caderno; ao lado, apostilas e últimas notas.
+- **Aula:** Vídeo, Apostila ou Lado a lado; painel à direita com Aulas, Notas e Grifos. Os botões (Anotar, Guardar palavra, O que é isso?, Gemini, Fontes, Editar, Concluir) são só ícone, com o nome ao passar o mouse e sempre em `aria-label`. No iPhone o vídeo fica preso no alto e os principais ficam no polegar.
 - **Caderno:** notas, grifos e palavras de todos os cursos, com busca e filtros.
 - **Prova:** a mesma tela para o Detran e os simulados dos cursos (régua, dúvida, teclas).
-- **Progresso:** certificados, horas por semana, cursos concluídos.
+- **Progresso (aba de Cursos):** certificados, horas por semana, cursos concluídos.
 
 ## Dados (proposta)
 Trilha, fase, curso, módulo, aula (pré-requisitos, concluída em), fonte, nota (com tempo), grifo, palavra, questão, simulado e respostas, item para estudar, bloco planejado, canal do Telegram (padrão de leitura), certificado (para a pendência).

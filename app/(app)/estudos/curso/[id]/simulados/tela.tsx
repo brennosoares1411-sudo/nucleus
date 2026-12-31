@@ -9,20 +9,20 @@ import { useRodar } from '../../../../mundo-comum'
 import { META_DADOS } from '@/lib/estudos-importar'
 import { corrigir, cronometro, erradas, lerQuizzes, mapaDeErros, TIPOS_Q, type Questao, type QuestaoNova, type TipoQ } from '@/lib/estudos-simulado'
 import type { CursoCompleto, RespostaSalva, Simulado } from '../../../dados'
-import { Barras, CabecaCurso, Seta, TopoEstudos, Volta, estiloH } from '../../../comum'
+import { Barras, CabecaCurso, Seta, TopoEstudos, Volta } from '../../../comum'
 import { apagarQuestao, apagarSimulado, aprovarQuestoes, criarSimulado, gerarQuestoes, importarQuizzes, salvarQuestao, terminarSimulado } from '../../../acoes-simulados'
 import '../../../detran/detran.css'
 
-type Props = { curso: { id: string; titulo: string; matiz: number }; pronto: boolean; questoes: Questao[]; simulados: Simulado[]; respostas: RespostaSalva[]; completo: CursoCompleto; aberto: string | null }
+type Props = { curso: { id: string; titulo: string }; pronto: boolean; questoes: Questao[]; simulados: Simulado[]; respostas: RespostaSalva[]; completo: CursoCompleto; caderno: number; aberto: string | null }
 const dataTxt = (iso: string) => new Date(iso).toLocaleDateString('pt-BR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 const temaDe = (q: Pick<Questao, 'tema'>) => q.tema || 'Sem tema'
 
 export function TelaSimulados(p: Props) {
   const sim = p.aberto ? p.simulados.find(s => s.id === p.aberto) ?? null : null
-  const main = (filhos: React.ReactNode) => <main className="es dt" data-faixa="estudos" style={estiloH(p.curso.matiz)}>{filhos}</main>
+  const main = (filhos: React.ReactNode) => <main className="es dt" data-faixa="estudos">{filhos}</main>
   if (sim && p.pronto) return sim.terminado_em ? main(<><TopoEstudos atual="cursos" /><Resultado {...p} sim={sim} /></>) : main(<Prova {...p} sim={sim} />)
-  return main(<><TopoEstudos atual="cursos" /><CabecaCurso c={p.completo} aba="simulados" />
-    {p.pronto ? <Painel {...p} /> : <section className="es-parte"><div className="es-vazio"><b>Falta um passo</b>Rode a migração <code>0037_estudos_simulados.sql</code> no Supabase para os simulados funcionarem.</div></section>}</>)
+  return main(<><TopoEstudos atual="cursos" /><CabecaCurso c={p.completo} aba="simulados" caderno={p.caderno} />
+    {p.pronto ? <Painel {...p} /> : <section className="es-1a"><div className="es-vazio"><b>Falta um passo</b>Rode a migração <code>0037_estudos_simulados.sql</code> no Supabase para os simulados funcionarem.</div></section>}</>)
 }
 
 // ---------- Lista: novo simulado, mapa geral, histórico e banco ----------
@@ -76,10 +76,10 @@ function Painel({ curso, questoes, simulados, respostas }: Props) {
     salvar={d => rodar(() => salvarQuestao(curso.id, d), 'Questão guardada', () => setEditando(null))} />
 
   return <>
-    <section className="es-parte">
+    <section className="es-1a">
       {aprovadas.length === 0 ? <div className="es-vazio"><b>Este curso ainda não tem questões</b>Escreva a primeira, importe os quizzes do Trilhas ou peça ao Gemini. Ele lê só as suas notas e grifos deste curso.{criar}</div> : <div className="es-modos">
         <form className="es-modo" onSubmit={e => { e.preventDefault(); comecar({ curso_id: curso.id, n: novo.n, tema: novo.tema || null, tempo_min: novo.tempo || null }) }}>
-          <h2 className="titulo">Novo simulado</h2>
+          <h2>Novo simulado</h2>
           <div className="es-sim-form">
             <label>Questões<select value={novo.n} onChange={e => setNovo({ ...novo, n: Number(e.target.value) })}>{[5, 10, 20, 30, 50, 100].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
             <label>Tema<select value={novo.tema} onChange={e => setNovo({ ...novo, tema: e.target.value })}><option value="">Todos ({aprovadas.length})</option>{temas.map(t => <option key={t} value={t}>{t} ({aprovadas.filter(q => temaDe(q) === t).length})</option>)}</select></label>
@@ -87,20 +87,20 @@ function Painel({ curso, questoes, simulados, respostas }: Props) {
           </div>
           <button className="btn-t" disabled={ocupado}><Play size={18} fill="currentColor" />Começar</button>
         </form>
-        {mapa.length > 0 && <div className="es-modo"><h2 className="titulo">Onde você erra</h2><Mapa mapa={mapa} />{refazer}</div>}
+        {mapa.length > 0 && <div className="es-modo"><h2>Onde você erra</h2><Mapa mapa={mapa} />{refazer}</div>}
       </div>}
     </section>
 
-    {simulados.length > 0 && <section><h2 className="titulo es-h2">Feitos</h2>
+    {simulados.length > 0 && <section><h2 className="es-h2">Feitos</h2>
       <ul className="es-hist">{simulados.map(s => (
         <li key={s.id}><Link href={`/estudos/curso/${curso.id}/simulados?s=${s.id}`}><b>{s.titulo}</b><span className="muted">{dataTxt(s.iniciado_em)}</span><span className="es-nota">{s.terminado_em ? `${s.certas} de ${s.total}` : 'em andamento'}</span></Link>
           <button className="es-icone" aria-label="Apagar simulado" onClick={() => confirm('Apagar este simulado e as respostas dele?') && rodar(() => apagarSimulado(s.id))}><Trash2 size={16} /></button></li>))}</ul></section>}
 
-    {rascunhos.length > 0 && <section><div className="es-cab"><h2 className="titulo es-h2">Rascunhos do Gemini</h2><button className="btn-t" onClick={() => rodar(() => aprovarQuestoes(curso.id), 'Aprovadas')}><Check size={17} />Aprovar todas</button></div>
+    {rascunhos.length > 0 && <section><div className="es-cab"><h2 className="es-h2">Rascunhos do Gemini</h2><button className="btn-t" onClick={() => rodar(() => aprovarQuestoes(curso.id), 'Aprovadas')}><Check size={17} />Aprovar todas</button></div>
       {rascunhos.map(q => editando !== 'nova' && editando?.id === q.id ? <div key={q.id}>{form}</div> : <ItemQuestao key={q.id} q={q} editar={() => setEditando(q)} apagar={() => rodar(() => apagarQuestao(q.id))} aprovar={() => rodar(() => aprovarQuestoes(curso.id, q.id))} />)}</section>}
 
     {editando === 'nova' && <section>{form}</section>}
-    {aprovadas.length > 0 && <section><details className="es-det"><summary><h2 className="titulo es-h2">Banco de questões</h2><span className="muted">{aprovadas.length}</span><Seta /></summary>
+    {aprovadas.length > 0 && <section><details className="es-det"><summary><h2 className="es-h2">Banco de questões</h2><span className="muted">{aprovadas.length}</span><Seta /></summary>
       {criar}
       <div className="es-filtros" style={{ margin: '14px 0 10px' }}><select value={filtro} onChange={e => setFiltro(e.target.value)} aria-label="Tema"><option value="">Todos os temas</option>{temas.map(t => <option key={t} value={t}>{t}</option>)}</select></div>
       {aprovadas.filter(q => !filtro || temaDe(q) === filtro).slice(0, 200).map(q => editando !== 'nova' && editando?.id === q.id ? <div key={q.id}>{form}</div>
@@ -187,7 +187,7 @@ function Prova({ curso, questoes, sim }: Props & { sim: Simulado }) {
   useEffect(() => { if (restam != null && restam <= 0) terminar() }) // o tempo acabou: entrega o que tiver
 
   const q = lista[i]
-  if (!q) return <div className="w dt-prova"><div className="es-vazio">As questões deste simulado foram apagadas.<span className="es-lin"><Link className="btn-t" href={`/estudos/curso/${curso.id}/simulados`}>Voltar</Link></span></div></div>
+  if (!q) return <div className="dt-prova"><div className="es-vazio">As questões deste simulado foram apagadas.<span className="es-lin"><Link className="btn-t" href={`/estudos/curso/${curso.id}/simulados`}>Voltar</Link></span></div></div>
   const m = marc[q.id] ?? { resposta: '' }
   const marcar = (d: Partial<Marcada>) => setMarc({ ...marc, [q.id]: { ...m, ...d } })
   const respondidas = lista.filter(x => (marc[x.id]?.resposta ?? '').trim()).length
@@ -206,17 +206,13 @@ function Prova({ curso, questoes, sim }: Props & { sim: Simulado }) {
   }
 
   return (
-    <div className="w dt-prova">
+    <div className="dt-prova">
       <div className="dt-topo">
         <Link className="es-ic" href={`/estudos/curso/${curso.id}/simulados`} aria-label="Sair (o que você respondeu fica guardado)" title="Sair"><X size={21} /></Link>
         <b>{sim.titulo}</b>
         <span className={`dt-relogio${restam != null && restam < 60 ? ' fim' : ''}`} aria-label={restam != null ? 'Tempo que resta' : 'Tempo'}><Timer size={17} />{cronometro(restam ?? passados)}</span>
         <button className="btn-t cont peq" disabled={ocupado} onClick={entregar}>Entregar</button>
       </div>
-      <nav className="dt-regua" aria-label="Questões" style={{ '--n': lista.length } as React.CSSProperties}>{lista.map((x, k) => {
-        const y = marc[x.id], ok = Boolean((y?.resposta ?? '').trim())
-        return <button key={x.id} aria-current={k === i ? 'true' : undefined} className={ok ? 'feita' : ''} aria-label={`Questão ${k + 1}${ok ? ', respondida' : ''}${y?.duvida ? ', em dúvida' : ''}`} onClick={() => ir(k)}>{k + 1}{y?.duvida && <i />}</button>
-      })}</nav>
       <article className="dt-q" key={q.id}>
         <p className="dt-meta">Questão {i + 1} de {lista.length}<span>{temaDe(q)}</span></p>
         <h1 className={`dt-enun${q.enunciado.length > 240 ? ' longo' : ''}`}>{q.enunciado}</h1>
@@ -232,12 +228,18 @@ function Prova({ curso, questoes, sim }: Props & { sim: Simulado }) {
           </>}
         </div>
       </article>
+      <footer className="dt-pe">
+      <nav className="dt-regua" aria-label="Questões" style={{ '--n': lista.length } as React.CSSProperties}>{lista.map((x, k) => {
+        const y = marc[x.id], ok = Boolean((y?.resposta ?? '').trim())
+        return <button key={x.id} aria-current={k === i ? 'true' : undefined} className={ok ? 'feita' : ''} aria-label={`Questão ${k + 1}${ok ? ', respondida' : ''}${y?.duvida ? ', em dúvida' : ''}`} onClick={() => ir(k)}>{k + 1}{y?.duvida && <i />}</button>
+      })}</nav>
       <div className="dt-nav">
         <button className="btn-t cont" disabled={i === 0} onClick={() => ir(i - 1)} aria-label="Anterior"><ArrowLeft size={18} /></button>
         <button className="btn-t cont" aria-label="Marcar dúvida" aria-pressed={Boolean(m.duvida)} onClick={() => marcar({ duvida: !m.duvida })}><Flag size={17} fill={m.duvida ? 'currentColor' : 'none'} />Dúvida</button>
         {i === lista.length - 1 || !faltam ? <button className="btn-t ir" disabled={ocupado} onClick={entregar}>Entregar</button> : <button className="btn-t ir" onClick={() => ir(i + 1)}>Próxima<ArrowRight size={18} /></button>}
       </div>
       <p className="dt-teclas muted">Teclas: as letras respondem, setas mudam de questão.</p>
+      </footer>
     </div>
   )
 }
@@ -252,17 +254,20 @@ function Resultado({ curso, questoes, respostas, sim }: Props & { sim: Simulado 
   const mapa = mapaDeErros(questoes, minhas)
   const errei = erradas(minhas)
   return (
-    <div className="w dt-corpo dt-res">
-      <div><div style={{ marginLeft: -8 }}><Volta ir={`/estudos/curso/${curso.id}/simulados`}>Simulados de {curso.titulo}</Volta></div>
-        <div className="dt-placar"><span className="titulo">{sim.certas}</span><div><h1 className="titulo">de {sim.total} certas</h1>
-          <p className="muted">{sim.titulo}{sim.segundos ? `, em ${cronometro(sim.segundos)}` : ''}{minhas.some(r => r.certa == null) ? '. Sem autoavaliação não conta' : ''}</p></div></div></div>
-      {mapa.length > 0 && <Mapa mapa={mapa} />}
-      {errei.length > 0 && <div className="es-lin"><button className="btn-t" disabled={ocupado} onClick={() => rodar(async () => {
-        const r = await criarSimulado({ curso_id: curso.id, n: 0, tema: null, tempo_min: null, ids: errei })
-        if (r.id) router.push(`/estudos/curso/${curso.id}/simulados?s=${r.id}`)
-        return r
-      })}><RotateCcw size={17} />{errei.length === 1 ? 'Refazer o erro' : `Refazer os ${errei.length} erros`}</button></div>}
-      <div><h2 className="titulo es-h2">Questões</h2>{sim.questoes.map((id, k) => {
+    <section className="dt-res">
+      <div>
+        <Volta ir={`/estudos/curso/${curso.id}/simulados`}>Simulados de {curso.titulo}</Volta>
+        <p className="dt-nota">{sim.certas}<small> de {sim.total}</small></p>
+        <h1>{sim.titulo}</h1>
+        <p className="es-m">{sim.segundos ? `Feito em ${cronometro(sim.segundos)}` : ''}{minhas.some(r => r.certa == null) ? `${sim.segundos ? '. ' : ''}Sem autoavaliação não conta` : ''}</p>
+        {errei.length > 0 && <div className="es-lin"><button className="btn-t" disabled={ocupado} onClick={() => rodar(async () => {
+          const r = await criarSimulado({ curso_id: curso.id, n: 0, tema: null, tempo_min: null, ids: errei })
+          if (r.id) router.push(`/estudos/curso/${curso.id}/simulados?s=${r.id}`)
+          return r
+        })}><RotateCcw size={17} />{errei.length === 1 ? 'Refazer o erro' : `Refazer os ${errei.length} erros`}</button></div>}
+        {mapa.length > 0 && <><h2 className="es-gc">Por tema</h2><Mapa mapa={mapa} /></>}
+      </div>
+      <div><h2 className="es-h2">Questões</h2>{sim.questoes.map((id, k) => {
         const q = porId.get(id), r = minhas.find(x => x.questao_id === id)
         if (!q) return null
         const certa = r?.certa ?? (r ? corrigir(q, r.resposta) : false)
@@ -277,6 +282,6 @@ function Resultado({ curso, questoes, respostas, sim }: Props & { sim: Simulado 
             </div>
           </div>)
       })}</div>
-    </div>
+    </section>
   )
 }

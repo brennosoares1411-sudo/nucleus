@@ -62,25 +62,18 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
   }
   useEffect(() => { const f = (e: KeyboardEvent) => teclas.current(e); addEventListener('keydown', f); return () => removeEventListener('keydown', f) }, [])
 
-  if (!q) return <div className="w dt-prova"><p>Esta questão saiu do banco.</p><button className="btn-t" onClick={() => ultima ? entregar() : ir(a.pos + 1)}>{ultima ? 'Encerrar' : 'Próxima'}</button></div>
+  if (!q) return <div className="dt-prova"><p>Esta questão saiu do banco.</p><button className="btn-t" onClick={() => ultima ? entregar() : ir(a.pos + 1)}>{ultima ? 'Encerrar' : 'Próxima'}</button></div>
   const placas = q.p?.split(',') ?? []
   const opcoesDePlaca = q.i.startsWith('p:') && q.i.endsWith(':d')
 
   return (
-    <div className="w dt-prova">
+    <div className="dt-prova">
       <div className="dt-topo">
         <button className="es-ic" aria-label="Sair (o que você respondeu fica guardado)" title="Sair" onClick={() => { mudar(comTempo(a)); sair() }}><X size={21} /></button>
         <b>{MODOS[a.modo]}</b>
         {prova && <span className={resta < 300 ? 'dt-relogio fim' : 'dt-relogio'} aria-label="Tempo que resta"><Timer size={17} />{cronometro(resta)}</span>}
         <button className="btn-t cont peq" onClick={entregar}>{prova ? 'Entregar' : 'Encerrar'}</button>
       </div>
-      <nav className="dt-regua" aria-label="Questões" style={{ '--n': a.questoes.length } as React.CSSProperties}>{a.questoes.map((id, i) => {
-        const m = a.marcadas[i], c = a.gabarito === 'hora' && m != null ? (m === 0 ? ' certa' : ' errada') : m != null ? ' feita' : ''
-        const d = a.duvidas.includes(i)
-        return <button key={i} className={c.trim()} aria-current={i === a.pos ? 'true' : undefined} onClick={() => ir(i)}
-          aria-label={`Questão ${i + 1}${c === ' certa' ? ', certa' : c === ' errada' ? ', errada' : m != null ? ', respondida' : ''}${d ? ', em dúvida' : ''}`}>{i + 1}{d && <i />}</button>
-      })}</nav>
-
       <article className="dt-q" key={a.pos}>
         <p className="dt-meta">Questão {a.pos + 1} de {a.questoes.length}<span>{TEMAS[q.m]}</span>{origem(q.i) !== 'n' && <span className="es-selo">{SELO[origem(q.i)]}</span>}</p>
         {placas.length > 0 && <div className="dt-placas">{placas.map(c => <Placa key={c} cod={c} grande />)}</div>}
@@ -94,6 +87,13 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
         {mostrar && <div className={marcada === 0 ? 'dt-exp ok' : 'dt-exp nao'} role="status"><b>{marcada === 0 ? 'Certa.' : 'Errada.'}</b> {q.x}</div>}
       </article>
 
+      <footer className="dt-pe">
+      <nav className="dt-regua" aria-label="Questões" style={{ '--n': a.questoes.length } as React.CSSProperties}>{a.questoes.map((id, i) => {
+        const m = a.marcadas[i], c = a.gabarito === 'hora' && m != null ? (m === 0 ? ' certa' : ' errada') : m != null ? ' feita' : ''
+        const d = a.duvidas.includes(i)
+        return <button key={i} className={c.trim()} aria-current={i === a.pos ? 'true' : undefined} onClick={() => ir(i)}
+          aria-label={`Questão ${i + 1}${c === ' certa' ? ', certa' : c === ' errada' ? ', errada' : m != null ? ', respondida' : ''}${d ? ', em dúvida' : ''}`}>{i + 1}{d && <i />}</button>
+      })}</nav>
       <div className="dt-nav">
         <button className="btn-t cont" disabled={a.pos === 0} onClick={() => ir(a.pos - 1)} aria-label="Anterior"><ArrowLeft size={18} /></button>
         {a.gabarito === 'fim' && <button className="btn-t cont" aria-label="Marcar dúvida" aria-pressed={a.duvidas.includes(a.pos)} onClick={duvida}><Flag size={17} fill={a.duvidas.includes(a.pos) ? 'currentColor' : 'none'} /> Dúvida</button>}
@@ -101,6 +101,7 @@ export function Prova({ a, mudar, achar, terminar, sair }: { a: Aberta; mudar: (
           : <button className="btn-t ir" onClick={() => ir(a.pos + 1)}>Próxima <ArrowRight size={18} /></button>}
       </div>
       <p className="dt-teclas muted">Teclas: A a D respondem, setas mudam de questão.</p>
+      </footer>
     </div>
   )
 }

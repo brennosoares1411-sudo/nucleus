@@ -1,33 +1,40 @@
 'use client'
-// Estudos · Cursos: em andamento, para começar e os concluídos recolhidos no fim.
+// Estudos · Cursos: a grade com filtros. Progresso é a outra aba.
 import { useState } from 'react'
 import Link from 'next/link'
 import { Plus } from 'lucide-react'
 import type { CursoResumo } from '../dados'
-import { Barra, estiloH, NovoCurso, Seta, tamanhoNome, TopoEstudos } from '../comum'
+import { Barra, Cabeca, Capa, NovoCurso, TopoEstudos } from '../comum'
 
-export function CartaoCurso({ c, rodape }: { c: { id: string; titulo: string; matiz: number }; rodape: React.ReactNode }) {
-  return <Link href={`/estudos/curso/${c.id}`} className="es-cur" style={estiloH(c.matiz)}>
-    <span className="es-capa"><span className={`titulo${tamanhoNome(c.titulo)}`}>{c.titulo}</span></span><span className="es-tx">{rodape}</span></Link>
+export const abasDeCursos = (atual: 'cursos' | 'progresso') => [{ nome: 'Meus cursos', ir: '/estudos/cursos', atual: atual === 'cursos' }, { nome: 'Progresso', ir: '/estudos/tempo', atual: atual === 'progresso' }]
+const pronto = (c: CursoResumo) => c.total > 0 && c.feitas === c.total
+
+export function CartaoCurso({ c }: { c: CursoResumo }) {
+  return <Link href={`/estudos/curso/${c.id}`} className="es-cc"><Capa src={c.capa} /><span className="es-ct">
+    <b>{c.titulo}</b><span className="es-m">{c.proxima ? c.proxima.titulo : pronto(c) ? 'Concluído' : 'Nenhuma aula ainda'}</span>
+    {c.total > 0 && <><Barra pct={c.pct} /><small>{c.feitas ? `${c.feitas.toLocaleString('pt-BR')} de ${c.total.toLocaleString('pt-BR')} aulas` : `${c.total.toLocaleString('pt-BR')} ${c.total === 1 ? 'aula' : 'aulas'}`}</small></>}</span></Link>
 }
-const cartao = (c: CursoResumo) => <CartaoCurso key={c.id} c={c} rodape={<>
-  <span>{c.total > 0 && c.feitas === c.total ? 'Concluído' : c.feitas ? `${c.pct}%` : c.total ? 'Começar' : 'Vazio'}</span><small>{c.total.toLocaleString('pt-BR')} {c.total === 1 ? 'aula' : 'aulas'}</small>
-  {c.feitas > 0 && c.feitas < c.total && <Barra pct={c.pct} />}</>} />
 
-export function TelaCursos({ pronto, erro, cursos }: { pronto: boolean; erro: string | null; cursos: CursoResumo[] }) {
+const FILTROS: [string, string, (c: CursoResumo) => boolean][] = [
+  ['andando', 'Em andamento', c => c.feitas > 0 && !pronto(c)], ['todos', 'Todos', () => true], ['videoaulas', 'Videoaulas', c => c.tipo === 'videoaulas'],
+  ['idioma', 'Idiomas', c => c.tipo === 'idioma'], ['livro', 'Livros', c => c.tipo === 'livro'], ['prontos', 'Concluídos', pronto],
+]
+
+export function TelaCursos({ pronto: ligado, erro, cursos }: { pronto: boolean; erro: string | null; cursos: CursoResumo[] }) {
   const [novo, setNovo] = useState(false)
-  const andando = cursos.filter(c => c.feitas > 0 && c.feitas < c.total), comecar = cursos.filter(c => c.feitas === 0), prontos = cursos.filter(c => c.total > 0 && c.feitas === c.total)
+  const filtros = FILTROS.filter(([k, , f]) => k === 'todos' || cursos.some(f))
+  const [filtro, setFiltro] = useState(filtros[0][0])
+  const ativo = filtros.find(([k]) => k === filtro) ?? filtros.find(([k]) => k === 'todos')!
   const botao = <button className="btn-t" onClick={() => setNovo(true)}><Plus size={18} />Novo curso</button>
   return (
     <main className="es" data-faixa="estudos">
       <TopoEstudos atual="cursos" />
-      {!pronto || erro ? <p className="es-solto">{pronto ? erro : 'Rode a migração 0031_estudos.sql no Supabase para o Estudos funcionar.'}</p>
-        : cursos.length === 0 ? <div className="es-vazio es-solto"><b>Nenhum curso ainda</b>Monte o primeiro com uma playlist do YouTube, um canal do Telegram, o app Trilhas ou à mão.<span className="es-lin">{botao}</span></div> : <>
-          <section className="es-1a"><div className="es-cab"><h1 className="titulo es-h2">{andando.length ? 'Em andamento' : 'Para começar'}</h1>{botao}</div>
-            <div className="es-grade">{(andando.length ? andando : comecar).map(cartao)}</div></section>
-          {andando.length > 0 && comecar.length > 0 && <section><h2 className="titulo es-h2">Para começar</h2><div className="es-grade">{comecar.map(cartao)}</div></section>}
-          {prontos.length > 0 && <section><details className="es-det"><summary><h2 className="titulo es-h2">Concluídos</h2><span className="muted">{prontos.length}</span><Seta /></summary><div className="es-grade">{prontos.map(cartao)}</div></details></section>}
-        </>}
+      <Cabeca titulo="Cursos" abas={abasDeCursos('cursos')}>{botao}</Cabeca>
+      {!ligado || erro ? <p className="es-solto">{ligado ? erro : 'Rode a migração 0031_estudos.sql no Supabase para o Estudos funcionar.'}</p>
+        : cursos.length === 0 ? <div className="es-vazio es-solto"><b>Nenhum curso ainda</b>Monte o primeiro com uma playlist do YouTube, um canal do Telegram, o app Trilhas ou à mão.</div>
+          : <section className="es-1a">
+            {filtros.length > 1 && <div className="es-chips" role="group" aria-label="Mostrar">{filtros.map(([k, n]) => <button key={k} aria-pressed={ativo[0] === k} onClick={() => setFiltro(k)}>{n}</button>)}</div>}
+            <div className="es-grade">{cursos.filter(ativo[2]).map(c => <CartaoCurso key={c.id} c={c} />)}</div></section>}
       {novo && <NovoCurso fechar={() => setNovo(false)} />}
     </main>
   )

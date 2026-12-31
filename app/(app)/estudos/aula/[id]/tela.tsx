@@ -1,19 +1,19 @@
 'use client'
-// Estudos · a aula: o vídeo (ou a fonte) à esquerda e, à direita, um painel que troca entre Notas e Aulas.
-// À vista só Anotar (tecla N, que pausa; no iPhone, no polegar) e Concluir. O resto fica no "…" e no botão do Gemini.
+// Estudos · a aula: o vídeo (ou a fonte) à esquerda, com a apostila no lugar dele ou lado a lado, e o painel com Aulas, Notas e Grifos.
+// Os botões são só ícones, com o nome ao passar o mouse ou focar: Anotar (tecla N, que pausa), Palavra, Gemini… No iPhone ficam no polegar.
 // E4: PDF dentro da aula, com grifos; o arquivo vai do aparelho direto para o bucket "estudos".
 import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@supabase/ssr'
-import { BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, FileText, FileX, Headphones, Languages, Link2, Pencil, Play, Plus, Search, Send, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
+import { BookOpen, Check, ChevronLeft, ChevronRight, ExternalLink, FileText, FileX, Headphones, Languages, Link2, Pencil, Play, Plus, Search, Send, Settings2, Sparkles, Trash2, Upload, Volume2 } from 'lucide-react'
 import { Dialogo, useRodar } from '../../../mundo-comum'
-import { duracaoAula, durTxt, faltaAntes, progresso, relogio, TIPOS_FONTE, type Fonte } from '@/lib/estudos'
+import { duracaoAula, durTxt, faltaAntes, relogio, TIPOS_FONTE, type Fonte } from '@/lib/estudos'
 import type { Resumo } from '@/lib/wikipedia'
 import { idDoYoutube } from '@/lib/youtube'
 import type { AulaInteira, CursoCompleto, FonteAberta, GrifosDaAula, Nota, NotasDaAula, Palavra } from '../../dados'
 import { emOrdemDeLeitura, type Grifo } from '@/lib/estudos-grifos'
-import { Barra, FormAula, FormFonte, LinhaAula, Menu, Volta, estiloH, type ItemMenu } from '../../comum'
+import { Botao, FormAula, FormFonte, LinhaAula, Menu, TopoEstudos, type ItemMenu } from '../../comum'
 import { abrirCurso, apagarParte, concluirAula } from '../../acoes'
 import { apagarNota, apagarPalavra, iaExplicar, iaResumirNotas, iaResumirVideo, oQueE, salvarNota, salvarPalavra } from '../../acoes-notas'
 import { anexarPdf, apagarGrifo, guardarPagina, iaExplicarGrifo, iaQuestoes, prepararEnvio, salvarGrifo, tirarPdf } from '../../acoes-pdf'
@@ -29,7 +29,7 @@ const VOZ: Record<string, string> = { en: 'en-US', es: 'es-ES', fr: 'fr-FR' }
 const FALTA_0032 = 'Para anotar, falta rodar a migração 0032_estudos_notas.sql no Supabase.'
 const FALTA_0034 = 'Para ler PDF aqui, falta rodar a migração 0034_estudos_pdf.sql no Supabase.'
 const MAX_PDF = 50 * 1024 * 1024
-type Filtro = 'tudo' | 'nota' | 'palavra' | 'grifo'
+type Filtro = 'tudo' | 'nota' | 'palavra'
 const nomeFonte = (f: Fonte) => f.professor || f.titulo || TIPOS_FONTE[f.tipo]
 const arquivoDoPc = (ref: string | null) => ref && !ref.startsWith('repo:') ? ref.split(/[\\/]/).pop() ?? ref : null
 type Escrita = { segundo: number | null; retomar: boolean }
@@ -40,9 +40,23 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
   const aulaId = aula.id
   const i = aulas.findIndex(a => a.id === aulaId)
   const ant = aulas[i - 1], prox = aulas[i + 1]
-  const [fonteId, setFonteId] = useState<string | null>(abrirPdf?.fonte ?? (aula.fonte_id && aula.fontes.some(f => f.id === aula.fonte_id) ? aula.fonte_id : aula.fontes[0]?.id ?? null))
-  const fonte = aula.fontes.find(f => f.id === fonteId) ?? null
-  const [lado, setLado] = useState<'notas' | 'aulas'>('notas')
+  // Vídeo (ou áudio, link, livro) e apostila são escolhidos à parte, para dar para ver os dois lado a lado.
+  const primeira = aula.fontes.find(f => f.id === (abrirPdf?.fonte ?? aula.fonte_id)) ?? aula.fontes[0] ?? null
+  const pdfs = aula.fontes.filter(f => f.tipo === 'pdf'), videos = aula.fontes.filter(f => f.tipo !== 'pdf')
+  const [videoId, setVideoId] = useState<string | null>(primeira && primeira.tipo !== 'pdf' ? primeira.id : videos[0]?.id ?? null)
+  const [pdfId, setPdfId] = useState<string | null>(primeira?.tipo === 'pdf' ? primeira.id : pdfs[0]?.id ?? null)
+  const [pedidoVer, setVer] = useState<'video' | 'pdf' | 'lado'>(primeira?.tipo === 'pdf' ? 'pdf' : 'video')
+  const video = videos.find(f => f.id === videoId) ?? videos[0] ?? null
+  const apostila = pdfs.find(f => f.id === pdfId) ?? pdfs[0] ?? null
+  const ver = !apostila ? 'video' : !video ? 'pdf' : pedidoVer
+  const [lado, setLado] = useState<'aulas' | 'notas' | 'grifos'>(ver === 'pdf' ? 'grifos' : 'aulas')
+  const mostrar = (v: 'video' | 'pdf' | 'lado') => { setVer(v); setLado(l => l === 'notas' ? l : v === 'video' ? 'aulas' : 'grifos') }
+  /** Abre uma fonte: no lado a lado, só troca a metade dela. */
+  const escolher = (id: string, ehPdf = pdfs.some(f => f.id === id)) => {
+    if (ehPdf) setPdfId(id); else setVideoId(id)
+    if (ver !== 'lado') mostrar(ehPdf ? 'pdf' : 'video')
+  }
+  const abertas = [ver !== 'pdf' ? video?.id : null, ver !== 'video' ? apostila?.id : null]
   const [filtro, setFiltro] = useState<Filtro>('tudo')
   const rola = useRef<HTMLDivElement>(null)
   const [grifos, setGrifos] = useState(grifosIniciais)
@@ -60,12 +74,11 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
   const [pensando, setPensando] = useState<string | null>(null)
   const controle = useRef<Controle | null>(null)
   const pedidoRef = useRef<number | null>(pedido)
-  const prog = progresso(aulas.map(a => a.id === aulaId ? { concluida_em: feita ? 'x' : null } : a))
   const falta = faltaAntes(aula, aulas)
   const modulo = modulos.find(m => m.id === aula.modulo_id)
   const fase = modulo?.fase_id ? fases.find(f => f.id === modulo.fase_id) : null
   const dur = duracaoAula(aula)
-  const ehVideo = fonte?.tipo === 'youtube'
+  const ehVideo = ver !== 'pdf' && video?.tipo === 'youtube'
   const minhas = notas.filter(n => !n.da_ia)
 
   useEffect(() => { abrirCurso(curso.id) }, [curso.id])
@@ -81,18 +94,18 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
   }
   const aoFim = () => { if (!feita) { setFeita(true); rodar(() => concluirAula(aula.id, true), 'Aula concluída') } }
   const guardar = (t: number) => {
-    fetch('/api/estudos/posicao', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aula: aula.id, segundos: Math.floor(t), fonte_id: fonte?.id ?? null }) }).catch(() => {})
+    fetch('/api/estudos/posicao', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ aula: aula.id, segundos: Math.floor(t), fonte_id: video?.id ?? null }) }).catch(() => {})
   }
   // A posição vem do banco na hora (a página pode ter vindo do cache do aparelho). Um pedido (nota, ?t=) passa na frente.
   const lerInicio = async () => {
     if (pedidoRef.current != null) { const p = pedidoRef.current; pedidoRef.current = null; return p }
     const r = await fetch(`/api/estudos/posicao?aula=${aula.id}`, { cache: 'no-store' }).then(x => x.ok ? x.json() : null).catch(() => null) as { posicao: number; fonte_id: string | null } | null
     const p = r ?? { posicao: aula.posicao, fonte_id: aula.fonte_id }
-    return !p.fonte_id || p.fonte_id === fonte?.id ? p.posicao : 0
+    return !p.fonte_id || p.fonte_id === video?.id ? p.posicao : 0
   }
   const apagarFonte = (f: Fonte) => {
     if (!confirm(`Tirar a fonte "${f.titulo || f.professor || TIPOS_FONTE[f.tipo]}"?`)) return
-    rodar(() => apagarParte('estudos_fontes', f.id), 'Fonte tirada', () => { if (f.id === fonteId) setFonteId(aula.fontes.find(x => x.id !== f.id)?.id ?? null) })
+    rodar(() => apagarParte('estudos_fontes', f.id), 'Fonte tirada')
   }
 
   // ---------- PDF ----------
@@ -112,7 +125,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
       const r = await anexarPdf({ caminho: p.caminho, fonte_id: fonte?.id, aula_id: aula.id, titulo: arq.name.replace(/\.pdf$/i, '') })
       if (r.erro) throw new Error(r.erro)
       avisar('PDF enviado')
-      if (r.id) setFonteId(r.id)
+      if (r.id) escolher(r.id, true)
     } catch (e) { avisar((e as Error).message) } finally { setEnviando(null) }
   }
   const criarGrifo = (fonteDoGrifo: string) => (g: Pick<Grifo, 'pagina' | 'cor' | 'rects' | 'texto' | 'comentario'>) => {
@@ -138,7 +151,7 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     : avisar('Grifo de área não tem texto para a IA ler. Escreva no comentário o que está ali, ou grife o texto.')
   /** Leva ao grifo: troca para o PDF dele e vai à página. */
   const irAoGrifo = (g: Grifo) => {
-    if (g.fonte_id !== fonteId) { paginaPedida.current = g.pagina; setFonteId(g.fonte_id) }
+    if (g.fonte_id !== apostila?.id || ver === 'video') { paginaPedida.current = g.pagina; setPdfId(g.fonte_id); if (ver === 'video') setVer('pdf') }
     else leitor.current?.irPara(g.pagina)
     document.querySelector('.es-pdf, .es-video')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
   }
@@ -159,8 +172,8 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     aoExplicar: (g: Grifo) => g.texto.trim() ? iaExplicarGrifo(aula.id, g.id) : Promise.resolve({ erro: 'Grifo de área não tem texto para a IA ler. Escreva no comentário o que está ali, ou grife o texto.' }),
     aoGuardarNota: async (t: string) => { const r: { erro?: string } = await salvarNota({ aula_id: aula.id, texto: t, da_ia: true }); avisar(r.erro ?? 'Guardado nas notas'); return !r.erro } }
 
-  // Minuto do vídeo agora (nulo se a aula não é vídeo ou o player ainda não abriu).
-  const agora = () => ehVideo && controle.current ? Math.floor(controle.current.tempo()) : null
+  // Minuto do vídeo agora (nulo se não há vídeo na tela ou o player ainda não abriu).
+  const agora = () => ver !== 'pdf' && controle.current ? Math.floor(controle.current.tempo()) : null
   const pausarParaEscrever = (): Escrita => {
     const retomar = Boolean(controle.current?.tocando())
     controle.current?.pausar()
@@ -175,7 +188,8 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
   const irPara = (x: { segundo: number | null; fonte_id: string | null }, antes = 0) => {
     if (x.segundo == null) return
     const s = Math.max(0, x.segundo - antes)
-    if (x.fonte_id && x.fonte_id !== fonteId && aula.fontes.some(f => f.id === x.fonte_id)) { pedidoRef.current = s; setFonteId(x.fonte_id) }
+    const outro = x.fonte_id && x.fonte_id !== video?.id && videos.some(f => f.id === x.fonte_id)
+    if (outro || ver === 'pdf') { pedidoRef.current = s; if (outro) setVideoId(x.fonte_id); if (ver === 'pdf') setVer('video') }
     else if (controle.current) controle.current.irPara(s)
     else pedidoRef.current = s
     document.querySelector('.es-video')?.scrollIntoView({ behavior: 'smooth', block: 'start' })
@@ -212,7 +226,6 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     setWiki({ termo, r: r.resumo ?? null })
   }
 
-  const numero = new Map(aulas.map((a, k) => [a.id, k + 1]))
   const grupos: { titulo: string | null; aulas: typeof aulas }[] = []
   for (const a of aulas) {
     const t = modulos.find(m => m.id === a.modulo_id)?.titulo ?? null
@@ -220,31 +233,25 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
     else grupos.push({ titulo: t, aulas: [a] })
   }
   const nome = nomeFonte
-  const pdfs = aula.fontes.filter(f => f.tipo === 'pdf')
   const voz = curso.idioma ? VOZ[curso.idioma] : undefined
 
-  // Uma lista só: notas e palavras na ordem do vídeo, depois os grifos na ordem de leitura.
-  const noMinuto = [
+  // Notas e palavras na ordem do vídeo; os grifos, na ordem de leitura.
+  const itens = [
     ...notas.map(n => ({ tipo: 'nota' as const, s: n.segundo ?? -1, em: n.criado_em, el: <ItemNota key={n.id} n={n} irPara={() => irPara(n)}
       explicar={() => pedirIA('Explicação', () => iaExplicar(aula.id, selecionado() || n.texto))} wiki={() => void perguntarWiki()} /> })),
     ...palavras.map(p => ({ tipo: 'palavra' as const, s: p.segundo ?? -1, em: p.criado_em, el: <ItemPalavra key={p.id} p={p} voz={voz} irPara={() => irPara(p, 4)} wiki={() => void perguntarWiki(p.palavra)} explicar={() => pedirIA('Explicação', () => iaExplicar(aula.id, p.palavra))} /> })),
   ].sort((x, y) => x.s - y.s || x.em.localeCompare(y.em))
-  const osGrifos = pdfs.flatMap(f => emOrdemDeLeitura(grifos.filter(g => g.fonte_id === f.id)).map(g => ({ tipo: 'grifo' as const, el: (
+  const osGrifos = pdfs.flatMap(f => emOrdemDeLeitura(grifos.filter(g => g.fonte_id === f.id)).map(g => (
     <div key={g.id} className="es-nt"><button className="m" onClick={() => irAoGrifo(g)} title="Ir à página">p. {g.pagina}</button>
       <div className="es-tx"><mark className={`g-${g.cor}`}>{g.texto || 'Área da página'}</mark>{g.comentario && <small>{g.comentario}</small>}{pdfs.length > 1 && <small>{nome(f)}</small>}</div>
-      <Menu rotulo="Opções do grifo" itens={[{ nome: 'Explicar com o Gemini', icone: Sparkles, fazer: () => explicarGrifo(g) }, { nome: 'Apagar', icone: Trash2, fazer: () => { if (confirm('Apagar este grifo?')) tirarGrifo(g.id) } }]} /></div>) })))
-  const itens = [...noMinuto, ...osGrifos]
-  const filtros = ([['tudo', 'Tudo'], ['nota', 'Notas'], ['palavra', 'Palavras'], ['grifo', 'Grifos']] as const).filter(([k]) => k === 'tudo' || itens.some(x => x.tipo === k))
+      <Menu rotulo="Opções do grifo" itens={[{ nome: 'Explicar com o Gemini', icone: Sparkles, fazer: () => explicarGrifo(g) }, { nome: 'Apagar', icone: Trash2, fazer: () => { if (confirm('Apagar este grifo?')) tirarGrifo(g.id) } }]} /></div>)))
+  const filtros = ([['tudo', 'Tudo'], ['nota', 'Notas'], ['palavra', 'Palavras']] as const).filter(([k]) => k === 'tudo' || itens.some(x => x.tipo === k))
   const usado = filtros.some(([k]) => k === filtro) ? filtro : 'tudo'
 
-  const mais: ItemMenu[] = [
-    { nome: 'Guardar palavra', icone: Languages, fazer: abrirPalavra }, { nome: 'O que é isso?', icone: Search, fazer: () => void perguntarWiki() },
-    { nome: 'Fontes e PDFs', icone: FileText, fazer: () => setDlg('fontes') }, { nome: 'Editar aula', icone: Pencil, fazer: () => setDlg('aula') },
-  ]
   const parado = Boolean(pensando)
   const comTexto = pdfs.filter(f => grifos.some(g => g.fonte_id === f.id && g.texto))
   const gemini: ItemMenu[] = [
-    ...(ehVideo && fonte ? [{ nome: 'Resumir o vídeo', icone: Sparkles, parado, fazer: () => void pedirIA('Resumo do vídeo', () => iaResumirVideo(aula.id, fonte.id)) }] : []),
+    ...(ehVideo && video ? [{ nome: 'Resumir o vídeo', icone: Sparkles, parado, fazer: () => void pedirIA('Resumo do vídeo', () => iaResumirVideo(aula.id, video.id)) }] : []),
     { nome: minhas.length ? 'Resumir as notas' : 'Resumir as notas (anote antes)', icone: Sparkles, parado: parado || !minhas.length, fazer: () => void pedirIA('Resumo das notas', () => iaResumirNotas(aula.id)) },
     ...comTexto.map(f => ({ nome: comTexto.length > 1 ? `Questões dos grifos: ${nome(f)}` : 'Questões dos grifos', icone: Sparkles, parado, fazer: () => void pedirIA('Questões dos grifos', () => iaQuestoes(aula.id, f.id)) })),
     { nome: 'Gerar questões para simulado', icone: Sparkles, parado, fazer: () => {
@@ -252,32 +259,45 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
       rodar(async () => { try { const x = await gerarQuestoes(curso.id); if (!x.erro) avisar(`${x.novas} questões em rascunho na aba Simulados do curso.`); return x } finally { setPensando(null) } })
     } },
   ]
-  const botaoConcluir = feita ? <button className="btn-t cont" onClick={() => concluir(false)} title="Desfazer"><Check size={18} />Concluída</button>
-    : <button className="btn-t" onClick={() => concluir(true, true)}><Check size={18} />{prox ? 'Concluir e seguir' : 'Concluir'}</button>
+  const guardados = itens.length ? `Notas (${itens.length})` : 'Notas'
+  const paineis = [['aulas', 'Aulas'], ['notas', guardados], ...(pdfs.length ? [['grifos', osGrifos.length ? `Grifos (${osGrifos.length})` : 'Grifos'] as const] : [])] as [typeof lado, string][]
+  // Os mesmos botões ao lado do título (PC) e no polegar (iPhone).
+  const botoes = <>
+    <Botao icone={Pencil} nome="Anotar" title="Tecla N" onClick={abrirNota} />
+    <Botao icone={Languages} nome="Guardar palavra" onClick={abrirPalavra} />
+    <Botao icone={Search} nome="O que é isso?" onClick={() => void perguntarWiki()} />
+    <Menu dica rotulo="Gemini" icone={Sparkles} itens={gemini} className="cima" />
+  </>
+  const botaoConcluir = <Botao icone={Check} nome={feita ? 'Concluída, tocar para desfazer' : prox ? 'Concluir e seguir' : 'Concluir'} className={feita ? 'feita' : 's'} aria-pressed={feita} onClick={() => feita ? concluir(false) : concluir(true, true)} />
   const sobre = [fase?.titulo, modulo?.titulo, dur ? durTxt(dur) : null].filter(Boolean).join(', ')
-  const vizinha = (a: typeof ant, rotulo: string, icone: React.ReactNode) => a ? <Link className="es-ic" href={`/estudos/aula/${a.id}`} aria-label={`${rotulo}: ${a.titulo}`} title={rotulo}>{icone}</Link> : <span className="es-ic" aria-disabled="true">{icone}</span>
+  const aberta = ver === 'pdf' ? apostila : video
 
   return (
-    <main className="es es-aula-pg" data-faixa="estudos" style={estiloH(curso.matiz)}>
+    <main className="es es-aula-pg" data-faixa="estudos">
+      <TopoEstudos atual="cursos" semBarra />
       <div className="es-aula">
         <div className="esq">
-          <div className="es-topo"><Volta ir={`/estudos/curso/${curso.id}`}>{curso.titulo}</Volta>
-            <span className="an"><Barra pct={prog.pct} />aula {i + 1} de {aulas.length}</span>{vizinha(ant, 'Aula anterior', <ChevronLeft size={20} />)}{vizinha(prox, 'Próxima aula', <ChevronRight size={20} />)}</div>
-          <div className="es-midia"><Midia key={fonte?.id} fonte={fonte} ponte={ponte} pdf={pdf} lerInicio={lerInicio} controle={controle} aoGuardar={guardar} aoFim={aoFim} /></div>
+          <div className={`es-midia${ver === 'lado' ? ' es-par' : ''}`}>
+            {ver !== 'pdf' && <div key={`v${video?.id}`}><Midia fonte={video} ponte={ponte} lerInicio={lerInicio} controle={controle} aoGuardar={guardar} aoFim={aoFim} /></div>}
+            {ver !== 'video' && apostila && <div key={`p${apostila.id}`}><MidiaPdf fonte={apostila} pdf={pdf} ponte={ponte} /></div>}
+          </div>
           {falta.length > 0 && <div className="es-aviso">Antes desta, o curso pede: {falta.map((a, k) => <span key={a.id}>{k ? ', ' : ''}<Link href={`/estudos/aula/${a.id}`}>{a.titulo}</Link></span>)}.</div>}
           <div className="es-info">
-            <div><h1 className={`titulo${aula.titulo.length > 60 ? ' longo' : ''}`}>{aula.titulo}</h1>{sobre && <p>{sobre}</p>}</div>
-            {aula.fontes.length > 1 && <select aria-label="Professor ou fonte" value={fonteId ?? ''} onChange={e => setFonteId(e.target.value)}>{aula.fontes.map(f => <option key={f.id} value={f.id}>{nome(f)}</option>)}</select>}
-            <button className="btn-t cont so-pc" onClick={abrirNota} title="Tecla N"><Pencil size={17} />Anotar</button>
-            <span className="so-pc">{botaoConcluir}</span>
-            <Menu rotulo="Mais opções da aula" itens={mais} />
+            <div className="t"><p><Link href={`/estudos/curso/${curso.id}`}>{curso.titulo}</Link>, aula {(i + 1).toLocaleString('pt-BR')} de {aulas.length.toLocaleString('pt-BR')}</p><h1>{aula.titulo}</h1>{sobre && <p>{sobre}</p>}</div>
+            <div className="es-acs"><span className="so-pc">{botoes}</span><Botao icone={FileText} nome="Fontes e PDFs" onClick={() => setDlg('fontes')} /><Botao icone={Settings2} nome="Editar aula" onClick={() => setDlg('aula')} /><span className="so-pc">{botaoConcluir}</span></div>
+          </div>
+          <div className="es-ver">
+            {video && apostila && <div className="es-seg" role="group" aria-label="O que ver">{([['video', video.tipo === 'youtube' || video.tipo === 'telegram' ? 'Vídeo' : TIPOS_FONTE[video.tipo]], ['pdf', 'Apostila'], ['lado', 'Lado a lado']] as const).map(([k, n]) => <button key={k} aria-pressed={ver === k} onClick={() => mostrar(k)}>{n}</button>)}</div>}
+            {ver !== 'pdf' && videos.length > 1 && <select aria-label="Professor ou fonte" value={video?.id ?? ''} onChange={e => escolher(e.target.value)}>{videos.map(f => <option key={f.id} value={f.id}>{nome(f)}</option>)}</select>}
+            {ver !== 'video' && pdfs.length > 1 && <select aria-label="Apostila" value={apostila?.id ?? ''} onChange={e => escolher(e.target.value)}>{pdfs.map(f => <option key={f.id} value={f.id}>{f.titulo || nome(f)}</option>)}</select>}
+            <span className="es-vz">{ant && <Link href={`/estudos/aula/${ant.id}`} title={ant.titulo}><ChevronLeft size={18} />Anterior</Link>}
+              {prox && <Link href={`/estudos/aula/${prox.id}`} title={prox.titulo}><span>Próxima<span className="so-pc">: {prox.titulo}</span></span><ChevronRight size={18} /></Link>}</span>
           </div>
           {aula.texto && <div className="es-texto">{aula.texto}</div>}
         </div>
 
         <aside className="es-lado">
-          <header><div className="es-seg" role="group" aria-label="Painel"><button aria-pressed={lado === 'notas'} onClick={() => setLado('notas')}>Notas</button><button aria-pressed={lado === 'aulas'} onClick={() => setLado('aulas')}>Aulas</button></div>
-            <Menu rotulo="Gemini" icone={Sparkles} itens={gemini} /></header>
+          <div className="es-abas" role="group" aria-label="Painel">{paineis.map(([k, n]) => <button key={k} aria-pressed={lado === k} onClick={() => setLado(k)}>{n}</button>)}</div>
           <div className="rola" ref={rola}>
             {pensando && <div className="es-gem" role="status"><b><Sparkles size={16} />{pensando}</b><p>{pensando === 'Resumo do vídeo' ? 'O Gemini está assistindo ao vídeo. Pode levar até um minuto.' : 'Um instante.'}</p></div>}
             {rascunho && <div className="es-gem"><b><Sparkles size={16} />{rascunho.titulo}</b><div className="es-texto">{rascunho.texto}</div>
@@ -291,24 +311,26 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
               </div></div>}
             {lado === 'notas' ? <>
               {escrita && <Escrever escrita={escrita} fechar={() => { fecharEscrita(escrita); setEscrita(null) }}
-                salvar={t => rodar(() => salvarNota({ aula_id: aula.id, texto: t, segundo: escrita.segundo, fonte_id: escrita.segundo != null ? fonte?.id : null }), 'Nota guardada', () => { fecharEscrita(escrita); setEscrita(null); setFiltro('tudo') })} />}
+                salvar={t => rodar(() => salvarNota({ aula_id: aula.id, texto: t, segundo: escrita.segundo, fonte_id: escrita.segundo != null ? video?.id : null }), 'Nota guardada', () => { fecharEscrita(escrita); setEscrita(null); setFiltro('tudo') })} />}
               {novaPalavra && <FormPalavra segundo={novaPalavra.segundo} fechar={() => { fecharEscrita(novaPalavra); setNovaPalavra(null) }}
-                salvar={d => rodar(() => salvarPalavra({ aula_id: aula.id, ...d, segundo: novaPalavra.segundo, fonte_id: novaPalavra.segundo != null ? fonte?.id : null }), 'Palavra guardada', () => { fecharEscrita(novaPalavra); setNovaPalavra(null); setFiltro('tudo') })} />}
+                salvar={d => rodar(() => salvarPalavra({ aula_id: aula.id, ...d, segundo: novaPalavra.segundo, fonte_id: novaPalavra.segundo != null ? video?.id : null }), 'Palavra guardada', () => { fecharEscrita(novaPalavra); setNovaPalavra(null); setFiltro('tudo') })} />}
               {filtros.length > 2 && <div className="es-chips" role="group" aria-label="Mostrar">{filtros.map(([k, t]) => <button key={k} aria-pressed={usado === k} onClick={() => setFiltro(k)}>{t}</button>)}</div>}
               {itens.filter(x => usado === 'tudo' || x.tipo === usado).map(x => x.el)}
-              {!itens.length && !escrita && !novaPalavra && <p className="muted" style={{ padding: '8px 0' }}>{!pronto ? FALTA_0032 : fonte?.tipo === 'pdf' ? 'Escolha o marca-texto e passe no trecho. O grifo aparece aqui.' : ehVideo ? 'Nenhuma nota nesta aula. Toque em Anotar: o vídeo pausa e a nota fica presa ao minuto.' : 'Nenhuma nota nesta aula. Toque em Anotar.'}</p>}
-            </> : grupos.map((g, k) => <div key={k}>{g.titulo && <h3>{g.titulo}</h3>}{g.aulas.map(a => <LinhaAula key={a.id} a={a} n={numero.get(a.id)!} agora={a.id === aulaId} feita={a.id === aulaId ? feita : Boolean(a.concluida_em)} />)}</div>)}
+              {!itens.length && !escrita && !novaPalavra && <p className="es-nada">{!pronto ? FALTA_0032 : aberta && ver !== 'pdf' && ['youtube', 'telegram'].includes(aberta.tipo) ? 'Nenhuma nota nesta aula. No lápis (ou na tecla N) o vídeo pausa e a nota fica presa ao minuto.' : 'Nenhuma nota nesta aula. Use o lápis ou a tecla N.'}</p>}
+            </> : lado === 'grifos' ? (osGrifos.length ? osGrifos : <p className="es-nada">Escolha o marca-texto na barra da apostila e passe no trecho. O grifo aparece aqui.</p>)
+              : grupos.map((g, k) => { const ok = g.aulas.filter(a => a.id === aulaId ? feita : a.concluida_em).length
+                return <div key={k}>{g.titulo && <h3>{g.titulo}<small>{ok} de {g.aulas.length}</small></h3>}{g.aulas.map(a => <LinhaAula key={a.id} a={a} agora={a.id === aulaId} feita={a.id === aulaId ? feita : Boolean(a.concluida_em)} />)}</div> })}
           </div>
         </aside>
       </div>
-      <div className="es-polegar"><button className="btn-t cont" onClick={abrirNota}><Pencil size={18} />Anotar</button>{botaoConcluir}</div>
+      <div className="es-polegar">{botoes}{botaoConcluir}</div>
 
       {dlg === 'fontes' && <Dialogo titulo="Fontes e PDFs" fechar={() => setDlg(null)}>
         {aula.fontes.length === 0 && <p className="muted">Nenhuma fonte ainda. Ponha um vídeo, um PDF, um link ou um livro.</p>}
         <div className="es-fontes">{aula.fontes.map(f => {
           const I = ICONE[f.tipo] ?? Link2
           return <div key={f.id}>
-            <button className="f" aria-pressed={f.id === fonteId} onClick={() => { setFonteId(f.id); setDlg(null) }}><I size={19} /><span>{nome(f)}<small>{[TIPOS_FONTE[f.tipo], f.professor ? f.titulo : null, f.paginas ? `p. ${f.paginas}` : null, f.tipo === 'pdf' ? f.arquivo ? 'enviado' : arquivoDoPc(f.ref) ? 'no seu PC' : null : null, f.duracao ? durTxt(f.duracao) : null, f.id === fonteId ? 'aberta agora' : null].filter(Boolean).join(', ')}</small></span></button>
+            <button className="f" aria-pressed={abertas.includes(f.id)} onClick={() => { escolher(f.id); setDlg(null) }}><I size={19} /><span>{nome(f)}<small>{[TIPOS_FONTE[f.tipo], f.professor ? f.titulo : null, f.paginas ? `p. ${f.paginas}` : null, f.tipo === 'pdf' ? f.arquivo ? 'enviado' : arquivoDoPc(f.ref) ? 'no seu PC' : null : null, f.duracao ? durTxt(f.duracao) : null, abertas.includes(f.id) ? 'aberta agora' : null].filter(Boolean).join(', ')}</small></span></button>
             {f.tipo === 'pdf' && f.arquivo && <button className="es-icone" title="Tirar o arquivo enviado (a fonte e os grifos ficam)" aria-label="Tirar o arquivo" onClick={() => confirm('Tirar o arquivo enviado? A fonte e os grifos ficam; dá para enviar de novo.') && rodar(() => tirarPdf(f.id), 'Arquivo tirado')}><FileX size={17} /></button>}
             <button className="es-icone" aria-label="Tirar fonte" onClick={() => apagarFonte(f)}><Trash2 size={17} /></button></div>
         })}</div>
@@ -324,11 +346,19 @@ export function TelaAula({ curso, fases, modulos, aulas, aula, pronto, notas, pa
   )
 }
 
+/** No iPhone a caixa abre abaixo da dobra: traz para a vista, acima da barra do polegar. */
+function useAVista() {
+  const ref = useRef<HTMLFormElement>(null)
+  useEffect(() => { ref.current?.scrollIntoView({ block: 'nearest' }) }, [])
+  return ref
+}
+
 /** A caixa de escrever a nota, presa ao minuto. Enter guarda; Shift+Enter quebra a linha; Esc fecha. */
 function Escrever({ escrita, salvar, fechar }: { escrita: Escrita; salvar: (t: string) => void; fechar: () => void }) {
   const [t, setT] = useState('')
+  const ref = useAVista()
   return (
-    <form className="es-escr" onSubmit={e => { e.preventDefault(); if (t.trim()) salvar(t) }}>
+    <form ref={ref} className="es-escr" onSubmit={e => { e.preventDefault(); if (t.trim()) salvar(t) }}>
       <b>{escrita.segundo != null ? `Nota em ${relogio(escrita.segundo)}` : 'Nota da aula'}</b>
       <textarea autoFocus rows={3} maxLength={5000} value={t} aria-label="Nota" placeholder="Escreva e aperte Enter" onChange={e => setT(e.target.value)}
         onKeyDown={e => {
@@ -362,8 +392,9 @@ function ItemNota({ n, irPara, explicar, wiki }: { n: Nota; irPara: () => void; 
 
 function FormPalavra({ segundo, salvar, fechar }: { segundo: number | null; salvar: (d: { palavra: string; significado: string; frase: string }) => void; fechar: () => void }) {
   const [d, setD] = useState({ palavra: '', significado: '', frase: '' })
+  const ref = useAVista()
   return (
-    <form className="es-escr" onSubmit={e => { e.preventDefault(); if (d.palavra.trim()) salvar(d) }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); fechar() } }}>
+    <form ref={ref} className="es-escr" onSubmit={e => { e.preventDefault(); if (d.palavra.trim()) salvar(d) }} onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); fechar() } }}>
       <b>Palavra{segundo != null ? ` em ${relogio(segundo)}` : ''}</b>
       <input autoFocus required maxLength={200} placeholder="Palavra ou termo" value={d.palavra} onChange={e => setD({ ...d, palavra: e.target.value })} />
       <input maxLength={1000} placeholder="Significado ou tradução" value={d.significado} onChange={e => setD({ ...d, significado: e.target.value })} />
@@ -442,12 +473,11 @@ function PelaPonte({ ponte, fora, extra, children }: { ponte: Ponte; fora: strin
   )
 }
 
-/** A área de cima: o player do YouTube, o leitor de PDF ou a fonte que a aula tiver. */
-function Midia({ fonte, ponte, pdf, lerInicio, controle, aoGuardar, aoFim }: { fonte: FonteAberta | null; ponte: Ponte | null; pdf: PdfDaAula; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoGuardar: (t: number) => void; aoFim: () => void }) {
-  if (!fonte) return <div className="es-video"><div className="es-sem-video"><div><b>Esta aula ainda não tem fonte</b><p>No “…”, em Fontes e PDFs, ponha um vídeo, PDF ou link.</p></div></div></div>
+/** A área de cima: o player do YouTube ou a fonte que a aula tiver (a apostila é a MidiaPdf). */
+function Midia({ fonte, ponte, lerInicio, controle, aoGuardar, aoFim }: { fonte: FonteAberta | null; ponte: Ponte | null; lerInicio: () => Promise<number>; controle: { current: Controle | null }; aoGuardar: (t: number) => void; aoFim: () => void }) {
+  if (!fonte) return <div className="es-video"><div className="es-sem-video"><div><b>Esta aula ainda não tem fonte</b><p>No botão Fontes e PDFs, ponha um vídeo, PDF ou link.</p></div></div></div>
   const vid = fonte.tipo === 'youtube' ? (fonte.ref || idDoYoutube(fonte.url ?? '')) : null
   if (vid) return <PlayerYoutube key={vid} videoId={vid} lerInicio={lerInicio} controle={controle} duracao={fonte.duracao ?? 0} incorporavel={fonte.titulo !== 'sem incorporar'} aoGuardar={aoGuardar} aoFim={aoFim} />
-  if (fonte.tipo === 'pdf') return <MidiaPdf fonte={fonte} pdf={pdf} ponte={ponte} />
   const np = ponte ? naPonte(ponte, fonte) : null
   if (np?.tipo === 'video') return <PelaPonte ponte={ponte!} fora={fonte.url}>{() => <PlayerVideo src={np.url} lerInicio={lerInicio} controle={controle} duracao={fonte.duracao ?? 0} aoGuardar={aoGuardar} aoFim={aoFim} abrirFora={fonte.url} />}</PelaPonte>
   if (np?.tipo === 'audio' && !fonte.url?.startsWith('http')) return <PelaPonte ponte={ponte!} fora={fonte.url}>{() => <div className="es-video" style={{ aspectRatio: 'auto', padding: 24, display: 'grid', placeItems: 'center' }}><audio controls src={np.url} style={{ width: '100%', maxWidth: 640, position: 'static', height: 54 }} /></div>}</PelaPonte>
@@ -456,7 +486,7 @@ function Midia({ fonte, ponte, pdf, lerInicio, controle, aoGuardar, aoFim }: { f
     telegram: ['Esta aula está no Telegram', 'Para tocar aqui, ligue a ponte do PC. Ou abra no Telegram.'],
     link: ['Esta aula é uma página', 'Abre numa aba nova.'],
     livro: [fonte.titulo || 'Livro', fonte.paginas ? `Páginas ${fonte.paginas}.` : 'Leia no livro e volte para concluir.'],
-    youtube: ['Link do YouTube sem vídeo', 'No “…”, em Fontes e PDFs, confira o link.'],
+    youtube: ['Link do YouTube sem vídeo', 'Confira o link no botão Fontes e PDFs.'],
   }
   const [t, p] = textos[fonte.tipo] ?? textos.link
   return (
