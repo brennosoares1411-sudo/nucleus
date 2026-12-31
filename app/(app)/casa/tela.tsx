@@ -8,7 +8,7 @@ import {
   Archive, Bath, BedDouble, Check, CloudCheck, CookingPot, DoorOpen, Footprints, Minus, Monitor, Pencil, Plus,
   ArrowUpRight, CalendarDays, Home, Search, Snowflake, ShoppingCart, Refrigerator, ShoppingBasket, Sofa, Sun, Trash2, WashingMachine, WifiOff, X, Camera, ListChecks, ReceiptText, SprayCan, ScanLine, CheckCheck, RotateCcw, Carrot, Croissant, Beef, Milk, CupSoda, Package, type LucideIcon,
 } from 'lucide-react'
-import { TIPOS_ESTOQUE, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
+import { TIPOS_ESTOQUE, passoQtd, VALIDADE_RAPIDA, diasEntre, frescor, lugarSugerido, normalizar, somarValidade, tipoSugerido, validadeSugerida, type Lugar, type TipoEstoque } from '@/lib/casa'
 import { fmtQtd } from '@/lib/receitas'
 import { useItens } from '../itens'
 import { BotaoNovo, Topo } from '../topo'
@@ -19,7 +19,7 @@ import { EditorPlanta } from './editor'
 import { DialogoInventario, DialogoNota, DialogoPrateleira } from './entrada'
 import './compras.css'
 import {
-  adicionarAoMercado, apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, salvarCorredores,
+  adicionarAoMercado, apagarEstoque, apagarItemMercado, apagarRotina, editarItemMercado, estadoEstoque, guardarCompras, rotinaFeita, restaurarItensMercado, salvarCorredores,
   salvarEstoque, salvarRotina, statusPendencia, type Guardar,
 } from './acoes'
 
@@ -262,7 +262,11 @@ const ler = <T,>(k: string, padrao: T): T => { try { return JSON.parse(localStor
 
 function Mercado(p: Ctx) {
   const router = useRouter()
-  const [itens, setItens] = useState(p.mercado)
+  const [todos, setItens] = useState(p.mercado)
+  const [tirados, setTirados] = useState<Set<string>>(new Set()) // somem na hora, antes de o servidor responder
+  const [desfazer, setDesfazer] = useState<ItemMercado[]>([])
+  const [editando, setEditando] = useState<{ id: string; qtd: boolean } | null>(null)
+  const itens = todos.filter(i => !tirados.has(i.id))
   const [online, setOnline] = useState(true)
   const [fila, setFila] = useState(0)
 
@@ -302,6 +306,31 @@ function Mercado(p: Ctx) {
     localStorage.setItem(FILA, JSON.stringify(ops)); setFila(ops.length)
     enviar()
   }
+  const SEM_REDE = { erro: 'Sem conexão. Tente de novo.' }
+  const relogio = useRef<ReturnType<typeof setTimeout>>(undefined)
+  useEffect(() => () => clearTimeout(relogio.current), [])
+  const voltar = (ids: string[]) => setTirados(s => new Set([...s].filter(x => !ids.includes(x))))
+  const tirar = async (i: ItemMercado) => {
+    setTirados(s => new Set(s).add(i.id)); setDesfazer(d => [...d, i])
+    clearTimeout(relogio.current); relogio.current = setTimeout(() => setDesfazer([]), 7000)
+    const r = await apagarItemMercado(i.id).catch(() => SEM_REDE)
+    if (r.erro) { voltar([i.id]); setDesfazer(d => d.filter(x => x.id !== i.id)); p.avisar(r.erro) }
+  }
+  const desfazerTirar = async () => {
+    const l = desfazer
+    clearTimeout(relogio.current); setDesfazer([])
+    const r = await restaurarItensMercado(l).catch(() => SEM_REDE)
+    if (r.erro) { setDesfazer(l); return p.avisar(r.erro) }
+    voltar(l.map(i => i.id))
+  }
+  const editar = async (i: ItemMercado, m: { nome: string; quantidade: string | null; corredor: string }) => {
+    setEditando(null)
+    if (m.nome === i.nome && m.quantidade === i.quantidade && m.corredor === i.corredor) return
+    setItens(l => l.map(x => x.id === i.id ? { ...x, ...m } : x))
+    const r = await editarItemMercado(i.id, m).catch(() => SEM_REDE)
+    if (r.erro) { setItens(l => l.map(x => x.id === i.id ? { ...x, nome: i.nome, quantidade: i.quantidade, corredor: i.corredor } : x)); return p.avisar(r.erro) }
+    if (m.corredor !== i.corredor) p.avisar(`Anotado: ${m.nome} fica em ${m.corredor}`)
+  }
   const corredores = [...p.corredores, ...new Set(itens.map(i => i.corredor).filter(c => !p.corredores.includes(c)))]
   const noCarrinho = itens.filter(i => i.feito)
   const [texto, setTexto] = useState('')
@@ -340,19 +369,23 @@ function Mercado(p: Ctx) {
         {corredores.filter(c => itens.some(i => i.corredor === c)).map(c => { const [I, cor] = corredorVisual(c); const doC = itens.filter(i => i.corredor === c); return (
           <section key={c} className="cp-corr">
             <h3><span className="cp-ce" style={{ background: cor }}><I size={14} /></span>{c}<small>{doC.filter(i => i.feito).length}/{doC.length}</small></h3>
-            {doC.map(i => (
-              <div key={i.id} className={`cp-it${i.feito ? ' ok' : ''}`}>
+            {doC.map(i => editando?.id === i.id
+              ? <EditorItem key={i.id} item={i} focoQtd={editando.qtd} corredores={corredores} online={online} salvar={m => editar(i, m)} fechar={() => setEditando(null)} />
+              : <div key={i.id} className={`cp-it${i.feito ? ' ok' : ''}`}>
                 <button className="cp-marca" onClick={() => marcar(i)} aria-pressed={i.feito}>
                   <span className="cp-ck">{i.feito && <Check size={15} strokeWidth={3} />}</span>
                   <span className="cp-nm">{i.nome}{i.origem && <small className={/acab/i.test(i.origem) ? 'acab' : ''}>{i.origem}</small>}</span>
-                  {i.quantidade && <span className="cp-qt">{i.quantidade}</span>}
                 </button>
-                <button className="cp-ed" disabled={!online} onClick={() => p.abrir(<DialogoItem item={i} corredores={corredores} avisar={p.avisar} fechar={p.fechar} />)} aria-label={`Editar ${i.nome}`}><Pencil size={14} /></button>
-              </div>))}
+                {i.quantidade && <button className="cp-qt" disabled={!online} onClick={() => setEditando({ id: i.id, qtd: true })} aria-label={`Mudar quantidade de ${i.nome}: ${i.quantidade}`}>{i.quantidade}</button>}
+                <button className="cp-ed" disabled={!online} onClick={() => setEditando({ id: i.id, qtd: false })} aria-label={`Editar ${i.nome}`} title="Editar"><Pencil size={16} /></button>
+                <button className="cp-ed cp-tirar" disabled={!online} onClick={() => tirar(i)} aria-label={`Tirar ${i.nome} da lista`} title="Tirar da lista"><Trash2 size={16} /></button>
+              </div>)}
           </section>) })}
-        {noCarrinho.length > 0 && <div className="cp-fim">
-          <button className="cp-terminei" disabled={!online} onClick={() => p.abrir(<DialogoGuardar itens={noCarrinho} hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>
-            <CheckCheck size={20} />Terminei: guardar no estoque<small>{noCarrinho.length} {noCarrinho.length === 1 ? 'item' : 'itens'}</small></button></div>}
+        {(noCarrinho.length > 0 || desfazer.length > 0) && <div className="cp-fim">
+          {desfazer.length > 0 && <div className="cp-desfazer" role="status"><span>{desfazer.length === 1 ? `${desfazer[0].nome}: fora da lista` : `${desfazer.length} itens fora da lista`}</span>
+            <button disabled={!online} onClick={desfazerTirar}><RotateCcw size={15} />Desfazer</button></div>}
+          {noCarrinho.length > 0 && <button className="cp-terminei" disabled={!online} onClick={() => p.abrir(<DialogoGuardar itens={noCarrinho} hoje={p.hoje} avisar={p.avisar} fechar={p.fechar} />)}>
+            <CheckCheck size={20} />Terminei: guardar no estoque<small>{noCarrinho.length} {noCarrinho.length === 1 ? 'item' : 'itens'}</small></button>}</div>}
       </div>
       <aside className="cp-lado">
         <div className="cp-sug"><h4><Archive size={14} />Acabando em casa</h4>
@@ -378,21 +411,20 @@ function corredorVisual(c: string): [LucideIcon, string] {
   const v = VISUAL_CORREDOR.find(([r]) => r.test(c)); return v ? [v[1], v[2]] : [Package, '#a5a5ab']
 }
 
-function DialogoItem({ item, corredores, avisar, fechar }: { item: ItemMercado; corredores: string[]; avisar: (t: string) => void; fechar: () => void }) {
+/** Edita o item na própria linha da lista: nome, quantidade com − e +, corredor. Enter salva, Esc cancela. */
+function EditorItem({ item, focoQtd, corredores, online, salvar, fechar }: { item: ItemMercado; focoQtd: boolean; corredores: string[]; online: boolean; salvar: (m: { nome: string; quantidade: string | null; corredor: string }) => void; fechar: () => void }) {
   const [nome, setNome] = useState(item.nome), [qtd, setQtd] = useState(item.quantidade ?? ''), [corredor, setCorredor] = useState(item.corredor)
-  const [ocupado, iniciar] = useTransition()
-  const rodar = (f: () => Promise<{ erro?: string }>, msg: string) => iniciar(async () => { const r = await f(); if (r.erro) return avisar(r.erro); avisar(msg); fechar() })
+  const menos = passoQtd(qtd, -1), mais = passoQtd(qtd, 1)
   return (
-    <form className="item-form" onSubmit={e => { e.preventDefault(); rodar(() => editarItemMercado(item.id, { nome, quantidade: qtd, corredor }), corredor !== item.corredor ? `Anotado: ${nome} fica em ${corredor}` : 'Item salvo') }}>
-      <div className="dlg-topo"><span className="tipo-rotulo">Item do mercado</span><button type="button" className="btn-icone" onClick={fechar} aria-label="Fechar"><X size={20} /></button></div>
-      <div className="campos">
-        <label className="campo"><span className="rot">Item</span><span className="val"><input value={nome} onChange={e => setNome(e.target.value)} /></span></label>
-        <label className="campo"><span className="rot">Quantidade</span><span className="val"><input value={qtd} onChange={e => setQtd(e.target.value)} placeholder="Ex.: 2 L" /></span></label>
-        <label className="campo"><span className="rot">Corredor</span><span className="val"><select value={corredor} onChange={e => setCorredor(e.target.value)}>{corredores.map(c => <option key={c}>{c}</option>)}</select></span></label>
+    <form className="cp-editor" onKeyDown={e => e.key === 'Escape' && fechar()} onSubmit={e => { e.preventDefault(); if (nome.trim()) salvar({ nome: nome.trim(), quantidade: qtd.trim() || null, corredor }) }}>
+      <input className="cp-e-nome" autoFocus={!focoQtd} value={nome} maxLength={120} onChange={e => setNome(e.target.value)} aria-label="Nome do item" enterKeyHint="done" />
+      <div className="cp-e-qtd">
+        <button type="button" disabled={menos == null} onClick={() => setQtd(menos!)} aria-label="Diminuir"><Minus size={18} /></button>
+        <input autoFocus={focoQtd} value={qtd} maxLength={40} onChange={e => setQtd(e.target.value)} placeholder="Quantidade" aria-label="Quantidade" enterKeyHint="done" />
+        <button type="button" disabled={mais == null} onClick={() => setQtd(mais!)} aria-label="Aumentar"><Plus size={18} /></button>
       </div>
-      <div className="dlg-rodape">
-        <button type="button" className="botao secundario" disabled={ocupado} onClick={() => rodar(() => apagarItemMercado(item.id), 'Item tirado da lista')}><Trash2 size={17} />Tirar da lista</button>
-        <button className="botao" disabled={ocupado}>Salvar</button></div>
+      <select value={corredor} onChange={e => setCorredor(e.target.value)} aria-label="Corredor">{corredores.map(c => <option key={c}>{c}</option>)}</select>
+      <div className="cp-e-fim"><button type="button" className="botao secundario" onClick={fechar}>Cancelar</button><button className="botao" disabled={!online || !nome.trim()}>Salvar</button></div>
     </form>
   )
 }

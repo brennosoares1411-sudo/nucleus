@@ -1,7 +1,16 @@
 // Rodar: node lib/casa.check.ts
 import assert from 'node:assert'
-import { corredorSugerido, frescor, interpretarItens, juntarPratos, lugarSugerido, validadeSugerida } from './casa.ts'
+import { corredorSugerido, frescor, interpretarItens, juntarPratos, lugarSugerido, passoQtd, validadeSugerida } from './casa.ts'
 import { baixa, casar, converter, daPraFazer, diasDoLote, escalar, fmtQtd, lerIngrediente, timerDoTexto, type ItemEstoque } from './receitas.ts'
+
+// Botões − e + da quantidade na lista do mercado.
+assert.equal(passoQtd('', 1), '2')
+assert.equal(passoQtd('2 L', 1), '3 L')
+assert.equal(passoQtd('1,5 kg', 1), '2,5 kg')
+assert.equal(passoQtd('500 g', -1), '400 g')
+assert.equal(passoQtd('1', -1), null) // não zera: para isso existe a lixeira
+assert.equal(passoQtd('a gosto', 1), null)
+assert.equal(passoQtd('500 g + 2 un', 1), null)
 
 // Frescor: prazo conta da última vez feita.
 const hoje = '2026-12-09'

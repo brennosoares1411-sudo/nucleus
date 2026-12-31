@@ -126,6 +126,13 @@ export async function editarItemMercado(id: string, m: { nome: string; quantidad
 export async function apagarItemMercado(id: string) {
   return tentar(async () => { const { supabase } = await usuario(); ok(await supabase.from('mercado').delete().eq('id', id)) })
 }
+/** Desfazer do "tirar da lista": os itens voltam como estavam. */
+export async function restaurarItensMercado(itens: { id: string; nome: string; quantidade: string | null; corredor: string; feito: boolean; estoque_id: string | null; origem: string | null }[]) {
+  return tentar(async () => {
+    const { supabase } = await usuario()
+    ok(await supabase.from('mercado').upsert(itens.slice(0, 200).map(({ id, nome, quantidade, corredor, feito, estoque_id, origem }) => ({ id, nome, quantidade, corredor, feito, estoque_id, origem }))))
+  })
+}
 export async function salvarCorredores(corredores: string[]) {
   return tentar(async () => {
     const lista = [...new Set(corredores.map(c => c.trim()).filter(Boolean))]

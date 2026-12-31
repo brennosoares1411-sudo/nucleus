@@ -52,6 +52,14 @@ export function interpretarItens(texto: string) {
   })
 }
 
+/** Botões − e + da quantidade em texto: "2 L" → "3 L"; g e ml andam de 100 em 100; vazio + vira "2". null = não dá para mexer. */
+export function passoQtd(texto: string, sinal: 1 | -1): string | null {
+  const m = (texto.trim() || '1').match(/^(\d+(?:[.,]\d+)?)(\s*)([^\d+]*)$/)
+  if (!m) return null
+  const n = Math.round((Number(m[1].replace(',', '.')) + sinal * (/^(g|ml)$/i.test(m[3].trim()) ? 100 : 1)) * 1000) / 1000
+  return n > 0 ? `${String(n).replace('.', ',')}${m[2]}${m[3]}` : null
+}
+
 // Validade sugerida em dias, pelo nome e pelo lugar. O usuário confirma (ele preenche todo alimento).
 const PRAZOS: [RegExp, Partial<Record<Lugar, number>>][] = [
   [/\b(peixe|camarao|carne moida|moida)/, { geladeira: 1, congelador: 90 }],
