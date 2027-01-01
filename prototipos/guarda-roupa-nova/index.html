@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><title>Guarda-roupa: novo visual</title>
+<meta name="claude:search" content="Protótipo clicável de um guarda-roupa digital em português, com cara de loja de roupa. O look fica de um lado e a grade de peças do outro; cada parte é arrastada com som e encaixe, e a engrenagem aparece só durante o giro. Tem look em 3D, looks salvos e calendário, no computador e no iPhone, claro e escuro.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="estilo.css"></head>
+<body>
+<div id="proto"><span>Protótipo, com roupas de exemplo</span><div><button data-v="pc">PC</button><button data-v="fone">iPhone</button></div><div><button data-t="light">Claro</button><button data-t="dark">Escuro</button></div></div>
+<div id="moldura"><main id="app">
+  <header><h1>Guarda-roupa</h1><nav aria-label="Seções"><button data-aba="hoje">Hoje</button><button data-aba="looks">Looks</button><button data-aba="calendario">Calendário</button></nav>
+    <button class="ic" id="mais" aria-label="Mais opções" aria-expanded="false"></button><div id="menu" hidden></div></header>
+  <section id="hoje">
+    <div class="look">
+      <div id="palco" aria-label="Look de hoje: arraste cada parte para trocar, toque para ver as opções"><svg id="rodas" aria-hidden="true"><g/><g/><g/></svg><div id="trilho"></div></div>
+      <canvas id="figura" hidden aria-label="Look em 3D, arraste para girar"></canvas>
+      <div id="setas"><button class="ic" data-passo="-1" aria-label="Peça anterior"></button><button class="ic" data-passo="1" aria-label="Próxima peça"></button></div>
+      <div id="extras"></div>
+      <span id="nome" aria-live="polite"></span>
+    </div>
+    <div class="barra"><div id="motivo"></div><div class="atos"><button class="ic" id="sortear" aria-label="Sortear um look" title="Sortear"></button><button class="ic" id="tresd" aria-label="Ver em 3D" title="Ver em 3D" aria-pressed="false"></button><button class="ic" id="salvar" aria-label="Salvar look" title="Salvar look"></button><button class="pri" id="usar">Usar hoje</button></div></div>
+    <aside id="lado"><div class="cab"><h2 id="tit"></h2><button class="lnk" id="add">Adicionar</button><button class="ic" id="fecha" aria-label="Fechar"></button></div><div id="grade"></div></aside>
+  </section>
+  <section id="looks" hidden></section>
+  <section id="calendario" hidden></section>
+  <dialog id="dlg"></dialog><div id="aviso" role="status"></div>
+</main></div>
+<script src="figura.js"></script><script src="motor.js"></script><script src="app.js"></script></body></html>
