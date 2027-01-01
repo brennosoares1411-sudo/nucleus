@@ -1,6 +1,6 @@
 // Rodar: node lib/guarda-roupa.check.ts
 import assert from 'node:assert'
-import { codigos, compartimentoDoTipo, estacaoDoClima, leitura, ocasiaoDaAgenda, porques, sugerir, usosPorPeca, type Clima, type Peca, type Tipo, categoriaDoTipo, vagaDoTipo } from './guarda-roupa.ts'
+import { compartimentoDoTipo, estacaoDoClima, ocasiaoDaAgenda, porques, sugerir, usosPorPeca, type Clima, type Peca, type Tipo, categoriaDoTipo, vagaDoTipo } from './guarda-roupa.ts'
 
 const hoje = '2026-12-09'
 const P = (id: string, tipo: Tipo, o: Partial<Peca> = {}): Peca => ({ id, nome: id, tipo, categoria: categoriaDoTipo(tipo), estacoes: [], ocasioes: [], material: null, favorita: false,
@@ -68,15 +68,8 @@ assert.equal(compartimentoDoTipo('camiseta', ['Treino']), 'gav3')
 assert.equal(compartimentoDoTipo('tenis', ['Treino']), 'sapat')
 assert.equal(compartimentoDoTipo('perfume'), 'perf')
 
-// Peça suja sai da sugestão até ser lavada.
-assert.equal(sugerir({ pecas: pecas.map(p => ({ ...p, suja: p.id === 'camisa-branca' })), usos, clima: chuva, ocasiao: 'Trabalho', hoje }).find(x => x.vaga === 'cima')!.peca.id, 'polo')
 
-// Rodas, códigos e leitura das cores
+// Rodas
 assert.deepEqual((['camisa', 'short', 'bota', 'moletom', 'bolsa', 'outro', 'perfume'] as Tipo[]).map(vagaDoTipo), ['cima', 'baixo', 'pes', 'camada', 'acessorio', 'acessorio', 'perfume'])
-assert.deepEqual([...codigos(pecas.slice(3, 6)).values()], ['CA-01', 'CA-02', 'BE-01'])
-assert.equal(leitura('#ffffff', '#111111'), 'Claro sobre escuro')
-assert.equal(leitura('#151515', '#1b1a18'), 'Tudo escuro')
-assert.equal(leitura('#a81d1e', '#eeeeee'), 'Escuro sobre claro · a cor vem de cima')
-assert.equal(leitura(null, '#eeeeee'), '')
 
 console.log('guarda-roupa: ok')

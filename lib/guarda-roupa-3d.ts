@@ -27,17 +27,10 @@ in vec2 aP; uniform mat4 uProj, uView; uniform float uY, uR; out vec2 vP;
 void main(){ vP=aP; gl_Position=uProj*(uView*vec4(aP.x*uR*1.6,uY,aP.y*uR*1.6,1.)); }`;
 const FFS = `#version 300 es
 precision highp float;
-in vec2 vP; uniform vec3 uPaper, uInk, uSignal; out vec4 o;
+in vec2 vP; uniform vec3 uPaper; out vec4 o;
 void main(){
-  float r=length(vP)*1.6, ang=atan(vP.y,vP.x), w=fwidth(r)*1.3+.002;
-  float shadow=.26*exp(-r*r*5.5);
-  float ring=1.-smoothstep(0.,w,abs(r-1.));
-  float inner=1.-smoothstep(0.,w,abs(r-.86));
-  float dash=(1.-smoothstep(0.,w,abs(r-.93)))*step(.5,fract(ang*36./6.2831853));
-  float teeth=step(1.,r)*step(r,1.06)*step(.5,fract(ang*72./6.2831853));
-  float k=clamp(shadow+.2*(ring+inner)+.16*dash+.1*teeth,0.,1.);
-  float mark=(1.-smoothstep(0.,.03,abs(ang-1.5708)))*step(.86,r)*step(r,1.);
-  o=vec4(mix(mix(uPaper,uInk,k),uSignal,mark*.9),1.);
+  float r=length(vP)*1.6;
+  o=vec4(uPaper*(1.-.26*exp(-r*r*5.5)),1.);
 }`;
 
 function program(gl, vs, fs) {
@@ -65,7 +58,7 @@ function inflate(img, it, kind, OV, base) {
   const at = (x, y) => x < 0 || y < 0 || x >= cw || y >= ch ? 0 : d[y * cw + x];
   for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) { const i = y * cw + x; if (d[i]) { const e = edge(i); d[i] = Math.min(d[i], at(x - 1, y) + (at(x - 1, y) ? 1 : e), at(x, y - 1) + (at(x, y - 1) ? 1 : e), at(x - 1, y - 1) + 1.414, at(x + 1, y - 1) + 1.414); } }
   for (let y = ch - 1; y >= 0; y--) for (let x = cw - 1; x >= 0; x--) { const i = y * cw + x; if (d[i]) { const e = edge(i); d[i] = Math.min(d[i], at(x + 1, y) + (at(x + 1, y) ? 1 : e), at(x, y + 1) + (at(x, y + 1) ? 1 : e), at(x + 1, y + 1) + 1.414, at(x - 1, y + 1) + 1.414); } }
-  const Wd = kind === "top" ? .5 / it.bw : kind === "bot" ? .4 / it.ww : Math.min(.46, .24 * it.w / it.h), Hd = Wd * it.h / it.w, cell = Wd / NX, cellY = Hd / NY;
+  const Wd = kind === "top" ? .5 / it.bw : kind === "bot" ? .4 / it.ww : Math.min(.46, .34 * it.w / it.h), Hd = Wd * it.h / it.w, cell = Wd / NX, cellY = Hd / NY;
   const rad = (kind === "top" ? .125 : kind === "bot" ? .092 : .07) / cell, R = Math.max(2, Math.round(rad));
   // the half-width of whatever limb a point belongs to: the largest edge distance nearby, so a sleeve stays a thin tube and the body a deep one
   const tmp = new Float32Array(n), half = new Float32Array(n);
@@ -100,10 +93,10 @@ function inflate(img, it, kind, OV, base) {
 export function createFit(canvas, opt) {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: false, powerPreference: "low-power" });
   if (!gl) return null;
-  const still = !!opt.still, OV = opt.OV || .035, paper = opt.papel, ink = opt.tinta, signal = [211 / 255, 38 / 255, 29 / 255];
+  const still = !!opt.still, OV = opt.OV || .035, paper = opt.papel;
   const P = program(gl, VS, FS), F = program(gl, FVS, FFS);
   const u = n => gl.getUniformLocation(P, n), fu = n => gl.getUniformLocation(F, n);
-  const U = { proj: u("uProj"), view: u("uView"), rot: u("uRot"), tex: u("uTex"), tint: u("uTint") }, FU = { proj: fu("uProj"), view: fu("uView"), y: fu("uY"), r: fu("uR"), paper: fu("uPaper"), ink: fu("uInk"), signal: fu("uSignal") };
+  const U = { proj: u("uProj"), view: u("uView"), rot: u("uRot"), tex: u("uTex"), tint: u("uTint") }, FU = { proj: fu("uProj"), view: fu("uView"), y: fu("uY"), r: fu("uR"), paper: fu("uPaper") };
   const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao); const fb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, fb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
   const fl = gl.getAttribLocation(F, "aP"); gl.enableVertexAttribArray(fl); gl.vertexAttribPointer(fl, 2, gl.FLOAT, false, 0, 0); gl.bindVertexArray(null);
   const cache = new Map();
@@ -127,7 +120,7 @@ export function createFit(canvas, opt) {
     gl.viewport(0, 0, W, H); gl.clearColor(paper[0], paper[1], paper[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.useProgram(F); gl.uniformMatrix4fv(FU.proj, false, proj); gl.uniformMatrix4fv(FU.view, false, v.m); gl.uniform1f(FU.y, floorY); gl.uniform1f(FU.r, Math.max(.5, wide * .52));
-    gl.uniform3fv(FU.paper, paper); gl.uniform3fv(FU.ink, ink); gl.uniform3fv(FU.signal, signal); gl.bindVertexArray(fvao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+    gl.uniform3fv(FU.paper, paper); gl.bindVertexArray(fvao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     gl.enable(gl.DEPTH_TEST); gl.enable(gl.SAMPLE_ALPHA_TO_COVERAGE);
     gl.useProgram(P); gl.uniformMatrix4fv(U.proj, false, proj); gl.uniformMatrix4fv(U.view, false, v.m); gl.uniformMatrix3fv(U.rot, false, v.r3); gl.uniform1i(U.tex, 0); gl.activeTexture(gl.TEXTURE0);
     for (const m of [pes, bot, top]) { if (!m) continue;   // calçado, calça e camisa, limpando a profundidade: a barra cai sobre o tênis e a camisa sobre a cintura, de todos os lados

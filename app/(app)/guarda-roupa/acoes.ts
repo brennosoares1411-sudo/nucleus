@@ -95,14 +95,6 @@ export async function apagarPecas(ids: string[]) {
     if (fotos.length) await supabase.storage.from(BUCKET).remove(fotos.map(f => f.foto))
   })
 }
-/** Suja sai do sorteio e da sugestão; lavada volta. */
-export async function marcarSujas(ids: string[], suja: boolean) {
-  return tentar(async () => {
-    const { supabase } = await usuario()
-    const { error } = await supabase.from('pecas').update({ suja }).in('id', ids.slice(0, 500))
-    if (error) throw new Error(/suja/.test(error.message) ? 'Falta rodar a migração 0057 no Supabase.' : error.message)
-  })
-}
 
 // ---------- Looks ----------
 const limparItens = (itens: ItemLook[]) => itens.slice(0, 20).filter(i => typeof i.p === 'string').map(i => ({

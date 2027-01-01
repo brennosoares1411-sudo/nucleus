@@ -2,7 +2,7 @@
 // Looks: colagem das peças (sem fundo) num quadro. Montar = tocar na peça para pôr/tirar e arrastar para arrumar.
 import { useRef, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
-import { ArrowLeft, Check, Minus, Plus, Star, Trash2, X } from 'lucide-react'
+import { ArrowLeft, Check, Minus, Pencil, Plus, Star, Trash2, X } from 'lucide-react'
 import { CATEGORIAS, OCASIOES, type Categoria } from '@/lib/guarda-roupa'
 import type { ItemLook, Look, PecaLinha, Usado } from '@/lib/guarda-roupa-dados'
 import { Foto } from './dialogos'
@@ -22,7 +22,7 @@ export function Colagem({ itens, pecas, className }: { itens: ItemLook[]; pecas:
     return p ? <span key={k} style={{ left: `${i.x}%`, top: `${i.y}%`, width: `${i.s}%`, transform: `rotate(${i.r}deg)` }}><Foto p={p} /></span> : null })}</div>
 }
 
-export function ListaLooks({ looks, pecas, usados, abrir }: { looks: Look[]; pecas: PecaLinha[]; usados: Usado[]; abrir: (r: Rascunho) => void }) {
+export function ListaLooks({ looks, pecas, usados, abrir, vestir }: { looks: Look[]; pecas: PecaLinha[]; usados: Usado[]; abrir: (r: Rascunho) => void; vestir: (ids: string[]) => void }) {
   const [filtro, setFiltro] = useState<string>('todos')
   const lista = looks.filter(l => filtro === 'todos' || (filtro === 'fav' ? l.favorito : l.ocasiao === filtro))
   const vezes = (id: string) => usados.filter(u => u.look_id === id).length
@@ -31,10 +31,11 @@ export function ListaLooks({ looks, pecas, usados, abrir }: { looks: Look[]; pec
       <button key={k} aria-pressed={filtro === k} onClick={() => setFiltro(k)}>{n}</button>)}</div>
     <div className="gr-looks">
       <button className="gr-look novo" onClick={() => abrir({ nome: '', ocasiao: null, favorito: false, itens: [] })}><Plus />Montar look</button>
-      {lista.map(l => <button key={l.id} className="gr-look" onClick={() => abrir({ ...l, itens: l.itens.map(i => ({ ...i })) })}>
-        <Colagem itens={l.itens} pecas={pecas} />
-        <span className="gr-look-rod"><b>{l.nome}</b><small>{[l.ocasiao, vezes(l.id) ? `usado ${vezes(l.id)}×` : 'nunca usado'].filter(Boolean).join(' · ')}</small>
-          {l.favorito && <Star className="gr-estrela" size={16} />}</span></button>)}
+      {lista.map(l => <div key={l.id} className="gr-look">
+        <button className="gr-look-vestir" title="Vestir este look" onClick={() => vestir(l.itens.map(i => i.p))}><Colagem itens={l.itens} pecas={pecas} />
+          <span className="gr-look-rod"><b>{l.nome}</b><small>{[l.ocasiao, vezes(l.id) ? `usado ${vezes(l.id)}×` : 'nunca usado'].filter(Boolean).join(', ')}</small>
+            {l.favorito && <Star className="gr-estrela" size={16} />}</span></button>
+        <button className="gr-look-editar" aria-label={`Editar ${l.nome}`} onClick={() => abrir({ ...l, itens: l.itens.map(i => ({ ...i })) })}><Pencil size={16} /></button></div>)}
     </div>
     {!looks.length && <p className="livre">Monte o primeiro look: toque nas peças para pôr na colagem e arraste para arrumar.</p>}
   </>

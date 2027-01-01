@@ -4,11 +4,11 @@ import { useEffect, useRef, useState, useTransition } from 'react'
 import { Recortar, type Recorte } from './recorte'
 import { tirarFundo } from './motor'
 import { useRouter } from 'next/navigation'
-import { Camera, ClipboardPaste, Droplets, ImagePlus, Inbox, Sparkles, Star, Trash2, X } from 'lucide-react'
+import { Camera, ClipboardPaste, ImagePlus, Inbox, Sparkles, Star, Trash2, X } from 'lucide-react'
 import { CATEGORIAS, ESTACOES, OCASIOES, TIPOS, categoriaDoTipo, usosPorPeca, type Tipo } from '@/lib/guarda-roupa'
 import { fotoUrl, type PecaLinha, type Usado } from '@/lib/guarda-roupa-dados'
 import type { Palpite } from '@/lib/guarda-roupa-ia'
-import { apagarPecas, enviarFoto, palpitar, registrarUso, salvarPecas, trocarFoto, type DadosPeca } from './acoes'
+import { apagarPecas, apagarUso, enviarFoto, palpitar, registrarUso, salvarPecas, trocarFoto, type DadosPeca } from './acoes'
 
 type Comum = { avisar: (t: string) => void; fechar: () => void }
 const estilo = { '--cor': 'var(--casa)' } as React.CSSProperties
@@ -154,10 +154,9 @@ export function Revisar({ rascunhos, avisar, fechar }: Comum & { rascunhos: Peca
 }
 
 /** Ficha da peça: foto, nome, tipo, cor, quantas vezes usou e a última vez. */
-export function DialogoPeca({ peca, usados, hoje, suja, sujar, avisar, fechar, montarCom }: Comum & { peca: PecaLinha; usados: Usado[]; hoje: string; suja: boolean; sujar: (s: boolean) => void; montarCom: () => void }) {
+export function DialogoPeca({ peca, usados, hoje, avisar, fechar, montarCom }: Comum & { peca: PecaLinha; usados: Usado[]; hoje: string; montarCom: () => void }) {
   const router = useRouter()
   const [f, setF] = useState<Ficha>(() => fichaDe(peca))
-  const [estaSuja, setSuja] = useState(suja)
   const [corte, setCorte] = useState<Recorte | null>(null)
   const [ocupado, iniciar] = useTransition()
   const u = usosPorPeca(usados).get(peca.id)
@@ -176,8 +175,7 @@ export function DialogoPeca({ peca, usados, hoje, suja, sujar, avisar, fechar, m
             onChange={e => { const a = e.target.files?.[0]; if (a) rodar(() => novaFoto(a), 'Foto trocada') }} /></label></div>
         <div className="gr-peca-campos"><CamposPeca f={f} set={m => setF(x => ({ ...x, ...m }))} />
           <div className="gr-placar-p"><div><b className="titulo">{u?.n ?? 0}</b><span>{u?.n === 1 ? 'vez usada' : 'vezes usada'}</span></div>
-            <div><b className="titulo">{dias ?? '—'}</b><span>{dias == null ? 'nunca usada' : dias === 1 ? 'dia desde a última' : 'dias desde a última'}</span></div></div>
-          <button type="button" className={`botao secundario gr-suja${estaSuja ? ' on' : ''}`} aria-pressed={estaSuja} onClick={() => { sujar(!estaSuja); setSuja(!estaSuja) }}><Droplets size={16} />{estaSuja ? 'Suja: marcar como limpa' : 'Marcar como suja'}</button></div>
+            <div><b className="titulo">{dias ?? '—'}</b><span>{dias == null ? 'nunca usada' : dias === 1 ? 'dia desde a última' : 'dias desde a última'}</span></div></div></div>
       </div>
       <div className="dlg-rodape">
         <button type="button" className="botao secundario" disabled={ocupado} onClick={() => confirm('Apagar esta peça?') && rodar(() => apagarPecas([peca.id]), 'Peça apagada')}><Trash2 size={16} />Apagar</button>
@@ -189,7 +187,7 @@ export function DialogoPeca({ peca, usados, hoje, suja, sujar, avisar, fechar, m
 }
 
 /** Registrar o look de um dia (data, lugar em texto, ocasião). Um por dia: registrar de novo troca. */
-export function DialogoUsei({ inicial, pecas, avisar, fechar }: Comum & { inicial: { data: string; look_id: string | null; pecas: string[]; lugar: string | null; ocasiao: string | null }; pecas: PecaLinha[] }) {
+export function DialogoUsei({ inicial, usoId, vestir, pecas, avisar, fechar }: Comum & { usoId?: string; vestir?: () => void; inicial: { data: string; look_id: string | null; pecas: string[]; lugar: string | null; ocasiao: string | null }; pecas: PecaLinha[] }) {
   const router = useRouter()
   const [u, setU] = useState(inicial)
   const [ocupado, iniciar] = useTransition()
@@ -205,7 +203,10 @@ export function DialogoUsei({ inicial, pecas, avisar, fechar }: Comum & { inicia
       </div>
       <div className="gr-chips" style={{ marginTop: 12 }}>{OCASIOES.map(o => <button type="button" key={o} aria-pressed={u.ocasiao === o} onClick={() => setU({ ...u, ocasiao: o })}>{o}</button>)}</div>
       <p className="suave gr-dica">Conta um uso de cada peça e aparece no calendário (e no Diário, quando ele chegar).</p>
-      <div className="dlg-rodape"><button type="button" className="botao secundario" onClick={fechar}>Cancelar</button><button className="botao" disabled={ocupado}>Registrar</button></div>
+      <div className="dlg-rodape">{usoId
+        ? <><button type="button" className="botao secundario" disabled={ocupado} onClick={() => iniciar(async () => { const r = await apagarUso(usoId); if (r.erro) return avisar(r.erro); avisar('Tirado do dia'); fechar(); router.refresh() })}>Tirar do dia</button>
+          <button type="button" className="botao secundario" onClick={() => { fechar(); vestir?.() }}>Vestir de novo</button></>
+        : <button type="button" className="botao secundario" onClick={fechar}>Cancelar</button>}<button className="botao" disabled={ocupado}>{usoId ? 'Salvar' : 'Registrar'}</button></div>
     </form>
   )
 }

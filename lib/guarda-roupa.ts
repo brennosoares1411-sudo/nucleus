@@ -40,7 +40,7 @@ export function compartimentoDoTipo(t: Tipo, ocasioes: string[] = []): Compartim
 }
 
 export type Peca = { id: string; nome: string; tipo: Tipo; categoria: Categoria; estacoes: string[]; ocasioes: string[]; material: string | null; favorita: boolean
-  compra: string | null; criado_em: string; destino: 'doar' | 'vender' | 'manter' | null; destino_em: string | null; saiu_em: string | null; suja?: boolean }
+  compra: string | null; criado_em: string; destino: 'doar' | 'vender' | 'manter' | null; destino_em: string | null; saiu_em: string | null }
 export type Uso = { data: string; pecas: string[] }
 export type Clima = { min: number; max: number; chuva: number; chuvaHora: string | null; codigo: number }
 
@@ -76,30 +76,6 @@ export type Vaga = typeof VAGAS[number][0]
 /** Em que roda a peça anda. Bolsa e "outro" não entram na sugestão, mas andam com os acessórios. */
 export const vagaDoTipo = (t: string): Vaga => VAGAS.find(([, tipos]) => (tipos as readonly string[]).includes(t))?.[0] ?? 'acessorio'
 
-const SIGLAS: Record<Tipo, string> = { camiseta: 'CT', polo: 'PO', camisa: 'CM', regata: 'RG', moletom: 'MO', jaqueta: 'JQ', blazer: 'BL', calca: 'CA', bermuda: 'BE', short: 'SH',
-  tenis: 'TN', sapato: 'SP', chinelo: 'CH', bota: 'BO', bone: 'BN', relogio: 'RL', cinto: 'CI', oculos: 'OC', bolsa: 'BS', perfume: 'PF', outro: 'OU' }
-/** Código curto de cada peça (CM-01, CA-02…), pela ordem de cadastro dentro do tipo. */
-export function codigos(pecas: { id: string; tipo: Tipo }[]) {
-  const n: Record<string, number> = {}
-  return new Map(pecas.map(p => { const s = SIGLAS[p.tipo] ?? 'OU'; n[s] = (n[s] ?? 0) + 1; return [p.id, `${s}-${String(n[s]).padStart(2, '0')}`] }))
-}
-
-/** Cor em claridade (0–100) e força. */
-function tom(hex: string | null) {
-  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex ?? ''); if (!m) return null
-  const [r, g, b] = m.slice(1).map(x => { const c = parseInt(x, 16) / 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4 })
-  const f = (t: number) => t > .008856 ? Math.cbrt(t) : 7.787 * t + 16 / 116
-  const x = f((.4124 * r + .3576 * g + .1805 * b) / .95047), y = f(.2126 * r + .7152 * g + .0722 * b), z = f((.0193 * r + .1192 * g + .9505 * b) / 1.08883)
-  return { L: 116 * y - 16, C: Math.hypot(500 * (x - y), 200 * (y - z)) }
-}
-/** Descreve as duas cores juntas; não dá nota. */
-export function leitura(cima: string | null, baixo: string | null) {
-  const a = tom(cima), b = tom(baixo); if (!a || !b) return ''
-  const d = a.L - b.L
-  const r = a.L < 22 && b.L < 22 && a.C < 9 && b.C < 9 ? 'Tudo escuro' : d > 26 ? 'Claro sobre escuro' : d < -26 ? 'Escuro sobre claro' : Math.abs(d) < 9 ? 'Tom sobre tom' : 'Pouco contraste'
-  return a.C > 40 ? `${r} · a cor vem de cima` : b.C > 40 ? `${r} · a cor vem de baixo` : r
-}
-
 /**
  * Sugestão do dia. Nota = dias parada (até 60; nunca usada conta como 60) + favorita + impermeável na chuva.
  * Peças usadas pouco sobem. travadas: vaga → peça fixa. pulos: vaga → quantas vezes pediu outra (pega a próxima da fila).
@@ -110,7 +86,7 @@ export function sugerir<T extends Peca>(a: { pecas: T[]; usos: Uso[]; clima: Cli
   const quente = a.clima.max >= 28 && !['Trabalho', 'Evento'].includes(a.ocasiao)
   return VAGAS.filter(([v]) => v !== 'camada' || camada).map(([vaga, tipos]) => {
     const fila = a.pecas
-      .filter(p => noArmario(p) && !p.suja && (tipos as readonly string[]).includes(p.tipo)
+      .filter(p => noArmario(p) && (tipos as readonly string[]).includes(p.tipo)
         && (!p.ocasioes.length || p.ocasioes.includes(a.ocasiao)) && (!p.estacoes.length || p.estacoes.includes(est))
         && (!['bermuda', 'short'].includes(p.tipo) || quente || a.ocasiao === 'Treino'))
       .map(p => {

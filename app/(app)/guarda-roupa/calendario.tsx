@@ -17,7 +17,7 @@ export function Calendario(p: Ctx) {
   const doMes = p.usados.filter(u => u.data.startsWith(mes))
   const mudar = (n: number) => { const d = new Date(Date.UTC(a, m - 1 + n, 1)); setMes(d.toISOString().slice(0, 7)) }
   const tocar = (dia: string, u?: Usado) => {
-    if (u) return p.usei({ data: u.data, look_id: u.look_id, pecas: u.pecas, lugar: u.lugar, ocasiao: u.ocasiao })
+    if (u) return p.usei({ id: u.id, data: u.data, look_id: u.look_id, pecas: u.pecas, lugar: u.lugar, ocasiao: u.ocasiao })
     if (dia > p.hoje) return p.avisar('Dias que ainda não chegaram: monte o look e registre no dia')
     p.abrir(<EscolherLook {...p} dia={dia} />)
   }
